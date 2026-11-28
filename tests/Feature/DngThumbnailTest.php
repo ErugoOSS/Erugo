@@ -15,7 +15,7 @@ use Tests\TestCase;
 // a fixture.
 class DngThumbnailTest extends TestCase
 {
-    private string $dir;
+    private ?string $dir = null;
 
     protected function setUp(): void
     {
@@ -31,8 +31,11 @@ class DngThumbnailTest extends TestCase
 
     protected function tearDown(): void
     {
-        array_map('unlink', glob($this->dir . '/*') ?: []);
-        @rmdir($this->dir);
+        // setUp() skips before making the folder when ImageMagick is missing.
+        if ($this->dir !== null) {
+            array_map('unlink', glob($this->dir . '/*') ?: []);
+            @rmdir($this->dir);
+        }
         parent::tearDown();
     }
 
