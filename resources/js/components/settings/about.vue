@@ -7,7 +7,6 @@ import { store } from '../../store'
 
 // iOS app assets
 import iosAppIcon from '../../assets/ios-app/erugo-ios-icon.png'
-import appStoreBadge from '../../assets/ios-app/app-store-badge.svg'
 import iosMockupUpload from '../../assets/ios-app/ios-mockup-upload.png'
 
 const version = ref('unknown')
@@ -118,10 +117,10 @@ const OpenExternalLink = (url) => {
                       <h3 class="ios-app-name">{{ $t('settings.about.ios_app.app_name') }}</h3>
                       <p class="ios-app-tagline">{{ $t('settings.about.ios_app.tagline') }}</p>
                       <div class="ios-app-links">
-                        <a href="https://testflight.apple.com/join/Zz2DdSm5" target="_blank" rel="noopener noreferrer" class="app-store-link">
-                          <img :src="appStoreBadge" alt="Download on the App Store" class="app-store-badge" />
+                        <a href="https://testflight.apple.com/join/Zz2DdSm5" target="_blank" rel="noopener noreferrer" class="testflight-link">
+                          {{ $t('settings.about.ios_app.testflight') }}
                         </a>
-                        <a href="https://erugo.app/erugo-mobile-app" target="_blank" class="more-info-link">
+                        <a href="https://erugo.app/erugo-mobile-app" target="_blank" rel="noopener noreferrer" class="more-info-link">
                           {{ $t('settings.about.ios_app.more_info') }}
                         </a>
                       </div>
@@ -368,10 +367,21 @@ const OpenExternalLink = (url) => {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
+
+  @media (max-width: 500px) {
+    justify-content: center;
+  }
 }
 
-.app-store-link {
-  display: inline-block;
+.testflight-link {
+  color: var(--link-color);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .more-info-link {
@@ -384,15 +394,11 @@ const OpenExternalLink = (url) => {
   }
 }
 
-.app-store-badge {
-  height: 40px;
-  width: auto;
-}
-
 .ios-app-mockup {
   display: flex;
   justify-content: center;
-  margin: -100px -20px -80px -20px;
+  // Less overlap than before so the phone doesn't sit behind the links.
+  margin: -30px -20px -80px -20px;
   position: relative;
   z-index: 0;
   

@@ -1,3 +1,25 @@
+# Pass X-Forwarded-* headers on to Laravel when they come from a private
+# address, so a reverse proxy's real client IP isn't lost here. Laravel's own
+# trusted_proxies setting then decides whether to believe them.
+{
+    servers {
+        trusted_proxies static private_ranges
+    }
+
+    # Errors from Caddy itself, such as PHP-FPM or tusd not answering, go to
+    # caddy-error.log along with any request that ended in a 5xx. They still
+    # show in docker logs as well.
+    log errors {
+        output file /var/www/html/storage/logs/caddy-error.log {
+            roll_size 10MiB
+            roll_keep 3
+            roll_keep_for 168h
+        }
+        format json
+        level ERROR
+    }
+}
+
 # Basic Caddyfile for Laravel
 :80 {
     root * /var/www/html/public
@@ -10,12 +32,18 @@
     # Enable Gzip compression
     encode gzip
     
-    # Simplified logging
+    # Request log. Static build assets are left out: every page load fetches
+    # them and they say nothing useful.
     log {
-        output file /var/www/html/storage/logs/caddy.log
+        output file /var/www/html/storage/logs/caddy-access.log {
+            roll_size 20MiB
+            roll_keep 7
+            roll_keep_for 168h
+        }
         format json
     }
-    
+    log_skip @build_assets
+
     # Provide security headers
     header {
         # Security headers
@@ -50,6 +78,18 @@
         path /images/* /backgrounds/* /storage/*
     }
     header @user_assets Cache-Control "public, max-age=300, must-revalidate"
+
+    # Only tusd, running in this container, may call the upload hooks. It
+    # connects over loopback. remote_ip checks the TCP peer address, not
+    # X-Forwarded-For, so a forwarded header can't fake it. The regexp also
+    # catches variants Laravel would still route, such as /index.php/api/...
+    @tusd_hooks_external {
+        path_regexp (?i)tusd-hooks
+        not remote_ip 127.0.0.1 ::1
+    }
+    handle @tusd_hooks_external {
+        respond 404
+    }
 
     # Proxy tusd uploads - must be handled before Laravel catches it
     handle /files/* {
