@@ -5,6 +5,19 @@
     servers {
         trusted_proxies static private_ranges
     }
+
+    # Errors from Caddy itself, such as PHP-FPM or tusd not answering, go to
+    # caddy-error.log along with any request that ended in a 5xx. They still
+    # show in docker logs as well.
+    log errors {
+        output file /var/www/html/storage/logs/caddy-error.log {
+            roll_size 10MiB
+            roll_keep 3
+            roll_keep_for 168h
+        }
+        format json
+        level ERROR
+    }
 }
 
 # Basic Caddyfile for Laravel
@@ -19,30 +32,17 @@
     # Enable Gzip compression
     encode gzip
     
-    # Error-only log — catches Caddy-internal failures, upstream errors, TLS issues
-    log errors {
-        output file /var/www/html/storage/logs/caddy-error.log {
-            roll_size 10MiB
-            roll_keep 3
-            roll_keep_for 168h
-        }
-        format json
-        level ERROR
-    }
-
-    # Access log — API and page requests only, static assets excluded
-    log access {
+    # Request log. Static build assets are left out: every page load fetches
+    # them and they say nothing useful.
+    log {
         output file /var/www/html/storage/logs/caddy-access.log {
             roll_size 20MiB
             roll_keep 7
             roll_keep_for 168h
         }
         format json
-        level INFO
     }
-
-    # Skip access logging for Vite build assets (high-volume, no diagnostic value)
-    skip_log @build_assets
+    log_skip @build_assets
 
     # Provide security headers
     header {
