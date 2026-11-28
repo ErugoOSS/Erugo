@@ -657,67 +657,70 @@ class ThumbnailService
     }
 
     /**
-     * Generate a thumbnail from DNG file using ImageMagick + exiftool for orientation.
+     * Generate a thumbnail from a DNG file.
      */
     public function generateDngThumbnail(string $dngPath, string $outputPath, int $width = 200): void
     {
         $tempPath = $outputPath . '.tmp.png';
+        $previewPath = $outputPath . '.tmp.jpg';
 
-        // Get orientation from exiftool (returns numeric value 1-8)
-        $orientCommand = sprintf('exiftool -n -Orientation -s3 %s 2>/dev/null', escapeshellarg($dngPath));
-        $orientation = trim(shell_exec($orientCommand) ?? '1');
+        // The DNG's orientation applies to the previews inside it, which don't
+        // always carry their own. -auto-orient turns the image upright. In
+        // ImageMagick 7 -orient is a setting that is written back out, so it is
+        // reset to TopLeft afterwards, and -strip drops the EXIF copy. Otherwise
+        // the Imagick driver below would rotate the PNG a second time.
+        $names = [1 => 'TopLeft', 'TopRight', 'BottomRight', 'BottomLeft', 'LeftTop', 'RightTop', 'RightBottom', 'LeftBottom'];
+        $orientation = (int) trim((string) shell_exec(sprintf('exiftool -n -Orientation -s3 %s 2>/dev/null', escapeshellarg($dngPath))));
+        $upright = (isset($names[$orientation]) ? '-orient ' . $names[$orientation] . ' ' : '')
+            . '-auto-orient -orient TopLeft -strip';
 
-        // Use ImageMagick to convert DNG to temporary PNG (no rotation applied)
-        $convertCommand = sprintf(
-            'convert %s[0] -thumbnail %dx%d %s 2>/dev/null',
-            escapeshellarg($dngPath),
-            $width,
-            $width,
-            escapeshellarg($tempPath)
-        );
-        shell_exec($convertCommand);
-
-        // Convert to webp with correct orientation
-        if (file_exists($tempPath) && filesize($tempPath) > 0) {
-            try {
-                $manager = new ImageManager(new Driver());
-                $image = $manager->read($tempPath);
-
-                // Apply rotation based on EXIF orientation value
-                // 1 = normal, 2 = flip H, 3 = 180, 4 = flip V
-                // 5 = flip H + 270, 6 = 90 CW, 7 = flip H + 90, 8 = 270 CW
-                switch ($orientation) {
-                    case '2':
-                        $image->flip();
-                        break;
-                    case '3':
-                        $image->rotate(180);
-                        break;
-                    case '4':
-                        $image->flop();
-                        break;
-                    case '5':
-                        $image->flip()->rotate(270);
-                        break;
-                    case '6':
-                        $image->rotate(90);
-                        break;
-                    case '7':
-                        $image->flip()->rotate(90);
-                        break;
-                    case '8':
-                        $image->rotate(270);
-                        break;
-                    // case '1' or default: no rotation needed
+        try {
+            // Most DNGs, iPhone ProRAW included, hold a full-size JPEG preview.
+            // ImageMagick's TIFF reader decodes the iPhone one mirrored, so the
+            // JPEG is taken out with exiftool instead. jpeg:size lets the JPEG
+            // decoder skip most of the pixels.
+            foreach (['PreviewImage', 'JpgFromRaw'] as $tag) {
+                shell_exec(sprintf('exiftool -b -%s %s > %s 2>/dev/null', $tag, escapeshellarg($dngPath), escapeshellarg($previewPath)));
+                if (is_file($previewPath) && filesize($previewPath) > 100) {
+                    shell_exec(sprintf(
+                        'convert -define jpeg:size=%dx%d %s %s -thumbnail %dx%d %s 2>/dev/null',
+                        $width * 2,
+                        $width * 2,
+                        escapeshellarg($previewPath),
+                        $upright,
+                        $width,
+                        $width,
+                        escapeshellarg($tempPath)
+                    ));
+                    break;
                 }
+            }
 
-                $encoded = $image->toWebp(80);
-                file_put_contents($outputPath, $encoded);
-            } catch (\Exception $e) {
-                // DNG thumbnail conversion failed
-            } finally {
-                if (file_exists($tempPath)) {
-                    unlink($tempPath);
+            // No preview: read the DNG's first image, usually a small RGB
+            // thumbnail, as a TIFF. The tiff: prefix matters because ImageMagick
+            // 7.1.2 would otherwise send some DNGs to its RAW coder, which needs
+            // libraw and isn't installed.
+            if (!is_file($tempPath) || filesize($tempPath) === 0) {
+                shell_exec(sprintf(
+                    'convert tiff:%s[0] %s -thumbnail %dx%d %s 2>/dev/null',
+                    escapeshellarg($dngPath),
+                    $upright,
+                    $width,
+                    $width,
+                    escapeshellarg($tempPath)
+                ));
+            }
+
+            if (is_file($tempPath) && filesize($tempPath) > 0) {
+                $manager = new ImageManager(new Driver());
+                file_put_contents($outputPath, $manager->read($tempPath)->toWebp(80));
+            }
+        } catch (\Exception $e) {
+            // DNG thumbnail conversion failed
+        } finally {
+            foreach ([$tempPath, $previewPath] as $path) {
+                if (file_exists($path)) {
+                    unlink($path);
                 }
             }
         }
