@@ -8,10 +8,10 @@ enum SettingVisibility: string
     case Admin = 'admin';
 
     /**
-     * Credentials and other highly sensitive values.
-     * Currently enforced the same as Admin (admin-only reads); kept distinct
-     * so we can apply stricter handling later (e.g. masking, audit logging,
-     * or excluding from bulk exports) without reclassifying every key.
+     * Credentials. Admin-only like Admin, and the value is never sent to any
+     * client, admins included. The settings API reports only whether one is
+     * stored, and a save leaves it alone unless the request sets a new value
+     * or asks for it to be cleared.
      */
     case Secret = 'secret';
 }

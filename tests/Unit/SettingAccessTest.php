@@ -25,24 +25,26 @@ class SettingAccessTest extends TestCase
         );
     }
 
-    public function test_smtp_and_licence_keys_are_secret(): void
+    public function test_only_credentials_are_secret(): void
     {
-        $secretKeys = [
+        $this->assertSame(SettingVisibility::Secret, SettingAccess::visibility('smtp_password'));
+
+        // These show in the admin form, so they are admin-only but not secret.
+        $adminKeys = [
             'smtp_host',
             'smtp_port',
             'smtp_encryption',
             'smtp_username',
-            'smtp_password',
             'smtp_sender_name',
             'smtp_sender_address',
             'licence',
         ];
 
-        foreach ($secretKeys as $key) {
+        foreach ($adminKeys as $key) {
             $this->assertSame(
-                SettingVisibility::Secret,
+                SettingVisibility::Admin,
                 SettingAccess::visibility($key),
-                "Expected {$key} to be secret"
+                "Expected {$key} to be admin"
             );
         }
     }

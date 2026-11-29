@@ -656,7 +656,8 @@ export const getSettingById = async (id) => {
   return data.data.setting
 }
 
-export const saveSettingsById = async (settings) => {
+// extraEntries are sent as-is, for secret settings that need { key, value, clear }.
+export const saveSettingsById = async (settings, extraEntries = []) => {
   console.log('save settings', settings)
   const settingsArray = []
   const keys = Object.keys(settings)
@@ -687,7 +688,7 @@ export const saveSettingsById = async (settings) => {
     headers: {
       ...addJsonHeader()
     },
-    body: JSON.stringify({ settings: settingsArray })
+    body: JSON.stringify({ settings: [...settingsArray, ...extraEntries] })
   })
   const data = await response.json()
   if (!response.ok) {

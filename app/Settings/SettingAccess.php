@@ -56,14 +56,15 @@ final class SettingAccess
         'share_url_mode' => SettingVisibility::Admin,
         'share_url_pattern' => SettingVisibility::Admin,
 
-        // system.smtp — Secret: credentials / mail identity (same read rules as Admin today)
-        'smtp_host' => SettingVisibility::Secret,
-        'smtp_port' => SettingVisibility::Secret,
-        'smtp_encryption' => SettingVisibility::Secret,
-        'smtp_username' => SettingVisibility::Secret,
+        // system.smtp. Only the password is Secret: the rest has to show in the
+        // admin form so people can see how mail is set up.
+        'smtp_host' => SettingVisibility::Admin,
+        'smtp_port' => SettingVisibility::Admin,
+        'smtp_encryption' => SettingVisibility::Admin,
+        'smtp_username' => SettingVisibility::Admin,
         'smtp_password' => SettingVisibility::Secret,
-        'smtp_sender_name' => SettingVisibility::Secret,
-        'smtp_sender_address' => SettingVisibility::Secret,
+        'smtp_sender_name' => SettingVisibility::Admin,
+        'smtp_sender_address' => SettingVisibility::Admin,
 
         // system.emails
         'emails_share_downloaded_enabled' => SettingVisibility::Admin,
@@ -91,8 +92,10 @@ final class SettingAccess
         'self_registration_allow_any_domain' => SettingVisibility::Admin,
         'self_registration_allowed_domains' => SettingVisibility::Admin,
 
-        // system.licence — Secret: licence material (same read rules as Admin today)
-        'licence' => SettingVisibility::Secret,
+        // system.licence. Admin rather than Secret: /api/app/v1/config hands the
+        // licence to every signed-in mobile app, so hiding it from admins here
+        // would protect nothing.
+        'licence' => SettingVisibility::Admin,
 
         // system.liveshares
         'liveshares_enabled' => SettingVisibility::Public,
@@ -118,9 +121,40 @@ final class SettingAccess
             return false;
         }
 
-        // Public only for non-admins. Admin and Secret are both privileged today;
-        // Secret is reserved for stricter handling later (see SettingVisibility::Secret).
+        // Public only for non-admins. Secret keys are admin-only too, and on top
+        // of that their values are never sent out (see forResponse()).
         return self::visibility($key) === SettingVisibility::Public;
+    }
+
+    public static function isSecret(string $key): bool
+    {
+        return self::visibility($key) === SettingVisibility::Secret;
+    }
+
+    /**
+     * Turn settings into what the API sends. A Secret setting goes out with an
+     * empty value and an is_set flag, so the admin UI can say a value is saved
+     * without ever receiving it.
+     *
+     * @param  iterable<\App\Models\Setting>  $settings
+     * @return list<array<string, mixed>>
+     */
+    public static function forResponse(iterable $settings): array
+    {
+        $out = [];
+
+        foreach ($settings as $setting) {
+            $data = $setting->toArray();
+
+            if (self::isSecret($setting->key)) {
+                $data['is_set'] = (string) $setting->value !== '';
+                $data['value'] = '';
+            }
+
+            $out[] = $data;
+        }
+
+        return $out;
     }
 
     /**
