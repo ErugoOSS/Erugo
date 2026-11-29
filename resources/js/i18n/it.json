@@ -1032,7 +1032,8 @@
     "download": {
       "invalid_password": "La password di condivisione non è valida",
       "password_required": "Per scaricare questa condivisione è necessario inserire la password.",
-      "password_required_short": "Inserisci la password"
+      "password_required_short": "Inserisci la password",
+      "unlock": "Sblocca"
     },
     "download_limit_reached": "Limite di download raggiunto",
     "download_limit_reached.message": "La condivisione che si sta cercando di scaricare ha raggiunto il limite di download. Chiedi al creatore della condivisione di aumentare il limite di download.",

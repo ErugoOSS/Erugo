@@ -76,6 +76,30 @@ class SharesController extends Controller
       ], 404);
     }
 
+    // Without the password, a protected share only says that it's protected.
+    // Its name, files, message and sender stay hidden until the right password
+    // comes in the X-Share-Password header.
+    if ($share->password) {
+      $password = (string) request()->header('X-Share-Password', '');
+
+      if ($password === '') {
+        return response()->json([
+          'status' => 'success',
+          'message' => 'Password required',
+          'data' => [
+            'share' => $this->formatShareLocked($share)
+          ]
+        ]);
+      }
+
+      if (!Hash::check($password, $share->password)) {
+        return response()->json([
+          'status' => 'error',
+          'message' => 'Invalid password'
+        ], 401);
+      }
+    }
+
     return response()->json([
       'status' => 'success',
       'message' => 'Share found',
@@ -85,6 +109,15 @@ class SharesController extends Controller
 
       ]
     ]);
+  }
+
+  private function formatShareLocked(Share $share)
+  {
+    return [
+      'locked' => true,
+      'password_protected' => true,
+      'expires_at' => $share->expires_at,
+    ];
   }
 
   private function formatSharePublic(Share $share)
