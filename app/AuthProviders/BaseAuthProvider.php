@@ -94,4 +94,16 @@ class BaseAuthProvider implements AuthProviderInterface
         return null;
     }
 
+    /**
+     * Keys in provider_config that hold credentials. Their values are never
+     * sent to the admin UI, and a save keeps the stored value unless a new one
+     * is sent. Override this if a provider stores other secrets.
+     *
+     * @return list<string>
+     */
+    public static function getSecretConfigKeys(): array
+    {
+        return ['client_secret'];
+    }
+
 }

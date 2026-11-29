@@ -21,6 +21,7 @@ class SettingsController extends Controller
             'settings' => 'required|array',
             'settings.*.key' => 'required|string|max:255',
             'settings.*.value' => 'string|nullable|max:65535',
+            'settings.*.clear' => 'sometimes|boolean',
         ]);
 
         $errors = [];
@@ -34,9 +35,28 @@ class SettingsController extends Controller
                     throw new \Exception('Setting does not exist');
                 }
 
+                $value = $settingData['value'] ?? null;
+
+                // Older versions of the settings screen sent empty values as
+                // the text "null". A browser tab still running that code can
+                // keep doing so, so store it as a real null.
+                if ($value === 'null') {
+                    $value = null;
+                }
+
+                // The UI never receives secret values, so an empty one means
+                // "leave it as it is". Clearing a secret has to be asked for.
+                if (SettingAccess::isSecret($setting->key)) {
+                    if (!empty($settingData['clear'])) {
+                        $value = '';
+                    } elseif ($value === null || $value === '') {
+                        continue;
+                    }
+                }
+
                 $setting->key = $settingData['key'];
                 $setting->previous_value = $setting->value;
-                $setting->value = $settingData['value'];
+                $setting->value = $value;
                 $setting->save();
 
                 $savedSettings[] = $setting;
@@ -63,7 +83,7 @@ class SettingsController extends Controller
             'status' => 'success',
             'message' => 'Settings saved successfully',
             'data' => [
-                'settings' => $savedSettings,
+                'settings' => SettingAccess::forResponse($savedSettings),
             ]
         ]);
     }
@@ -88,7 +108,7 @@ class SettingsController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'setting' => $setting,
+                'setting' => SettingAccess::forResponse([$setting])[0],
             ]
         ]);
     }
@@ -115,7 +135,7 @@ class SettingsController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'settings' => $settings,
+                'settings' => SettingAccess::forResponse($settings),
             ]
         ]);
     }

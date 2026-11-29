@@ -285,11 +285,26 @@ const trustDetectedProxy = () => {
   settings.value.trusted_proxies = existing.join(',')
 }
 
+// Secret settings (the server marks them with is_set) never come down with a
+// value. We only send one back if the admin typed a new value or asked to
+// clear it. Shape: { smtp_password: { isSet: true, clear: false } }
+const secretSettings = ref({})
+
 const loadSettings = async () => {
   try {
+    const systemSettings = await getSettingsByGroup('system.*')
+    const uiSettings = await getSettingsByGroup('ui.*')
+
+    secretSettings.value = {}
+    for (const setting of [...systemSettings, ...uiSettings]) {
+      if ('is_set' in setting) {
+        secretSettings.value[setting.key] = { isSet: !!setting.is_set, clear: false }
+      }
+    }
+
     settings.value = {
-      ...mapSettings(await getSettingsByGroup('system.*')),
-      ...mapSettings(await getSettingsByGroup('ui.*'))
+      ...mapSettings(systemSettings),
+      ...mapSettings(uiSettings)
     }
 
     settingsLoaded.value = true
@@ -416,11 +431,22 @@ const saveSettings = async () => {
     settings.value.application_url = settings.value.application_url.slice(0, -1)
   }
 
+  // Leave secrets out unless the admin typed a new value or asked to clear one.
+  const toSave = { ...settings.value }
+  const secretUpdates = []
+  for (const [key, state] of Object.entries(secretSettings.value)) {
+    const typed = toSave[key]
+    delete toSave[key]
+    if (typed !== undefined && typed !== null && typed !== '') {
+      secretUpdates.push({ key, value: typed + '' })
+    } else if (state.clear) {
+      secretUpdates.push({ key, value: '', clear: true })
+    }
+  }
+
   saving.value = true
   try {
-    await saveSettingsById({
-      ...settings.value
-    })
+    await saveSettingsById(toSave, secretUpdates)
 
     const providersSaved = await saveAuthProviders()
 
@@ -454,6 +480,20 @@ defineExpose({
 
 const mightBeSecret = (key) => {
   return /secret|token|password|key/.test(key)
+}
+
+// Placeholder for a secret field that has a value saved on the server.
+const secretPlaceholder = (isSet) => {
+  return isSet ? t.value('settings.system.secret_saved_placeholder') : ''
+}
+
+const toggleClearSecret = (key) => {
+  const state = secretSettings.value[key]
+  if (!state) return
+  state.clear = !state.clear
+  if (state.clear) {
+    settings.value[key] = ''
+  }
 }
 
 const hideSecrets = ref({})
@@ -972,7 +1012,21 @@ const handleDeleteAuthProvider = async (id) => {
                 </div>
                 <div class="setting-group-body-item">
                   <label for="smtp_password">{{ $t('settings.system.smtp_password') }}</label>
-                  <input type="password" id="smtp_password" v-model="settings.smtp_password" autocomplete="new-password" />
+                  <input
+                    type="password"
+                    id="smtp_password"
+                    v-model="settings.smtp_password"
+                    autocomplete="new-password"
+                    :placeholder="secretPlaceholder(secretSettings.smtp_password?.isSet && !secretSettings.smtp_password?.clear)"
+                    :disabled="secretSettings.smtp_password?.clear"
+                  />
+                  <p class="help-text" v-if="secretSettings.smtp_password?.isSet">
+                    <template v-if="secretSettings.smtp_password.clear">
+                      {{ $t('settings.system.secret_will_be_removed') }}
+                      <a href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_keep') }}</a>
+                    </template>
+                    <a v-else href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_remove') }}</a>
+                  </p>
                 </div>
                 <div class="setting-group-body-item">
                   <label for="smtp_sender_name">{{ $t('settings.system.smtp_sender_name') }}</label>
@@ -1178,6 +1232,7 @@ const handleDeleteAuthProvider = async (id) => {
                             :type="hideSecrets[`${authProvider.id}_${configKey}`] ? 'password' : 'text'"
                             :id="`auth_provider_config_${authProvider.id}_${configKey}`"
                             v-model="authProvider.provider_config[configKey]"
+                            :placeholder="secretPlaceholder(authProvider.secrets_set?.[configKey])"
                             :readonly="onLocalhost"
                           />
 
