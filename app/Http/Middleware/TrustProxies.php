@@ -76,13 +76,9 @@ class TrustProxies extends Middleware
      */
     private function detectUntrustedForwardedHeaders(Request $request): void
     {
-        if (!$request->hasHeader('X-Forwarded-For') && !$request->hasHeader('Forwarded')) {
-            return;
-        }
-
         $peer = $request->server->get('REMOTE_ADDR');
 
-        if ($peer === null || $this->peerIsTrusted($peer)) {
+        if ($peer === null || !$this->forwardsAnotherAddress($request, $peer) || $this->peerIsTrusted($peer)) {
             return;
         }
 
@@ -102,6 +98,43 @@ class TrustProxies extends Middleware
         } catch (\Throwable) {
             // Detection is advisory; never let it break the request.
         }
+    }
+
+    /**
+     * Caddy sets X-Forwarded-For on every request it hands to PHP and adds the
+     * address it got the request from. With no proxy in front of Erugo the header
+     * holds only that address, which is the peer itself, so it tells us nothing.
+     * A proxy is only reporting a client when the header names someone else.
+     */
+    private function forwardsAnotherAddress(Request $request, string $peer): bool
+    {
+        if ($request->hasHeader('Forwarded')) {
+            return true;
+        }
+
+        foreach ($request->headers->all('x-forwarded-for') as $line) {
+            foreach (explode(',', $line) as $hop) {
+                $hop = trim($hop);
+
+                if ($hop !== '' && !$this->sameAddress($hop, $peer)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function sameAddress(string $a, string $b): bool
+    {
+        $packedA = @inet_pton($a);
+        $packedB = @inet_pton($b);
+
+        if ($packedA !== false && $packedB !== false) {
+            return $packedA === $packedB;
+        }
+
+        return strcasecmp($a, $b) === 0;
     }
 
     private function peerIsTrusted(string $peer): bool
