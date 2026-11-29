@@ -4,6 +4,15 @@
 
 # Erugo
 
+> [!IMPORTANT]
+> **New pull requests are temporarily limited to maintainers.**
+>
+> Erugo's original maintainer (Dean) was away from the project for a long time, and in the meantime several forks have gone their own way with their own fixes and features. The Erugo team is now working through those forks to bring them back into line, so the project has a clean base to keep building from. Until that's done, only maintainers can open new pull requests. Pull requests that are already open stay open, and issues are still open to everyone.
+>
+> Erugo now has a team of three maintainers. Between us we'll keep up with security updates, framework and system version bumps, and regular fresh builds with new features and improvements.
+>
+> Thank you to everyone who has used Erugo, reported bugs and sent in fixes while things were quiet. We're grateful for your support, and for your patience while we get things in order.
+
 **Your Self-Hosted File Sharing Platform**
 
 Erugo is a powerful, self-hosted file-sharing platform that puts you in **complete control** of your data. Built with PHP/Laravel and a Vue.js frontend, it offers secure, customisable file-transfer capabilities through an elegant user interface.
