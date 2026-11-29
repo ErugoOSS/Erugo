@@ -1,12 +1,14 @@
 name: Release
 
-# Builds the multi-arch image for a version tag, pushes it to Docker Hub,
-# checks the amd64 image starts and reports the right version, then opens a
-# draft GitHub release for the maintainer to write up. See RELEASING.md.
+# Builds the multi-arch image for a version tag, pushes it to Docker Hub and
+# GitHub Container Registry, checks the amd64 image starts and reports the
+# right version, then opens a draft GitHub release for the maintainer to
+# write up. See RELEASING.md.
 #
 # The Docker Hub secrets live in the "release" environment, not the repo.
 # That environment only accepts v* tags and waits for a reviewer to approve
 # each run, so a workflow pushed to some other branch can't read them.
+# GHCR needs no secret: the build job logs in with its own GITHUB_TOKEN.
 
 on:
   push:
@@ -30,12 +32,17 @@ concurrency:
 
 env:
   IMAGE: wardy784/erugo
+  # GHCR names must be lower case.
+  GHCR_IMAGE: ghcr.io/erugooss/erugo
 
 jobs:
   build:
     name: Build and push
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: read
+      packages: write
     outputs:
       tag: ${{ steps.vars.outputs.tag }}
       version: ${{ steps.vars.outputs.version }}
@@ -99,13 +106,23 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       # Plain release vX.Y.Z: X.Y.Z, X.Y, X, latest and sha-<short>.
       # Pre-release (anything with a "-"): the exact version and sha-<short> only.
+      # Both registries get the same tags, and the same image and digest.
       - name: Work out image tags and labels
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.IMAGE }}
+          images: |
+            ${{ env.IMAGE }}
+            ${{ env.GHCR_IMAGE }}
           flavor: |
             latest=false
           tags: |
