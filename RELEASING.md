@@ -1,6 +1,6 @@
 # Releasing Erugo
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`). Pushing a version tag builds the image for amd64 and arm64, pushes it to Docker Hub as `wardy784/erugo`, starts the amd64 image to check it boots and shows the right version, then opens a draft GitHub release.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`). Pushing a version tag builds the image for amd64 and arm64, pushes it to Docker Hub as `wardy784/erugo` and to GitHub Container Registry as `ghcr.io/erugooss/erugo`, starts the amd64 image to check it boots and shows the right version, then opens a draft GitHub release.
 
 ## One-time setup
 
@@ -13,7 +13,8 @@ The Docker Hub token is kept in a GitHub environment called `release`, not in th
    - Under **Environment secrets**, add `DOCKERHUB_USERNAME` (`wardy784`) and `DOCKERHUB_TOKEN` (the token from step 1).
 3. **Tag ruleset.** Go to Settings > Rules > Rulesets > New ruleset > New tag ruleset. Name it `release tags`, set enforcement to **Active**, add the **Repository admin** role under **Bypass list**, add the target `v*` under **Target tags**, and tick **Restrict creations**, **Restrict updates** and **Restrict deletions**. Only repo admins and org owners can then create or move a version tag.
 4. **Repository secrets.** Make sure there's no `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` under Settings > Secrets and variables > Actions > Repository secrets. If there is, delete it.
-5. **Roles.** Anyone with the Admin role on the repo, and any org owner, can change environments and rulesets, so give other maintainers Write or Maintain, not Admin.
+5. **GHCR package.** GHCR needs no secret, because the build job logs in with the workflow's own `GITHUB_TOKEN`. The first release creates the package and links it to this repo. New packages can start out private, so after that first release open the `erugo` package under the ErugoOSS organisation's Packages tab, and if it isn't public, go to Package settings > Change visibility and make it public. Until then, nobody else can pull from GHCR.
+6. **Roles.** Anyone with the Admin role on the repo, and any org owner, can change environments and rulesets, so give other maintainers Write or Maintain, not Admin.
 
 ## Cutting a release
 
@@ -27,7 +28,7 @@ The Docker Hub token is kept in a GitHub environment called `release`, not in th
    git push origin v0.3.0
    ```
 
-3. Open the Release run in the Actions tab. It waits at **Build and push** with "Review deployments". Check the run is for the tag you pushed, then approve it. When it finishes, Docker Hub has `0.3.0`, `0.3`, `0`, `latest` and `sha-<commit>`.
+3. Open the Release run in the Actions tab. It waits at **Build and push** with "Review deployments". Check the run is for the tag you pushed, then approve it. When it finishes, Docker Hub and GHCR both have `0.3.0`, `0.3`, `0`, `latest` and `sha-<commit>`.
 4. Open the draft release on GitHub, write the notes and publish it.
 
 The version shown in the app comes from the tag, without the leading `v`.
@@ -50,6 +51,7 @@ If Actions is unavailable, build from the tag on a machine with Docker Buildx. `
 git fetch --tags
 docker buildx create --name mybuilder --driver docker-container --bootstrap 2>/dev/null || true
 docker login
+docker login ghcr.io
 
 git archive v0.3.0 | docker buildx build --builder mybuilder \
   --platform linux/amd64,linux/arm64 \
@@ -59,7 +61,14 @@ git archive v0.3.0 | docker buildx build --builder mybuilder \
   -t wardy784/erugo:0.3 \
   -t wardy784/erugo:0 \
   -t wardy784/erugo:latest \
+  -t ghcr.io/erugooss/erugo:0.3.0 \
+  -t ghcr.io/erugooss/erugo:0.3 \
+  -t ghcr.io/erugooss/erugo:0 \
+  -t ghcr.io/erugooss/erugo:latest \
+  --label org.opencontainers.image.source=https://github.com/ErugoOSS/Erugo \
   --push -
 ```
+
+`docker login ghcr.io` takes your GitHub username and a classic personal access token with the `write:packages` scope as the password. The `image.source` label links the GHCR package to this repo, which the workflow does for you.
 
 `VERSION` is the real version, the same as the tag without the `v`. For a release candidate, push only the exact version tag and leave out `0.3`, `0` and `latest`.
