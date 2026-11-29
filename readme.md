@@ -1,4 +1,4 @@
-[![Pulls](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ErugoOSS/erugo-stats/main/pulls.json)](https://hub.docker.com/r/wardy784/erugo) [![GitHub Repo stars](https://img.shields.io/github/stars/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo) [![Open issues](https://img.shields.io/github/issues/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo/issues) [![Closed issues](https://img.shields.io/github/issues-closed/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo/issues?q=is%3Aissue+is%3Aclosed) [![Commits since latest release](https://img.shields.io/github/commits-since/ErugoOSS/Erugo/latest)](https://github.com/ErugoOSS/Erugo/releases/latest) [![License](https://img.shields.io/github/license/ErugoOSS/Erugo)](LICENSE)
+[![Pulls](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ErugoOSS/erugo-stats/main/pulls.json)](https://github.com/ErugoOSS/Erugo/pkgs/container/erugo) [![GitHub Repo stars](https://img.shields.io/github/stars/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo) [![Open issues](https://img.shields.io/github/issues/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo/issues) [![Closed issues](https://img.shields.io/github/issues-closed/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo/issues?q=is%3Aissue+is%3Aclosed) [![Commits since latest release](https://img.shields.io/github/commits-since/ErugoOSS/Erugo/latest)](https://github.com/ErugoOSS/Erugo/releases/latest) [![License](https://img.shields.io/github/license/ErugoOSS/Erugo)](LICENSE)
 
 [![Discord Banner 2](https://img.shields.io/badge/Join%20Us%20On%20Discord-8A2BE2)](https://discord.gg/M74X2wmqY8)
 
@@ -44,7 +44,7 @@ You can use the example docker-compose.yaml below to run Erugo in a container.
 ```yaml
 services:
   app:
-    image: wardy784/erugo:latest
+    image: ghcr.io/erugooss/erugo:latest
     restart: unless-stopped
     volumes:
       - ./erugo-storage:/var/www/html/storage # Use a dedicated folder
@@ -56,7 +56,9 @@ The above docker-compose.yml provides a basic configuration starting point that 
 
 ```sh
 docker compose up -d
-``` 
+```
+
+The image is also on Docker Hub as `wardy784/erugo`, with the same tags. If you already use that, you don't need to change anything, because every release goes to both.
 
 ## Screenshots
 
