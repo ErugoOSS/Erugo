@@ -446,6 +446,15 @@ def seed(c, api):
         {'key': 'allow_reverse_shares', 'value': 'true'},
     ]}, token)
 
+    # A theme saved in the editor takes the next free id. Bundled themes used to be inserted
+    # with fixed ids, so on 0.1.x this landed on 34, the id Erugo 2026 was later given.
+    theme = {'name': 'Upgrade Saved Theme', 'json': {'upgradeTest': secrets.token_hex(8)}}
+    api.json('POST', '/api/themes', {'name': theme['name'], 'theme': theme['json']}, token)
+    theme['id'] = c.php("return DB::table('themes')->where('name', $IN['name'])->value('id');",
+                        {'name': theme['name']})
+    s['theme'] = theme
+    s['notes'].append(f"saved theme has id {theme['id']}")
+
     def add_user(name, email, role, allow_php=True):
         password = secret(secrets.token_urlsafe(24) + 'aA1!')
         status, _, data = api.request('POST', '/api/users', {'email': email, 'name': name, 'admin': False},
@@ -656,6 +665,25 @@ def run_checks(c, api, s):
             return 'SKIP', 'source ran none of the three RZA migrations; no earlier batch was changed'
         return 'PASS', f'{len(had)} RZA migration(s) kept their batch: ' + ', '.join(f'{m[:17]}=b{before[m]}' for m in had)
     r.run('RZA migrations not re-run', not_rerun)
+
+    def themes_check():
+        rows = c.php("return DB::table('themes')->get(['id', 'name', 'theme', 'bundled']);")
+        by_name = {row['name']: row for row in rows}
+        saved = by_name.get(s['theme']['name'])
+        if not saved:
+            return 'FAIL', 'the theme saved before the upgrade is gone'
+        if json.loads(saved['theme']) != s['theme']['json']:
+            return 'FAIL', f"the saved theme (id {saved['id']}) had its colours replaced by a bundled theme"
+        # Bundled theme names from the target's themes.sql: each name line is followed by the JSON.
+        sql = c.exec('cat', '/var/www/html/themes.sql').stdout
+        names = re.findall(r"^    '([^'\n]+)',\n    '\{", sql, re.M)
+        if not names:
+            return 'FAIL', 'could not read any theme names from the target themes.sql'
+        missing = [n for n in names if n not in by_name or not by_name[n]['bundled']]
+        if missing:
+            return 'FAIL', 'bundled themes missing after the upgrade: ' + ', '.join(missing)
+        return 'PASS', f"all {len(names)} bundled themes present, saved theme (id {saved['id']}) untouched"
+    r.run('bundled themes installed, saved theme kept', themes_check)
 
     admin = next(u for u in s['users'] if u['role'] == 'admin')
     current_email = lambda uid: c.php("return DB::table('users')->where('id', $IN['id'])->value('email');", {'id': uid})
