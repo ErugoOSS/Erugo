@@ -3,7 +3,6 @@
 -- -------------------------------------------------------------
 INSERT
   OR IGNORE INTO "themes" (
-    "id",
     "name",
     "theme",
     "active",
@@ -14,7 +13,6 @@ INSERT
   )
 VALUES
   (
-    '34',
     'Erugo 2026',
     '{
   "links": {
@@ -218,7 +216,6 @@ VALUES
     '1'
   ),
   (
-    '10',
     'Erugo',
     '{
   "links": {
@@ -417,7 +414,6 @@ VALUES
     '1'
   ),
   (
-    '12',
     'Heather',
     '{
   "links": {
@@ -616,7 +612,6 @@ VALUES
     '1'
   ),
   (
-    '14',
     'Sakura',
     '{
   "links": {
@@ -815,7 +810,6 @@ VALUES
     '1'
   ),
   (
-    '15',
     'Aqua',
     '{
   "links": {
@@ -1014,7 +1008,6 @@ VALUES
     '1'
   ),
   (
-    '17',
     'Colbolt',
     '{
   "links": {
@@ -1213,7 +1206,6 @@ VALUES
     '1'
   ),
   (
-    '18',
     'Dracula',
     '{
   "links": {
@@ -1412,7 +1404,6 @@ VALUES
     '1'
   ),
   (
-    '19',
     'Github Light',
     '{
   "links": {
@@ -1611,7 +1602,6 @@ VALUES
     '1'
   ),
   (
-    '20',
     'Tropical Sunset',
     '{
   "links": {
@@ -1802,7 +1792,6 @@ VALUES
     '1'
   ),
   (
-    '21',
     'Parma Violet',
     '{
   "links": {
@@ -2001,7 +1990,6 @@ VALUES
     '1'
   ),
   (
-    '22',
     'CyberNeon Flux',
     '{
   "links": {
@@ -2294,7 +2282,6 @@ VALUES
     '1'
   ),
   (
-    '23',
     'Amethyst',
     '{
   "links": {
@@ -2522,7 +2509,6 @@ VALUES
     '1'
   ),
   (
-    '32',
     'Galaxy',
     '{
   "links": {
@@ -2721,7 +2707,6 @@ VALUES
     '1'
   ),
   (
-    '33',
     'Cave Dweller',
     '{
   "links": {
@@ -2918,7 +2903,7 @@ VALUES
     '2025-02-28 21:16:29',
     'Dark',
     '1'
-  ) ON CONFLICT(id) DO
+  ) ON CONFLICT(name) DO
 UPDATE
 SET
   theme = excluded.theme,
