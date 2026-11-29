@@ -772,6 +772,8 @@
       "chunked_uploads_disabled_but_default": "Definiu o modo de carregamento predefinido como em blocos, mas os carregamentos em blocos estão desactivados!",
       "clean_files_after": "Eliminar Ficheiros Após",
       "clean_files_after_description": "Quanto tempo após uma partilha expirar, ela será eliminada do sistema.",
+      "upload_parallel_connections": "Ligações de envio em paralelo",
+      "upload_parallel_connections_description": "Quantas ligações o navegador usa ao mesmo tempo ao enviar ficheiros. Vários ficheiros são enviados lado a lado, e ficheiros de 256 MB ou mais são divididos em partes que o servidor junta no fim. Juntar precisa de espaço livre igual ao tamanho do ficheiro e demora um pouco. Defina 1 se os envios falharem mesmo no fim atrás de um proxy com tempo limite curto. Entre 1 e 8.",
       "days": "Dias",
       "default_expiry_time": "Prazo de validade por defeito",
       "default_language": "Lingua Predefinida",

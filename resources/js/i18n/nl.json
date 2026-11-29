@@ -793,6 +793,8 @@
       "chunked_uploads_disabled_but_default": "U hebt de standaard uploadmodus ingesteld op gebundeld, maar gebundelde uploads zijn uitgeschakeld!",
       "clean_files_after": "Bestanden opschonen na",
       "clean_files_after_description": "Hoe lang nadat een gedeelde link is verlopen worden de bestanden verwijderd uit het systeem.",
+      "upload_parallel_connections": "Parallelle uploadverbindingen",
+      "upload_parallel_connections_description": "Hoeveel verbindingen de browser tegelijk gebruikt bij het uploaden. Meerdere bestanden worden naast elkaar geüpload, en bestanden van 256 MB of groter worden in delen gesplitst die de server aan het eind samenvoegt. Samenvoegen vraagt vrije schijfruimte ter grootte van het bestand en kost even tijd. Zet op 1 als uploads helemaal aan het eind mislukken achter een proxy met een korte time-out. Tussen 1 en 8.",
       "days": "Dagen",
       "default_expiry_time": "Standaard verlooptijd",
       "default_language": "Standaard Taal",

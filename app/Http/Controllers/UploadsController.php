@@ -36,10 +36,11 @@ class UploadsController extends Controller
       ], 401);
     }
 
-    // Check if the upload session exists and belongs to this user
+    // Check if the upload session exists and belongs to this user.
+    // Parallel uploads are resumed from their partial uploads.
     $session = UploadSession::where('upload_id', $uploadId)
       ->where('user_id', $user->id)
-      ->whereIn('status', ['pending', 'complete'])
+      ->whereIn('status', ['pending', 'complete', 'partial'])
       ->first();
 
     if (!$session) {

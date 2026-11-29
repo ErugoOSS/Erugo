@@ -51,6 +51,8 @@ const currentFileUploadedBytes = ref(0)
 const currentFileTotalBytes = ref(0)
 const currentFilePath = ref('')
 const completedFiles = ref([])
+// Path of each file uploading right now, mapped to its percentage
+const activeUploads = ref({})
 const uploadStartTime = ref(null)
 const uploadTick = ref(0) // Reactive trigger for time-based computed properties
 let uploadTickInterval = null
@@ -442,8 +444,18 @@ const doTusUpload = async (uploadId) => {
           currentFileTotalBytes.value = progress.currentFileTotalBytes
         }
 
-        // Track current file path and completed files
-        if (progress.currentFilePath) {
+        // Several files can upload at once, so the uploader reports which
+        // are in progress and which have finished.
+        if (progress.activeUploads) {
+          activeUploads.value = progress.activeUploads
+        }
+        if (progress.completedFilePaths) {
+          completedFiles.value = progress.completedFilePaths
+          if (progress.currentFilePath) {
+            currentFilePath.value = progress.currentFilePath
+          }
+        } else if (progress.currentFilePath) {
+          // Bundled uploads only report one file at a time
           // If the file changed, mark the previous one as completed
           if (currentFilePath.value && currentFilePath.value !== progress.currentFilePath) {
             if (!completedFiles.value.includes(currentFilePath.value)) {
@@ -510,6 +522,7 @@ const resetUploadState = () => {
     currentFileTotalBytes.value = 0
     currentFilePath.value = ''
     completedFiles.value = []
+    activeUploads.value = {}
     uploadStartTime.value = null
     speedBaselineTime.value = null
     speedBaselineBytes.value = 0
@@ -954,6 +967,7 @@ const filesByDirectory = computed(() => {
           :current-uploading-file="currentFilePath"
           :current-file-progress="currentFileProgress"
           :completed-files="completedFiles"
+          :active-uploads="activeUploads"
         />
       </template>
 

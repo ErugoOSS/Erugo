@@ -65,6 +65,7 @@ const settings = ref({
   max_share_size: '',
   max_share_size_unit: '',
   allow_file_replacement: '1',
+  upload_parallel_connections: '4',
   clean_files_after_days: '',
   share_url_mode: 'haiku',
   share_url_pattern: '******',
@@ -747,6 +748,17 @@ const handleDeleteAuthProvider = async (id) => {
                     placeholder="30"
                   />
                 </div>
+                <div class="setting-group-body-item">
+                  <label for="upload_parallel_connections">{{ $t('settings.system.upload_parallel_connections') }}</label>
+                  <input
+                    type="number"
+                    id="upload_parallel_connections"
+                    v-model="settings.upload_parallel_connections"
+                    min="1"
+                    max="8"
+                    placeholder="4"
+                  />
+                </div>
                 <h6 id="file_replacement" class="mt-3 mb-3">{{ $t('settings.system.file_replacement') }}</h6>
                 <div class="setting-group-body-item">
                   <div class="checkbox-container">
@@ -811,6 +823,8 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.max_share_size_description') }}</p>
               <h6>{{ $t('settings.system.clean_files_after') }}</h6>
               <p>{{ $t('settings.system.clean_files_after_description') }}</p>
+              <h6>{{ $t('settings.system.upload_parallel_connections') }}</h6>
+              <p>{{ $t('settings.system.upload_parallel_connections_description') }}</p>
               <h6>{{ $t('settings.system.allow_file_replacement') }}</h6>
               <p>{{ $t('settings.system.allow_file_replacement_description') }}</p>
               <h6>{{ $t('settings.system.allow_reverse_shares') }}</h6>

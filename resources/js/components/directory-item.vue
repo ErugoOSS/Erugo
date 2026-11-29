@@ -43,6 +43,11 @@ const props = defineProps({
     type: Array,
     default: () => []
   },
+  // Path of each file uploading right now, mapped to its percentage
+  activeUploads: {
+    type: Object,
+    default: () => ({})
+  },
   disabled: {
     type: Boolean,
     default: false
@@ -55,13 +60,18 @@ const getFileStatus = (file) => {
   if (props.completedFiles.includes(filePath)) {
     return 'completed'
   }
-  if (props.currentUploadingFile === filePath) {
+  if (filePath in props.activeUploads || props.currentUploadingFile === filePath) {
     return 'uploading'
   }
   if (props.isUploading) {
     return 'waiting'
   }
   return 'idle'
+}
+
+const getFileProgress = (file) => {
+  const filePath = file.fullPath || file.name
+  return props.activeUploads[filePath] ?? props.currentFileProgress
 }
 
 const openDirectories = ref([])
@@ -139,7 +149,7 @@ function getDirectories(structure) {
           </template>
           <template v-else-if="getFileStatus(file) === 'uploading'">
             <Loader class="status-icon uploading spin" />
-            <span class="progress-text">{{ Math.round(currentFileProgress) }}%</span>
+            <span class="progress-text">{{ Math.round(getFileProgress(file)) }}%</span>
           </template>
           <template v-else-if="getFileStatus(file) === 'completed'">
             <Check class="status-icon completed" />
@@ -197,7 +207,7 @@ function getDirectories(structure) {
               </template>
               <template v-else-if="getFileStatus(file) === 'uploading'">
                 <Loader class="status-icon uploading spin" />
-                <span class="progress-text">{{ Math.round(currentFileProgress) }}%</span>
+                <span class="progress-text">{{ Math.round(getFileProgress(file)) }}%</span>
               </template>
               <template v-else-if="getFileStatus(file) === 'completed'">
                 <Check class="status-icon completed" />
@@ -224,6 +234,7 @@ function getDirectories(structure) {
           :current-uploading-file="currentUploadingFile"
           :current-file-progress="currentFileProgress"
           :completed-files="completedFiles"
+          :active-uploads="activeUploads"
           :disabled="disabled"
         />
       </div>
