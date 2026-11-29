@@ -14,6 +14,8 @@ The Docker Hub token is kept in a GitHub environment called `release`, not in th
 3. **Tag ruleset.** Go to Settings > Rules > Rulesets > New ruleset > New tag ruleset. Name it `release tags`, set enforcement to **Active**, add the **Repository admin** role under **Bypass list**, add the target `v*` under **Target tags**, and tick **Restrict creations**, **Restrict updates** and **Restrict deletions**. Only repo admins and org owners can then create or move a version tag.
 4. **Repository secrets.** Make sure there's no `DOCKERHUB_USERNAME` or `DOCKERHUB_TOKEN` under Settings > Secrets and variables > Actions > Repository secrets. If there is, delete it.
 5. **GHCR package.** GHCR needs no secret, because the build job logs in with the workflow's own `GITHUB_TOKEN`. The first release creates the package and links it to this repo. New packages can start out private, so after that first release open the `erugo` package under the ErugoOSS organisation's Packages tab, and if it isn't public, go to Package settings > Change visibility and make it public. Until then, nobody else can pull from GHCR.
+
+   If the package was first created some other way, for example by pushing by hand as described under "Manual fallback" below, the workflow can't push to it. The push fails with `denied: permission_denied: write_package`. To fix it, open the package, go to Package settings > Manage Actions access, add `ErugoOSS/Erugo` and give it the Write role. A package that's only linked to the repo through the `image.source` label isn't enough.
 6. **Roles.** Anyone with the Admin role on the repo, and any org owner, can change environments and rulesets, so give other maintainers Write or Maintain, not Admin.
 
 ## Cutting a release
