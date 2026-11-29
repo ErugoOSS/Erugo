@@ -1073,12 +1073,17 @@ export const cloneShare = async (shareId, name = null) => {
   return data.data.share
 }
 
-export const getShare = async (id) => {
-  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}`, {
+// Plain fetch rather than fetchWithAuth: a wrong share password comes back
+// as 401, and fetchWithAuth would treat that as an expired login. The share
+// page only needs the refresh cookie, which the browser sends anyway.
+export const getShare = async (id, password = null) => {
+  const headers = { ...addJsonHeader() }
+  if (password) {
+    headers['X-Share-Password'] = password
+  }
+  const response = await fetch(`${apiUrl}/api/shares/${id}`, {
     method: 'GET',
-    headers: {
-      ...addJsonHeader()
-    }
+    headers
   })
   const data = await response.json()
   if (!response.ok) {

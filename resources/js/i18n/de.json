@@ -1032,7 +1032,8 @@
     "download": {
       "invalid_password": "Freigabepasswort ist ungültig",
       "password_required": "Sie müssen das Passwort eingeben, um diese Freigabe herunterzuladen.",
-      "password_required_short": "Passwort eingeben"
+      "password_required_short": "Passwort eingeben",
+      "unlock": "Entsperren"
     },
     "download_limit_reached": "Download-Grenze erreicht",
     "download_limit_reached.message": "Die Freigabe, die Sie herunterladen möchten, hat ihr Download-Limit erreicht. Bitten Sie den Ersteller der Freigabe, das Download-Limit zu erhöhen.",

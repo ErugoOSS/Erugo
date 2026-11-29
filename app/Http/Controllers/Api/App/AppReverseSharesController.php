@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\App;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ReverseShareInvite;
+use App\Support\ReverseShareInviteToken;
 use App\Models\Setting;
 use App\Mail\reverseShareInviteMail;
 use App\Jobs\sendEmail;
@@ -95,6 +96,7 @@ class AppReverseSharesController extends Controller
             ->first();
 
         $encryptedToken = null;
+        $expiresAt = now()->addDays(7);
         $guestUserId = null;
 
         if ($existingUser) {
@@ -113,8 +115,7 @@ class AppReverseSharesController extends Controller
             $guestUserId = $guestUser->id;
 
             // Generate a token only for guest users
-            $token = auth()->tokenById($guestUser->id);
-            $encryptedToken = Crypt::encryptString($token);
+            $encryptedToken = ReverseShareInviteToken::issue($guestUser, $expiresAt);
         }
 
         $invite = ReverseShareInvite::create([
@@ -123,7 +124,7 @@ class AppReverseSharesController extends Controller
             'recipient_name' => $request->recipient_name,
             'recipient_email' => $request->recipient_email,
             'message' => $request->message,
-            'expires_at' => now()->addDays(7)
+            'expires_at' => $expiresAt
         ]);
 
         sendEmail::dispatch($request->recipient_email, reverseShareInviteMail::class, [
@@ -207,7 +208,7 @@ class AppReverseSharesController extends Controller
             ], 410);
         }
 
-        if ($invite->isUsed()) {
+        if ($invite->isFinished()) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'INVITE_ALREADY_USED',
@@ -215,10 +216,8 @@ class AppReverseSharesController extends Controller
             ], 410);
         }
 
-        $invite->markAsUsed();
-
-        // Invalidate the old token
-        auth()->invalidate();
+        // The invite and the emailed token stay valid until the guest's upload
+        // creates a share, so a failed or abandoned upload can be retried.
 
         // Return new tokens for the guest user
         return $this->respondWithTokens($user, $request->device_name, $invite);
@@ -285,7 +284,7 @@ class AppReverseSharesController extends Controller
             ], 410);
         }
 
-        if ($invite->isUsed()) {
+        if ($invite->isFinished()) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'INVITE_ALREADY_USED',

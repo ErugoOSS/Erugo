@@ -162,18 +162,16 @@ class AuthController extends Controller
             ], 404);
         }
 
-        if ($invite->isUsed()) {
+        if ($invite->isFinished()) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invite already used'
             ], 404);
         }
 
-        $invite->markAsUsed();
-
-        //invalidate the token
-        auth()->invalidate();
-
+        // The invite and the emailed token stay valid until the guest's upload
+        // creates a share, so a failed or abandoned upload can be retried
+        // from the same link.
         return $this->respondWithToken($user);
     }
 
@@ -467,7 +465,7 @@ class AuthController extends Controller
             ], 400);
         }
 
-        if ($invite->isUsed()) {
+        if ($invite->isFinished()) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invite already used'

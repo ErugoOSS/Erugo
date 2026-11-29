@@ -224,7 +224,7 @@ Route::group([], function ($router) {
     Route::match(['GET', 'POST'], '/shares/{share}/download', [SharesController::class, 'download'])->name('shares.download');
     
     //download specific file from share [public] - filepath can include nested directories
-    Route::get('/shares/{share}/download/file/{filepath}', [SharesController::class, 'downloadFile'])
+    Route::match(['GET', 'POST'], '/shares/{share}/download/file/{filepath}', [SharesController::class, 'downloadFile'])
         ->where('filepath', '.*')
         ->name('shares.downloadFile');
 

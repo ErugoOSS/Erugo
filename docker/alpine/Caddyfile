@@ -110,6 +110,16 @@
         try_files {path} {path}/ /index.php?{query}
         
         # Enable PHP processing
-        php_fastcgi unix//run/php/php-fpm.sock
+        # Read up to 16 MB of a request body before handing the request to
+        # PHP-FPM. Without this a client that stops sending halfway ties up
+        # an FPM worker forever, and with only 5 workers a handful of those
+        # hangs the whole site (#256). Caddy now does the waiting instead.
+        # Almost every request to PHP is far smaller than this, since share
+        # uploads go to tusd. Only a background video over 16 MB still
+        # streams straight through. A bigger buffer would let anyone make
+        # Caddy hold more memory per connection.
+        php_fastcgi unix//run/php/php-fpm.sock {
+            request_buffers 16MiB
+        }
     }
 }
