@@ -37,6 +37,13 @@ class SettingsController extends Controller
 
                 $value = $settingData['value'] ?? null;
 
+                // Older versions of the settings screen sent empty values as
+                // the text "null". A browser tab still running that code can
+                // keep doing so, so store it as a real null.
+                if ($value === 'null') {
+                    $value = null;
+                }
+
                 // The UI never receives secret values, so an empty one means
                 // "leave it as it is". Clearing a secret has to be asked for.
                 if (SettingAccess::isSecret($setting->key)) {

@@ -31,5 +31,21 @@ try {
   fail('incomplete theme throws: ' + e.message)
 }
 
+// 3. Saving settings must not turn empty values into the text "null".
+const { settingsToEntries } = await import('../../resources/js/lib/settingsPayload.js')
+const entries = Object.fromEntries(settingsToEntries({
+  empty: null,
+  missing: undefined,
+  text: 'hello',
+  number: 25,
+  flag: false,
+  list: ['a', 'b'],
+  obj: { a: 1 }
+}).map(({ key, value }) => [key, value]))
+const expected = { empty: '', missing: '', text: 'hello', number: '25', flag: 'false', list: 'a,b', obj: '{"a":1}' }
+for (const [key, value] of Object.entries(expected)) {
+  if (entries[key] !== value) fail(`settingsToEntries sends ${key} as ${JSON.stringify(entries[key])}, expected ${JSON.stringify(value)}`)
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

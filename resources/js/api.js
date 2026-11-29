@@ -6,6 +6,7 @@ import debounce from './debounce'
 import * as tus from 'tus-js-client'
 import { watch } from 'vue'
 import JSZip from 'jszip'
+import { settingsToEntries } from './lib/settingsPayload'
 
 // Bundling configuration for small files
 const BUNDLE_CONFIG = {
@@ -658,30 +659,7 @@ export const getSettingById = async (id) => {
 
 // extraEntries are sent as-is, for secret settings that need { key, value, clear }.
 export const saveSettingsById = async (settings, extraEntries = []) => {
-  console.log('save settings', settings)
-  const settingsArray = []
-  const keys = Object.keys(settings)
-  for (const key of keys) {
-    //if the value is a file, convert it to a string
-    if (settings[key] instanceof File) {
-      settings[key] = settings[key].name
-    }
-
-    //if it's an array, convert it to a string
-    if (Array.isArray(settings[key])) {
-      settings[key] = settings[key].join(',')
-    }
-
-    //if it's an object, convert it to a string
-    if (typeof settings[key] === 'object') {
-      settings[key] = JSON.stringify(settings[key])
-    }
-
-    settingsArray.push({
-      key: key,
-      value: settings[key] + ''
-    })
-  }
+  const settingsArray = settingsToEntries(settings)
 
   const response = await fetchWithAuth(`${apiUrl}/api/settings`, {
     method: 'PUT',
