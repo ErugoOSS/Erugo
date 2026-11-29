@@ -371,8 +371,7 @@ class AppUploadsController extends Controller
                 Log::error('Guest user has no invite user', ['user_id' => $user->id]);
             }
 
-            $invite->guest_user_id = null;
-            $invite->save();
+            $invite->finishGuestUpload();
 
             // Log the user out and delete the guest user
             Auth::logout();

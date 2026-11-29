@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Models\ReverseShareInvite;
+use App\Support\ReverseShareInviteToken;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Crypt;
 use App\Jobs\sendEmail;
 use App\Mail\reverseShareInviteMail;
 use App\Models\Setting;
@@ -65,6 +65,7 @@ class ReverseSharesController extends Controller
             ->first();
 
         $encryptedToken = null;
+        $expiresAt = now()->addDays(7);
         $guestUserId = null;
 
         if ($existingUser) {
@@ -83,8 +84,7 @@ class ReverseSharesController extends Controller
             $guestUserId = $guestUser->id;
 
             // Generate a token only for guest users
-            $token = auth()->tokenById($guestUser->id);
-            $encryptedToken = Crypt::encryptString($token);
+            $encryptedToken = ReverseShareInviteToken::issue($guestUser, $expiresAt);
         }
 
         $invite = ReverseShareInvite::create([
@@ -93,7 +93,7 @@ class ReverseSharesController extends Controller
             'recipient_name' => $request->recipient_name,
             'recipient_email' => $request->recipient_email,
             'message' => $request->message,
-            'expires_at' => now()->addDays(7)
+            'expires_at' => $expiresAt
         ]);
 
         sendEmail::dispatch($request->recipient_email, reverseShareInviteMail::class, [
