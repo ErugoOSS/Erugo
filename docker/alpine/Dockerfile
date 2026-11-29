@@ -1,5 +1,12 @@
+# The two build stages run on the build machine's own platform, even when
+# building for another one. What they produce (vendor/ and public/build/)
+# is plain PHP and JS, the same for every platform, so there's nothing to
+# gain from building it under emulation. On GitHub's amd64 runners the arm64
+# build used to run npm and Node under QEMU, which was slow and sometimes
+# crashed with an illegal instruction.
+
 # Build Stage for PHP dependencies
-FROM php:8.4-cli-alpine AS composer
+FROM --platform=$BUILDPLATFORM php:8.4-cli-alpine AS composer
 WORKDIR /app
 RUN apk add --no-cache git unzip \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
@@ -7,7 +14,7 @@ COPY . .
 RUN composer install --no-interaction --optimize-autoloader
 
 # Build Stage for Node.js dependencies and assets
-FROM node:20-alpine AS node
+FROM --platform=$BUILDPLATFORM node:20-alpine AS node
 WORKDIR /app
 COPY . .
 
