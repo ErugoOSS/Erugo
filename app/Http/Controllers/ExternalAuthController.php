@@ -13,6 +13,7 @@ use App\Services\SettingsService;
 use App\Models\AuthProvider;
 use App\Models\UserAuthProvider;
 use App\Models\AppAuthState;
+use App\Support\AppCallbackScheme;
 use Jumbojett\OpenIDConnectClient;
 
 /**
@@ -122,13 +123,7 @@ class ExternalAuthController extends Controller
             
             if ($authState && !$authState->isExpired() && $authState->provider_id === $provider->id) {
                 // This is an app flow - redirect to the native app with the code
-                $callbackScheme = $authState->callback_scheme;
-                $redirectUrl = $callbackScheme . '://auth-callback?' . http_build_query([
-                    'code' => $code,
-                    'state' => $state,
-                ]);
-                
-                return redirect()->away($redirectUrl);
+                return $this->redirectToApp($authState, $code, $state);
             }
         }
 
@@ -459,40 +454,46 @@ class ExternalAuthController extends Controller
             return $this->appCallbackError('Provider mismatch');
         }
 
-        // Build the redirect URL for the native app
-        $callbackScheme = $authState->callback_scheme;
-        $redirectUrl = $callbackScheme . '://auth-callback?' . http_build_query([
+        return $this->redirectToApp($authState, $code, $state);
+    }
+
+    /**
+     * Send the sign-in code back to the native app at
+     * <callback_scheme>://auth-callback.
+     *
+     * The scheme is checked again here, not only when the flow starts, so a
+     * state saved before the allowlist existed can't send the code to a
+     * website.
+     */
+    private function redirectToApp(AppAuthState $authState, string $code, string $state)
+    {
+        if (!AppCallbackScheme::isAllowed($authState->callback_scheme)) {
+            $authState->delete();
+            return $this->appCallbackError('This app sign-in link is not valid');
+        }
+
+        $redirectUrl = strtolower($authState->callback_scheme) . '://auth-callback?' . http_build_query([
             'code' => $code,
             'state' => $state,
         ]);
 
-        // Redirect to the native app
         return redirect()->away($redirectUrl);
     }
 
     /**
-     * Return an error page for app callback errors
+     * Return an error for app callback errors
+     *
+     * We can't redirect to the app, so the message is shown as plain text in
+     * the sign-in browser. This used to render the shares.failed view, which
+     * needs the theme settings and so failed with a 500 every time.
      *
      * @param string $message The error message
      * @return \Illuminate\Http\Response
      */
     private function appCallbackError($message)
     {
-        // For app callbacks, we show a simple error page since we can't redirect to the app
-        return response()->view('shares.failed', [
-            'error_message' => $message,
-            'settings' => $this->getBasicSettings()
-        ], 400);
-    }
-
-    /**
-     * Get basic settings for error pages
-     */
-    private function getBasicSettings()
-    {
-        return [
-            'application_name' => $this->settings->get('application_name') ?? 'Erugo',
-            'api_url' => env('APP_URL'),
-        ];
+        return response($message, 400)
+            ->header('Content-Type', 'text/plain; charset=UTF-8')
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 }

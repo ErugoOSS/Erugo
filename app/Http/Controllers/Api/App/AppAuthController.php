@@ -12,6 +12,7 @@ use App\Models\LiveshareMember;
 use App\Models\AuthProvider;
 use App\Models\AppAuthState;
 use App\Models\UserAuthProvider;
+use App\Support\AppCallbackScheme;
 use App\Mail\passwordResetMail;
 use App\Mail\emailVerificationMail;
 use App\Jobs\sendEmail;
@@ -682,7 +683,7 @@ class AppAuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'provider_id' => 'required|integer',
-            'callback_scheme' => 'required|string|max:50',
+            'callback_scheme' => AppCallbackScheme::rules(),
             'device_name' => 'nullable|string|max:255',
         ]);
 
@@ -927,7 +928,7 @@ class AppAuthController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'provider_id' => 'required|integer',
-            'callback_scheme' => 'required|string|max:50',
+            'callback_scheme' => AppCallbackScheme::rules(),
         ]);
 
         if ($validator->fails()) {
