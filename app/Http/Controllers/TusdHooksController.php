@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -105,7 +106,7 @@ class TusdHooksController extends Controller
             $token = str_replace('Bearer ', '', $authHeader);
 
             // Validate the JWT token
-            $user = JWTAuth::setToken($token)->authenticate();
+            $user = AuthTokens::userFromToken($token);
 
             if (!$user) {
                 Log::warning('tusd pre-create: Invalid token');
@@ -113,6 +114,19 @@ class TusdHooksController extends Controller
                     'ok' => false,
                     'message' => 'Unauthorized: Invalid token'
                 ], 401);
+            }
+
+            // An upload must say how big it is up front. With a deferred
+            // length tusd reports a size of 0 here, which would get past
+            // every size check below.
+            if (!empty($payload['Event']['Upload']['SizeIsDeferred'])) {
+                Log::warning('tusd pre-create: Deferred upload length refused', [
+                    'user_id' => $user->id,
+                ]);
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'The upload size must be given when the upload starts'
+                ], 400);
             }
 
             $fileSize = $payload['Event']['Upload']['Size'] ?? 0;
@@ -232,7 +246,7 @@ class TusdHooksController extends Controller
             // Extract authorization header to get user
             $authHeader = $payload['Event']['HTTPRequest']['Header']['Authorization'][0] ?? null;
             $token = str_replace('Bearer ', '', $authHeader);
-            $user = JWTAuth::setToken($token)->authenticate();
+            $user = AuthTokens::userFromToken($token);
 
             // Get metadata from the upload
             $metadata = $payload['Event']['Upload']['MetaData'] ?? [];
@@ -368,6 +382,49 @@ class TusdHooksController extends Controller
     }
 
     /**
+     * Most files one bundle may hold.
+     */
+    private const MAX_BUNDLE_FILES = 10000;
+
+    /**
+     * The zip entries to unpack: the files the manifest lists that are really
+     * in the zip. Null if, unpacked, they would hold more files than
+     * MAX_BUNDLE_FILES or be bigger than the upload size limit.
+     */
+    protected function bundleEntriesToExtract(\ZipArchive $zip, array $manifestFiles): ?array
+    {
+        if (count($manifestFiles) > self::MAX_BUNDLE_FILES) {
+            return null;
+        }
+
+        $maxUploadSize = app(SettingsService::class)->getMaxUploadSize();
+
+        $entries = [];
+        $total = 0;
+
+        foreach ($manifestFiles as $fileInfo) {
+            $safePath = $this->sanitizeBundlePath((string) ($fileInfo['path'] ?? ''));
+            if ($safePath === null) {
+                continue;
+            }
+
+            $stat = $zip->statName($safePath);
+            if ($stat === false) {
+                continue;
+            }
+
+            $total += (int) $stat['size'];
+            if ($maxUploadSize && $total > $maxUploadSize) {
+                return null;
+            }
+
+            $entries[] = $safePath;
+        }
+
+        return array_values(array_unique($entries));
+    }
+
+    /**
      * Handle a bundle upload - extract the zip and create File records for each file
      */
     protected function handleBundleUpload(string $uploadId, UploadSession $session, array $metadata)
@@ -423,9 +480,36 @@ class TusdHooksController extends Controller
                 return response()->json(['ok' => true]);
             }
 
-            // Extract all files
-            $zip->extractTo($extractDir);
+            // Only unpack the files the manifest lists, and check their real
+            // sizes first, so a small zip can't unpack into something huge.
+            $entries = $this->bundleEntriesToExtract($zip, $manifest['files']);
+            if ($entries === null) {
+                Log::warning('tusd post-finish: Bundle refused, too large or too many files when unpacked', [
+                    'upload_id' => $uploadId
+                ]);
+                $zip->close();
+                $session->status = 'failed';
+                $session->save();
+                return response()->json(['ok' => true]);
+            }
+
+            if (!empty($entries)) {
+                $zip->extractTo($extractDir, $entries);
+            }
             $zip->close();
+
+            // The sizes checked above come from the zip's own directory, which
+            // the uploader wrote. Check what actually landed on disk as well.
+            $maxUploadSize = app(SettingsService::class)->getMaxUploadSize();
+            if ($maxUploadSize && $this->directorySize($extractDir) > $maxUploadSize) {
+                Log::warning('tusd post-finish: Bundle refused, unpacked files exceed the upload size limit', [
+                    'upload_id' => $uploadId
+                ]);
+                \Illuminate\Support\Facades\File::deleteDirectory($extractDir);
+                $session->status = 'failed';
+                $session->save();
+                return response()->json(['ok' => true]);
+            }
 
             // Delete the manifest file from extracted directory
             $manifestPath = $extractDir . '/__erugo_manifest__.json';
@@ -480,7 +564,8 @@ class TusdHooksController extends Controller
                     'name'          => $sanitizedFilename,
                     'original_name' => $fileInfo['originalName'],
                     'type'          => $fileInfo['type'] ?? 'application/octet-stream',
-                    'size'          => $fileInfo['size'],
+                    // The real size on disk, not the size the manifest claims.
+                    'size'          => filesize($extractedFilePath),
                     'temp_path'     => 'uploads/' . $uploadId . '_extracted/' . $safePath,
                     'storage_id'    => Str::uuid()->toString(),
                 ]);
@@ -577,6 +662,21 @@ class TusdHooksController extends Controller
      * Sanitize a bundle file path to prevent path traversal attacks
      * Returns null if the path is dangerous and should be skipped
      */
+    private function directorySize(string $dir): int
+    {
+        $total = 0;
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($files as $file) {
+            if ($file->isFile() && !$file->isLink()) {
+                $total += $file->getSize();
+            }
+        }
+
+        return $total;
+    }
+
     private function sanitizeBundlePath(string $path): ?string
     {
         // Normalize directory separators

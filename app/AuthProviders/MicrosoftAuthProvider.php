@@ -27,6 +27,18 @@ class MicrosoftAuthProvider extends BaseAuthProvider
     $this->provider = $provider;
   }
 
+  /**
+   * Microsoft doesn't say whether it checked an email address. On a
+   * multi-tenant setup ("common", "organizations" or "consumers") anyone can
+   * create a tenant and give a user any mail address they like, so those
+   * emails can't be trusted. With a single tenant, only that organisation's
+   * admins can set them.
+   */
+  private function emailsAreTrusted(): bool
+  {
+    return !in_array(strtolower((string) $this->tenant), ['common', 'organizations', 'consumers'], true);
+  }
+
   private function getConfig(bool $asArray = false)
   {
     if (!$asArray) {
@@ -99,7 +111,7 @@ class MicrosoftAuthProvider extends BaseAuthProvider
         'name' => $user->name,
         'email' => $user->email,
         'avatar' => $user->avatar ?? null,
-        'verified' => $user->user['email_verified'] ?? false
+        'verified' => $this->emailsAreTrusted()
       ]);
     } catch (Exception $e) {
       // Log the error for debugging
@@ -182,7 +194,7 @@ class MicrosoftAuthProvider extends BaseAuthProvider
       'name' => $userInfo['displayName'],
       'email' => $userInfo['mail'] ?? $userInfo['userPrincipalName'],
       'avatar' => null, // Microsoft Graph requires a separate call for avatar
-      'verified' => true // Microsoft accounts are verified
+      'verified' => $this->emailsAreTrusted()
     ]);
   }
 

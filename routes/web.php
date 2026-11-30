@@ -109,19 +109,20 @@ Route::get('/shares/{share}', function ($shareId) {
     $theme = Theme::where('active', true)->first();
 
     return view('app', ['settings' => $indexedSettings, 'theme' => $theme]);
-});
+})->middleware('throttle:share-download');
 
 // Direct download route with filename in URL (for wget compatibility - wget uses URL path for filename)
 Route::get('/shares/{share}/{filename}', function ($shareId, $filename) {
     $controller = app(\App\Http\Controllers\SharesController::class);
     return $controller->download($shareId);
-})->where('filename', '[^/]+'); // Only match single filename, not paths
+})->where('filename', '[^/]+') // Only match single filename, not paths
+    ->middleware('throttle:share-download');
 
 // Download specific file from a multi-file share (supports nested paths)
 Route::get('/shares/{share}/file/{filepath}', function ($shareId, $filepath) {
     $controller = app(\App\Http\Controllers\SharesController::class);
     return $controller->downloadFile($shareId, $filepath);
-})->where('filepath', '.*');
+})->where('filepath', '.*')->middleware('throttle:share-download');
 
 // Live-share pages 404 unless ERUGO_LIVESHARES is on.
 Route::middleware(EnsureLivesharesAvailable::class)->group(function () {

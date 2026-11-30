@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Support\SharePasswords;
 use App\Http\Controllers\Controller;
 use App\Models\Share;
 use App\Models\File;
@@ -192,7 +193,14 @@ class AppSharesController extends Controller
                 ]);
             }
 
-            if (!Hash::check($password, $share->password)) {
+            if (SharePasswords::tooManyAttempts($share)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'SHARE_PASSWORD_LOCKED',
+                    'message' => 'Too many wrong passwords. Please try again later.'
+                ], 429)->header('Retry-After', SharePasswords::retryAfter($share));
+            }
+            if (!SharePasswords::check($share, (string) $password)) {
                 return response()->json([
                     'status' => 'error',
                     'code' => 'SHARE_PASSWORD_INVALID',
@@ -236,7 +244,14 @@ class AppSharesController extends Controller
                     'message' => 'Password required'
                 ], 401);
             }
-            if (!Hash::check($password, $share->password)) {
+            if (SharePasswords::tooManyAttempts($share)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'SHARE_PASSWORD_LOCKED',
+                    'message' => 'Too many wrong passwords. Please try again later.'
+                ], 429)->header('Retry-After', SharePasswords::retryAfter($share));
+            }
+            if (!SharePasswords::check($share, (string) $password)) {
                 return response()->json([
                     'status' => 'error',
                     'code' => 'SHARE_PASSWORD_INVALID',
@@ -347,7 +362,14 @@ class AppSharesController extends Controller
                     'message' => 'Password required'
                 ], 401);
             }
-            if (!Hash::check($password, $share->password)) {
+            if (SharePasswords::tooManyAttempts($share)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'SHARE_PASSWORD_LOCKED',
+                    'message' => 'Too many wrong passwords. Please try again later.'
+                ], 429)->header('Retry-After', SharePasswords::retryAfter($share));
+            }
+            if (!SharePasswords::check($share, (string) $password)) {
                 return response()->json([
                     'status' => 'error',
                     'code' => 'SHARE_PASSWORD_INVALID',

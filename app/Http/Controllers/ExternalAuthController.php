@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
@@ -108,8 +109,9 @@ class ExternalAuthController extends Controller
      */
     public function providerCallback($providerUuid)
     {
-        // Retrieve the authentication provider by UUID
-        $provider = AuthProvider::where('uuid', $providerUuid)->first();
+        // Retrieve the authentication provider by UUID. A provider the admin
+        // has switched off can't be used to sign in.
+        $provider = AuthProvider::where('uuid', $providerUuid)->where('enabled', true)->first();
         if (!$provider) {
             return redirect('/')->with('error', 'Provider not found');
         }
@@ -150,7 +152,7 @@ class ExternalAuthController extends Controller
      */
     private function getProviderById($providerId)
     {
-        return AuthProvider::where('id', $providerId)->first();
+        return AuthProvider::where('id', $providerId)->where('enabled', true)->first();
     }
 
     /**
@@ -177,7 +179,7 @@ class ExternalAuthController extends Controller
             return null;
         }
 
-        return Auth::setToken(urldecode($refreshToken))->user();
+        return AuthTokens::userFromRefreshToken(urldecode($refreshToken));
     }
 
     /**
@@ -286,9 +288,14 @@ class ExternalAuthController extends Controller
 
         $providerEmail = strtolower(trim($authProviderUser->email));
 
-        // If trust_email is enabled, try to find a user with the same email
-        if ($provider->trust_email) {
-            $user = User::where('email', $providerEmail)->first();
+        // If trust_email is enabled, try to find a user with the same email.
+        // Only when the provider says it verified the email, or anyone who can
+        // set their own address at the provider could sign in as that user.
+        if ($provider->trust_email && $authProviderUser->hasVerifiedEmail()) {
+            // Skip accounts whose owner changed the email themselves and
+            // hasn't proven it yet, or anyone could claim a colleague's
+            // address in their profile and catch the colleague's first SSO login.
+            $user = User::where('email', $providerEmail)->where('email_unconfirmed', false)->first();
         }
 
         // If no user found and allow_registration is enabled, create a new user
@@ -398,7 +405,7 @@ class ExternalAuthController extends Controller
         }
 
         $refreshMinutes = config('jwt.refresh_token_ttl.web');
-        $refreshToken = Auth::setTTL($refreshMinutes)->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);
 
         // Create HTTP-only secure cookie with refresh token
         $cookie = cookie('refresh_token', urlencode($refreshToken), $refreshMinutes, null, null, true, true);
@@ -449,7 +456,7 @@ class ExternalAuthController extends Controller
         }
 
         // Verify the provider matches
-        $provider = AuthProvider::where('uuid', $providerUuid)->first();
+        $provider = AuthProvider::where('uuid', $providerUuid)->where('enabled', true)->first();
         if (!$provider || $provider->id !== $authState->provider_id) {
             return $this->appCallbackError('Provider mismatch');
         }

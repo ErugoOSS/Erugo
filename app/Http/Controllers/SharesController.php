@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SharePasswords;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -92,7 +93,14 @@ class SharesController extends Controller
         ]);
       }
 
-      if (!Hash::check($password, $share->password)) {
+      if (SharePasswords::tooManyAttempts($share)) {
+        return response()->json([
+          'status' => 'error',
+          'message' => 'Too many wrong passwords. Please try again later.'
+        ], 429)->header('Retry-After', SharePasswords::retryAfter($share));
+      }
+
+      if (!SharePasswords::check($share, $password)) {
         return response()->json([
           'status' => 'error',
           'message' => 'Invalid password'
@@ -223,7 +231,10 @@ class SharesController extends Controller
       if (!$password) {
         return redirect()->to('/shares/' . $shareId . '?error=password_required');
       }
-      if (!Hash::check($password, $share->password)) {
+      if (SharePasswords::tooManyAttempts($share)) {
+        return redirect()->to('/shares/' . $shareId . '?error=too_many_attempts');
+      }
+      if (!SharePasswords::check($share, (string) $password)) {
         return redirect()->to('/shares/' . $shareId . '?error=invalid_password');
       }
     }
@@ -319,7 +330,11 @@ class SharesController extends Controller
       if (!$password) {
         return response()->json(['error' => 'Password required'], 401);
       }
-      if (!Hash::check($password, $share->password)) {
+      if (SharePasswords::tooManyAttempts($share)) {
+        return response()->json(['error' => 'Too many wrong passwords. Please try again later.'], 429)
+          ->header('Retry-After', SharePasswords::retryAfter($share));
+      }
+      if (!SharePasswords::check($share, (string) $password)) {
         return response()->json(['error' => 'Invalid password'], 401);
       }
     }

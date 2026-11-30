@@ -1035,6 +1035,7 @@
     "deletes": "Löscht",
     "download": {
       "invalid_password": "Freigabepasswort ist ungültig",
+      "too_many_attempts": "Zu viele falsche Passwörter. Bitte versuchen Sie es später erneut.",
       "password_required": "Sie müssen das Passwort eingeben, um diese Freigabe herunterzuladen.",
       "password_required_short": "Passwort eingeben",
       "unlock": "Entsperren"

@@ -20,8 +20,11 @@ class ReverseShareInviteToken
         $minutes = max(1, (int) ceil(now()->diffInMinutes($expiresAt, true)));
 
         // setTTL changes the JWT factory for the rest of the request, so put it back.
-        $token = Auth::setTTL($minutes)->tokenById($guest->id);
+        // It's marked as a guest token so the refresh endpoints don't take it
+        // as a refresh token.
+        $token = Auth::setTTL($minutes)->claims(['typ' => 'guest'])->tokenById($guest->id);
         Auth::setTTL((int) config('jwt.ttl'));
+        Auth::claims([]);
 
         return Crypt::encryptString($token);
     }

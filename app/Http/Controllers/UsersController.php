@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -136,20 +137,48 @@ class UsersController extends Controller
     }
 
     try {
-      $user->update($validator->validated());
+      $data = $validator->validated();
+      $oldEmail = $user->email;
+
+      $user->fill($data);
+
+      // A changed email isn't trusted for SSO email matching or reverse-share
+      // invites until a password reset link sent to it has been used.
+      if (array_key_exists('email', $data) && $user->email !== $oldEmail) {
+        $user->email_unconfirmed = true;
+      }
 
       if ($unsetMustChangePassword) {
         $user->must_change_password = false;
-        $user->save();
+        // Sign out every other session. This browser gets a new refresh
+        // cookie below, so it stays signed in.
+        $user->token_version = (int) $user->token_version + 1;
       }
 
-      return response()->json([
+      $user->save();
+
+      $response = response()->json([
         'status' => 'success',
         'message' => 'Profile updated successfully',
         'data' => [
           'user' => $user
         ]
       ]);
+
+      if ($unsetMustChangePassword) {
+        $minutes = (int) config('jwt.refresh_token_ttl.web');
+        $response->withCookie(cookie(
+          'refresh_token',
+          AuthTokens::issueRefreshToken($user, $minutes),
+          $minutes,
+          null,
+          null,
+          $request->isSecure(),
+          true
+        ));
+      }
+
+      return $response;
     } catch (\Exception $e) {
       return response()->json(
         ['status' => 'error', 'message' => 'Failed to update profile'],
@@ -426,6 +455,8 @@ class UsersController extends Controller
       $user->password = Hash::make(Str::random(64));
       $user->must_change_password = true;
       $user->remember_token = null;
+      // Sign the user out everywhere.
+      $user->token_version = (int) $user->token_version + 1;
       $user->save();
 
       // Send password reset email

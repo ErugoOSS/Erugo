@@ -1035,6 +1035,7 @@
     "deletes": "Cancella",
     "download": {
       "invalid_password": "La password di condivisione non è valida",
+      "too_many_attempts": "Troppe password errate. Riprova più tardi.",
       "password_required": "Per scaricare questa condivisione è necessario inserire la password.",
       "password_required_short": "Inserisci la password",
       "unlock": "Sblocca"

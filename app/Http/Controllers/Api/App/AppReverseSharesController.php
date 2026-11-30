@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Support\AuthTokens;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ReverseShareInvite;
@@ -276,6 +277,16 @@ class AppReverseSharesController extends Controller
             ], 403);
         }
 
+        // Anyone can type a new email into their profile, so a changed email
+        // only counts once a password reset link sent to it has been used.
+        if ($user->email_unconfirmed) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'EMAIL_UNCONFIRMED',
+                'message' => 'Please confirm your email address first: use "Forgot password" to send a reset link to it.'
+            ], 403);
+        }
+
         if ($invite->isExpired()) {
             return response()->json([
                 'status' => 'error',
@@ -321,7 +332,7 @@ class AppReverseSharesController extends Controller
         }
 
         // Generate refresh token with 30-day TTL
-        $refreshToken = Auth::setTTL($this->getRefreshTokenTTL())->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL());
 
         $data = [
             'access_token' => $accessToken,

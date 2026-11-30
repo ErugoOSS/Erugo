@@ -277,6 +277,8 @@ class AppUsersAdminController extends Controller
             $user->password = Hash::make(Str::random(64));
             $user->must_change_password = true;
             $user->remember_token = null;
+            // Sign the user out everywhere.
+            $user->token_version = (int) $user->token_version + 1;
             $user->save();
 
             // Send password reset email

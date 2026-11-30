@@ -32,13 +32,11 @@ class Haikunator {
         "violet", "voice", "water", "waterfall", "wave", "wildflower", "wind", "wood"
     ];
 
-    public static function setSeed(int $seed): void {
-        mt_srand($seed);
-    }
-
+    // random_int, not mt_rand: share links are made from these words, and
+    // mt_rand's output can be predicted from a few earlier values.
     public static function haikunate(): string {
-        $adjective = self::$adjectives[mt_rand(0, count(self::$adjectives) - 1)];
-        $noun = self::$nouns[mt_rand(0, count(self::$nouns) - 1)];
+        $adjective = self::$adjectives[random_int(0, count(self::$adjectives) - 1)];
+        $noun = self::$nouns[random_int(0, count(self::$nouns) - 1)];
         return sprintf("%s-%s", $adjective, $noun);
     }
 

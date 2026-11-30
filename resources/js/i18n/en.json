@@ -1111,6 +1111,7 @@
     "deletes": "Deletes",
     "download": {
       "invalid_password": "Share password is invalid",
+      "too_many_attempts": "Too many wrong passwords. Please try again later.",
       "password_required": "You must enter the password to download this share.",
       "password_required_short": "Enter password",
       "unlock": "Unlock"
