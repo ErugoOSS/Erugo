@@ -36,6 +36,7 @@ class AppConfigController extends Controller
     public function getConfig(): JsonResponse
     {
         $settings = app(SettingsService::class);
+        $livesharesAvailable = Liveshares::available();
         
         // Get enabled auth providers with icons from provider classes
         $authProviders = AuthProvider::where('enabled', true)
@@ -76,9 +77,11 @@ class AppConfigController extends Controller
                     'max_share_size_formatted' => $this->formatBytes($settings->getMaxUploadSize()),
                     'max_expiry_days' => $settings->get('max_expiry_time'),
                     'default_expiry_days' => $settings->get('default_expiry_time'),
-                    'liveshare_max_size_bytes' => $this->getLiveshareMaxSizeBytes($settings),
-                    'liveshare_max_size_formatted' => $this->formatBytes($this->getLiveshareMaxSizeBytes($settings)),
-                    'liveshare_max_files_per_user' => (int) ($settings->get('liveshares_max_files_per_user') ?? 100),
+                    // Live share settings stay hidden while ERUGO_LIVESHARES is off,
+                    // as they are in the web settings API.
+                    'liveshare_max_size_bytes' => $livesharesAvailable ? $this->getLiveshareMaxSizeBytes($settings) : null,
+                    'liveshare_max_size_formatted' => $livesharesAvailable ? $this->formatBytes($this->getLiveshareMaxSizeBytes($settings)) : null,
+                    'liveshare_max_files_per_user' => $livesharesAvailable ? (int) ($settings->get('liveshares_max_files_per_user') ?? 100) : null,
                 ],
                 'auth_providers' => $authProviders,
                 'branding' => [
