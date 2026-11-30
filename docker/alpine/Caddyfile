@@ -79,6 +79,14 @@
     }
     header @user_assets Cache-Control "public, max-age=300, must-revalidate"
 
+    # An SVG opened on its own is a page on this site, so any script in it
+    # would run with the user's cookies. Admins can upload an SVG favicon,
+    # which Caddy serves straight from /storage. Stop SVGs running anything.
+    @svg {
+        path *.svg
+    }
+    header @svg Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+
     # Only tusd, running in this container, may call the upload hooks. It
     # connects over loopback. remote_ip checks the TCP peer address, not
     # X-Forwarded-For, so a forwarded header can't fake it. The regexp also

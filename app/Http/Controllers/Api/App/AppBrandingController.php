@@ -312,12 +312,22 @@ class AppBrandingController extends Controller
         $lastModified = filemtime($path);
         $etag = md5_file($path);
         
-        return response()->file($path, [
+        $headers = [
             'Content-Type' => $contentType,
             'Cache-Control' => 'public, max-age=86400',
             'ETag' => '"' . $etag . '"',
             'Last-Modified' => gmdate('D, d M Y H:i:s', $lastModified) . ' GMT',
-        ]);
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        // An SVG opened on its own is a page on this site, and any script in
+        // it would run with the user's cookies. Admins upload the favicon, so
+        // stop SVGs running anything.
+        if ($contentType === 'image/svg+xml') {
+            $headers['Content-Security-Policy'] = \App\Http\Controllers\SettingsController::SVG_CSP;
+        }
+
+        return response()->file($path, $headers);
     }
 
     /**

@@ -102,13 +102,15 @@ class AppApiSecurityParityTest extends TestCase
     #[DataProvider('unchangedPasswords')]
     public function test_smtp_save_keeps_the_password_unless_a_new_one_is_sent(?string $sent): void
     {
+        // Changing the host would need the password again (see
+        // AdminSecretsAndSvgTest), so change the sender name.
         $response = $this->putJson('/api/app/v1/settings/smtp', [
-            'smtp_host' => 'mail.example.com',
+            'smtp_sender_name' => 'Erugo Mailer',
             'smtp_password' => $sent,
         ], $this->bearer($this->admin))->assertOk();
 
         $this->assertSame(self::SMTP_PASSWORD, $this->storedSetting('smtp_password'));
-        $this->assertSame('mail.example.com', $this->storedSetting('smtp_host'));
+        $this->assertSame('Erugo Mailer', $this->storedSetting('smtp_sender_name'));
         $this->assertStringNotContainsString(self::SMTP_PASSWORD, $response->getContent());
     }
 

@@ -473,6 +473,18 @@ class AuthProvidersController extends Controller
     $stored = (array) $existing->provider_config;
     $submitted = (array) ($provider['provider_config'] ?? []);
 
+    // If the address the secret gets sent to changes (base_url, tenant),
+    // the secret has to be typed in again. Otherwise an admin who can't see
+    // the secret could point the provider at their own server and have
+    // Erugo send it there on the next sign-in. The validator then asks for it.
+    foreach (['base_url', 'tenant'] as $addressKey) {
+      if (array_key_exists($addressKey, $submitted)
+        && (string) $submitted[$addressKey] !== (string) ($stored[$addressKey] ?? '')) {
+        $provider['provider_config'] = $submitted;
+        return $provider;
+      }
+    }
+
     foreach ($class::getSecretConfigKeys() as $key) {
       if (($submitted[$key] ?? '') === '' && isset($stored[$key])) {
         $submitted[$key] = $stored[$key];

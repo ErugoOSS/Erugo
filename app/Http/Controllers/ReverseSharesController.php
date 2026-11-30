@@ -19,6 +19,17 @@ class ReverseSharesController extends Controller
 {
     public function createInvite(Request $request)
     {
+        // Guests (people sent an invite) and restricted accounts can't send
+        // invites of their own, or a guest could have Erugo email anyone a
+        // message they wrote, and a restricted user could invite themselves
+        // to get a normal share.
+        $user = Auth::user();
+        if (!$user || $user->is_guest || $user->isRestricted()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'You cannot send reverse share invites'
+            ], 403);
+        }
 
         $allowReverseShares = Setting::where('key', 'allow_reverse_shares')->first()->value;
         $allowReverseShares = filter_var($allowReverseShares, FILTER_VALIDATE_BOOLEAN);

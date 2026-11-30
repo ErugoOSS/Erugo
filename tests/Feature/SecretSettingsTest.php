@@ -139,13 +139,15 @@ class SecretSettingsTest extends TestCase
 
         $response = $this->withToken($token)->putJson('/api/settings', [
             'settings' => [
-                ['key' => 'smtp_host', 'value' => 'mail.example.com'],
+                // Changing the host would need the password again (see
+                // AdminSecretsAndSvgTest), so change the sender name.
+                ['key' => 'smtp_sender_name', 'value' => 'Erugo Mailer'],
                 ['key' => 'smtp_password', 'value' => ''],
             ],
         ])->assertOk();
 
         $this->assertSame(self::SMTP_PASSWORD, $this->smtpPassword());
-        $this->assertSame('mail.example.com', Setting::where('key', 'smtp_host')->value('value'));
+        $this->assertSame('Erugo Mailer', Setting::where('key', 'smtp_sender_name')->value('value'));
         $this->assertStringNotContainsString(self::SMTP_PASSWORD, $response->getContent());
     }
 

@@ -291,7 +291,13 @@ class AppSharesController extends Controller
             $file = $share->files[0];
             $diskFilePath = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
             if ($diskFilePath) {
-                $this->createDownloadRecord($share);
+                if (!$this->createDownloadRecord($share)) {
+                    return response()->json([
+                        'status' => 'error',
+                        'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
+                        'message' => 'Download limit reached'
+                    ], 410);
+                }
                 return response()->download(
                     $diskFilePath,
                     $this->sanitizeDownloadFilename($file->display_name)
@@ -317,7 +323,13 @@ class AppSharesController extends Controller
         if ($share->status == 'ready') {
             $filename = $sharePath . '.zip';
             if (file_exists($filename)) {
-                $this->createDownloadRecord($share);
+                if (!$this->createDownloadRecord($share)) {
+                    return response()->json([
+                        'status' => 'error',
+                        'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
+                        'message' => 'Download limit reached'
+                    ], 410);
+                }
                 return response()->download(
                     $filename,
                     $this->sanitizeDownloadFilename($share->name ?? '', 'share') . '.zip'
@@ -415,7 +427,13 @@ class AppSharesController extends Controller
                 $diskFilePath = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
 
                 if ($diskFilePath) {
-                    $this->createDownloadRecord($share);
+                    if (!$this->createDownloadRecord($share)) {
+                        return response()->json([
+                            'status' => 'error',
+                            'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
+                            'message' => 'Download limit reached'
+                        ], 410);
+                    }
                     return response()->download(
                         $diskFilePath,
                         $this->sanitizeDownloadFilename($file->display_name)
@@ -507,7 +525,15 @@ class AppSharesController extends Controller
             ], 500);
         }
 
-        $this->createDownloadRecord($share);
+        if (!$this->createDownloadRecord($share)) {
+            fclose($stream);
+            $zip->close();
+            return response()->json([
+                'status' => 'error',
+                'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
+                'message' => 'Download limit reached'
+            ], 410);
+        }
 
         $mimeType = $foundFile->type ?? 'application/octet-stream';
 
@@ -908,23 +934,38 @@ class AppSharesController extends Controller
     /**
      * Create a download record and send notification email
      */
-    private function createDownloadRecord(Share $share): Download
+    /**
+     * Count a download and record it. Returns null, and counts nothing, if
+     * the share has reached its download limit.
+     *
+     * The count goes up in a single UPDATE that only matches while the share
+     * is under its limit, so downloads started at the same moment can't all
+     * slip through the earlier check.
+     */
+    private function createDownloadRecord(Share $share): ?Download
     {
-        $ipAddress = request()->ip();
-        $userAgent = request()->userAgent();
-        $download = Download::create([
-            'share_id' => $share->id,
-            'ip_address' => $ipAddress,
-            'user_agent' => $userAgent
-        ]);
-        $download->save();
+        $claimed = Share::whereKey($share->id)
+            ->where(function ($query) {
+                $query->whereNull('download_limit')->orWhereColumn('download_count', '<', 'download_limit');
+            })
+            ->increment('download_count');
 
-        if ($share->download_count == 0) {
-            $this->sendShareDownloadedEmail($share);
+        if (!$claimed) {
+            return null;
         }
 
-        $share->download_count++;
-        $share->save();
+        $share->download_count = (int) Share::whereKey($share->id)->value('download_count');
+        $share->syncOriginalAttribute('download_count');
+
+        $download = Download::create([
+            'share_id' => $share->id,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent()
+        ]);
+
+        if ($share->download_count === 1) {
+            $this->sendShareDownloadedEmail($share);
+        }
 
         return $download;
     }

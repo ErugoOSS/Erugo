@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Settings\SmtpPasswordGuard;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateBrandingSettingsRequest;
 use App\Http\Requests\Settings\UpdateGeneralSettingsRequest;
@@ -166,6 +167,14 @@ class AppSettingsController extends Controller
         unset($data['clear_smtp_password']);
 
         $data = $this->withoutUnchangedSecrets($data);
+
+        if (SmtpPasswordGuard::needsPassword($data, $clearPassword || array_key_exists('smtp_password', $data))) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'SMTP_PASSWORD_REQUIRED',
+                'message' => SmtpPasswordGuard::MESSAGE,
+            ], 422);
+        }
 
         if ($clearPassword) {
             $data['smtp_password'] = '';

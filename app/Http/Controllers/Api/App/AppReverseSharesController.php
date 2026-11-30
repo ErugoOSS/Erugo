@@ -48,6 +48,15 @@ class AppReverseSharesController extends Controller
      */
     public function invite(Request $request): JsonResponse
     {
+        // Guests and restricted accounts can't send invites of their own.
+        $user = Auth::user();
+        if (!$user || $user->is_guest || $user->isRestricted()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'INVITE_NOT_ALLOWED',
+                'message' => 'You cannot send reverse share invites'
+            ], 403);
+        }
         $allowReverseShares = Setting::where('key', 'allow_reverse_shares')->first()?->value;
         $allowReverseShares = filter_var($allowReverseShares, FILTER_VALIDATE_BOOLEAN);
 

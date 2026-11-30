@@ -108,20 +108,19 @@ return [
         */
         'enabled' => [
             'TwigBridge\Extension\Laravel\Event',
-            'TwigBridge\Extension\Loader\Facades',
             'TwigBridge\Extension\Loader\Filters',
             'TwigBridge\Extension\Loader\Functions',
             'TwigBridge\Extension\Loader\Globals',
 
-            'TwigBridge\Extension\Laravel\Auth',
-            'TwigBridge\Extension\Laravel\Config',
-            'TwigBridge\Extension\Laravel\Dump',
-            'TwigBridge\Extension\Laravel\Input',
-            'TwigBridge\Extension\Laravel\Session',
             'TwigBridge\Extension\Laravel\Str',
             'TwigBridge\Extension\Laravel\Translator',
             'TwigBridge\Extension\Laravel\Url',
-            'TwigBridge\Extension\Laravel\Model',
+
+            // Facades, Auth, Config, Dump, Input, Session and Model were
+            // switched off: the email templates don't use them, and they gave
+            // admin-edited templates a way to read config such as the app key.
+            // Admin-edited templates are also sandboxed:
+            [\App\Twig\EmailTemplateSandbox::class, 'make'],
             // 'TwigBridge\Extension\Laravel\Gate',
 
             // 'TwigBridge\Extension\Laravel\Form',
