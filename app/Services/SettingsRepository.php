@@ -55,7 +55,9 @@ class SettingsRepository
         if (is_array($value)) {
             return implode(',', $value);
         }
-        if ($value === null) {
+        // Store the text "null" as empty, the same as the web settings save
+        // does, so it can't end up as an email sender name.
+        if ($value === null || $value === 'null') {
             return '';
         }
         return (string) $value;

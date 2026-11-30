@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\UpdateGeneralSettingsRequest;
 use App\Http\Requests\Settings\UpdateSharesSettingsRequest;
 use App\Http\Requests\Settings\UpdateSmtpSettingsRequest;
 use App\Services\SettingsRepository;
+use App\Settings\SettingAccess;
 use Illuminate\Http\JsonResponse;
 
 class AppSettingsController extends Controller
@@ -30,6 +31,12 @@ class AppSettingsController extends Controller
         'show_powered_by',
     ];
 
+    /**
+     * Sent in place of a stored secret. The iOS app shows it in the password
+     * field and sends it back unchanged when the admin doesn't type a new one.
+     */
+    private const SECRET_MASK = '********';
+
     public function __construct(
         private SettingsRepository $settingsRepository
     ) {}
@@ -41,7 +48,7 @@ class AppSettingsController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $this->settingsRepository->getGroup('system.shares')
+            'data' => $this->group('system.shares')
         ]);
     }
 
@@ -54,7 +61,7 @@ class AppSettingsController extends Controller
         
         return response()->json([
             'status' => 'success',
-            'data' => $this->settingsRepository->getGroup('system.shares')
+            'data' => $this->group('system.shares')
         ]);
     }
 
@@ -65,7 +72,7 @@ class AppSettingsController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $this->settingsRepository->getGroup('system')
+            'data' => $this->group('system')
         ]);
     }
 
@@ -78,7 +85,7 @@ class AppSettingsController extends Controller
         
         return response()->json([
             'status' => 'success',
-            'data' => $this->settingsRepository->getGroup('system')
+            'data' => $this->group('system')
         ]);
     }
 
@@ -92,7 +99,7 @@ class AppSettingsController extends Controller
         $result = [];
         
         foreach (self::BRANDING_SETTINGS as $group => $keys) {
-            $groupSettings = $this->settingsRepository->getGroup($group);
+            $groupSettings = $this->group($group);
             foreach ($keys as $key) {
                 if (isset($groupSettings[$key])) {
                     $result[$key] = $groupSettings[$key];
@@ -139,41 +146,36 @@ class AppSettingsController extends Controller
      */
     public function getSmtp(): JsonResponse
     {
-        $settings = $this->settingsRepository->getGroup('system.smtp');
-        
-        // Mask password for security
-        if (isset($settings['smtp_password']) && $settings['smtp_password']) {
-            $settings['smtp_password'] = '********';
-        }
-        
         return response()->json([
             'status' => 'success',
-            'data' => $settings
+            'data' => $this->group('system.smtp')
         ]);
     }
 
     /**
      * Update SMTP settings.
+     *
+     * The password is only changed when a new one is sent. The mask, an empty
+     * value or null all leave it alone, and clear_smtp_password removes it.
      */
     public function updateSmtp(UpdateSmtpSettingsRequest $request): JsonResponse
     {
         $data = $request->validated();
-        
-        // If password is masked placeholder, don't update it
-        if (isset($data['smtp_password']) && $data['smtp_password'] === '********') {
-            unset($data['smtp_password']);
+
+        $clearPassword = !empty($data['clear_smtp_password']);
+        unset($data['clear_smtp_password']);
+
+        $data = $this->withoutUnchangedSecrets($data);
+
+        if ($clearPassword) {
+            $data['smtp_password'] = '';
         }
-        
+
         $this->settingsRepository->updateGroup('system.smtp', $data);
-        
-        $settings = $this->settingsRepository->getGroup('system.smtp');
-        if (isset($settings['smtp_password']) && $settings['smtp_password']) {
-            $settings['smtp_password'] = '********';
-        }
-        
+
         return response()->json([
             'status' => 'success',
-            'data' => $settings
+            'data' => $this->group('system.smtp')
         ]);
     }
 
@@ -184,7 +186,7 @@ class AppSettingsController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $this->settingsRepository->getGroup('system.licence')
+            'data' => $this->group('system.licence')
         ]);
     }
 
@@ -201,7 +203,42 @@ class AppSettingsController extends Controller
         
         return response()->json([
             'status' => 'success',
-            'data' => $this->settingsRepository->getGroup('system.licence')
+            'data' => $this->group('system.licence')
         ]);
+    }
+
+    /**
+     * A group of settings as the app is sent them. Secret settings (see
+     * SettingAccess) never leave the server: the app gets the mask when one is
+     * stored or null when not, plus a <key>_set flag.
+     */
+    private function group(string $group): array
+    {
+        $settings = $this->settingsRepository->getGroup($group);
+
+        foreach ($settings as $key => $value) {
+            if (SettingAccess::isSecret($key)) {
+                $isSet = $value !== null && $value !== '';
+                $settings[$key] = $isSet ? self::SECRET_MASK : null;
+                $settings[$key . '_set'] = $isSet;
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Drop any secret the request didn't really change. The app never has the
+     * stored value, so the mask, an empty value or null mean "keep it".
+     */
+    private function withoutUnchangedSecrets(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (SettingAccess::isSecret($key) && in_array($value, [null, '', self::SECRET_MASK], true)) {
+                unset($data[$key]);
+            }
+        }
+
+        return $data;
     }
 }

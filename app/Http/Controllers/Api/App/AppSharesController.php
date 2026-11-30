@@ -136,7 +136,7 @@ class AppSharesController extends Controller
     /**
      * Get public share details by long_id
      */
-    public function read($longId): JsonResponse
+    public function read($longId, Request $request): JsonResponse
     {
         $share = Share::where('long_id', $longId)->with(['files', 'user'])->first();
 
@@ -172,6 +172,35 @@ class AppSharesController extends Controller
             ], 404);
         }
 
+        // Without the password, a protected share only says that it's
+        // protected. Its name, files, message and sender stay hidden until the
+        // right password is sent. The owner, the reverse-share inviter and
+        // admins don't need it, so the app can still show people their own
+        // shares.
+        $user = Auth::user();
+        if ($share->password && !($user && $this->canManageShare($share, $user))) {
+            $password = $this->sharePassword($request);
+
+            if ($password === '') {
+                return response()->json([
+                    'status' => 'success',
+                    'code' => 'SHARE_PASSWORD_REQUIRED',
+                    'message' => 'Password required',
+                    'data' => [
+                        'share' => $this->formatShareLocked($share)
+                    ]
+                ]);
+            }
+
+            if (!Hash::check($password, $share->password)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'SHARE_PASSWORD_INVALID',
+                    'message' => 'Invalid password'
+                ], 401);
+            }
+        }
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -183,7 +212,8 @@ class AppSharesController extends Controller
     /**
      * Download entire share (zip for multi-file, direct for single file)
      * 
-     * For the App API, password is passed via query parameter.
+     * The password goes in the X-Share-Password header. A password
+     * parameter still works for older app builds.
      */
     public function download($longId, Request $request)
     {
@@ -198,8 +228,8 @@ class AppSharesController extends Controller
         }
 
         if ($share->password) {
-            $password = $request->input('password');
-            if (!$password) {
+            $password = $this->sharePassword($request);
+            if ($password === '') {
                 return response()->json([
                     'status' => 'error',
                     'code' => 'SHARE_PASSWORD_REQUIRED',
@@ -309,8 +339,8 @@ class AppSharesController extends Controller
         }
 
         if ($share->password) {
-            $password = $request->input('password');
-            if (!$password) {
+            $password = $this->sharePassword($request);
+            if ($password === '') {
                 return response()->json([
                     'status' => 'error',
                     'code' => 'SHARE_PASSWORD_REQUIRED',
@@ -741,6 +771,35 @@ class AppSharesController extends Controller
             }
         }
         return true;
+    }
+
+    /**
+     * The share password sent with a request. The X-Share-Password header is
+     * preferred, since a query string ends up in access logs. A password
+     * parameter (query or body) is still read for older app builds.
+     */
+    private function sharePassword(Request $request): string
+    {
+        $password = $request->header('X-Share-Password');
+
+        if ($password === null || $password === '') {
+            $password = $request->input('password');
+        }
+
+        return is_string($password) ? $password : '';
+    }
+
+    /**
+     * What a password-protected share shows before the password is sent.
+     */
+    private function formatShareLocked(Share $share): array
+    {
+        return [
+            'long_id' => $share->long_id,
+            'locked' => true,
+            'password_protected' => true,
+            'expires_at' => $share->expires_at,
+        ];
     }
 
     /**

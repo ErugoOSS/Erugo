@@ -19,6 +19,7 @@ class UpdateSmtpSettingsRequest extends FormRequest
             'smtp_encryption' => 'sometimes|in:none,tls,ssl',
             'smtp_username' => 'sometimes|nullable|string|max:255',
             'smtp_password' => 'sometimes|nullable|string|max:255',
+            'clear_smtp_password' => 'sometimes|boolean',
             'smtp_sender_name' => 'sometimes|nullable|string|max:255',
             'smtp_sender_address' => 'sometimes|nullable|email|max:255',
         ];

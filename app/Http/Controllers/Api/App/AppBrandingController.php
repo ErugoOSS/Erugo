@@ -705,7 +705,10 @@ class AppBrandingController extends Controller
     public function uploadBackground(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'background' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp4,webm',
+            // mimes checks the type worked out from the file's contents. extensions
+            // checks the name it is saved under, since Caddy serves the file with
+            // a Content-Type taken from that name.
+            'background' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp4,webm|extensions:jpg,jpeg,png,gif,webp,mp4,webm',
         ]);
 
         if ($validator->fails()) {
@@ -718,6 +721,22 @@ class AppBrandingController extends Controller
 
         try {
             $file = $request->file('background');
+
+            // Check the real type from the file's magic bytes as well, the same
+            // as the web upload does.
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $realMime = $finfo->file($file->getRealPath());
+            $allowedMimes = [
+                'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+                'video/mp4', 'video/webm',
+            ];
+            if (!in_array($realMime, $allowedMimes, true)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Background file upload failed: unsupported file type',
+                ], 422);
+            }
+
             $fileName = $file->getClientOriginalName();
             $safeFilename = FileHelper::sanitizeFilename($fileName);
             $file->storeAs('', $safeFilename, 'backgrounds');
