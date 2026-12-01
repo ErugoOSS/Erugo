@@ -22,6 +22,7 @@ import {
   Dices
 } from 'lucide-vue-next'
 import { generatePassword, niceFileSize, niceFileType, niceTime, simpleUUID } from '../utils'
+import { buildShareUrl } from '../lib/shareUrl'
 import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
 import Recipient from './recipient.vue'
 import { uploadController } from '../store'
@@ -489,7 +490,7 @@ const doTusUpload = async (uploadId) => {
         if (store.isGuest()) {
           thankGuestForUpload()
         } else {
-          showSharePanel(createShareURL(result.data.share.long_id))
+          showSharePanel(buildShareUrl(result.data.share.long_id))
           // The My Shares panel beside the uploader picks this up
           emitter.emit('shareCreated', result.data.share)
         }
@@ -542,12 +543,6 @@ const resetUploadState = () => {
     lastKnownSpeed.value = 0
     uploadTick.value = 0
   }, 1000)
-}
-
-const createShareURL = (longId) => {
-  const currentUrl = window.location.href
-  const baseUrl = currentUrl.split('/').slice(0, -1).join('/')
-  return `${baseUrl}/shares/${longId}`
 }
 
 const thankGuestForUpload = () => {
