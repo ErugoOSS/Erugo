@@ -4,6 +4,7 @@ import { ref, onMounted, watch } from 'vue'
 import { getBackgroundImages } from '../../api'
 import { domData } from '../../domData'
 import { store } from '../../store'
+import { randomIndex, slideshowDelayMs } from '../../lib/backgroundSlideshow'
 
 const VIDEO_EXTENSIONS = ['mp4', 'webm']
 
@@ -53,9 +54,13 @@ onMounted(() => {
     if (interval.value) {
       clearInterval(interval.value)
     }
-    interval.value = setInterval(changeBackground, slideshowSpeed.value * 1000)
+    const delay = slideshowDelayMs(slideshowSpeed.value)
+    if (delay !== null) {
+      interval.value = setInterval(changeBackground, delay)
+    }
     getBackgroundImages().then((data) => {
       backgroundFiles.value = data.files
+      currentBackgroundIndex.value = randomIndex(data.files.length)
     })
   }
 })
@@ -65,7 +70,7 @@ const changeBackground = () => {
     return
   }
   //randomly select a background image
-  currentBackgroundIndex.value = Math.floor(Math.random() * backgroundFiles.value.length)
+  currentBackgroundIndex.value = randomIndex(backgroundFiles.value.length)
 }
 </script>
 <template>

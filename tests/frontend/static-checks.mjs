@@ -67,5 +67,15 @@ for (const [error, key] of [
   if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
+// 8. Background slideshow: random first image (#185), and 0 means off (#172).
+const { randomIndex, slideshowDelayMs } = await import('../../resources/js/lib/backgroundSlideshow.js')
+if (randomIndex(5, () => 0.99) !== 4 || randomIndex(5, () => 0) !== 0 || randomIndex(0) !== 0) fail('randomIndex picks outside the list')
+for (const [value, expected] of [[0, null], ['0', null], ['', null], [null, null], [-5, null], [30, 30000], ['180', 180000]]) {
+  if (slideshowDelayMs(value) !== expected) fail(`slideshowDelayMs(${JSON.stringify(value)}) is ${slideshowDelayMs(value)}, expected ${expected}`)
+}
+const backgroundSrc = readFileSync('resources/js/components/layout/background.vue', 'utf8')
+if (/setInterval\([^)]*\*\s*1000/.test(backgroundSrc)) fail('background.vue passes the raw setting to setInterval')
+if (!/randomIndex\(data\.files\.length\)/.test(backgroundSrc)) fail('background.vue does not pick a random first background')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
