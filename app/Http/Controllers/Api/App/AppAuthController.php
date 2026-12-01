@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Validation\Rules\Password as PasswordRules;
 use Carbon\Carbon;
+use App\Support\AuthProviderCallbackUrl;
 
 class AppAuthController extends Controller
 {
@@ -990,7 +991,7 @@ class AppAuthController extends Controller
         // will be used to identify this as an app flow and redirect accordingly
         // Force HTTPS for the callback URL as OAuth providers require exact URL matching
         URL::forceScheme('https');
-        $callbackUrl = route('social.provider.callback', ['provider' => $provider->uuid]);
+        $callbackUrl = AuthProviderCallbackUrl::for($provider->uuid);
         $authorizationUrl = $providerInstance->getAuthorizationUrl($state, $callbackUrl);
 
         return response()->json([
@@ -1064,7 +1065,7 @@ class AppAuthController extends Controller
             // Use the same callback URL that was used in the authorization request
             // Force HTTPS to match the URL used in the authorization request
             URL::forceScheme('https');
-            $callbackUrl = route('social.provider.callback', ['provider' => $provider->uuid]);
+            $callbackUrl = AuthProviderCallbackUrl::for($provider->uuid);
             $authProviderUser = $providerInstance->exchangeCodeForUser($request->code, $callbackUrl);
 
             // Handle account linking if this was a link action
@@ -1257,7 +1258,7 @@ class AppAuthController extends Controller
         // will be used to identify this as an app flow and redirect accordingly
         // Force HTTPS for the callback URL as OAuth providers require exact URL matching
         URL::forceScheme('https');
-        $callbackUrl = route('social.provider.callback', ['provider' => $provider->uuid]);
+        $callbackUrl = AuthProviderCallbackUrl::for($provider->uuid);
         $authorizationUrl = $providerInstance->getAuthorizationUrl($state, $callbackUrl);
 
         return response()->json([
