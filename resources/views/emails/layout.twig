@@ -86,7 +86,8 @@
 					</div>
 					<br><br>
 					<p class="f-fallback sub">{{ settings.email_template_fallback_text }}</p>
-					<p class="f-fallback sub">{{ block('action_url') }}</p>
+					{# Inline, because many mail clients drop <style> blocks. Guest invite links are about 1000 characters long and pushed the mail far wider than the screen (#90). #}
+					<p class="f-fallback sub" style="word-break: break-all; overflow-wrap: anywhere;">{{ block('action_url') }}</p>
 				{% endif %}
 			</div>
 
