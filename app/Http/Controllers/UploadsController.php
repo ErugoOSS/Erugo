@@ -222,7 +222,7 @@ class UploadsController extends Controller
     }
 
     $fileIds = array_filter($fileIds);
-    $files = File::whereIn('id', $fileIds)->get();
+    $files = $this->dropMacMetadata(File::whereIn('id', $fileIds)->get());
 
     if ($files->count() === 0) {
       return response()->json([
@@ -338,8 +338,11 @@ class UploadsController extends Controller
         continue;
       }
       
-      // Use sanitized filename from database for file operations
-      $sanitizedFilename = $file->name;
+      // Use sanitized filename from database for file operations. Two uploads
+      // can end up with the same name after sanitising (e.g. "a?.txt" and
+      // "a_.txt"), so give the later one a free name instead of overwriting.
+      $sanitizedFilename = $this->freeFilename($destPath, $file->name);
+      $file->name = $sanitizedFilename;
       $destFile = $destPath . '/' . $sanitizedFilename;
       
       // Move file to share directory
@@ -503,6 +506,7 @@ class UploadsController extends Controller
     }
 
     [$files, $isBundleUpload] = $this->filesFromSessions($sessions);
+    $files = $this->dropMacMetadata($files);
     if ($files->count() === 0) {
       return response()->json(['status' => 'error', 'message' => 'No files found for the uploads'], 400);
     }
@@ -519,6 +523,7 @@ class UploadsController extends Controller
     }
 
     $uploadIdToFile = $this->buildUploadIdToFileMap($sessions, $files);
+    $addedNow = [];
 
     foreach ($files as $file) {
       $originalPath = $this->resolveOriginalPath($file, $isBundleUpload, $sessions, $uploadIdToFile, $request->filePaths ?? []);
@@ -533,7 +538,14 @@ class UploadsController extends Controller
       }
 
       $sourcePath = storage_path('app/' . $file->temp_path);
-      $destFile   = $destPath . '/' . $file->name;
+
+      // Two files of this batch that end up with the same name (after
+      // sanitising) must not replace each other; the later one gets a free name.
+      if (isset($addedNow[$destPath . '/' . $file->name])) {
+        $file->name = $this->freeFilename($destPath, $file->name);
+      }
+      $destFile = $destPath . '/' . $file->name;
+      $addedNow[$destFile] = true;
 
       // A file with the same name and folder replaces the old one. Remove the
       // old directory entry first: if a clone hard-links it, writing through
@@ -703,6 +715,46 @@ class UploadsController extends Controller
     }
 
     return null;
+  }
+
+  /**
+   * Remove macOS metadata from a set of uploaded files. Folder uploads from a
+   * Mac can include AppleDouble files ("._name") and .DS_Store. Sanitising
+   * strips the leading "._", so "._icon.svg" turned into "icon.svg" and could
+   * overwrite the real file with 4 KB of resource-fork data (#238).
+   */
+  private function dropMacMetadata(\Illuminate\Support\Collection $files): \Illuminate\Support\Collection
+  {
+    return $files->reject(function (File $file) {
+      $name = basename(str_replace('\\', '/', (string) ($file->original_name ?: $file->name)));
+      if (!str_starts_with($name, '._') && $name !== '.DS_Store') {
+        return false;
+      }
+      if ($file->temp_path) {
+        $tempFile = storage_path('app/' . $file->temp_path);
+        foreach ([$tempFile, $tempFile . '.info'] as $path) {
+          if (is_file($path)) unlink($path);
+        }
+      }
+      $file->delete();
+      return true;
+    })->values();
+  }
+
+  /** $name if nothing exists at $dir/$name yet, otherwise "name-1.ext", "name-2.ext", … */
+  private function freeFilename(string $dir, string $name): string
+  {
+    if (!file_exists($dir . '/' . $name) && !is_link($dir . '/' . $name)) {
+      return $name;
+    }
+    $ext  = pathinfo($name, PATHINFO_EXTENSION);
+    $base = $ext === '' ? $name : substr($name, 0, -strlen($ext) - 1);
+    for ($i = 1; ; $i++) {
+      $candidate = $base . '-' . $i . ($ext === '' ? '' : '.' . $ext);
+      if (!file_exists($dir . '/' . $candidate) && !is_link($dir . '/' . $candidate)) {
+        return $candidate;
+      }
+    }
   }
 
   /** Extract File models from sessions; detect bundle uploads. */
