@@ -547,7 +547,12 @@
       "download_theme": "Theme herunterladen",
       "download_theme_description": "Laden Sie das ausgewählte Theme als JSON-Datei herunter. Damit können Sie ein neues Theme erstellen oder ein bestehendes Theme ändern.",
       "errors": {
-        "file_too_large": "Hochladen des Favicons fehlgeschlagen‍‍‍‍‍‍‍‍‍ - Datei muss 1MB oder kleiner sein."
+        "file_too_large": "Hochladen des Favicons fehlgeschlagen - Datei muss 1MB oder kleiner sein.",
+        "logo": {
+          "file_too_large": "Hochladen des Logos fehlgeschlagen - die Datei darf höchstens 2 MB groß sein.",
+          "invalid_file_type": "Hochladen des Logos fehlgeschlagen - bitte verwenden Sie eine PNG- oder SVG-Datei.",
+          "invalid_image": "Hochladen des Logos fehlgeschlagen - die Datei ist kein gültiges Bild."
+        }
       },
       "failed_to_save_settings": "Die Einstellungen konnten nicht gespeichert werden.",
       "favicon": "Favicon",

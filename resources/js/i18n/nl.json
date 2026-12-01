@@ -547,7 +547,7 @@
       "download_theme": "Thema downloaden",
       "download_theme_description": "Download het geselecteerde thema als een JSON-bestand. Dit kan worden gebruikt om een nieuw thema te maken of een bestaand thema te wijzigen.",
       "errors": {
-        "file_too_large": "favicon uploaden mislukt‍‍‍‍‍‍‍‍‍‍ - bestand moet 1MB of kleiner zijn."
+        "file_too_large": "favicon uploaden mislukt - bestand moet 1MB of kleiner zijn."
       },
       "failed_to_save_settings": "Mislukt bij het opslaan van instellingen.",
       "favicon": "Favicon",

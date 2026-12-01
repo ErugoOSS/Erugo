@@ -47,5 +47,20 @@ for (const [key, value] of Object.entries(expected)) {
   if (entries[key] !== value) fail(`settingsToEntries sends ${key} as ${JSON.stringify(entries[key])}, expected ${JSON.stringify(value)}`)
 }
 
+// 7. Translations carry no invisible zero-width characters, and a failed logo
+//    upload has its own messages, not the favicon's "1MB" one (#296).
+for (const file of readdirSync('resources/js/i18n').filter((f) => f.endsWith('.json'))) {
+  const text = readFileSync(join('resources/js/i18n', file), 'utf8')
+  const count = (text.match(/[\u200B-\u200D\u2060\uFEFF]/g) || []).length
+  if (count) fail(`${file} contains ${count} zero-width character(s)`)
+}
+const en = JSON.parse(readFileSync('resources/js/i18n/en.json', 'utf8'))
+for (const code of ['file_too_large', 'invalid_file_type', 'invalid_image']) {
+  if (!en.settings?.branding?.errors?.logo?.[code]) fail(`en.json has no settings.branding.errors.logo.${code}`)
+}
+if (!/errors\.\$\{error\.upload === 'logo' \? 'logo\.' : ''\}/.test(readFileSync('resources/js/components/settings/branding.vue', 'utf8'))) {
+  fail('branding.vue shows favicon messages for logo errors')
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

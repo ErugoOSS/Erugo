@@ -486,7 +486,7 @@
       "download_theme": "Descarregar Tema",
       "download_theme_description": "Descarregue o tema selecionado como ficheiro JSON. Este pode ser usado para criar um novo tema ou modificar o existente.",
       "errors": {
-        "file_too_large": "Falha ao carregar o favicon‍‍‍‍‍‍‍‍‍‍‍‍ - o arquivo deve ter 1 MB ou menos."
+        "file_too_large": "Falha ao carregar o favicon - o arquivo deve ter 1 MB ou menos."
       },
       "failed_to_save_settings": "Falha ao guardar as definições.",
       "favicon": "Favicon",
