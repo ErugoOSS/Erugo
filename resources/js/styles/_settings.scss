@@ -1412,11 +1412,15 @@
   }
 
   @media (max-width: 850px) {
+    // The sidebar slides in over the page. It has to sit above everything in
+    // the main column (sticky tabs and actions, row menus, loading overlay)
+    // but below the full-screen forms at 230.
     .sp-sidebar {
       position: fixed;
       top: 0;
       bottom: 0;
       left: 0;
+      z-index: 50;
       width: min(280px, 85vw);
       transform: translateX(-100%);
       transition: transform 200ms ease;
@@ -1447,7 +1451,7 @@
         display: block;
         position: fixed;
         inset: 0;
-        z-index: 1;
+        z-index: 49;
         background: var(--overlay-background-color);
         backdrop-filter: blur(3px);
       }
