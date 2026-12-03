@@ -206,8 +206,7 @@ class SettingsController extends Controller
         $logo = $request->file('logo');
         
         try {
-            // Store the logo as logo.png in storage/app/public/images (symlinked to public/images)
-            $stored = Storage::disk('public')->put('images/logo.png', file_get_contents($logo));
+            $stored = \App\Settings\LogoStorage::store($logo);
             
             if (!$stored) {
                 Log::error('Failed to store logo file');
@@ -242,9 +241,7 @@ class SettingsController extends Controller
                 ], 404);
             }
             
-            // Copy the default logo to restore it
-            $defaultLogo = Storage::disk('public')->get('images/_default-logo.png');
-            Storage::disk('public')->put('images/logo.png', $defaultLogo);
+            \App\Settings\LogoStorage::reset();
 
             // Update the logo setting to show the default logo filename
             $logoSetting = Setting::where('key', 'logo')->where('group', 'ui.logo')->first();
