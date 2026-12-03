@@ -57,7 +57,8 @@
     "please_enter_password_and_confirm_password": "Por favor introduza palavra passe e sua confirmação",
     "request_reset": "Requesição enviada",
     "save_new_password": "Guardar a nova palavra-passe",
-    "welcome": "Bem-vindo"
+    "welcome": "Bem-vindo",
+    "checking_sign_in": "A iniciar sessão…"
   },
   "button": {
     "reverse_share_invite": "Enviar um pedido de partilha",
@@ -422,7 +423,14 @@
       "title": "Sobre Erugo",
       "version": "Versão",
       "visit_github": "GitHub",
-      "visit_website": "Sítio Web"
+      "visit_website": "Sítio Web",
+      "open_source": "Código aberto",
+      "resources": "Recursos",
+      "website_desc": "Site do projeto e novidades",
+      "documentation_desc": "Guias para instalar e utilizar o Erugo",
+      "github_desc": "Código-fonte, problemas e versões",
+      "discord_desc": "Converse com outros utilizadores do Erugo",
+      "support_title": "Apoiar o Erugo"
     },
     "account": {
       "change_password": "Alterar a minha palavra-passe",
@@ -431,7 +439,8 @@
       "linked_accounts_description": "Associe a sua conta a um fornecedor externo para facilitar o início de sessão. Após a ligação, pode iniciar sessão diretamente selecionando o botão do fornecedor no ecrã de início de sessão.",
       "myProfile_description": "Atualize o seu endereço de e-mail ou altere o seu nome. Pode alterar a sua palavra-passe clicando no botão \"Alterar a minha palavra-passe\" e seguindo as instruções.",
       "name": "O meu nome completo",
-      "unlink": "Desassociar"
+      "unlink": "Desassociar",
+      "no_providers": "Ainda não existem fornecedores de início de sessão externos para associar. Um administrador pode adicioná-los em Definições do sistema, Autenticação."
     },
     "allShares": {
       "allUsers": "Todos os utilizadores",
@@ -502,7 +511,36 @@
       "upload_background_image": "Transferir Imagem de Fundo",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Usar as Minhas Imagens de Fundo",
-      "use_my_backgrounds_description": "Usar as imagens de fundo que transferiu. Se não for selecionado, serão utilizadas as imagens de fundo de Unsplash."
+      "use_my_backgrounds_description": "Usar as imagens de fundo que transferiu. Se não for selecionado, serão utilizadas as imagens de fundo de Unsplash.",
+      "tabs": {
+        "backgrounds": "Fundos",
+        "logo": "Logótipo e favicon",
+        "themes": "Temas",
+        "attribution": "Atribuição"
+      },
+      "tabs_label": "Secções da identidade visual",
+      "backgrounds_intro": "Escolha o fundo das páginas de envio e de transferência.",
+      "background_source": "Origem do fundo",
+      "source_default": "Fundo predefinido",
+      "source_default_description": "O fundo incluído no Erugo",
+      "source_mine_description": "Alterna entre as imagens e vídeos que enviou",
+      "source_mine_empty": "Envie um fundo abaixo para usar esta opção",
+      "your_backgrounds": "Os seus fundos",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 ou WebM. Clique para escolher um ficheiro ou arraste-o para aqui.",
+      "unsupported_file": "Este tipo de ficheiro não é suportado.",
+      "no_backgrounds": "Ainda não enviou nenhum fundo.",
+      "delete_background": "Eliminar fundo",
+      "interval_presets": "Intervalos comuns",
+      "choose_file": "Escolher ficheiro",
+      "not_saved_yet": "Ainda não guardado",
+      "reset_favicon_to_default": "Repor o favicon predefinido",
+      "theme_in_use": "Em uso",
+      "delete_theme_disabled": "O tema em uso e os temas incluídos no Erugo não podem ser eliminados.",
+      "theme_name_placeholder": "O meu tema personalizado",
+      "live_preview": "Pré-visualização",
+      "preview_upload_page": "Página de envio",
+      "preview_note": "A pré-visualização atualiza enquanto faz alterações. Clique em Guardar para as aplicar.",
+      "preview_theme": "Tema selecionado"
     },
     "button": {
       "branding": {
@@ -624,7 +662,13 @@
         "time_period": "Período de tempo:",
         "title": "Descarregar atividade",
         "top_shares": "Acções mais descarregadas",
-        "unique_downloaders": "Descarregadores únicos"
+        "unique_downloaders": "Descarregadores únicos",
+        "card_description": "Transferências concluídas de todas as partilhas.",
+        "period": "Período",
+        "download_count": "{count, plural, one {transferência} other {transferências}}",
+        "download_total": "{count, plural, one {# transferência} other {# transferências}}",
+        "in_last_days": "nos últimos {days} dias",
+        "help_summary": "Sobre estes números"
       },
       "error_loading": "Falha ao carregar as estatísticas do sistema",
       "file_types": {
@@ -682,7 +726,15 @@
         "protected": "Protegido",
         "title": "Partilhar estatísticas",
         "total_files": "Total de ficheiros",
-        "total_shares": "Total de acções"
+        "total_shares": "Total de acções",
+        "lifecycle_title": "Ciclo de vida das partilhas",
+        "lifecycle_description": "Todas as partilhas, por estado atual.",
+        "total_label": "no total",
+        "active": "Ativas",
+        "lifecycle_summary": "{active} ativas, {expired} expiradas, {deleted} eliminadas",
+        "protected_count": "{count, plural, one {# partilha protegida por palavra-passe} other {# partilhas protegidas por palavra-passe}}",
+        "protected_note": "A proteção é independente do estado.",
+        "help_summary": "O que significam?"
       },
       "storage": {
         "available_space": "Espaço disponível",
@@ -697,7 +749,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Armazenamento em disco",
+        "card_description": "Capacidade do servidor, incluindo ficheiros fora do Erugo.",
+        "available_badge": "{percent}% disponível",
+        "used_of": "usados de {total}",
+        "used_legend": "{amount} usados",
+        "free_legend": "{amount} livres",
+        "logical_label": "Armazenamento lógico das partilhas",
+        "physical_label": "Armazenamento físico das partilhas",
+        "difference": "Diferença",
+        "help_summary": "Qual é a diferença?"
       },
       "users": {
         "active": "Ativar",
@@ -707,7 +769,22 @@
         "title": "Estatísticas dos utilizadores",
         "top_users": "Utilizadores mais activos",
         "total_users": "Total de utilizadores",
-        "with_shares": "Utilizadores com acções"
+        "with_shares": "Utilizadores com acções",
+        "card_title": "Utilizadores e participação",
+        "card_description": "Quem usa a sua instância.",
+        "manage": "Gerir utilizadores",
+        "by_share_count": "Por número de partilhas",
+        "share_count": "{count, plural, one {# partilha} other {# partilhas}}",
+        "help_summary": "Sobre utilizadores e convidados"
+      },
+      "tiles": {
+        "active_shares": "Partilhas ativas",
+        "active_shares_sub": "{total} partilhas no total",
+        "created": "Partilhas criadas",
+        "created_sub": "Nos últimos 7 dias",
+        "files_sub": "{average} ficheiros por partilha",
+        "active_users": "Utilizadores ativos",
+        "active_users_sub": "De {total} utilizadores registados"
       }
     },
     "success": {
@@ -883,7 +960,8 @@
       "dates": "Datas",
       "downloads": "Descarregamentos",
       "files": "Ficheiros",
-      "name": "Nome"
+      "name": "Nome",
+      "more_actions": "Mais ações"
     },
     "title": {
       "about": "Sobre",
@@ -970,8 +1048,56 @@
       "user_deleted_successfully": "Utilizador eliminado com sucesso",
       "user_updated_successfully": "Utilizador atualizado com sucesso",
       "view_shares": "Ver acções",
-      "you": "Você"
-    }
+      "you": "Você",
+      "manage_registration": "Gerir registo",
+      "self_registration_on": "O registo próprio está ativo. As pessoas podem criar a sua conta.",
+      "self_registration_off": "O registo próprio está desativado.",
+      "search": "Procurar utilizadores…",
+      "filter_role": "Filtrar por tipo de conta",
+      "filter_status": "Filtrar por estado",
+      "all_roles": "Todos os tipos de conta",
+      "all_statuses": "Todos os estados",
+      "no_matches": "Nenhum utilizador corresponde à pesquisa.",
+      "count": "{count, plural, one {# utilizador} other {# utilizadores}}"
+    },
+    "nav": {
+      "settings": "Definições",
+      "personal": "Pessoal",
+      "administration": "Administração",
+      "configuration": "Configuração",
+      "system": "Sistema",
+      "back_to_upload": "Voltar ao envio",
+      "back": "Voltar",
+      "menu": "Menu",
+      "close_menu": "Fechar menu",
+      "help": "Ajuda"
+    },
+    "myShares": {
+      "search": "Procurar partilhas…",
+      "filter_status": "Filtrar por estado",
+      "status_all": "Todos os estados",
+      "status_active": "Ativa",
+      "status_expired": "Expirada",
+      "status_deleted": "Eliminada",
+      "copy_link": "Copiar ligação",
+      "link_copied": "Ligação copiada",
+      "link_copy_failed": "Não foi possível copiar a ligação",
+      "open_share": "Abrir partilha",
+      "download_all": "Transferir todos os ficheiros",
+      "add_files": "Adicionar ficheiros",
+      "replace_file": "Substituir ficheiro",
+      "clone_share": "Duplicar partilha",
+      "reverse_share": "Partilhada consigo",
+      "and_more": "e mais {count}",
+      "no_matches": "Nenhuma partilha corresponde à pesquisa.",
+      "count": "{count, plural, one {# partilha} other {# partilhas}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
+    "sections_label": "Secções",
+    "loading_content": "A carregar…",
+    "load_failed": "Não foi possível carregar esta página. Tente novamente."
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",

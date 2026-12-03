@@ -1,7 +1,6 @@
 <script setup>
-import { store } from '../store'
+import { store, emitter } from '../store'
 import {
-  CircleX,
   Settings,
   Users as UsersIcon,
   UserPlus,
@@ -17,12 +16,14 @@ import {
   BarChart3,
   FolderOpen,
   RefreshCw,
-  Loader2,
-  LogIn,
   Info,
-  Share2
+  Share2,
+  ArrowLeft,
+  Menu,
+  X,
+  ArrowUpRight
 } from 'lucide-vue-next'
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Users from './settings/users.vue'
 import BrandingSettings from './settings/branding.vue'
 import SystemSettings from './settings/system.vue'
@@ -34,10 +35,17 @@ import AllShares from './settings/allShares.vue'
 import MyLiveshares from './settings/myLiveshares.vue'
 import AllLiveshares from './settings/allLiveshares.vue'
 import About from './settings/about.vue'
-import { getUsers } from '../api'
+import { getMyProfile } from '../api'
 import ButtonWithMenu from './buttonWithMenu.vue'
 import { useSetting } from '../composables/useSetting'
-import { useSettingsNavigation, updateUrlHash, buildSettingsPath, clearUrlHash } from '../composables/useSettingsNavigation'
+import {
+  useSettingsNavigation,
+  updateSettingsUrl,
+  buildSettingsPath,
+  closeSettings,
+  getReturnPath
+} from '../composables/useSettingsNavigation'
+import { setPageTitle } from '../pageTitle'
 
 import { useTranslate } from '@tolgee/vue'
 
@@ -50,85 +58,24 @@ const mySharesPanel = ref(null)
 const allSharesPanel = ref(null)
 const myLivesharesPanel = ref(null)
 const allLivesharesPanel = ref(null)
-const brandingSettings = ref(null)
-const systemSettings = ref(null)
+const mainScroller = ref(null)
 
-const showDeletedShares = ref(false)
-const showDeletedSharesAll = ref(false)
-const allSharesUsers = ref([])
-const selectedUserId = ref(null)
 const liveshareOwners = ref([])
 const selectedLiveshareOwnerId = ref(null)
+const mobileNavOpen = ref(false)
+const profile = ref(null)
 
 // Subscribe to self_registration_enabled setting - auto-updates when settings change
 const { value: selfRegistrationEnabled } = useSetting('self_registration_enabled', 'system.auth', false)
-// Create refs for the tab contents
-const tabContents = ref({
-  stats: ref(null),
-  branding: ref(null),
-  system: ref(null),
-  users: ref(null),
-  myProfile: ref(null),
-  myShares: ref(null),
-  allShares: ref(null),
-  myLiveshares: ref(null),
-  allLiveshares: ref(null),
-  about: ref(null)
-})
 
-onMounted(() => {
-  activeTab.value = getInitialTab()
-  //do we have showDeletedShares in local storage?
-  const showDeletedSharesSetting = localStorage.getItem('showDeletedShares')
-  if (showDeletedSharesSetting) {
-    showDeletedShares.value = showDeletedSharesSetting === 'true'
-  }
-  const showDeletedSharesAllSetting = localStorage.getItem('allSharesShowDeleted')
-  if (showDeletedSharesAllSetting) {
-    showDeletedSharesAll.value = showDeletedSharesAllSetting === 'true'
-  }
-})
-
-const closeSettings = () => {
-  store.setSettingsOpen(false)
-  clearUrlHash()
-}
-
-const clickOutside = (e) => {
-  if (e.target === e.currentTarget) {
-    closeSettings()
-  }
-}
+const logoUrl = `/images/logo.png?t=${Date.now()}`
 
 const LIVESHARE_TABS = ['myLiveshares', 'allLiveshares']
-// Keep in step with the tabs marked v-if="store.isAdmin()" in the template
+// Keep in step with the items marked admin in navGroups below
 const ADMIN_TABS = ['stats', 'branding', 'system', 'emailTemplates', 'users', 'allShares', 'allLiveshares']
 
-const setActiveTab = (tab, options = {}) => {
-  // Silently block non-admins from landing on admin-only tabs (e.g. via stale URL hash)
-  if (ADMIN_TABS.includes(tab) && !store.isAdmin()) {
-    const fallback = getInitialTab()
-    activeTab.value = fallback
-    updateUrlHash(fallback, true)
-    return
-  }
-  const { updateUrl = true } = options
-  if (LIVESHARE_TABS.includes(tab) && !store.livesharesAvailable()) {
-    const fallback = getInitialTab()
-    activeTab.value = fallback
-    updateUrlHash(fallback, true)
-    return
-  }
-  activeTab.value = tab
-  if (tab === 'allShares' && allSharesUsers.value.length === 0) {
-    loadAllSharesUsers()
-  }
-
-  // Update URL hash with the new tab
-  if (updateUrl) {
-    updateUrlHash(tab)
-  }
-}
+// Track active tab
+const activeTab = ref(null)
 
 const getInitialTab = () => {
   if (store.isRestricted()) {
@@ -137,30 +84,72 @@ const getInitialTab = () => {
   return 'myShares'
 }
 
-// Track active tab
-const activeTab = ref(null)
-
-const createShare = () => {
-  store.setSettingsOpen(false)
+const canOpenTab = (tab) => {
+  if (!tab) return false
+  if (ADMIN_TABS.includes(tab) && !store.isAdmin()) return false
+  if (LIVESHARE_TABS.includes(tab) && !store.livesharesAvailable()) return false
+  if (store.isRestricted() && ['myShares', 'about'].includes(tab)) return false
+  return true
 }
 
-const handleNavItemClicked = (item, options = {}) => {
+/**
+ * Show a tab. Tabs the user can't open (a stale or hand-typed URL, say) fall
+ * back to their default tab, and the address bar is corrected to match.
+ * @param {string|null} tab
+ * @param {{ updateUrl?: boolean, replace?: boolean }} options
+ */
+const setActiveTab = (tab, options = {}) => {
+  const { updateUrl = true, replace = false } = options
+
+  if (!canOpenTab(tab)) {
+    const fallback = getInitialTab()
+    activeTab.value = fallback
+    updateSettingsUrl(fallback, true)
+    return
+  }
+
+  activeTab.value = tab
+  mobileNavOpen.value = false
+
+  if (updateUrl) {
+    updateSettingsUrl(tab, replace)
+  }
+
+  nextTick(() => {
+    mainScroller.value?.scrollTo({ top: 0 })
+  })
+}
+
+const handleNavItemClicked = async (item, options = {}) => {
   const { skipUrlUpdate = false } = options
-  console.log('handleNavItemClicked', item)
-  const scrollableElement = document.querySelector('.tab-content-body')
+
+  // Pages split into tabs open the tab that holds this item first
+  emitter.emit('settingsShowSection', { tab: activeTab.value, id: item })
+  await nextTick()
+
+  const scroller = mainScroller.value
   const element = document.getElementById(item)
-  if (element) {
-    element.scrollIntoView({ behavior: 'smooth' })
-    scrollableElement.scrollTo({
-      top: element.offsetTop - 100,
+  // The tab this item sits under, on pages that have them
+  const section = element?.closest('[data-section]')?.dataset.section || null
+  if (element && scroller && element.offsetParent !== null) {
+    // A whole section is already in view under its tab, so just go to the top
+    const isSection = section === item && element.closest('[data-section]').getAttribute('role') === 'tabpanel'
+    const top = isSection
+      ? 0
+      : element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 24
+    scroller.scrollTo({
+      top: Math.max(top, 0),
       behavior: 'smooth'
     })
   }
-  
-  // Update URL hash with current tab and section
+
+  // Put the section in the address bar too, so the link can be shared
   if (activeTab.value && !skipUrlUpdate) {
-    const path = buildSettingsPath(activeTab.value, item)
-    updateUrlHash(path)
+    const path =
+      section && section !== item
+        ? buildSettingsPath(activeTab.value, section, item)
+        : buildSettingsPath(activeTab.value, item)
+    updateSettingsUrl(path, true)
   }
 }
 
@@ -169,52 +158,193 @@ defineExpose({
   handleNavItemClicked
 })
 
-const getSettingsTitle = () => {
-  // Check if t.value exists and is a function
-  if (!t.value) {
-    // Fallback if translation function is not ready
-    const fallbackTitles = {
-      stats: 'System Stats',
-      branding: 'Branding',
-      system: 'System',
-      users: 'Users',
-      myProfile: 'My Profile',
-      myShares: 'My Shares',
-      allShares: 'All Shares',
-      myLiveshares: 'My Liveshares',
-      allLiveshares: 'All Liveshares',
-      emailTemplates: 'Email Templates',
-      about: 'About'
-    }
-    return fallbackTitles[activeTab.value] || 'Erugo'
-  }
+// The sidebar, in the order the design groups it. Icons stay as they were.
+const navGroups = computed(() => {
+  const admin = store.isAdmin()
+  const restricted = store.isRestricted()
+  const liveshares = store.livesharesAvailable()
 
-  switch (activeTab.value) {
-    case 'stats':
-      return t.value('settings.title.stats') || 'System Stats'
-    case 'branding':
-      return t.value('settings.title.branding')
-    case 'system':
-      return t.value('settings.title.system')
-    case 'users':
-      return t.value('settings.title.users')
-    case 'myProfile':
-      return t.value('settings.title.myProfile')
-    case 'myShares':
-      return t.value('settings.title.myShares')
-    case 'allShares':
-      return t.value('settings.title.allShares')
-    case 'emailTemplates':
-      return t.value('settings.title.emailTemplates')
-    case 'myLiveshares':
-      return t.value('settings.title.myLiveshares')
-    case 'allLiveshares':
-      return t.value('settings.title.allLiveshares')
-    case 'about':
-      return t.value('settings.title.about')
-    default:
-      return t.value('settings.title.erugo')
+  return [
+    {
+      key: 'personal',
+      label: t.value('settings.nav.personal'),
+      items: [
+        { tab: 'myShares', icon: Boxes, show: !restricted },
+        { tab: 'myLiveshares', icon: Share2, show: liveshares },
+        { tab: 'myProfile', icon: User, show: true }
+      ]
+    },
+    {
+      key: 'administration',
+      label: t.value('settings.nav.administration'),
+      items: [
+        { tab: 'allShares', icon: FolderOpen, show: admin },
+        { tab: 'allLiveshares', icon: Share2, show: admin && liveshares },
+        { tab: 'users', icon: UsersIcon, show: admin }
+      ]
+    },
+    {
+      key: 'configuration',
+      label: t.value('settings.nav.configuration'),
+      items: [
+        { tab: 'system', icon: Settings, show: admin },
+        { tab: 'branding', icon: Palette, show: admin },
+        { tab: 'emailTemplates', icon: Mail, show: admin }
+      ]
+    },
+    {
+      key: 'system',
+      label: t.value('settings.nav.system'),
+      items: [
+        { tab: 'stats', icon: BarChart3, show: admin },
+        { tab: 'about', icon: Info, show: !restricted }
+      ]
+    }
+  ]
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.show) }))
+    .filter((group) => group.items.length > 0)
+})
+
+const tabTitle = (tab) => {
+  const fallbackTitles = {
+    stats: 'System Stats',
+    branding: 'Branding',
+    system: 'System',
+    users: 'Users',
+    myProfile: 'My Account',
+    myShares: 'My Shares',
+    allShares: 'All Shares',
+    myLiveshares: 'My Liveshares',
+    allLiveshares: 'All Liveshares',
+    emailTemplates: 'Email Templates',
+    about: 'About'
   }
+  if (!tab) return ''
+  if (!t.value) return fallbackTitles[tab] || 'Erugo'
+  return t.value(`settings.title.${tab}`) || fallbackTitles[tab]
+}
+
+const tabDescription = (tab) => {
+  if (!tab || !t.value) return ''
+  return t.value(`settings.description.${tab}`)
+}
+
+const pageTitle = computed(() => tabTitle(activeTab.value))
+const pageDescription = computed(() => tabDescription(activeTab.value))
+
+// Pages with a tab bar keep their buttons at the top as you scroll. The tab
+// bar leaves room for them at its end, so it needs to know how wide they are.
+const stickyTabPages = ['system', 'branding', 'emailTemplates', 'myProfile', 'stats']
+const hasStickyTabs = computed(() => stickyTabPages.includes(activeTab.value))
+const actionsWidth = ref(0)
+const actionsObserver = new ResizeObserver(([entry]) => {
+  actionsWidth.value = Math.ceil(entry.borderBoxSize?.[0]?.inlineSize ?? entry.target.offsetWidth)
+})
+// Each page has its own buttons, and while one page slides out the next is
+// already in, so only follow buttons as they arrive
+let observedActions = null
+const setHeaderActions = (el) => {
+  if (!el || el === observedActions) return
+  if (observedActions) actionsObserver.unobserve(observedActions)
+  observedActions = el
+  actionsObserver.observe(el)
+}
+
+// The page sliding out is taken out of the layout so the new one can take its
+// place. It's pinned where it was on screen, since the new page starts at the
+// top and the scroll position resets.
+const pinLeavingPage = (el) => {
+  const scrolled = mainScroller.value?.scrollTop || 0
+  const { offsetTop, offsetLeft, offsetWidth } = el
+  Object.assign(el.style, {
+    position: 'absolute',
+    top: `${offsetTop - scrolled}px`,
+    left: `${offsetLeft}px`,
+    width: `${offsetWidth}px`
+  })
+}
+
+// Side nav: one highlight that slides to whichever page is open
+const navEl = ref(null)
+const navIndicator = ref(null)
+const navAnimate = ref(false)
+const placeNavIndicator = () => {
+  const active = navEl.value?.querySelector('.sp-nav-item.active')
+  if (!active) {
+    navIndicator.value = null
+    return
+  }
+  navIndicator.value = {
+    transform: `translate(${active.offsetLeft}px, ${active.offsetTop}px)`,
+    width: `${active.offsetWidth}px`,
+    height: `${active.offsetHeight}px`
+  }
+}
+watch([activeTab, navGroups], placeNavIndicator, { flush: 'post' })
+let navObserver = null
+onMounted(() => {
+  placeNavIndicator()
+  // Put it in place first, then let it move
+  requestAnimationFrame(() => (navAnimate.value = true))
+  navObserver = new ResizeObserver(placeNavIndicator)
+  if (navEl.value) navObserver.observe(navEl.value)
+})
+onBeforeUnmount(() => {
+  actionsObserver.disconnect()
+  navObserver?.disconnect()
+})
+
+const backLabel = computed(() =>
+  getReturnPath() === '/' ? t.value('settings.nav.back_to_upload') : t.value('settings.nav.back')
+)
+
+const initials = computed(() => {
+  const name = (profile.value?.name || '').trim()
+  if (!name) return '?'
+  return name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+})
+
+const roleLabel = computed(() => {
+  if (store.isAdmin()) return t.value('settings.users.admin')
+  if (store.isRestricted()) return t.value('settings.users.restricted')
+  return t.value('settings.users.user')
+})
+
+const loadProfile = async () => {
+  try {
+    profile.value = await getMyProfile()
+  } catch (error) {
+    profile.value = null
+  }
+}
+
+// Keep the browser tab title and the sidebar's name in step with what's open
+watch(
+  () => [store.settingsOpen, activeTab.value],
+  ([open, tab], [wasOpen] = []) => {
+    if (open) {
+      setPageTitle(`${t.value('settings.nav.settings')} - ${tabTitle(tab)}`)
+      if (!wasOpen) {
+        loadProfile()
+      }
+    } else if (wasOpen) {
+      mobileNavOpen.value = false
+      setPageTitle(store.mode === 'download' ? 'Download Share' : 'Create Share')
+    }
+  }
+)
+
+const leaveSettings = () => {
+  closeSettings()
+}
+
+const createShare = () => {
+  closeSettings()
 }
 
 const createLiveshare = () => {
@@ -225,47 +355,16 @@ const handlePruneExpiredShares = () => {
   mySharesPanel.value.handlePruneExpiredShares()
 }
 
-const setShowDeletedShares = (value) => {
-  showDeletedShares.value = value
-  localStorage.setItem('showDeletedShares', value)
-  mySharesPanel.value.setShowDeletedShares(value)
-}
-
-const setShowDeletedSharesAll = (value) => {
-  showDeletedSharesAll.value = value
-  localStorage.setItem('allSharesShowDeleted', value)
-  allSharesPanel.value.setShowDeletedShares(value)
-}
-
 const goToHelp = () => {
   window.open('https://erugo.app/docs/', '_blank')
 }
 
 const handleViewUserShares = (user) => {
   setActiveTab('allShares')
-  // Use nextTick to ensure the component is mounted before setting the filter
+  // Wait for the All shares panel to mount before setting its filter
   setTimeout(() => {
-    if (allSharesPanel.value) {
-      selectedUserId.value = user.id
-      allSharesPanel.value.setUserFilter(user.id)
-    }
+    allSharesPanel.value?.setUserFilter(user.id)
   }, 100)
-}
-
-const loadAllSharesUsers = async () => {
-  try {
-    const data = await getUsers()
-    allSharesUsers.value = data.users || []
-  } catch (error) {
-    console.error('Failed to load users', error)
-  }
-}
-
-const handleUserFilterChange = (event) => {
-  selectedUserId.value = event.target.value || null
-  if (allSharesPanel.value) {
-    allSharesPanel.value.setUserFilter(selectedUserId.value)
-  }
 }
 
 const handleLiveshareOwnerFilterChange = (event) => {
@@ -275,731 +374,273 @@ const handleLiveshareOwnerFilterChange = (event) => {
     allLivesharesPanel.value.setOwnerFilter(selectedLiveshareOwnerId.value)
   }
 }
+
+const onKeydown = (event) => {
+  if (event.key === 'Escape' && mobileNavOpen.value) {
+    mobileNavOpen.value = false
+  }
+}
 </script>
 
 <template>
-  <div class="settings-overlay" :class="{ active: store.settingsOpen }" @click="clickOutside">
-    <div class="settings-container">
-      <div class="settings-header">
-        <h1>
-          <Settings />
-          <span>
-            {{ $t('settings.title.manage') }}
-            <span>{{ getSettingsTitle() }}</span>
-          </span>
-        </h1>
-        <button class="settings-help-button icon-only" @click="goToHelp">
+  <div
+    class="settings-page"
+    :class="{ active: store.settingsOpen, 'nav-open': mobileNavOpen }"
+    :aria-hidden="!store.settingsOpen"
+    @keydown="onKeydown"
+  >
+    <aside class="sp-sidebar" :aria-label="$t('settings.nav.settings')">
+      <div class="sp-sidebar-top">
+        <a class="sp-brand" href="/" @click.prevent="leaveSettings">
+          <img :src="logoUrl" alt="Erugo" />
+        </a>
+        <button class="sp-sidebar-close" type="button" :aria-label="$t('settings.nav.close_menu')" @click="mobileNavOpen = false">
+          <X />
+        </button>
+      </div>
+      <button class="sp-back" type="button" @click="leaveSettings">
+        <ArrowLeft />
+        {{ backLabel }}
+      </button>
+
+      <nav
+        ref="navEl"
+        class="sp-nav"
+        :class="{ 'has-indicator': navIndicator }"
+        :aria-label="$t('settings.nav.settings')"
+      >
+        <!-- One highlight that slides to whichever page is open -->
+        <span
+          v-if="navIndicator"
+          class="sp-nav-indicator"
+          :class="{ animate: navAnimate }"
+          :style="navIndicator"
+          aria-hidden="true"
+        ></span>
+        <template v-for="group in navGroups" :key="group.key">
+          <div class="sp-nav-group">{{ group.label }}</div>
+          <a
+            v-for="item in group.items"
+            :key="item.tab"
+            :href="`/settings/${item.tab}`"
+            class="sp-nav-item"
+            :class="{ active: activeTab === item.tab }"
+            :aria-current="activeTab === item.tab ? 'page' : undefined"
+            @click.prevent="setActiveTab(item.tab)"
+          >
+            <component :is="item.icon" />
+            <span>{{ tabTitle(item.tab) }}</span>
+          </a>
+        </template>
+      </nav>
+
+      <div class="sp-sidebar-foot">
+        <span class="sp-avatar" aria-hidden="true">{{ initials }}</span>
+        <div class="sp-who">
+          <strong>{{ profile?.name || '' }}</strong>
+          <small>{{ roleLabel }}</small>
+        </div>
+        <button
+          class="sp-icon-button"
+          type="button"
+          :title="$t('settings.nav.help')"
+          :aria-label="$t('settings.nav.help')"
+          @click="goToHelp"
+        >
           <HelpCircle />
         </button>
-        <button class="close-settings-button icon-only" @click="closeSettings">
-          <CircleX />
+      </div>
+    </aside>
+
+    <div class="sp-backdrop" @click="mobileNavOpen = false"></div>
+
+    <main class="sp-main" ref="mainScroller">
+      <div class="sp-main-inner" :style="{ '--sp-actions-space': hasStickyTabs ? `${actionsWidth + 20}px` : null }">
+        <button
+          class="sp-menu-toggle secondary"
+          type="button"
+          :aria-expanded="mobileNavOpen"
+          @click="mobileNavOpen = !mobileNavOpen"
+        >
+          <Menu />
+          {{ $t('settings.nav.menu') }}
         </button>
-      </div>
-      <div class="settings-tabs-wrapper">
-        <div class="settings-tabs-container">
-          <div class="settings-tab" :class="{ active: activeTab === 'about' }" @click="setActiveTab('about')" v-if="!store.isRestricted()">
-            <h2>
-              <Info />
-              {{ $t('settings.title.about') }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'stats' }"
-            @click="setActiveTab('stats')"
-            v-if="store.isAdmin()"
-          >
-            <h2>
-              <BarChart3 />
-              {{ $t('settings.title.stats') || 'Stats' }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'branding' }"
-            @click="setActiveTab('branding')"
-            v-if="store.isAdmin()"
-          >
-            <h2>
-              <Palette />
-              {{ $t('settings.title.branding') }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'system' }"
-            @click="setActiveTab('system')"
-            v-if="store.isAdmin()"
-          >
-            <h2>
-              <Settings />
-              {{ $t('settings.title.system') }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'emailTemplates' }"
-            @click="setActiveTab('emailTemplates')"
-            v-if="store.isAdmin()"
-          >
-            <h2>
-              <Mail />
-              {{ $t('settings.title.emailTemplates') }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'users' }"
-            @click="setActiveTab('users')"
-            v-if="store.isAdmin()"
-          >
-            <h2>
-              <UsersIcon />
-              {{ $t('settings.title.users') }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'allShares' }"
-            @click="setActiveTab('allShares')"
-            v-if="store.isAdmin()"
-          >
-            <h2>
-              <FolderOpen />
-              {{ $t('settings.title.allShares') }}
-            </h2>
-          </div>
-          <div class="settings-tab" :class="{ active: activeTab === 'myShares' }" @click="setActiveTab('myShares')" v-if="!store.isRestricted()">
-            <h2>
-              <Boxes />
-              {{ $t('settings.title.myShares') }}
-            </h2>
-          </div>
-          <div
-            class="settings-tab"
-            :class="{ active: activeTab === 'allLiveshares' }"
-            @click="setActiveTab('allLiveshares')"
-            v-if="store.isAdmin() && store.livesharesAvailable()"
-          >
-            <h2>
-              <Share2 />
-              {{ $t('settings.title.allLiveshares') }}
-            </h2>
-          </div>
-          <div class="settings-tab" :class="{ active: activeTab === 'myLiveshares' }" @click="setActiveTab('myLiveshares')" v-if="store.livesharesAvailable()">
-            <h2>
-              <Share2 />
-              {{ $t('settings.title.myLiveshares') }}
-            </h2>
-          </div>
-          <div class="settings-tab" :class="{ active: activeTab === 'myProfile' }" @click="setActiveTab('myProfile')">
-            <h2>
-              <User />
-              {{ $t('settings.title.myProfile') }}
-            </h2>
-          </div>
-          
-          <div class="settings-tab-spacer" v-if="store.isAdmin()"></div>
-        </div>
-        <div class="settings-tabs-content-container">
-          <Transition name="fade">
-            <div v-if="activeTab === 'stats'" class="settings-tab-content" ref="tabContents.stats" key="stats">
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <BarChart3 />
-                  <span>
-                    {{ $t('settings.title.stats') || 'System Stats' }}
-                    <small>{{ $t('settings.description.stats') || 'Monitor system usage and activity' }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <button @click="$refs['systemStats'].refreshStats()">
-                    <RefreshCw />
-                    {{ $t('settings.stats.refresh') }}
-                  </button>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <SystemStats
-                  ref="systemStats"
-                  v-if="store.settingsOpen"
-                  @navItemClicked="handleNavItemClicked"
-                />
-              </div>
-            </div>
-            <div v-else-if="activeTab === 'branding'" class="settings-tab-content" ref="tabContents.branding" key="branding">
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Palette />
-                  <span>
-                    {{ $t('settings.title.branding') }}
-                    <small>{{ $t('settings.description.branding') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <button @click="$refs['brandingSettings'].saveSettings()">
-                    <Save />
-                    {{ $t('settings.button.branding.save') }}
-                  </button>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <BrandingSettings
-                  ref="brandingSettings"
-                  v-if="store.settingsOpen"
-                  @navItemClicked="handleNavItemClicked"
-                />
-              </div>
-            </div>
-            <div v-else-if="activeTab === 'system'" class="settings-tab-content" ref="tabContents.system" key="system">
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Settings />
-                  <span>
-                    {{ $t('settings.title.system') }}
-                    <small>{{ $t('settings.description.system') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <button @click="$refs['systemSettings'].saveSettings()">
-                    <Save />
-                    {{ $t('settings.button.system.save') }}
-                  </button>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <SystemSettings ref="systemSettings" v-if="store.settingsOpen" @navItemClicked="handleNavItemClicked" />
-              </div>
-            </div>
 
-            <div v-else-if="activeTab === 'emailTemplates'" class="settings-tab-content" ref="tabContents.emailTemplates" key="emailTemplates">
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Settings />
-                  <span>
-                    {{ $t('settings.title.emailTemplates') }}
-                    <small>{{ $t('settings.description.emailTemplates') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <button @click="$refs['emailTemplates'].saveEmailTemplates()">
-                    <Save />
-                    {{ $t('settings.button.emailTemplates.save') }}
-                  </button>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <EmailTemplates ref="emailTemplates" v-if="store.settingsOpen" @navItemClicked="handleNavItemClicked" />
-              </div>
-            </div>
+        <!-- Moving to another page: this one slides up and out as the new one
+             comes in from below -->
+        <Transition name="sp-page" @before-leave="pinLeavingPage">
+          <div class="sp-page" :key="activeTab">
+          <div class="sp-breadcrumb">
+            <span>{{ $t('settings.nav.settings') }}</span>
+            <span aria-hidden="true">/</span>
+            <span class="current">{{ pageTitle }}</span>
+          </div>
 
-            
+          <header class="sp-header">
+            <div class="sp-header-text">
+              <h1>{{ pageTitle }}</h1>
+              <p v-if="pageDescription">{{ pageDescription }}</p>
+            </div>
+          </header>
 
-            <div v-else-if="activeTab === 'users'" class="settings-tab-content" ref="tabContents.users" key="users">
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <UsersIcon />
-                  <span>
-                    {{ $t('settings.title.users') }}
-                    <small>{{ $t('settings.description.users') }}</small>
-                  </span>
-                </h2>
-                <div 
-                  class="admin-tip clickable" 
-                  v-if="store.isAdmin()"
-                  @click="navigateTo('system.auth.self_registration')"
-                  :title="$t('settings.users.click_to_configure') || 'Click to configure'"
-                >
-                  <Info />
-                  <p v-if="selfRegistrationEnabled">{{ $t('settings.users.add_user_self_registration_tip_on_short') }}</p>
-                  <p v-else>{{ $t('settings.users.add_user_self_registration_tip_off_short') }}</p>
-                </div>
-                <div class="user-actions">
-                  <button @click="usersPanel.addUser">
-                    <UserPlus />
-                    {{ $t('settings.button.users.add') }}
-                  </button>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <Users ref="usersPanel" v-if="store.settingsOpen" @viewUserShares="handleViewUserShares" />
-              </div>
-            </div>
-            <div
-              v-else-if="activeTab === 'allShares'"
-              class="settings-tab-content"
-              ref="tabContents.allShares"
-              key="allShares"
-            >
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <FolderOpen />
-                  <span>
-                    {{ $t('settings.title.allShares') }}
-                    <small>{{ $t('settings.description.allShares') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <div class="checkbox-container pt-4">
-                        <input type="checkbox" id="show_deleted_shares_all" :checked="showDeletedSharesAll" @change="setShowDeletedSharesAll($event.target.checked)" />
-                        <label for="show_deleted_shares_all">{{ $t('settings.system.show_deleted_shares') }}</label>
-                      </div>
-                    </div>
-                    <div class="col-auto">
-                      <select id="user-filter-all" class="user-filter-select" @change="handleUserFilterChange" :value="selectedUserId || ''">
-                        <option value="">{{ $t('settings.allShares.allUsers') }}</option>
-                        <option v-for="user in allSharesUsers" :key="user.id" :value="user.id">
-                          {{ user.name }} ({{ user.email }})
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <AllShares ref="allSharesPanel" v-if="store.settingsOpen" />
-              </div>
-            </div>
-            <div
+          <!-- Beside the header. On pages with a tab bar these stick to the top
+               of the page with it -->
+          <div
+            :ref="setHeaderActions"
+            class="sp-header-actions"
+            :class="{ 'is-sticky': hasStickyTabs }"
+          >
+            <template v-if="activeTab === 'stats'">
+              <button class="secondary" @click="$refs['systemStats'].refreshStats()">
+                <RefreshCw />
+                {{ $t('settings.stats.refresh') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'branding'">
+              <button @click="$refs['brandingSettings'].saveSettings()">
+                <Save />
+                {{ $t('settings.button.branding.save') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'system'">
+              <button @click="$refs['systemSettings'].saveSettings()">
+                <Save />
+                {{ $t('settings.button.system.save') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'emailTemplates'">
+              <button @click="$refs['emailTemplates'].saveEmailTemplates()">
+                <Save />
+                {{ $t('settings.button.emailTemplates.save') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'users'">
+              <button @click="usersPanel.addUser">
+                <UserPlus />
+                {{ $t('settings.button.users.add') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'myProfile'">
+              <button @click="$refs['myProfilePanel'].saveUser()">
+                <Save />
+                {{ $t('settings.button.myProfile.save') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'myShares'">
+              <button @click="createShare">
+                <Plus />
+                {{ $t('settings.button.myShares.create') }}
+              </button>
+              <ButtonWithMenu
+                :items="[
+                  {
+                    icon: Bomb,
+                    label: t('settings.button.myShares.pruneExpired'),
+                    action: handlePruneExpiredShares
+                  }
+                ]"
+              >
+                <template #icon>
+                  <EllipsisVertical />
+                </template>
+              </ButtonWithMenu>
+            </template>
+            <template v-else-if="activeTab === 'myLiveshares'">
+              <button @click="createLiveshare">
+                <Plus />
+                {{ $t('settings.button.myLiveshares.create') }}
+              </button>
+            </template>
+            <template v-else-if="activeTab === 'allLiveshares'">
+              <select
+                id="liveshare-owner-filter"
+                class="sp-select"
+                :aria-label="$t('settings.liveshares.allUsers')"
+                @change="handleLiveshareOwnerFilterChange"
+                :value="selectedLiveshareOwnerId || ''"
+              >
+                <option value="">{{ $t('settings.liveshares.allUsers') }}</option>
+                <option v-for="owner in liveshareOwners" :key="owner.id" :value="owner.id">
+                  {{ owner.name }} ({{ owner.email }})
+                </option>
+              </select>
+            </template>
+          </div>
+
+          <div
+            v-if="activeTab === 'users' && store.isAdmin()"
+            class="sp-notice"
+          >
+            <Info />
+            <span>
+              {{
+                selfRegistrationEnabled
+                  ? $t('settings.users.self_registration_on')
+                  : $t('settings.users.self_registration_off')
+              }}
+            </span>
+            <button class="sp-link-button" type="button" @click="navigateTo('system.auth.self_registration')">
+              {{ $t('settings.users.manage_registration') }}
+              <ArrowUpRight />
+            </button>
+          </div>
+
+          <!-- Tabs mount only while settings is open, so each visit loads fresh data -->
+          <div v-if="store.settingsOpen" class="sp-content" :class="`sp-content--${activeTab}`">
+            <SystemStats
+              v-if="activeTab === 'stats'"
+              key="stats"
+              ref="systemStats"
+              @navItemClicked="handleNavItemClicked"
+            />
+            <BrandingSettings
+              v-else-if="activeTab === 'branding'"
+              key="branding"
+              ref="brandingSettings"
+              @navItemClicked="handleNavItemClicked"
+            />
+            <SystemSettings
+              v-else-if="activeTab === 'system'"
+              key="system"
+              ref="systemSettings"
+              @navItemClicked="handleNavItemClicked"
+            />
+            <EmailTemplates
+              v-else-if="activeTab === 'emailTemplates'"
+              key="emailTemplates"
+              ref="emailTemplates"
+              @navItemClicked="handleNavItemClicked"
+            />
+            <Users
+              v-else-if="activeTab === 'users'"
+              key="users"
+              ref="usersPanel"
+              @viewUserShares="handleViewUserShares"
+            />
+            <AllShares v-else-if="activeTab === 'allShares'" key="allShares" ref="allSharesPanel" />
+            <MyProfile
               v-else-if="activeTab === 'myProfile'"
-              class="settings-tab-content"
-              ref="tabContents.myProfile"
               key="myProfile"
-            >
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <User />
-                  <span>
-                    {{ $t('settings.title.myProfile') }}
-                    <small>{{ $t('settings.description.myProfile') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <button @click="$refs['myProfilePanel'].saveUser()">
-                    <Save />
-                    {{ $t('settings.button.myProfile.save') }}
-                  </button>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <MyProfile ref="myProfilePanel" v-if="store.settingsOpen" @navItemClicked="handleNavItemClicked" />
-              </div>
-            </div>
-            <div
-              v-else-if="activeTab === 'myShares'"
-              class="settings-tab-content"
-              ref="tabContents.myShares"
-              key="myShares"
-            >
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Boxes />
-                  <span>
-                    {{ $t('settings.title.myShares') }}
-                    <small>{{ $t('settings.description.myShares') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <div class="checkbox-container pt-4">
-                        <input type="checkbox" id="show_deleted_shares" :checked="showDeletedShares" @change="setShowDeletedShares($event.target.checked)" />
-                        <label for="show_deleted_shares">{{ $t('settings.system.show_deleted_shares') }}</label>
-                      </div>
-                    </div>
-                    <div class="col-auto pe-0">
-                      <button @click="createShare">
-                        <Plus />
-                        {{ $t('settings.button.myShares.create') }}
-                      </button>
-                    </div>
-                    <div class="col-auto pe-0">
-                      <buttonWithMenu
-                        :items="[
-                          {
-                            icon: Bomb,
-                            label: t('settings.button.myShares.pruneExpired'),
-                            action: handlePruneExpiredShares
-                          }
-                        ]"
-                      >
-                        <template #icon>
-                          <EllipsisVertical />
-                        </template>
-                      </buttonWithMenu>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <MyShares ref="mySharesPanel" v-if="store.settingsOpen" />
-              </div>
-            </div>
-            <div
+              ref="myProfilePanel"
+              @navItemClicked="handleNavItemClicked"
+            />
+            <MyShares v-else-if="activeTab === 'myShares'" key="myShares" ref="mySharesPanel" />
+            <MyLiveshares
               v-else-if="activeTab === 'myLiveshares' && store.livesharesAvailable()"
-              class="settings-tab-content"
-              ref="tabContents.myLiveshares"
               key="myLiveshares"
-            >
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Share2 />
-                  <span>
-                    {{ $t('settings.title.myLiveshares') }}
-                    <small>{{ $t('settings.description.myLiveshares') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <button @click="createLiveshare">
-                        <Plus />
-                        {{ $t('settings.button.myLiveshares.create') }}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <MyLiveshares ref="myLivesharesPanel" v-if="store.settingsOpen" />
-              </div>
-            </div>
-            <div
+              ref="myLivesharesPanel"
+            />
+            <AllLiveshares
               v-else-if="activeTab === 'allLiveshares' && store.livesharesAvailable()"
-              class="settings-tab-content"
-              ref="tabContents.allLiveshares"
               key="allLiveshares"
-            >
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Share2 />
-                  <span>
-                    {{ $t('settings.title.allLiveshares') }}
-                    <small>{{ $t('settings.description.allLiveshares') }}</small>
-                  </span>
-                </h2>
-                <div class="user-actions">
-                  <div class="row align-items-center">
-                    <div class="col-auto">
-                      <select
-                        id="liveshare-owner-filter"
-                        class="user-filter-select"
-                        @change="handleLiveshareOwnerFilterChange"
-                        :value="selectedLiveshareOwnerId || ''"
-                      >
-                        <option value="">{{ $t('settings.liveshares.allUsers') }}</option>
-                        <option v-for="owner in liveshareOwners" :key="owner.id" :value="owner.id">
-                          {{ owner.name }} ({{ owner.email }})
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="tab-content-body">
-                <AllLiveshares
-                  ref="allLivesharesPanel"
-                  v-if="store.settingsOpen"
-                  @ownersLoaded="liveshareOwners = $event"
-                />
-              </div>
-            </div>
-            <div
-              v-else-if="activeTab === 'about'"
-              class="settings-tab-content"
-              ref="tabContents.about"
-              key="about"
-            >
-              <div class="tab-content-header">
-                <h2 class="d-none d-md-flex">
-                  <Info />
-                  <span>
-                    {{ $t('settings.title.about') }}
-                    <small>{{ $t('settings.description.about') }}</small>
-                  </span>
-                </h2>
-              </div>
-              <div class="tab-content-body">
-                <About v-if="store.settingsOpen" @navItemClicked="handleNavItemClicked" />
-              </div>
-            </div>
-          </Transition>
-        </div>
+              ref="allLivesharesPanel"
+              @ownersLoaded="liveshareOwners = $event"
+            />
+            <About v-else-if="activeTab === 'about'" key="about" @navItemClicked="handleNavItemClicked" />
+          </div>
+          </div>
+        </Transition>
       </div>
-    </div>
+    </main>
   </div>
 </template>
-
-<style lang="scss" scoped>
-.settings-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  background-color: transparent;
-  width: 100%;
-  height: 100%;
-  z-index: 210;
-  pointer-events: none;
-  transition: all 300ms ease-in-out;
-  transition-delay: 300ms;
-
-  .settings-container {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    transform: translateX(calc(50vw - var(--settings-width) / 2)) translateY(100%);
-
-    width: var(--settings-width);
-    height: var(--settings-height);
-
-    transition: all 300ms ease-in-out;
-    transition-delay: 0s;
-
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-  }
-
-  &.active {
-    background: var(--overlay-background-color);
-    pointer-events: auto;
-    transition-delay: 0s;
-    backdrop-filter: blur(10px);
-
-    .settings-container {
-      transform: translateX(calc(50vw - var(--settings-width) / 2)) translateY(0);
-      transition-delay: 100ms;
-    }
-  }
-}
-
-.settings-header {
-  background: var(--panel-header-background-color);
-  // border-radius: 5px 5px 0 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 80px;
-  width: 100%;
-  h1 {
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--panel-header-text-color);
-    padding-left: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    svg {
-      width: 20px;
-      height: 20px;
-    }
-  }
-}
-
-.settings-tabs-wrapper {
-  width: 100%;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-}
-
-.settings-tabs-container {
-  display: flex;
-  gap: 5px;
-  padding-left: 20px;
-  padding-right: 20px;
-  background: var(--tabs-bar-background-color);
-  width: 100%;
-  
-  .settings-tab-spacer {
-    flex-grow: 1;
-  }
-  
-  .settings-tab {
-    background: var(--tabs-tab-background-color);
-    margin-top: 10px;
-    padding: 10px;
-    border-radius: var(--tabs-border-radius);
-    cursor: pointer;
-    transition: all 300ms ease-in-out;
-
-    h2 {
-      font-size: 16px;
-      font-weight: 400;
-      color: var(--tabs-tab-text-color);
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: all 100ms ease-in-out;
-      svg {
-        width: 20px;
-        height: 20px;
-        display: none;
-        @media (min-width: 768px) {
-          display: block;
-        }
-      }
-    }
-
-    &.active {
-      background: var(--tabs-tab-background-color-active);
-      h2 {
-        color: var(--tabs-tab-text-color-active);
-      }
-    }
-
-    &:hover {
-      background: var(--tabs-tab-background-color-hover);
-      h2 {
-        color: var(--tabs-tab-text-color-hover);
-      }
-    }
-  }
-}
-
-.settings-tabs-content-container {
-  position: relative;
-  flex-grow: 1;
-  width: 100%;
-  border-radius: 5px;
-  background: var(--panel-background-color);
-
-  .settings-tab-content {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    padding: 0px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-
-    background: var(--panel-background-color);
-
-    .tab-content-header {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      background: var(--panel-subheader-background-color);
-      padding: 20px;
-      width: 100%;
-
-      @media (min-width: 768px) {
-        justify-content: space-between;
-      }
-
-      h2 {
-        font-size: 1.4rem;
-        color: var(--panel-subheader-text-color);
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        svg {
-          width: 20px;
-          height: 20px;
-        }
-        small {
-          display: block;
-          font-size: 0.8rem;
-          color: var(--panel-subheader-text-color);
-          margin: 0;
-        }
-      }
-      p {
-        font-size: 1rem;
-        color: var(--panel-subheader-text-color);
-        margin: 0;
-      }
-    }
-
-    .tab-content-body {
-      display: block;
-      padding: 0px;
-      overflow-y: auto;
-      flex-grow: 1;
-      width: 100%;
-    }
-  }
-}
-
-// Cross-fade transition
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-.fade-enter-active {
-  z-index: 1;
-}
-
-.spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.user-filter-select {
-  padding: 8px 12px;
-  border-radius: 5px;
-  border: 1px solid var(--input-border-color);
-  background: var(--panel-section-background-color-alt);
-  color: var(--panel-section-text-color);
-  font-size: 0.9rem;
-  min-width: 200px;
-  cursor: pointer;
-  margin-top: 16px;
-  
-  &:focus {
-    outline: none;
-    border-color: var(--input-border-color-focus);
-  }
-}
-
-.admin-tip {
-  background: var(--secondary-button-background-color);
-  padding: 10px 20px;
-  border-radius: var(--button-border-radius);
-  p {
-    font-size: 0.8rem;
-    color: var(--secondary-button-text-color)!important;
-    margin: 0;
-  }
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  svg {
-    width: 20px;
-    height: 20px;
-  }
-  
-  &.clickable {
-    cursor: pointer;
-    transition: all 0.2s ease;
-    
-    &:hover {
-      background: var(--secondary-button-background-color-hover, var(--secondary-button-background-color));
-      transform: translateY(-1px);
-    }
-  }
-}
-</style>

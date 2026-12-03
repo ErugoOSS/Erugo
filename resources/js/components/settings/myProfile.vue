@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, defineExpose, nextTick } from 'vue'
+import { ref, onMounted, defineExpose, nextTick, computed } from 'vue'
 import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider } from '../../api'
 import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
@@ -7,6 +7,10 @@ import { sanitizeSvg } from '../../lib/sanitize'
 import { store } from '../../store'
 
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
+import SectionTabs from './SectionTabs.vue'
+import { vPanelShow } from './panelShow'
+import { useSectionTabs } from '../../composables/useSectionTabs'
 
 const { t } = useTranslate()
 
@@ -16,6 +20,7 @@ const editUserFormActive = ref(false)
 const editUser = ref({})
 const errors = ref({})
 const availableAuthProviders = ref([])
+const providersLoaded = ref(false)
 const onLocalhost = ref(false)
 
 onMounted(async () => {
@@ -56,6 +61,7 @@ const loadAvailableAuthProviders = async () => {
   } else {
     availableAuthProviders.value = providers
   }
+  providersLoaded.value = true
 }
 
 const editUserFormClickOutside = (e) => {
@@ -131,10 +137,13 @@ defineExpose({
   saveUser
 })
 
-const emit = defineEmits(['navItemClicked'])
-const handleNavItemClicked = (item) => {
-  emit('navItemClicked', item)
-}
+defineEmits(['navItemClicked'])
+
+const sectionTabs = computed(() => [
+  { key: 'my_account', icon: User, label: t.value('settings.title.myProfile') },
+  { key: 'linked_accounts', icon: Link, label: t.value('settings.title.linked_accounts') }
+])
+const { activeSection, selectSection } = useSectionTabs('myProfile', sectionTabs)
 
 const handleLinkProvider = (provider) => {
   const confirm = window.confirm(t.value('settings.users.link_provider_confirm'))
@@ -162,35 +171,13 @@ const handleUnlinkProvider = async (provider) => {
 </script>
 
 <template>
+  <SettingsLoading :ready="!!profile" variant="profile" :rows="3">
   <div class="container-fluid" v-if="profile">
-    <div class="row mb-5">
-      <div class="col-2 d-none d-md-block">
-        <ul class="settings-nav pt-5">
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('my_account')">
-              <User />
-              {{ $t('settings.title.myProfile') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('linked_accounts')">
-              <Link />
-              {{ $t('settings.title.linked_accounts') }}
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div class="col-12 col-md-8 pt-5">
-        <div class="row mb-5">
+    <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
+    <div class="sp-sections">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'my_account'" data-section="my_account" role="tabpanel" id="sp-panel-my_account" aria-labelledby="sp-tab-my_account">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="my_account">
-              <div class="setting-group-header">
-                <h3>
-                  <User />
-                  {{ $t('settings.title.myProfile') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="email">{{ $t('settings.account.email') }}</label>
@@ -232,15 +219,9 @@ const handleUnlinkProvider = async (provider) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'linked_accounts'" data-section="linked_accounts" role="tabpanel" id="sp-panel-linked_accounts" aria-labelledby="sp-tab-linked_accounts">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="linked_accounts">
-              <div class="setting-group-header">
-                <h3>
-                  <Link />
-                  {{ $t('settings.title.linked_accounts') }}
-                </h3>
-              </div>
               <div class="setting-group-body" v-if="availableAuthProviders.length > 0 && profile">
                 <svg id="gradientDefs">
                   <linearGradient id="icon-gradient">
@@ -277,6 +258,9 @@ const handleUnlinkProvider = async (provider) => {
                   </div>
                 </div>
               </div>
+              <p v-else-if="providersLoaded" class="linked-accounts-empty">
+                {{ $t('settings.account.no_providers') }}
+              </p>
             </div>
           </div>
           <div class="d-none d-md-block col ps-0">
@@ -286,9 +270,9 @@ const handleUnlinkProvider = async (provider) => {
             </div>
           </div>
         </div>
-      </div>
     </div>
   </div>
+  </SettingsLoading>
 
   <div class="user-form-overlay" :class="{ active: editUserFormActive }" @click="editUserFormClickOutside">
     <div class="user-form">
@@ -352,6 +336,13 @@ const handleUnlinkProvider = async (provider) => {
 </template>
 
 <style lang="scss" scoped>
+.linked-accounts-empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sp-card-muted);
+}
+
 .profile-card {
   width: 450px;
   border-radius: 10px;

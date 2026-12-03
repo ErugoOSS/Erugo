@@ -78,7 +78,8 @@
     "verification_failed": "Échec de la vérification",
     "verify_email": "Vérifier l'e-mail",
     "verifying": "Vérification...",
-    "welcome": "Bienvenue"
+    "welcome": "Bienvenue",
+    "checking_sign_in": "Connexion en cours…"
   },
   "button": {
     "reverse_share_invite": "Créer une demande de partage inversé",
@@ -443,7 +444,14 @@
       "title": "À propos d'Erugo",
       "version": "Version",
       "visit_github": "GitHub",
-      "visit_website": "Site web"
+      "visit_website": "Site web",
+      "open_source": "Open source",
+      "resources": "Ressources",
+      "website_desc": "Site du projet et actualités",
+      "documentation_desc": "Guides d'installation et d'utilisation d'Erugo",
+      "github_desc": "Code source, tickets et versions",
+      "discord_desc": "Discuter avec d'autres utilisateurs d'Erugo",
+      "support_title": "Soutenir Erugo"
     },
     "account": {
       "change_password": "Modifier mon mot de passe",
@@ -452,7 +460,8 @@
       "linked_accounts_description": "Liez votre compte à un fournisseur externe pour faciliter la connexion. Une fois le lien établi, vous pouvez vous connecter directement en sélectionnant le bouton du fournisseur sur l'écran de connexion.",
       "myProfile_description": "Mettez à jour votre adresse email ou changez votre nom. Vous pouvez modifier votre mot de passe en cliquant sur le bouton « Modifier mon mot de passe » et en suivant les instructions.",
       "name": "Mon nom complet",
-      "unlink": "Délier"
+      "unlink": "Délier",
+      "no_providers": "Aucun fournisseur de connexion externe n'est encore disponible. Un administrateur peut en ajouter dans Paramètres système, Authentification."
     },
     "allShares": {
       "allUsers": "Tous les utilisateurs",
@@ -523,7 +532,36 @@
       "upload_background_image": "Télécharger une image de fond",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Utiliser mes arrière-plans",
-      "use_my_backgrounds_description": "Utiliser les arrière-plans que vous avez téléchargés. Si la case n'est pas cochée, les arrière-plans Unsplash seront utilisés."
+      "use_my_backgrounds_description": "Utiliser les arrière-plans que vous avez téléchargés. Si la case n'est pas cochée, les arrière-plans Unsplash seront utilisés.",
+      "tabs": {
+        "backgrounds": "Arrière-plans",
+        "logo": "Logo et favicon",
+        "themes": "Thèmes",
+        "attribution": "Mention"
+      },
+      "tabs_label": "Sections de personnalisation",
+      "backgrounds_intro": "Choisissez l'arrière-plan des pages d'envoi et de téléchargement.",
+      "background_source": "Source de l'arrière-plan",
+      "source_default": "Arrière-plan par défaut",
+      "source_default_description": "L'arrière-plan fourni avec Erugo",
+      "source_mine_description": "Fait défiler les images et vidéos que vous avez envoyées",
+      "source_mine_empty": "Envoyez un arrière-plan ci-dessous pour utiliser cette option",
+      "your_backgrounds": "Vos arrière-plans",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 ou WebM. Cliquez pour choisir un fichier ou déposez-le ici.",
+      "unsupported_file": "Ce type de fichier n'est pas pris en charge.",
+      "no_backgrounds": "Aucun arrière-plan envoyé pour l'instant.",
+      "delete_background": "Supprimer l'arrière-plan",
+      "interval_presets": "Intervalles courants",
+      "choose_file": "Choisir un fichier",
+      "not_saved_yet": "Pas encore enregistré",
+      "reset_favicon_to_default": "Rétablir le favicon par défaut",
+      "theme_in_use": "Utilisé",
+      "delete_theme_disabled": "Le thème utilisé et les thèmes fournis avec Erugo ne peuvent pas être supprimés.",
+      "theme_name_placeholder": "Mon thème personnalisé",
+      "live_preview": "Aperçu en direct",
+      "preview_upload_page": "Page d'envoi",
+      "preview_note": "L'aperçu se met à jour pendant vos modifications. Cliquez sur Enregistrer pour les appliquer.",
+      "preview_theme": "Thème sélectionné"
     },
     "button": {
       "branding": {
@@ -645,7 +683,13 @@
         "time_period": "Période:",
         "title": "Télécharger l'activité",
         "top_shares": "Partages les plus téléchargés",
-        "unique_downloaders": "Téléchargeur(s) unique(s)"
+        "unique_downloaders": "Téléchargeur(s) unique(s)",
+        "card_description": "Téléchargements terminés sur tous vos partages.",
+        "period": "Période",
+        "download_count": "{count, plural, one {téléchargement} other {téléchargements}}",
+        "download_total": "{count, plural, one {# téléchargement} other {# téléchargements}}",
+        "in_last_days": "au cours des {days} derniers jours",
+        "help_summary": "À propos de ces chiffres"
       },
       "error_loading": "Échec du chargement des statistiques du système",
       "file_types": {
@@ -703,7 +747,15 @@
         "protected": "Protégé(s)",
         "title": "Statistiques de partage",
         "total_files": "Total des dossiers",
-        "total_shares": "Total des partages"
+        "total_shares": "Total des partages",
+        "lifecycle_title": "Cycle de vie des partages",
+        "lifecycle_description": "Tous les partages, par statut actuel.",
+        "total_label": "au total",
+        "active": "Actifs",
+        "lifecycle_summary": "{active} actifs, {expired} expirés, {deleted} supprimés",
+        "protected_count": "{count, plural, one {# partage protégé par mot de passe} other {# partages protégés par mot de passe}}",
+        "protected_note": "La protection est indépendante du statut.",
+        "help_summary": "Qu'est-ce que cela signifie ?"
       },
       "storage": {
         "available_space": "Espace disponible",
@@ -718,7 +770,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Stockage disque",
+        "card_description": "Capacité du serveur, y compris les fichiers hors d'Erugo.",
+        "available_badge": "{percent} % disponible",
+        "used_of": "utilisés sur {total}",
+        "used_legend": "{amount} utilisés",
+        "free_legend": "{amount} libres",
+        "logical_label": "Stockage logique des partages",
+        "physical_label": "Stockage physique des partages",
+        "difference": "Différence",
+        "help_summary": "Quelle est la différence ?"
       },
       "users": {
         "active": "Actif(s)",
@@ -728,7 +790,22 @@
         "title": "Statistiques sur les utilisateurs",
         "top_users": "Utilisateurs les plus actifs",
         "total_users": "Total des utilisateurs",
-        "with_shares": "Utilisateur(s) disposant de partage(s)"
+        "with_shares": "Utilisateur(s) disposant de partage(s)",
+        "card_title": "Utilisateurs et participation",
+        "card_description": "Qui utilise votre instance.",
+        "manage": "Gérer les utilisateurs",
+        "by_share_count": "Par nombre de partages",
+        "share_count": "{count, plural, one {# partage} other {# partages}}",
+        "help_summary": "À propos des utilisateurs et invités"
+      },
+      "tiles": {
+        "active_shares": "Partages actifs",
+        "active_shares_sub": "{total} partages au total",
+        "created": "Partages créés",
+        "created_sub": "Au cours des 7 derniers jours",
+        "files_sub": "{average} fichiers par partage",
+        "active_users": "Utilisateurs actifs",
+        "active_users_sub": "Sur {total} utilisateurs inscrits"
       }
     },
     "success": {
@@ -917,7 +994,8 @@
       "dates": "Dates",
       "downloads": "Téléchargements",
       "files": "Fichiers",
-      "name": "Nom"
+      "name": "Nom",
+      "more_actions": "Plus d'actions"
     },
     "title": {
       "about": "A propos de",
@@ -1004,8 +1082,56 @@
       "user_deleted_successfully": "L'utilisateur a été supprimé avec succès",
       "user_updated_successfully": "Mise à jour de l'utilisateur réussie",
       "view_shares": "Voir les partages",
-      "you": "Vous"
-    }
+      "you": "Vous",
+      "manage_registration": "Gérer l'inscription",
+      "self_registration_on": "L'inscription libre est activée. Chacun peut créer son propre compte.",
+      "self_registration_off": "L'inscription libre est désactivée.",
+      "search": "Rechercher des utilisateurs…",
+      "filter_role": "Filtrer par type de compte",
+      "filter_status": "Filtrer par statut",
+      "all_roles": "Tous les types de compte",
+      "all_statuses": "Tous les statuts",
+      "no_matches": "Aucun utilisateur ne correspond à votre recherche.",
+      "count": "{count, plural, one {# utilisateur} other {# utilisateurs}}"
+    },
+    "nav": {
+      "settings": "Paramètres",
+      "personal": "Personnel",
+      "administration": "Administration",
+      "configuration": "Configuration",
+      "system": "Système",
+      "back_to_upload": "Retour à l'envoi",
+      "back": "Retour",
+      "menu": "Menu",
+      "close_menu": "Fermer le menu",
+      "help": "Aide"
+    },
+    "myShares": {
+      "search": "Rechercher des partages…",
+      "filter_status": "Filtrer par statut",
+      "status_all": "Tous les statuts",
+      "status_active": "Actif",
+      "status_expired": "Expiré",
+      "status_deleted": "Supprimé",
+      "copy_link": "Copier le lien",
+      "link_copied": "Lien copié",
+      "link_copy_failed": "Impossible de copier le lien",
+      "open_share": "Ouvrir le partage",
+      "download_all": "Télécharger tous les fichiers",
+      "add_files": "Ajouter des fichiers",
+      "replace_file": "Remplacer le fichier",
+      "clone_share": "Dupliquer le partage",
+      "reverse_share": "Partagé avec vous",
+      "and_more": "et {count} de plus",
+      "no_matches": "Aucun partage ne correspond à votre recherche.",
+      "count": "{count, plural, one {# partage} other {# partages}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
+    "sections_label": "Sections",
+    "loading_content": "Chargement…",
+    "load_failed": "Impossible de charger cette page. Veuillez réessayer."
   },
   "setup": {
     "account_created": "Compte créé avec succès !",

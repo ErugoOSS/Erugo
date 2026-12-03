@@ -1,0 +1,1536 @@
+// Settings pages (/settings/...)
+//
+// Theming rules for everything in here:
+// - Every colour comes from a theme variable (see lib/injectThemeVariables.js).
+// - Theme backgrounds may be gradients, so they are only ever used with the
+//   `background` shorthand, never `background-color` and never in color-mix().
+// - Text, link and border colours are always plain colours, so lines, tints and
+//   muted text are mixed from those.
+// - Backgrounds and text are used in the pairs the theme defines them in, so
+//   contrast holds for light and dark themes alike.
+
+.settings-page {
+  // Local shorthands, all derived from theme variables
+  --sp-text: var(--panel-text-color);
+  --sp-muted: color-mix(in srgb, var(--panel-text-color) 62%, transparent);
+  --sp-line: color-mix(in srgb, var(--panel-text-color) 13%, transparent);
+  --sp-accent: var(--link-color);
+  --sp-accent-soft: color-mix(in srgb, var(--link-color) 12%, transparent);
+  --sp-accent-line: color-mix(in srgb, var(--link-color) 30%, transparent);
+  --sp-focus: var(--input-border-color-focus);
+  --sp-radius: var(--panel-border-radius);
+  --sp-control-height: calc(var(--button-height) * 0.8);
+  --sp-sidebar-width: 258px;
+  // Room above a stuck tab bar, and the height of the bar itself
+  --sp-tabs-stick-space: 16px;
+  --sp-tabs-height: 36px;
+
+  // Card surfaces: the theme's section colours
+  --sp-card-text: var(--panel-section-text-color);
+  --sp-card-muted: color-mix(in srgb, var(--panel-section-text-color) 62%, transparent);
+  --sp-card-line: color-mix(in srgb, var(--panel-section-text-color) 12%, transparent);
+  --sp-card-hover: color-mix(in srgb, var(--panel-section-text-color) 5%, transparent);
+
+  position: fixed;
+  bottom: 0;
+  left: calc(50vw - var(--settings-width) / 2);
+  width: var(--settings-width);
+  height: var(--settings-height);
+  z-index: 210;
+  display: flex;
+  background: var(--panel-background-color);
+  color: var(--sp-text);
+  backdrop-filter: blur(20px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 0s linear 200ms;
+
+  &.active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 200ms ease,
+      transform 200ms ease,
+      visibility 0s;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sp-focus);
+    outline-offset: 2px;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Sidebar
+  // ---------------------------------------------------------------------------
+  .sp-sidebar {
+    width: var(--sp-sidebar-width);
+    flex-shrink: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 28px 16px 0;
+    background: var(--panel-section-background-color);
+    color: var(--panel-section-text-color);
+    border-right: 1px solid var(--sp-card-line);
+    z-index: 2;
+  }
+
+  .sp-sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 12px 22px;
+  }
+
+  .sp-brand {
+    display: block;
+    img {
+      display: block;
+      width: auto;
+      max-width: 140px;
+      max-height: 44px;
+    }
+  }
+
+  .sp-sidebar-close {
+    display: none;
+  }
+
+  .sp-back {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--sp-card-muted);
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover {
+      color: var(--panel-section-text-color);
+      background: var(--sp-card-hover);
+    }
+  }
+
+  .sp-nav {
+    position: relative;
+    flex: 1;
+    overflow-y: auto;
+    margin: 0 -4px;
+    padding: 0 4px 12px;
+
+    // The sliding highlight takes over from the active item's own background
+    &.has-indicator .sp-nav-item {
+      position: relative;
+      z-index: 1;
+
+      &.active {
+        background: transparent;
+      }
+    }
+  }
+
+  .sp-nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 8px;
+    background: var(--tabs-tab-background-color-active);
+    pointer-events: none;
+
+    &.animate {
+      transition:
+        transform 320ms cubic-bezier(0.22, 0.8, 0.3, 1),
+        width 320ms ease,
+        height 320ms ease;
+    }
+  }
+
+  .sp-nav-group {
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--sp-card-muted);
+    padding: 20px 12px 8px;
+  }
+
+  .sp-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin: 2px 0;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    text-decoration: none;
+    color: var(--panel-section-text-color);
+    transition: color 200ms ease;
+
+    svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.85;
+    }
+
+    &:hover {
+      background: var(--sp-card-hover);
+      color: var(--panel-section-text-color);
+    }
+
+    // The active page uses the theme's active tab colours, as the tab bar did
+    &.active {
+      background: var(--tabs-tab-background-color-active);
+      color: var(--tabs-tab-text-color-active);
+      font-weight: 600;
+
+      svg {
+        opacity: 1;
+      }
+    }
+  }
+
+  .sp-sidebar-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-top: 1px solid var(--sp-card-line);
+    padding: 16px 4px;
+
+    .sp-who {
+      min-width: 0;
+      flex: 1;
+
+      strong {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      small {
+        display: block;
+        font-size: 11px;
+        margin-top: 2px;
+        color: var(--sp-card-muted);
+      }
+    }
+  }
+
+  .sp-avatar {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--sp-accent-soft);
+    color: var(--sp-accent);
+  }
+
+  .sp-icon-button {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.75;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover {
+      opacity: 1;
+      background: var(--sp-card-hover);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  .sp-backdrop {
+    display: none;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main column
+  // ---------------------------------------------------------------------------
+  .sp-main {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .sp-main-inner {
+    position: relative;
+    max-width: 1600px;
+    padding: 32px 48px 64px;
+  }
+
+  // A grid so the page's buttons can sit beside the header and still stick
+  // to the top of the page after the header has scrolled away
+  .sp-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 20px;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > .sp-header {
+      grid-column: 1;
+    }
+
+    > .sp-header-actions {
+      grid-column: 2;
+      align-self: start;
+    }
+  }
+
+  .sp-menu-toggle {
+    display: none;
+    justify-self: start;
+  }
+
+  .sp-breadcrumb {
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--sp-muted);
+    margin-bottom: 24px;
+
+    .current {
+      color: var(--sp-text);
+    }
+  }
+
+  .sp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+
+    h1 {
+      font-size: 32px;
+      font-weight: 650;
+      letter-spacing: -0.8px;
+      line-height: 1.15;
+      margin: 0 0 8px;
+      color: var(--sp-text);
+    }
+
+    p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--sp-muted);
+    }
+  }
+
+  .sp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+
+    // On pages with a tab bar, the buttons stick to the top too, lined up
+    // with the tabs once the bar gets there
+    &.is-sticky {
+      position: sticky;
+      top: max(4px, calc(var(--sp-tabs-stick-space) + 10px - var(--sp-control-height) / 2));
+      z-index: 8;
+    }
+  }
+
+  // Buttons in the page header, toolbars and cards are a little smaller than
+  // the theme's full-size buttons, but keep its colours and corner radius.
+  .sp-header-actions,
+  .sp-toolbar,
+  .sp-card-actions,
+  .sp-actions {
+    > button,
+    .button-with-menu > button {
+      height: var(--sp-control-height);
+      padding: 0 16px;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+      gap: 8px;
+
+      svg {
+        width: 17px;
+        height: 17px;
+        margin: 0;
+      }
+
+      &.icon-only {
+        width: var(--sp-control-height);
+        padding: 0;
+      }
+    }
+  }
+
+  .sp-actions > button {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    &.icon-only {
+      width: 34px;
+    }
+  }
+
+  .sp-select,
+  .sp-toolbar select {
+    width: auto;
+    min-width: 160px;
+    height: var(--sp-control-height);
+    margin: 0;
+    font-size: 14px;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notices and links
+  // ---------------------------------------------------------------------------
+  .sp-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    border: 1px solid var(--sp-accent-line);
+    border-radius: 10px;
+    background: var(--sp-accent-soft);
+    font-size: 14px;
+    color: var(--sp-text);
+
+    > svg {
+      width: 20px;
+      height: 20px;
+      color: var(--sp-accent);
+    }
+
+    &.warning {
+      border-color: color-mix(in srgb, var(--color-warning) 45%, transparent);
+      background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+
+      > svg {
+        color: var(--color-warning);
+      }
+    }
+  }
+
+  .sp-link-button {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--link-color);
+    font-weight: 600;
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover {
+      color: var(--link-color-hover);
+    }
+  }
+
+  .sp-notice .sp-link-button {
+    margin-left: auto;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cards and list panels
+  // ---------------------------------------------------------------------------
+  .sp-card {
+    background: var(--panel-section-background-color);
+    color: var(--sp-card-text);
+    border: 1px solid var(--sp-card-line);
+    border-radius: var(--sp-radius);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
+  }
+
+  .sp-card-body {
+    padding: 24px;
+  }
+
+  // Lists measure their own width, so row buttons can drop their text
+  // (keeping icon, tooltip and accessible name) when the table gets tight
+  .sp-card:has(.sp-table) {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 1250px) {
+    .sp-table:has(> thead th:nth-child(6)) .sp-collapsible-label {
+      display: none;
+    }
+  }
+
+  @container (max-width: 1050px) {
+    .sp-collapsible-label {
+      display: none;
+    }
+  }
+
+  .sp-actions > button {
+    white-space: nowrap;
+  }
+
+  .sp-card + .sp-card,
+  .sp-card + .sp-section-title {
+    margin-top: 24px;
+  }
+
+  .sp-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sp-text);
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    small {
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--sp-muted);
+    }
+  }
+
+  .sp-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px 24px;
+
+    .sp-filters {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+  }
+
+  .sp-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 340px;
+    max-width: 100%;
+
+    svg {
+      position: absolute;
+      left: 12px;
+      width: 17px;
+      height: 17px;
+      color: var(--input-placeholder-color);
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      height: var(--sp-control-height);
+      margin: 0;
+      padding: 0 12px 0 38px;
+      font-size: 14px;
+    }
+  }
+
+  .sp-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--sp-card-text);
+
+    input[type='checkbox'] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--sp-accent);
+    }
+  }
+
+  .sp-card-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 24px;
+    border-top: 1px solid var(--sp-card-line);
+    font-size: 12px;
+    color: var(--sp-card-muted);
+  }
+
+  .sp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--sp-card-muted);
+    font-size: 14px;
+
+    svg {
+      width: 36px;
+      height: 36px;
+      opacity: 0.6;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tables inside settings: the theme's table colours, with the design's spacing
+  // ---------------------------------------------------------------------------
+  .sp-table-scroll {
+    overflow-x: auto;
+  }
+
+  .sp-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--table-background-color);
+    font-size: 14px;
+
+    thead {
+      position: static;
+      background: var(--table-header-background-color);
+      color: var(--table-header-text-color);
+
+      th {
+        padding: 13px 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        border-radius: 0 !important;
+
+        svg {
+          width: 14px;
+          height: 14px;
+          margin: -2px 0 0 6px;
+        }
+      }
+    }
+
+    tbody {
+      tr {
+        background: var(--table-row-background-color);
+        color: var(--table-row-text-color);
+
+        &:nth-child(even) {
+          background: var(--table-row-background-color-alt);
+          color: var(--table-row-text-color-alt);
+        }
+      }
+
+      td {
+        padding: 18px 20px;
+        border: 0;
+        border-top: 1px solid color-mix(in srgb, var(--table-row-text-color) 10%, transparent);
+        color: inherit;
+        vertical-align: middle;
+      }
+    }
+
+    th.sp-right,
+    td.sp-right {
+      text-align: right;
+    }
+
+    .sp-muted {
+      color: color-mix(in srgb, var(--table-row-text-color) 62%, transparent);
+    }
+
+    small {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: color-mix(in srgb, var(--table-row-text-color) 62%, transparent);
+
+      svg {
+        width: 13px;
+        height: 13px;
+      }
+    }
+  }
+
+  .sp-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+
+    .sp-name {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+  }
+
+  .sp-file-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    background: var(--sp-accent-soft);
+    color: var(--sp-accent);
+
+    svg {
+      width: 21px;
+      height: 21px;
+    }
+  }
+
+  .sp-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pills
+  // ---------------------------------------------------------------------------
+  .sp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    background: color-mix(in srgb, currentColor 8%, transparent);
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    &.accent {
+      color: var(--sp-accent);
+    }
+
+    &.success {
+      color: var(--color-success);
+    }
+
+    &.warning {
+      color: var(--color-warning);
+    }
+
+    &.danger {
+      color: var(--color-danger);
+    }
+
+    &.small {
+      padding: 1px 6px;
+      font-size: 10px;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Row "more" menus
+  // ---------------------------------------------------------------------------
+  .sp-menu-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .sp-row-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    min-width: 210px;
+    padding: 5px;
+    text-align: left;
+    background: var(--panel-section-background-color);
+    color: var(--panel-section-text-color);
+    border: 1px solid var(--sp-card-line);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+
+    &.up {
+      top: auto;
+      bottom: calc(100% + 6px);
+    }
+
+    button {
+      all: unset;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      color: inherit;
+
+      svg {
+        width: 15px;
+        height: 15px;
+        opacity: 0.8;
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: var(--sp-card-hover);
+      }
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: default;
+        background: none;
+      }
+
+      &.danger {
+        color: var(--color-danger);
+      }
+    }
+
+    .sp-menu-divider {
+      height: 1px;
+      margin: 5px 4px;
+      background: var(--sp-card-line);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // The older settings layouts (system, email templates, account, stats) keep
+  // their markup and pick up the new card look here.
+  // ---------------------------------------------------------------------------
+  .sp-content > .container-fluid {
+    padding: 0;
+  }
+
+  // Pages split into sections show one section at a time under a tab bar.
+  // The bar sticks to the top of the page as you scroll. It carries some
+  // space above it for that, which the negative margin hides while it's at
+  // rest, so it doesn't push the page down.
+  .sp-tabs-sentinel {
+    height: 0;
+  }
+
+  .sp-tabs-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 7;
+    margin: calc(-1 * var(--sp-tabs-stick-space)) 0 28px;
+    padding-top: var(--sp-tabs-stick-space);
+    box-shadow: inset 0 -1px 0 var(--sp-line);
+
+    // Once stuck, the bar takes the page background right across the page so
+    // content scrolls out of sight behind it
+    &.is-stuck::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0 -100vw;
+      background: var(--panel-background-color);
+      backdrop-filter: blur(20px);
+      box-shadow: inset 0 -1px 0 var(--sp-line);
+    }
+
+    // Leave room at the end for the page's buttons, which stick alongside
+    &.is-stuck .sp-tabs {
+      margin-right: var(--sp-actions-space, 0px);
+    }
+  }
+
+  .sp-tabs {
+    position: relative;
+    display: flex;
+    gap: 28px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    // The sliding underline takes over from the active tab's own border
+    &.has-indicator .sp-tab.active {
+      border-bottom-color: transparent;
+    }
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    // A mask fades the tabs themselves, so it works on any theme background
+    &.more-after {
+      mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+    }
+
+    &.more-before {
+      mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+    }
+
+    &.more-before.more-after {
+      mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+    }
+  }
+
+  .sp-tabs-indicator {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--sp-accent);
+    pointer-events: none;
+
+    &.animate {
+      transition:
+        transform 320ms cubic-bezier(0.22, 0.8, 0.3, 1),
+        width 320ms ease;
+    }
+  }
+
+  .sp-tab {
+    all: unset;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    padding: 0 2px 14px;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--sp-muted);
+    transition: color 200ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      color: var(--sp-text);
+    }
+
+    &.active {
+      color: var(--sp-accent);
+      border-bottom-color: var(--sp-accent);
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sp-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  // Each section: the settings card, with its help text alongside
+  .sp-sections > .sp-section {
+    margin: 0 0 24px !important;
+    row-gap: 16px;
+
+    > [class*='col'] {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+
+    @media (min-width: 768px) {
+      column-gap: 20px;
+      flex-wrap: nowrap;
+
+      > [class*='col-md-'],
+      > [class*='col-lg-'] {
+        flex: 1 1 62%;
+        width: auto;
+        max-width: 760px;
+      }
+
+      > .col {
+        flex: 1 1 38%;
+        max-width: 440px;
+      }
+    }
+  }
+
+  .setting-group {
+    height: 100%;
+    padding: 24px;
+    gap: 14px;
+    border: 1px solid var(--sp-card-line);
+    border-radius: var(--sp-radius);
+    color: var(--panel-section-text-color);
+
+    .setting-group-header {
+      margin: 0 0 4px;
+      padding: 0;
+      width: 100%;
+      background: none;
+      color: var(--panel-section-text-color);
+
+      h3 {
+        font-size: 17px;
+        font-weight: 600;
+
+        svg {
+          width: 18px;
+          height: 18px;
+          color: var(--sp-accent);
+        }
+      }
+
+      p {
+        color: var(--sp-card-muted);
+      }
+    }
+
+    .setting-group-body {
+      h6,
+      label {
+        font-size: 13px;
+        font-weight: 600;
+      }
+    }
+  }
+
+  // Side-by-side help panels sit next to their group, so give them matching corners
+  .row > [class*='col'] > .setting-group {
+    border-radius: var(--sp-radius);
+  }
+
+  .section-help {
+    padding: 24px;
+    border-radius: var(--sp-radius);
+    border: 1px solid var(--sp-card-line);
+    font-size: 14px;
+    line-height: 1.6;
+
+    h5 {
+      font-size: 16px;
+    }
+
+    h6 {
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 16px;
+    }
+
+    p {
+      color: color-mix(in srgb, var(--panel-section-text-color) 75%, transparent);
+    }
+  }
+
+  // Old-style tables that haven't moved to .sp-table get the card corners
+  .sp-content table:not(.sp-table) {
+    border-radius: var(--sp-radius);
+    overflow: hidden;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Loading: shimmer outlines before data arrives, a dimmed overlay on reloads
+  // (see components/settings/SettingsLoading.vue). Colours come from the card
+  // text colour, so they suit light and dark themes alike.
+  // ---------------------------------------------------------------------------
+  .sp-visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sp-skeleton {
+    position: relative;
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--sp-card-text) 9%, transparent);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--sp-card-text) 8%, transparent),
+        transparent
+      );
+      animation: sp-shimmer 1.4s ease-in-out infinite;
+    }
+
+    &.short {
+      height: 10px;
+    }
+
+    &.title {
+      height: 18px;
+      margin-bottom: 8px;
+    }
+
+    &.input {
+      height: var(--sp-control-height);
+      border-radius: 8px;
+    }
+
+    &.figure {
+      width: 30%;
+      height: 30px;
+      margin: 14px 0;
+    }
+
+    &.bar {
+      height: 9px;
+      margin: 18px 0 8px;
+    }
+  }
+
+  .sp-skeleton-card {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sp-skeleton-toolbar {
+    display: flex;
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+
+  .sp-skeleton-head,
+  .sp-skeleton-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr) 96px;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .sp-skeleton-head {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--sp-card-line);
+  }
+
+  .sp-skeleton-row {
+    grid-template-columns: 34px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 96px;
+    gap: 16px 24px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--sp-card-line);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .sp-skeleton-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .sp-skeleton-button {
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .sp-skeleton-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sp-skeleton-form > .sp-card {
+    margin: 0;
+  }
+
+  .sp-skeleton-form {
+    display: grid;
+    grid-template-columns: minmax(0, 760px) minmax(0, 440px);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .sp-skeleton-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .sp-skeleton-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+
+    > .sp-card {
+      margin: 0;
+      gap: 4px;
+    }
+  }
+
+  .sp-skeleton-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 24px;
+
+    > .sp-card {
+      margin: 0;
+    }
+  }
+
+  .sp-loading-region {
+    position: relative;
+
+    > :not(.sp-loading-overlay) {
+      transition: opacity 0.2s ease;
+    }
+
+    &.is-loading > :not(.sp-loading-overlay) {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+  }
+
+  .sp-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: min(140px, 25%);
+    pointer-events: none;
+  }
+
+  .sp-loading-spinner {
+    position: sticky;
+    top: 40%;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid var(--sp-accent-soft);
+    border-top-color: var(--sp-accent);
+    animation: sp-spin 0.8s linear infinite;
+  }
+
+  @media (max-width: 850px) {
+    .sp-skeleton-form,
+    .sp-skeleton-panels {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sp-skeleton-help {
+      display: none;
+    }
+
+    .sp-skeleton-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sp-skeleton-head,
+    .sp-skeleton-row > :nth-child(n + 4) {
+      display: none;
+    }
+
+    .sp-skeleton-row {
+      grid-template-columns: 34px minmax(0, 1fr) 80px;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Moving between pages: the old page slides up and out while the new one
+  // comes in from below. settings.vue pins the leaving page in place.
+  // ---------------------------------------------------------------------------
+  .sp-page-enter-active,
+  .sp-page-leave-active {
+    transition:
+      transform 320ms cubic-bezier(0.22, 0.8, 0.3, 1),
+      opacity 240ms ease;
+  }
+
+  .sp-page-leave-active {
+    pointer-events: none;
+  }
+
+  .sp-page-enter-from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+
+  .sp-page-leave-to {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Responsive
+  // ---------------------------------------------------------------------------
+  @media (min-width: 1600px) {
+    .sp-main-inner {
+      padding: 40px 64px 72px;
+    }
+  }
+
+  @media (max-width: 1150px) {
+    --sp-sidebar-width: 230px;
+
+    .sp-sidebar {
+      padding-inline: 12px;
+    }
+
+    .sp-main-inner {
+      padding: 28px 28px 56px;
+    }
+
+    .sp-nav-item {
+      font-size: 13px;
+    }
+
+    .sp-toolbar {
+      padding: 18px;
+    }
+
+    .sp-search {
+      width: 270px;
+    }
+
+    .sp-table th,
+    .sp-table td {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+  }
+
+  @media (max-width: 850px) {
+    .sp-sidebar {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(280px, 85vw);
+      transform: translateX(-100%);
+      transition: transform 200ms ease;
+      box-shadow: 10px 0 50px rgba(0, 0, 0, 0.2);
+    }
+
+    .sp-sidebar-close {
+      all: unset;
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+
+      svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    &.nav-open {
+      .sp-sidebar {
+        transform: none;
+      }
+
+      .sp-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        background: var(--overlay-background-color);
+        backdrop-filter: blur(3px);
+      }
+    }
+
+    .sp-main-inner {
+      padding: 20px 20px 48px;
+    }
+
+    .sp-menu-toggle {
+      display: inline-flex;
+      height: 40px;
+      padding: 0 14px;
+      margin: 0 0 20px;
+      font-size: 14px;
+      gap: 8px;
+
+      svg {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+      }
+    }
+
+    .sp-breadcrumb {
+      display: none;
+    }
+
+    .sp-header h1 {
+      font-size: 27px;
+    }
+
+    .sp-toolbar .sp-search {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .sp-notice {
+      flex-wrap: wrap;
+
+      .sp-link-button {
+        margin-left: 32px;
+      }
+    }
+  }
+
+  @media (max-width: 520px) {
+    .sp-main-inner {
+      padding: 16px 16px 40px;
+    }
+
+    .sp-header {
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 14px;
+
+      h1 {
+        font-size: 25px;
+      }
+    }
+
+    // Buttons go on their own line under the header, at the right so they
+    // line up with the end of the tab bar when they stick
+    .sp-page > .sp-header,
+    .sp-page > .sp-header-actions {
+      grid-column: 1 / -1;
+    }
+
+    .sp-page > .sp-header-actions {
+      justify-self: end;
+      margin-bottom: 24px;
+
+      // Too wide to sit beside the tabs on a phone, so only the tabs stick
+      &.is-sticky {
+        position: static;
+      }
+    }
+
+    .sp-tabs-wrap.is-stuck .sp-tabs {
+      margin-right: 0;
+    }
+
+    .sp-toolbar .sp-filters {
+      width: 100%;
+    }
+
+    .sp-search {
+      width: 100%;
+    }
+
+    .sp-card-body,
+    .setting-group,
+    .section-help {
+      padding: 18px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-page,
+  .settings-page .sp-sidebar,
+  .settings-page .sp-page,
+  .settings-page .sp-nav-indicator,
+  .settings-page .sp-tabs-indicator,
+  .settings-page .sp-skeleton::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  // The spinner still turns, but slowly
+  .settings-page .sp-loading-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+@keyframes sp-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

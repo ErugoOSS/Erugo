@@ -1,16 +1,18 @@
 <script setup>
-import { ref, computed, onMounted, defineExpose } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { getAllLiveshares, deleteLiveshare } from '../../api'
 import {
   SquareArrowOutUpRight,
   Trash2,
   Rocket,
   FileText,
-  User
+  Share2
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate } from '../../utils'
+import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
 
 const emit = defineEmits(['ownersLoaded'])
 
@@ -29,13 +31,16 @@ onMounted(async () => {
   await loadLiveshares()
 })
 
+const loadingLiveshares = ref(false)
 const loadLiveshares = async () => {
+  loadingLiveshares.value = true
   try {
     liveshares.value = await getAllLiveshares()
     emit('ownersLoaded', collectOwners())
   } catch (error) {
     toast.error(t.value('settings.liveshares.error.load'))
   }
+  loadingLiveshares.value = false
   loaded.value = true
 }
 
@@ -70,142 +75,147 @@ const openWorkspace = (liveshare) => {
   window.open(`/liveshares/${liveshare.long_id}`, '_blank')
 }
 
+const rowMenuItems = (liveshare) => [
+  {
+    key: 'open',
+    label: t.value('settings.liveshares.openWorkspace'),
+    icon: SquareArrowOutUpRight,
+    action: () => openWorkspace(liveshare)
+  },
+  {
+    key: 'delete',
+    label: t.value('settings.liveshares.delete'),
+    icon: Trash2,
+    danger: true,
+    divider: true,
+    action: () => handleDeleteLiveshare(liveshare)
+  }
+]
+
 defineExpose({
   setOwnerFilter
 })
 </script>
 
 <template>
-  <div>
-    <table v-if="visibleLiveshares.length > 0">
-      <thead>
-        <tr>
-          <th>{{ $t('settings.liveshares.table.name') }}</th>
-          <th>{{ $t('settings.liveshares.table.owner') }}</th>
-          <th>{{ $t('settings.liveshares.table.files') }}</th>
-          <th>{{ $t('settings.liveshares.table.created') }}</th>
-          <th>{{ $t('settings.liveshares.table.actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="ls in visibleLiveshares" :key="ls.id">
-          <td>
-            <div class="liveshare-name">
-              <strong>{{ ls.name }}</strong>
-              <span class="liveshare-desc" v-if="ls.description">{{ ls.description }}</span>
-            </div>
-          </td>
-          <td width="1" style="white-space: nowrap">
-            <div class="owner-cell" v-if="ls.owner">
-              <User class="owner-icon" />
-              {{ ls.owner.name }}
-            </div>
-          </td>
-          <td width="1" style="white-space: nowrap">
-            <div class="stat-cell">
-              <FileText class="stat-icon" />
-              {{ $t('settings.liveshares.fileCount', { count: ls.file_count }) }}
-              <span class="stat-size">({{ niceFileSize(ls.size) }})</span>
-            </div>
-          </td>
-          <td width="1" style="white-space: nowrap">{{ niceDate(ls.created_at) }}</td>
-          <td width="1" style="white-space: nowrap">
-            <div class="action-buttons">
-              <button class="secondary" @click="openWorkspace(ls)" :title="$t('settings.liveshares.openWorkspace')">
-                <SquareArrowOutUpRight />
-                {{ $t('settings.liveshares.open') }}
-              </button>
-              <button
-                class="clear-button icon-only"
-                @click="handleDeleteLiveshare(ls)"
-                :title="$t('settings.liveshares.delete')"
-              >
-                <Trash2 />
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="all-liveshares">
+    <SettingsLoading :ready="loaded" :loading="loadingLiveshares" variant="table">
+    <section class="sp-card">
+      <div v-if="visibleLiveshares.length > 0" class="sp-table-scroll">
+        <table class="sp-table">
+          <thead>
+            <tr>
+              <th>{{ $t('settings.liveshares.table.name') }}</th>
+              <th>{{ $t('settings.liveshares.table.owner') }}</th>
+              <th>{{ $t('settings.liveshares.table.files') }}</th>
+              <th>{{ $t('settings.liveshares.table.created') }}</th>
+              <th class="sp-right">{{ $t('settings.liveshares.table.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="ls in visibleLiveshares" :key="ls.id">
+              <td class="name-cell">
+                <div class="sp-identity">
+                  <span class="sp-file-icon">
+                    <Share2 />
+                  </span>
+                  <div class="liveshare-text">
+                    <strong class="sp-name">{{ ls.name }}</strong>
+                    <small v-if="ls.description" class="liveshare-desc">{{ ls.description }}</small>
+                  </div>
+                </div>
+              </td>
+              <td class="owner-cell">
+                <template v-if="ls.owner">
+                  <strong class="owner-name">{{ ls.owner.name }}</strong>
+                  <small v-if="ls.owner.email" class="owner-email">{{ ls.owner.email }}</small>
+                </template>
+              </td>
+              <td class="nowrap">
+                <div class="stat-cell">
+                  <FileText class="stat-icon" />
+                  {{ $t('settings.liveshares.fileCount', { count: ls.file_count }) }}
+                  <span class="sp-muted">· {{ niceFileSize(ls.size) }}</span>
+                </div>
+              </td>
+              <td class="nowrap">{{ niceDate(ls.created_at) }}</td>
+              <td class="sp-right">
+                <div class="sp-actions">
+                  <button class="secondary" @click="openWorkspace(ls)" :title="$t('settings.liveshares.openWorkspace')">
+                    <SquareArrowOutUpRight />
+                    {{ $t('settings.liveshares.open') }}
+                  </button>
+                  <RowMenu :items="rowMenuItems(ls)" :label="$t('settings.table.more_actions')" />
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else-if="loaded" class="sp-empty">
+        <Rocket />
+        <p>{{ $t('settings.liveshares.noneAll') }}</p>
+      </div>
+      <div v-else class="sp-empty">
+        <p>{{ $t('settings.liveshares.loading') }}</p>
+      </div>
 
-    <div v-else-if="loaded" class="center-message">
-      <Rocket />
-      <p>{{ $t('settings.liveshares.noneAll') }}</p>
-    </div>
-    <div v-else class="center-message">
-      <p>{{ $t('settings.liveshares.loading') }}</p>
-    </div>
+      <div v-if="visibleLiveshares.length > 0" class="sp-card-footer">
+        <span>{{ $t('settings.liveshares.count', { count: visibleLiveshares.length }) }}</span>
+      </div>
+    </section>
+    </SettingsLoading>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.liveshare-name {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.name-cell {
+  min-width: 220px;
+}
 
-  strong {
-    font-size: 0.95rem;
-  }
+.liveshare-text {
+  min-width: 0;
+  max-width: 420px;
+}
 
-  .liveshare-desc {
-    font-size: 0.75rem;
-    color: var(--panel-section-text-color);
-    opacity: 0.7;
-  }
+.liveshare-text .liveshare-desc {
+  display: block;
+  line-height: 1.45;
 }
 
 .owner-cell {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.85rem;
+  min-width: 160px;
+  max-width: 240px;
 
-  .owner-icon {
-    width: 14px;
-    height: 14px;
-    opacity: 0.6;
+  .owner-name {
+    display: block;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+
+  .owner-email {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .stat-cell {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.85rem;
+  gap: 6px;
 
   .stat-icon {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     opacity: 0.6;
-  }
-
-  .stat-size {
-    font-size: 0.75rem;
-    opacity: 0.6;
-  }
-}
-
-.action-buttons {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-
-.center-message {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  width: 100%;
-  min-height: 300px;
-  font-size: 1.5rem;
-  color: var(--panel-section-text-color);
-  svg {
-    width: 4rem;
-    height: 4rem;
-    margin-right: 10px;
-    margin-top: -20px;
   }
 }
 </style>

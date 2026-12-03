@@ -164,6 +164,8 @@ const attemptRefresh = async () => {
     }
   } catch (error) {
     //noop
+  } finally {
+    store.finishAuthCheck()
   }
 }
 

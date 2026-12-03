@@ -7,6 +7,10 @@ import { useToast } from 'vue-toastification'
 import { mapSettings } from '../../utils'
 
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
+import SectionTabs from './SectionTabs.vue'
+import { vPanelShow } from './panelShow'
+import { useSectionTabs } from '../../composables/useSectionTabs'
 import EmailTemplateEditor from '../emailTemplateEditor.vue'
 
 const { t } = useTranslate()
@@ -21,12 +25,13 @@ const originalTemplates = ref({}) // Store original state for dirty checking
 const fallbackText = ref('')
 const originalFallbackText = ref('')
 
-const emit = defineEmits(['navItemClicked'])
+defineEmits(['navItemClicked'])
+
+const templatesLoaded = ref(false)
 
 onMounted(async () => {
   try {
     const templates = await getEmailTemplates()
-    console.log(templates)
     templates.forEach((template) => {
       const templateData = {
         name: tidyTemplateName(template.name),
@@ -55,6 +60,8 @@ onMounted(async () => {
   } catch (error) {
     console.error(error)
   }
+
+  templatesLoaded.value = true
 })
 
 const tidyTemplateName = (name) => {
@@ -165,9 +172,11 @@ const saveEmailTemplates = async () => {
   }
 }
 
-const handleNavItemClicked = (item) => {
-  emit('navItemClicked', item)
-}
+const sectionTabs = computed(() => [
+  { key: 'baseTemplate', label: t.value('settings.emailTemplates.baseTemplate') },
+  ...emailTemplates.value.map((template) => ({ key: template.id, label: t.value(template.name) }))
+])
+const { activeSection, selectSection } = useSectionTabs('emailTemplates', sectionTabs)
 
 const updateTemplate = (event, template) => {
   emailTemplates.value = emailTemplates.value.map((t) => {
@@ -190,30 +199,12 @@ defineExpose({
 </script>
 <template>
   <div class="container-fluid">
-    <div class="row mb-5">
-      <div class="col-2 d-none d-md-block">
-        <ul class="settings-nav pt-5">
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('baseTemplate')">
-              {{ $t('settings.emailTemplates.baseTemplate') }}
-            </a>
-          </li>
-          <li v-for="template in emailTemplates" :key="template.id">
-            <a href="#" @click.prevent="handleNavItemClicked(template.id)">
-              {{ $t(template.name) }}
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div class="col-12 col-md-10 pt-5">
-        <div class="row mb-5">
+    <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
+    <SettingsLoading :ready="templatesLoaded" variant="form" :rows="5">
+    <div class="sp-sections">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'baseTemplate'" data-section="baseTemplate" role="tabpanel" id="sp-panel-baseTemplate" aria-labelledby="sp-tab-baseTemplate">
           <div class="col-12 col-md-8 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="baseTemplate">
-              <div class="setting-group-header">
-                <h3>
-                  {{ $t('settings.emailTemplates.baseTemplate') }}
-                </h3>
-              </div>
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="baseTemplateFallbackText">{{ $t('settings.emailTemplates.sections.fallbackText') }}</label>
@@ -232,15 +223,9 @@ defineExpose({
           </div>
         </div>
 
-        <div class="row mb-5" v-for="template in emailTemplates" :key="template.id">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === template.id" :data-section="template.id" role="tabpanel" :id="`sp-panel-${template.id}`" :aria-labelledby="`sp-tab-${template.id}`" v-for="template in emailTemplates" :key="template.id">
           <div class="col-12 col-md-8 pe-0 ps-0 ps-md-3">
             <div class="setting-group" :id="template.id">
-              <div class="setting-group-header">
-                <h3>
-                  {{ $t(template.name) }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <EmailTemplateEditor :model-value="template" @update:model-value="updateTemplate($event, template)" />
               </div>
@@ -263,8 +248,8 @@ defineExpose({
             </div>
           </div>
         </div>
-      </div>
     </div>
+    </SettingsLoading>
   </div>
 </template>
 

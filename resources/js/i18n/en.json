@@ -78,7 +78,8 @@
     "verification_failed": "Verification failed",
     "verify_email": "Verify Email",
     "verifying": "Verifying...",
-    "welcome": "Welcome"
+    "welcome": "Welcome",
+    "checking_sign_in": "Signing you in…"
   },
   "button": {
     "reverse_share_invite": "Create a reverse share request",
@@ -463,7 +464,14 @@
       "title": "About Erugo",
       "version": "Version",
       "visit_github": "GitHub",
-      "visit_website": "Website"
+      "visit_website": "Website",
+      "open_source": "Open source",
+      "resources": "Resources",
+      "website_desc": "Project website and news",
+      "documentation_desc": "Guides for setting up and using Erugo",
+      "github_desc": "Source code, issues and releases",
+      "discord_desc": "Chat with other Erugo users",
+      "support_title": "Support Erugo"
     },
     "account": {
       "change_password": "Change my password",
@@ -472,7 +480,8 @@
       "linked_accounts_description": "Link your account with an external provider for easier sign-in. After linking, you can log in directly by selecting the provider's button on the login screen.",
       "myProfile_description": "Update your email address or change your name. You can change you password by clicking the \"Change my password\" button and following the prompts.",
       "name": "My Full Name",
-      "unlink": "Unlink"
+      "unlink": "Unlink",
+      "no_providers": "There are no external sign-in providers to link to yet. An admin can add them under System settings, Auth."
     },
     "allShares": {
       "allUsers": "All users",
@@ -543,7 +552,36 @@
       "upload_background_image": "Upload Background Image",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Use My Backgrounds",
-      "use_my_backgrounds_description": "Use the backgrounds you have uploaded. If not checked, Unsplash backgrounds will be used."
+      "use_my_backgrounds_description": "Use the backgrounds you have uploaded. If not checked, Unsplash backgrounds will be used.",
+      "tabs": {
+        "backgrounds": "Backgrounds",
+        "logo": "Logo & favicon",
+        "themes": "Themes",
+        "attribution": "Attribution"
+      },
+      "tabs_label": "Branding sections",
+      "backgrounds_intro": "Choose the background for the upload and download pages.",
+      "background_source": "Background source",
+      "source_default": "Default background",
+      "source_default_description": "The background that comes with Erugo",
+      "source_mine_description": "Rotate through the images and videos you upload",
+      "source_mine_empty": "Upload a background below to use this",
+      "your_backgrounds": "Your backgrounds",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 or WebM. Click to choose a file, or drop one here.",
+      "unsupported_file": "That file type isn't supported.",
+      "no_backgrounds": "No backgrounds uploaded yet.",
+      "delete_background": "Delete background",
+      "interval_presets": "Common intervals",
+      "choose_file": "Choose file",
+      "not_saved_yet": "Not saved yet",
+      "reset_favicon_to_default": "Reset favicon to default",
+      "theme_in_use": "In use",
+      "delete_theme_disabled": "The theme in use and the themes that come with Erugo can't be deleted.",
+      "theme_name_placeholder": "My custom theme",
+      "live_preview": "Live preview",
+      "preview_upload_page": "Upload page",
+      "preview_note": "The preview updates as you make changes. Press Save to apply them.",
+      "preview_theme": "Selected theme"
     },
     "button": {
       "branding": {
@@ -668,7 +706,8 @@
         "name": "Name",
         "owner": "Owner",
         "role": "Role"
-      }
+      },
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
     },
     "loading": "Shares loading...",
     "noShares": "You have no shares. Why not create one?",
@@ -708,7 +747,13 @@
         "time_period": "Time Period:",
         "title": "Download Activity",
         "top_shares": "Most Downloaded Shares",
-        "unique_downloaders": "Unique Downloaders"
+        "unique_downloaders": "Unique Downloaders",
+        "card_description": "Completed downloads across your shares.",
+        "period": "Period",
+        "download_count": "{count, plural, one {download} other {downloads}}",
+        "download_total": "{count, plural, one {# download} other {# downloads}}",
+        "in_last_days": "in the last {days} days",
+        "help_summary": "About these numbers"
       },
       "error_loading": "Failed to load system stats",
       "file_types": {
@@ -766,7 +811,15 @@
         "protected": "Protected",
         "title": "Share Statistics",
         "total_files": "Total Files",
-        "total_shares": "Total Shares"
+        "total_shares": "Total Shares",
+        "lifecycle_title": "Share lifecycle",
+        "lifecycle_description": "All shares, by current status.",
+        "total_label": "total",
+        "active": "Active",
+        "lifecycle_summary": "{active} active, {expired} expired, {deleted} deleted",
+        "protected_count": "{count, plural, one {# password-protected share} other {# password-protected shares}}",
+        "protected_note": "Protection is separate from lifecycle status.",
+        "help_summary": "What do these mean?"
       },
       "storage": {
         "available_space": "Available Space",
@@ -781,7 +834,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Disk storage",
+        "card_description": "Server capacity, including files outside Erugo.",
+        "available_badge": "{percent}% available",
+        "used_of": "used of {total}",
+        "used_legend": "{amount} used",
+        "free_legend": "{amount} free",
+        "logical_label": "Logical share storage",
+        "physical_label": "Physical share storage",
+        "difference": "Difference",
+        "help_summary": "What's the difference?"
       },
       "users": {
         "active": "Active",
@@ -791,7 +854,22 @@
         "title": "User Statistics",
         "top_users": "Most Active Users",
         "total_users": "Total Users",
-        "with_shares": "Users with Shares"
+        "with_shares": "Users with Shares",
+        "card_title": "Users & participation",
+        "card_description": "Who's using your instance.",
+        "manage": "Manage users",
+        "by_share_count": "By share count",
+        "share_count": "{count, plural, one {# share} other {# shares}}",
+        "help_summary": "About users and guests"
+      },
+      "tiles": {
+        "active_shares": "Active shares",
+        "active_shares_sub": "{total} shares in total",
+        "created": "Shares created",
+        "created_sub": "In the last 7 days",
+        "files_sub": "{average} files per share",
+        "active_users": "Active users",
+        "active_users_sub": "Of {total} registered users"
       }
     },
     "success": {
@@ -988,7 +1066,8 @@
       "dates": "Dates",
       "downloads": "Downloads",
       "files": "Files",
-      "name": "Name"
+      "name": "Name",
+      "more_actions": "More actions"
     },
     "title": {
       "about": "About",
@@ -1077,8 +1156,53 @@
       "user_deleted_successfully": "User was deleted successfully",
       "user_updated_successfully": "User updated successfully",
       "view_shares": "View shares",
-      "you": "You"
-    }
+      "you": "You",
+      "manage_registration": "Manage registration",
+      "self_registration_on": "Self-registration is on. People can create their own accounts.",
+      "self_registration_off": "Self-registration is off.",
+      "search": "Search users…",
+      "filter_role": "Filter by account type",
+      "filter_status": "Filter by status",
+      "all_roles": "All account types",
+      "all_statuses": "All statuses",
+      "no_matches": "No users match your search.",
+      "count": "{count, plural, one {# user} other {# users}}"
+    },
+    "nav": {
+      "settings": "Settings",
+      "personal": "Personal",
+      "administration": "Administration",
+      "configuration": "Configuration",
+      "system": "System",
+      "back_to_upload": "Back to upload",
+      "back": "Back",
+      "menu": "Menu",
+      "close_menu": "Close menu",
+      "help": "Help"
+    },
+    "myShares": {
+      "search": "Search shares…",
+      "filter_status": "Filter by status",
+      "status_all": "All statuses",
+      "status_active": "Active",
+      "status_expired": "Expired",
+      "status_deleted": "Deleted",
+      "copy_link": "Copy link",
+      "link_copied": "Link copied",
+      "link_copy_failed": "Couldn't copy the link",
+      "open_share": "Open share",
+      "download_all": "Download all files",
+      "add_files": "Add files",
+      "replace_file": "Replace file",
+      "clone_share": "Clone share",
+      "reverse_share": "Shared with you",
+      "and_more": "and {count} more",
+      "no_matches": "No shares match your search.",
+      "count": "{count, plural, one {# share} other {# shares}}"
+    },
+    "sections_label": "Sections",
+    "loading_content": "Loading…",
+    "load_failed": "Couldn't load this page. Please try again."
   },
   "setup": {
     "account_created": "Account created successfully!",

@@ -44,6 +44,10 @@ import { notifySettingsChanged } from '../../composables/useSetting'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
+import SectionTabs from './SectionTabs.vue'
+import { vPanelShow } from './panelShow'
+import { useSectionTabs } from '../../composables/useSectionTabs'
 
 const { t } = useTranslate()
 
@@ -251,6 +255,17 @@ const backupDeleting = ref(null)
 
 const emit = defineEmits(['navItemClicked'])
 
+const sectionTabs = computed(() => [
+  { key: 'general', icon: Settings, label: t.value('settings.system.general') },
+  { key: 'shares', icon: Share2, label: t.value('settings.system.shares') },
+  { key: 'emails', icon: Send, label: t.value('settings.system.emails') },
+  { key: 'smtp', icon: AtSign, label: t.value('settings.system.smtp') },
+  { key: 'auth', icon: Fingerprint, label: t.value('settings.system.auth') },
+  { key: 'backups', icon: Database, label: t.value('settings.system.backups.title') },
+  { key: 'licence', icon: Key, label: t.value('settings.system.licence.title') }
+])
+const { activeSection, selectSection } = useSectionTabs('system', sectionTabs)
+
 onMounted(async () => {
   await loadSettings()
   await loadAuthProviders()
@@ -290,10 +305,15 @@ const trustDetectedProxy = () => {
 // clear it. Shape: { smtp_password: { isSet: true, clear: false } }
 const secretSettings = ref({})
 
+const loadingSettings = ref(false)
 const loadSettings = async () => {
+  loadingSettings.value = true
   try {
-    const systemSettings = await getSettingsByGroup('system.*')
-    const uiSettings = await getSettingsByGroup('ui.*')
+    // Two independent requests, so a slow server only makes us wait once
+    const [systemSettings, uiSettings] = await Promise.all([
+      getSettingsByGroup('system.*'),
+      getSettingsByGroup('ui.*')
+    ])
 
     secretSettings.value = {}
     for (const setting of [...systemSettings, ...uiSettings]) {
@@ -311,6 +331,10 @@ const loadSettings = async () => {
   } catch (error) {
     toast.error(t.value('settings.failedToLoadSettings'))
     console.error(error)
+  } finally {
+    // If loading failed, settingsLoaded stays false and the outline stays up,
+    // so nobody can save a form of blank values over the real settings
+    loadingSettings.value = false
   }
 }
 
@@ -573,64 +597,12 @@ const handleDeleteAuthProvider = async (id) => {
 </script>
 <template>
   <div class="container-fluid">
-    <div class="row mb-5">
-      <div class="col-2 d-none d-md-block">
-        <ul class="settings-nav pt-5">
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('general')">
-              <Settings />
-              {{ $t('settings.system.general') }}
-            </a>
-          </li>
-          <li>
-            <a href="" @click.prevent="handleNavItemClicked('shares')">
-              <Share2 />
-              {{ $t('settings.system.shares') }}
-            </a>
-          </li>
-          <li>
-            <a href="" @click.prevent="handleNavItemClicked('emails')">
-              <Send />
-              {{ $t('settings.system.emails') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('smtp')">
-              <AtSign />
-              {{ $t('settings.system.smtp') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('auth')">
-              <Fingerprint />
-              {{ $t('settings.system.auth') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('backups')">
-              <Database />
-              {{ $t('settings.system.backups.title') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('licence')">
-              <Key />
-              {{ $t('settings.system.licence.title') }}
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div class="col-12 col-md-8 pt-5">
-        <div class="row mb-5">
+    <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
+    <SettingsLoading :ready="settingsLoaded" :loading="loadingSettings" variant="form" :rows="6">
+    <div class="sp-sections">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'general'" data-section="general" role="tabpanel" id="sp-panel-general" aria-labelledby="sp-tab-general">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="general">
-              <div class="setting-group-header">
-                <h3>
-                  <Settings />
-                  {{ $t('settings.system.general') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="application_name">{{ $t('settings.system.application_name') }}</label>
@@ -731,16 +703,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'shares'" data-section="shares" role="tabpanel" id="sp-panel-shares" aria-labelledby="sp-tab-shares">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="shares">
-              <div class="setting-group-header">
-                <h3>
-                  <Share2 />
-                  {{ $t('settings.system.shares') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="default_expiry_time">
@@ -877,16 +842,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'emails'" data-section="emails" role="tabpanel" id="sp-panel-emails" aria-labelledby="sp-tab-emails">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="emails">
-              <div class="setting-group-header">
-                <h3>
-                  <Send />
-                  {{ $t('settings.system.emails') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <div class="checkbox-container">
@@ -975,16 +933,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'smtp'" data-section="smtp" role="tabpanel" id="sp-panel-smtp" aria-labelledby="sp-tab-smtp">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="smtp">
-              <div class="setting-group-header">
-                <h3>
-                  <AtSign />
-                  {{ $t('settings.system.smtp') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <!-- Hidden decoy fields to prevent browser password save prompts -->
                 <input type="text" name="prevent_autofill_1" style="display:none" tabindex="-1" autocomplete="off" />
@@ -1065,16 +1016,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="auth">
-              <div class="setting-group-header">
-                <h3>
-                  <Fingerprint />
-                  {{ $t('settings.system.auth') }}
-                </h3>
-              </div>
-
               <svg id="gradientDefs">
                 <linearGradient id="icon-gradient">
                   <stop offset="0%" style="stop-color: var(--link-color); stop-opacity: 1" />
@@ -1313,16 +1257,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'backups'" data-section="backups" role="tabpanel" id="sp-panel-backups" aria-labelledby="sp-tab-backups">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="backups">
-              <div class="setting-group-header">
-                <h3>
-                  <Database />
-                  {{ $t('settings.system.backups.title') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <div class="backup-actions mb-3">
@@ -1409,16 +1346,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'licence'" data-section="licence" role="tabpanel" id="sp-panel-licence" aria-labelledby="sp-tab-licence">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="licence">
-              <div class="setting-group-header">
-                <h3>
-                  <Key />
-                  {{ $t('settings.system.licence.title') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="licence">{{ $t('settings.system.licence.label') }}</label>
@@ -1441,8 +1371,8 @@ const handleDeleteAuthProvider = async (id) => {
             </div>
           </div>
         </div>
-      </div>
     </div>
+    </SettingsLoading>
   </div>
 </template>
 

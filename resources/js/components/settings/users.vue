@@ -1,7 +1,7 @@
 <script setup>
-import { ref, onMounted, defineEmits } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { getUsers, createUser, deleteUser, updateUser, forceResetPassword, activateUser, resendActivation } from '../../api'
-import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound, BadgeCheck, MailCheck, UserCog } from 'lucide-vue-next'
+import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound, BadgeCheck, MailCheck, UserCog, Search, Users as UsersIcon } from 'lucide-vue-next'
 import { store } from '../../store'
 import { useToast } from 'vue-toastification'
 import { niceDate } from '../../utils'
@@ -9,6 +9,7 @@ import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import { useSetting } from '../../composables/useSetting'
 
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
 
 const { t } = useTranslate()
 
@@ -30,11 +31,56 @@ onMounted(async () => {
   newUser.value = getEmptyUser()
 })
 
+const loaded = ref(false)
+const search = ref('')
+const roleFilter = ref('all')
+const statusFilter = ref('all')
+
+const loadingUsers = ref(false)
 const loadUsers = () => {
-  getUsers().then((data) => {
-    users.value = data.users
-  })
+  loadingUsers.value = true
+  return getUsers()
+    .then((data) => {
+      users.value = data.users
+    })
+    .catch((error) => {
+      console.error(error)
+      toast.error(t.value('settings.load_failed'))
+    })
+    .finally(() => {
+      loadingUsers.value = false
+      loaded.value = true
+    })
 }
+
+const userRole = (user) => {
+  if (user.admin) return 'admin'
+  if (user.is_guest) return 'guest'
+  if (user.is_restricted) return 'restricted'
+  return 'user'
+}
+
+const roleLabel = (user) => t.value(`settings.users.${userRole(user)}`)
+
+const initials = (user) =>
+  (user.name || user.email || '?')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+
+const visibleUsers = computed(() => {
+  const query = search.value.trim().toLowerCase()
+  return users.value.filter((user) => {
+    if (roleFilter.value !== 'all' && userRole(user) !== roleFilter.value) return false
+    if (statusFilter.value === 'active' && !user.active) return false
+    if (statusFilter.value === 'inactive' && user.active) return false
+    if (!query) return true
+    return `${user.name || ''} ${user.email || ''}`.toLowerCase().includes(query)
+  })
+})
 
 const handleDeleteUserClick = async (id) => {
   if (id === store.userId) {
@@ -238,63 +284,99 @@ const confirmForceResetPassword = () => {
 </script>
 
 <template>
-  <div>
-    <table>
-      <thead>
-        <tr>
-          <th>{{ $t('settings.users.id') }}</th>
-          <th>{{ $t('settings.users.email') }}</th>
-          <th>{{ $t('settings.users.name') }}</th>
-          <th>{{ $t('settings.users.account') }}</th>
-          <th>{{ $t('settings.users.status') }}</th>
-          <th>{{ $t('settings.users.created') }}</th>
-          <th>{{ $t('settings.users.actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="user in users" :key="user.id">
-          <td width="1" style="white-space: nowrap">{{ user.id }}</td>
-          <td>
-            {{ user.email }}
-            <div class="tags" v-if="user.id === store.userId || user.admin || user.must_change_password">
-              <span v-if="user.id === store.userId" class="you-tag">{{ $t('settings.users.you') }}</span>
-              <span v-if="user.admin" class="admin-tag">{{ $t('settings.users.admin') }}</span>
-              <span v-if="user.must_change_password" class="must-change-password-tag">
-                {{ $t('settings.users.must_change_password') }}
+  <SettingsLoading :ready="loaded" :loading="loadingUsers" variant="table">
+  <section class="sp-card users-list">
+    <div class="sp-toolbar">
+      <label class="sp-search">
+        <Search />
+        <input
+          v-model="search"
+          type="search"
+          :placeholder="$t('settings.users.search')"
+          :aria-label="$t('settings.users.search')"
+        />
+      </label>
+      <div class="sp-filters">
+        <select v-model="roleFilter" class="sp-select" :aria-label="$t('settings.users.filter_role')">
+          <option value="all">{{ $t('settings.users.all_roles') }}</option>
+          <option value="admin">{{ $t('settings.users.admin') }}</option>
+          <option value="user">{{ $t('settings.users.user') }}</option>
+          <option value="restricted">{{ $t('settings.users.restricted') }}</option>
+          <option value="guest">{{ $t('settings.users.guest') }}</option>
+        </select>
+        <select v-model="statusFilter" class="sp-select" :aria-label="$t('settings.users.filter_status')">
+          <option value="all">{{ $t('settings.users.all_statuses') }}</option>
+          <option value="active">{{ $t('settings.users.active') }}</option>
+          <option value="inactive">{{ $t('settings.users.not_activated') }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div v-if="visibleUsers.length > 0" class="sp-table-scroll">
+      <table class="sp-table">
+        <thead>
+          <tr>
+            <th>{{ $t('settings.users.user') }}</th>
+            <th>{{ $t('settings.users.account') }}</th>
+            <th>{{ $t('settings.users.status') }}</th>
+            <th>{{ $t('settings.users.created') }}</th>
+            <th class="sp-right">{{ $t('settings.users.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="user in visibleUsers" :key="user.id">
+            <td>
+              <div class="sp-identity">
+                <span class="user-avatar" aria-hidden="true">{{ initials(user) }}</span>
+                <div class="user-text">
+                  <div class="sp-name">
+                    {{ user.name }}
+                    <span v-if="user.id === store.userId" class="sp-pill accent small">{{ $t('settings.users.you') }}</span>
+                  </div>
+                  <small>
+                    {{ user.email }}
+                    <span class="user-id" :title="$t('settings.users.id')">#{{ user.id }}</span>
+                  </small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="pills">
+                <span class="sp-pill" :class="{ accent: user.admin }">{{ roleLabel(user) }}</span>
+                <span v-if="user.must_change_password" class="sp-pill warning">
+                  <KeyRound />
+                  {{ $t('settings.users.must_change_password') }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="sp-pill" :class="user.active ? 'success' : 'warning'">
+                {{ user.active ? $t('settings.users.active') : $t('settings.users.not_activated') }}
               </span>
-            </div>
-          </td>
-          <td>{{ user.name }}</td>
-          <td>
-            <template v-if="user.admin">
-              {{ $t('settings.users.admin') }}
-            </template>
-            <template v-else-if="user.is_guest">
-              {{ $t('settings.users.guest') }}
-            </template>
-            <template v-else-if="user.is_restricted">
-              {{ $t('settings.users.restricted') }}
-            </template>
-            <template v-else>
-              {{ $t('settings.users.user') }}
-            </template>
-          </td>
-          <td>
-            <span class="status" :class="user.active ? 'status-active' : 'status-inactive'">
-              {{ user.active ? $t('settings.users.active') : $t('settings.users.not_activated') }}
-            </span>
-          </td>
-          <td>{{ niceDate(user.created_at) }}</td>
-          <td width="1" style="white-space: nowrap">
-            <button class="secondary" @click="handleManageClick(user)">
-              <UserCog />
-              {{ $t('settings.users.manage') }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+            </td>
+            <td class="nowrap">{{ niceDate(user.created_at) }}</td>
+            <td class="sp-right">
+              <div class="sp-actions">
+                <button class="secondary" @click="handleManageClick(user)">
+                  <UserCog />
+                  {{ $t('settings.users.manage') }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-else class="sp-empty">
+      <UsersIcon />
+      <p>{{ $t('settings.users.no_matches') }}</p>
+    </div>
+
+    <div v-if="loaded" class="sp-card-footer">
+      <span>{{ $t('settings.users.count', { count: visibleUsers.length }) }}</span>
+    </div>
+  </section>
+  </SettingsLoading>
 
   <div class="user-form-overlay" :class="{ active: newUserFormActive }" @click="newUserFormClickOutside">
     <div class="user-form">
@@ -495,19 +577,33 @@ const confirmForceResetPassword = () => {
 </template>
 
 <style lang="scss" scoped>
-.tags {
-  display: flex;
-  gap: 5px;
-  margin-top: 5px;
-}
-.you-tag {
-  display: inline-block;
-  background: var(--primary-button-background-color);
-  color: var(--primary-button-text-color);
-  font-size: 12px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  transform: translateY(-1px);
+.users-list {
+  .user-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--link-color) 12%, transparent);
+    color: var(--link-color);
+  }
+
+  .user-text {
+    min-width: 0;
+  }
+
+  .user-id {
+    opacity: 0.7;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }
 
 .status {
@@ -532,16 +628,6 @@ const confirmForceResetPassword = () => {
   align-items: flex-start;
   gap: 4px;
   margin-bottom: 5px;
-}
-
-.admin-tag {
-  display: inline-block;
-  background: var(--secondary-button-background-color);
-  color: var(--secondary-button-text-color);
-  font-size: 12px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  transform: translateY(-1px);
 }
 
 .user-form-overlay {
