@@ -446,7 +446,9 @@ export const login = async (email, password) => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return buildAuthSuccessData(data)
 }
@@ -612,6 +614,34 @@ export const deleteUser = async (id) => {
     return Promise.reject(data)
   }
   return data.data
+}
+
+export const activateUser = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/activate`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    return Promise.reject(data)
+  }
+  return data.data.user
+}
+
+export const resendActivation = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/resend-activation`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    return Promise.reject(data)
+  }
+  return data
 }
 
 export const forceResetPassword = async (id) => {

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use App\Mail\passwordResetMail;
 use App\Jobs\sendEmail;
+use App\Services\AccountActivation;
 use Illuminate\Auth\Events\PasswordReset;
 use App\Models\ReverseShareInvite;
 use Illuminate\Support\Facades\Crypt;
@@ -57,6 +58,18 @@ class AuthController extends Controller
 
         if (!$user->active) {
             Auth::logout();
+
+            // The password was right but the email was never verified, which
+            // older versions didn't enforce. Tell the login page so it can show
+            // the code screen, where a new code can be sent.
+            if (AccountActivation::awaitingVerification($user)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'EMAIL_NOT_VERIFIED',
+                    'message' => 'Account is not active'
+                ], 403);
+            }
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Account is not active'

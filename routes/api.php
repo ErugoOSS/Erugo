@@ -84,6 +84,10 @@ Route::group([], function ($router) {
 
         //force reset a user's password
         Route::post('/{id}/force-reset-password', [UsersController::class, 'forceResetPassword'])->name('users.forceResetPassword');
+
+        //activate an account, or send its owner a new verification code
+        Route::post('/{id}/activate', [UsersController::class, 'activate'])->name('users.activate');
+        Route::post('/{id}/resend-activation', [UsersController::class, 'resendActivation'])->name('users.resendActivation');
     });
 
 
