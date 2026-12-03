@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AccountActivation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -18,6 +17,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use App\Mail\passwordResetMail;
 use App\Jobs\sendEmail;
+use App\Services\AccountActivation;
 use Illuminate\Auth\Events\PasswordReset;
 use App\Models\ReverseShareInvite;
 use Illuminate\Support\Facades\Crypt;

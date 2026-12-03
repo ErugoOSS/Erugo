@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\App;
 
-use App\Services\AccountActivation;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PasswordTokens;
+use App\Services\AccountActivation;
 use App\Models\Setting;
 use App\Models\ReverseShareInvite;
 use App\Models\LiveshareInvite;
