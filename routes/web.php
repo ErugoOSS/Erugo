@@ -11,6 +11,7 @@ use App\Http\Controllers\ExternalAuthController;
 use App\Http\Middleware\EnsureLivesharesAvailable;
 use App\Services\SettingsService;
 use App\Support\Liveshares;
+use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
 if (! function_exists('getSettings')) {
     function getSettings()
@@ -51,7 +52,34 @@ if (! function_exists('getSettings')) {
         // Lets the frontend hide live shares when ERUGO_LIVESHARES is off
         $indexedSettings['liveshares_available'] = Liveshares::available();
 
+        // Whether this browser is probably still signed in, so the frontend
+        // can wait for its sign-in check instead of showing the login form
+        // first. Only a yes/no: the token itself never goes into the page.
+        $indexedSettings['session_hint'] = hasUsableRefreshToken();
+
         return $indexedSettings;
+    }
+}
+
+if (! function_exists('hasUsableRefreshToken')) {
+    /**
+     * True when the refresh_token cookie holds a token that's still valid:
+     * signed by us, not expired and not blacklisted. This doesn't look up the
+     * user, so an account switched off since then still gets true here and
+     * the login form once the real check (POST /api/auth/refresh) says no.
+     */
+    function hasUsableRefreshToken(): bool
+    {
+        $token = request()->cookie('refresh_token');
+        if (! is_string($token) || $token === '') {
+            return false;
+        }
+
+        try {
+            return (bool) JWTAuth::setToken($token)->check();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }
 
@@ -67,6 +95,15 @@ Route::get('/', function () {
 
     return view('app', ['settings' => $indexedSettings, 'theme' => $theme]);
 });
+
+// Settings pages are drawn by the frontend; any /settings/... path loads the app
+Route::get('/settings/{path?}', function () {
+    $indexedSettings = getSettings();
+
+    $theme = Theme::where('active', true)->first();
+
+    return view('app', ['settings' => $indexedSettings, 'theme' => $theme]);
+})->where('path', '.*');
 
 Route::get('/reset-password/{token}', function ($token) {
     $indexedSettings = getSettings();

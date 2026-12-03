@@ -27,6 +27,15 @@ echo "================================================"
 export APP_URL=/
 export ASSET_URL=/
 
+# Load CORS_ORIGIN: an external env var takes priority; otherwise restore the
+# value that was last saved by the application (stored in storage/cors.origin).
+if [ -z "$CORS_ORIGIN" ]; then
+    if [ -f /var/www/html/storage/cors.origin ]; then
+        export CORS_ORIGIN=$(cat /var/www/html/storage/cors.origin)
+        echo "Loaded CORS_ORIGIN from storage: $CORS_ORIGIN"
+    fi
+fi
+
 # APP_VERSION comes from the VERSION build argument and is shown exactly as
 # built. Release builds pass the tag without its leading "v".
 export APP_VERSION="${APP_VERSION:-unknown}"

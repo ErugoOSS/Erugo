@@ -30,6 +30,7 @@
     "create_account": "Konto erstellen",
     "create_account_description": "Geben Sie Ihre Daten ein, um ein Konto zu erstellen. Sie erhalten einen Bestätigungscode per E-Mail.",
     "email": "E-Mail",
+    "email_not_verified": "Deine E-Mail-Adresse ist noch nicht bestätigt. Wir haben dir einen neuen Code geschickt.",
     "email_verified_successfully": "E-Mail erfolgreich verifiziert! Sie können sich jetzt anmelden.",
     "end_guest_session": "Gastsitzung beenden",
     "enter_6_digit_code": "6-stelligen Code eingeben",
@@ -77,7 +78,8 @@
     "verification_failed": "Verifizierung fehlgeschlagen",
     "verify_email": "E-Mail verifizieren",
     "verifying": "Überprüfen...",
-    "welcome": "Willkommen"
+    "welcome": "Willkommen",
+    "checking_sign_in": "Anmeldung läuft…"
   },
   "button": {
     "reverse_share_invite": "Erstellen Sie eine umgekehrte Freigabeanforderung",
@@ -442,7 +444,14 @@
       "title": "Über Erugo",
       "version": "Version",
       "visit_github": "GitHub",
-      "visit_website": "Website"
+      "visit_website": "Website",
+      "open_source": "Open Source",
+      "resources": "Ressourcen",
+      "website_desc": "Projektwebsite und Neuigkeiten",
+      "documentation_desc": "Anleitungen zur Einrichtung und Nutzung von Erugo",
+      "github_desc": "Quellcode, Issues und Releases",
+      "discord_desc": "Mit anderen Erugo-Nutzern chatten",
+      "support_title": "Erugo unterstützen"
     },
     "account": {
       "change_password": "Mein Passwort ändern",
@@ -451,7 +460,8 @@
       "linked_accounts_description": "Verknüpfen Sie Ihr Konto mit einem externen Anbieter, um sich einfacher anzumelden. Nach der Verknüpfung können Sie sich direkt anmelden, indem Sie die Schaltfläche des Anbieters auf dem Anmeldebildschirm auswählen.",
       "myProfile_description": "Aktualisieren Sie Ihre E-Mail Adresse oder ändern Sie Ihren Namen. Sie können Ihr Passwort ändern, indem Sie auf die Schaltfläche \"Mein Passwort ändern\" klicken und den Anweisungen folgen.",
       "name": "Mein vollständiger Name",
-      "unlink": "Unlink"
+      "unlink": "Unlink",
+      "no_providers": "Es gibt noch keine externen Anmeldeanbieter zum Verknüpfen. Ein Admin kann sie unter Systemeinstellungen, Authentifizierung hinzufügen."
     },
     "allShares": {
       "allUsers": "Alle Benutzer",
@@ -522,7 +532,36 @@
       "upload_background_image": "Hintergrundbild hochladen",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Meine Hintergründe verwenden",
-      "use_my_backgrounds_description": "Verwenden Sie die Hintergründe, die Sie hochgeladen haben. Wenn nicht markiert, werden Unsplash-Hintergründe verwendet."
+      "use_my_backgrounds_description": "Verwenden Sie die Hintergründe, die Sie hochgeladen haben. Wenn nicht markiert, werden Unsplash-Hintergründe verwendet.",
+      "tabs": {
+        "backgrounds": "Hintergründe",
+        "logo": "Logo & Favicon",
+        "themes": "Themen",
+        "attribution": "Namensnennung"
+      },
+      "tabs_label": "Bereiche für das Branding",
+      "backgrounds_intro": "Wähle den Hintergrund für die Upload- und Download-Seiten.",
+      "background_source": "Hintergrundquelle",
+      "source_default": "Standardhintergrund",
+      "source_default_description": "Der Hintergrund, der mit Erugo geliefert wird",
+      "source_mine_description": "Wechselt zwischen deinen hochgeladenen Bildern und Videos",
+      "source_mine_empty": "Lade unten einen Hintergrund hoch, um dies zu nutzen",
+      "your_backgrounds": "Deine Hintergründe",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 oder WebM. Klicke, um eine Datei auszuwählen, oder ziehe sie hierher.",
+      "unsupported_file": "Dieser Dateityp wird nicht unterstützt.",
+      "no_backgrounds": "Noch keine Hintergründe hochgeladen.",
+      "delete_background": "Hintergrund löschen",
+      "interval_presets": "Übliche Intervalle",
+      "choose_file": "Datei auswählen",
+      "not_saved_yet": "Noch nicht gespeichert",
+      "reset_favicon_to_default": "Favicon auf Standard zurücksetzen",
+      "theme_in_use": "Aktiv",
+      "delete_theme_disabled": "Das aktive Thema und die mit Erugo gelieferten Themen können nicht gelöscht werden.",
+      "theme_name_placeholder": "Mein eigenes Thema",
+      "live_preview": "Live-Vorschau",
+      "preview_upload_page": "Upload-Seite",
+      "preview_note": "Die Vorschau zeigt deine Änderungen sofort. Klicke auf Speichern, um sie zu übernehmen.",
+      "preview_theme": "Ausgewähltes Thema"
     },
     "button": {
       "branding": {
@@ -644,7 +683,13 @@
         "time_period": "Zeitspanne:",
         "title": "Aktivität herunterladen",
         "top_shares": "Meist heruntergeladene Aktien",
-        "unique_downloaders": "Einzigartige Downloader"
+        "unique_downloaders": "Einzigartige Downloader",
+        "card_description": "Abgeschlossene Downloads aller Freigaben.",
+        "period": "Zeitraum",
+        "download_count": "{count, plural, one {Download} other {Downloads}}",
+        "download_total": "{count, plural, one {# Download} other {# Downloads}}",
+        "in_last_days": "in den letzten {days} Tagen",
+        "help_summary": "Über diese Zahlen"
       },
       "error_loading": "Systemstatistiken konnten nicht geladen werden",
       "file_types": {
@@ -702,7 +747,15 @@
         "protected": "Geschützt",
         "title": "Statistik teilen",
         "total_files": "Dateien insgesamt",
-        "total_shares": "Anteile insgesamt"
+        "total_shares": "Anteile insgesamt",
+        "lifecycle_title": "Lebenszyklus der Freigaben",
+        "lifecycle_description": "Alle Freigaben nach aktuellem Status.",
+        "total_label": "insgesamt",
+        "active": "Aktiv",
+        "lifecycle_summary": "{active} aktiv, {expired} abgelaufen, {deleted} gelöscht",
+        "protected_count": "{count, plural, one {# passwortgeschützte Freigabe} other {# passwortgeschützte Freigaben}}",
+        "protected_note": "Der Passwortschutz ist unabhängig vom Status.",
+        "help_summary": "Was bedeutet das?"
       },
       "storage": {
         "available_space": "Verfügbarer Platz",
@@ -717,7 +770,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Speicherplatz",
+        "card_description": "Kapazität des Servers, einschließlich Dateien außerhalb von Erugo.",
+        "available_badge": "{percent} % frei",
+        "used_of": "von {total} belegt",
+        "used_legend": "{amount} belegt",
+        "free_legend": "{amount} frei",
+        "logical_label": "Logischer Freigabespeicher",
+        "physical_label": "Physischer Freigabespeicher",
+        "difference": "Differenz",
+        "help_summary": "Was ist der Unterschied?"
       },
       "users": {
         "active": "Aktiv",
@@ -727,7 +790,22 @@
         "title": "Benutzer-Statistik",
         "top_users": "Aktivste Benutzer",
         "total_users": "Benutzer insgesamt",
-        "with_shares": "Benutzer mit Anteilen"
+        "with_shares": "Benutzer mit Anteilen",
+        "card_title": "Benutzer & Aktivität",
+        "card_description": "Wer Ihre Instanz nutzt.",
+        "manage": "Benutzer verwalten",
+        "by_share_count": "Nach Anzahl der Freigaben",
+        "share_count": "{count, plural, one {# Freigabe} other {# Freigaben}}",
+        "help_summary": "Über Benutzer und Gäste"
+      },
+      "tiles": {
+        "active_shares": "Aktive Freigaben",
+        "active_shares_sub": "{total} Freigaben insgesamt",
+        "created": "Erstellte Freigaben",
+        "created_sub": "In den letzten 7 Tagen",
+        "files_sub": "{average} Dateien pro Freigabe",
+        "active_users": "Aktive Benutzer",
+        "active_users_sub": "Von {total} registrierten Benutzern"
       }
     },
     "success": {
@@ -793,6 +871,8 @@
       "chunked_uploads_disabled_but_default": "Sie haben den Standard-Upload-Modus auf \"in Teilen\" eingestellt, aber Uploads \"in Teilen\" sind deaktiviert!",
       "clean_files_after": "Dateien bereinigen nach",
       "clean_files_after_description": "Zeitraum zwischen dem Ablauf der geteilten Dateien bis zum Löschen dieser Dateien aus dem System",
+      "upload_parallel_connections": "Parallele Upload-Verbindungen",
+      "upload_parallel_connections_description": "Wie viele Verbindungen der Browser beim Hochladen gleichzeitig nutzt. Mehrere Dateien werden nebeneinander hochgeladen, und Dateien ab 256 MB werden in Teile aufgeteilt, die der Server am Ende zusammenfügt. Dafür braucht es freien Speicherplatz in Höhe der Dateigröße und etwas Zeit. Auf 1 setzen, wenn Uploads hinter einem Proxy mit kurzem Timeout ganz am Ende fehlschlagen. Zwischen 1 und 8.",
       "days": "Tage",
       "default_expiry_time": "Standard-Verfallszeit",
       "default_language": "Standardsprache",
@@ -916,7 +996,8 @@
       "dates": "Daten",
       "downloads": "Herunterladen",
       "files": "Dateien",
-      "name": "Name"
+      "name": "Name",
+      "more_actions": "Weitere Aktionen"
     },
     "title": {
       "about": "Über",
@@ -940,6 +1021,9 @@
     "users": {
       "account": "Konto-Typ",
       "actions": "Aktionen",
+      "activate": "Aktivieren",
+      "activate_failed": "Das Konto konnte nicht aktiviert werden",
+      "activate_success": "Konto aktiviert",
       "active": "Aktiv",
       "add": "Benutzer hinzufügen",
       "add_user_description": "Wir senden dem Benutzer eine E-Mail mit einem Link, über den er sein Passwort festlegen kann.",
@@ -952,6 +1036,7 @@
       "admin_help_text_2": "Der Benutzer hat die gleichen Rechte wie Sie.",
       "cannot_delete_yourself": "Sie können sich nicht selbst löschen",
       "close": "Abbrechen",
+      "confirm_activate": "{name} ({email}) aktivieren? Die Person kann sich dann sofort anmelden, ohne ihre E-Mail-Adresse zu bestätigen.",
       "confirm_force_reset_password": "Das Passwort eines Benutzers wirklich zurücksetzen? Sie müssen ein neues Passwort erstellen, bevor sie das System wieder benutzen können.",
       "created": "Erstellt",
       "current_password": "Aktuelles Passwort",
@@ -969,8 +1054,10 @@
       "leave_blank_to_keep_same_password": "Leer lassen, um dasselbe Passwort beizubehalten.",
       "link_provider_confirm": "Möchten Sie Ihr Konto wirklich mit diesem Anbieter verknüpfen?",
       "linked": "Verbundenes Konto",
+      "manage": "Verwalten",
       "must_change_password": "Benutzer muss Passwort ändern",
       "name": "Name",
+      "not_activated": "Nicht aktiviert",
       "not_linked": "Konto nicht verknüpft",
       "password": "Neues Passwort",
       "password_confirmation": "Neues Passwort bestätigen",
@@ -984,8 +1071,12 @@
       "profile_updated": "Ihr Profil wurde aktualisiert",
       "provider_unlink_failed": "Die Verknüpfung des Anbieters mit Ihrem Konto konnte nicht aufgehoben werden",
       "provider_unlinked": "Der Anbieter wurde von Ihrem Konto abgemeldet",
+      "resend_activation": "Aktivierungs-E-Mail erneut senden",
+      "resend_activation_failed": "Die Aktivierungs-E-Mail konnte nicht gesendet werden",
+      "resend_activation_success": "Aktivierungscode an {email} gesendet",
       "save_changes": "Änderungen speichern",
       "send_invite": "Anfrage senden",
+      "status": "Status",
       "unlink_provider_confirm": "Ihr Konto wirklich von diesem Anbieter abkoppeln?",
       "update_password": "Passwort aktualisieren",
       "user": "Benutzer",
@@ -993,8 +1084,56 @@
       "user_deleted_successfully": "Benutzer wurde erfolgreich gelöscht",
       "user_updated_successfully": "Benutzer erfolgreich aktualisiert",
       "view_shares": "Aktien ansehen",
-      "you": "Sie"
-    }
+      "you": "Sie",
+      "manage_registration": "Registrierung verwalten",
+      "self_registration_on": "Selbstregistrierung ist aktiviert. Benutzer können eigene Konten anlegen.",
+      "self_registration_off": "Selbstregistrierung ist deaktiviert.",
+      "search": "Benutzer suchen…",
+      "filter_role": "Nach Kontotyp filtern",
+      "filter_status": "Nach Status filtern",
+      "all_roles": "Alle Kontotypen",
+      "all_statuses": "Alle Status",
+      "no_matches": "Keine Benutzer entsprechen Ihrer Suche.",
+      "count": "{count, plural, one {# Benutzer} other {# Benutzer}}"
+    },
+    "nav": {
+      "settings": "Einstellungen",
+      "personal": "Persönlich",
+      "administration": "Verwaltung",
+      "configuration": "Konfiguration",
+      "system": "System",
+      "back_to_upload": "Zurück zum Hochladen",
+      "back": "Zurück",
+      "menu": "Menü",
+      "close_menu": "Menü schließen",
+      "help": "Hilfe"
+    },
+    "myShares": {
+      "search": "Freigaben suchen…",
+      "filter_status": "Nach Status filtern",
+      "status_all": "Alle Status",
+      "status_active": "Aktiv",
+      "status_expired": "Abgelaufen",
+      "status_deleted": "Gelöscht",
+      "copy_link": "Link kopieren",
+      "link_copied": "Link kopiert",
+      "link_copy_failed": "Link konnte nicht kopiert werden",
+      "open_share": "Freigabe öffnen",
+      "download_all": "Alle Dateien herunterladen",
+      "add_files": "Dateien hinzufügen",
+      "replace_file": "Datei ersetzen",
+      "clone_share": "Freigabe duplizieren",
+      "reverse_share": "Für Sie freigegeben",
+      "and_more": "und {count} weitere",
+      "no_matches": "Keine Freigaben entsprechen Ihrer Suche.",
+      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
+    },
+    "sections_label": "Bereiche",
+    "loading_content": "Wird geladen…",
+    "load_failed": "Diese Seite konnte nicht geladen werden. Bitte versuchen Sie es erneut."
   },
   "setup": {
     "account_created": "Konto erfolgreich erstellt!",

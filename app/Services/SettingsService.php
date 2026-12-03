@@ -99,6 +99,19 @@ class SettingsService
     return null;
   }
 
+  /**
+   * How many connections the browser may use at once when uploading,
+   * between 1 and 8. 1 turns parallel uploads off.
+   */
+  public function getUploadParallelConnections(): int
+  {
+    $value = $this->get('upload_parallel_connections');
+    if ($value === null || $value === '') {
+      return 4;
+    }
+    return max(1, min(8, (int) $value));
+  }
+
   public function getMailSettings()
   {
 

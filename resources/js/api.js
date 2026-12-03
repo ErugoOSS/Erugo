@@ -446,7 +446,9 @@ export const login = async (email, password) => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return buildAuthSuccessData(data)
 }
@@ -612,6 +614,34 @@ export const deleteUser = async (id) => {
     return Promise.reject(data)
   }
   return data.data
+}
+
+export const activateUser = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/activate`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    return Promise.reject(data)
+  }
+  return data.data.user
+}
+
+export const resendActivation = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/resend-activation`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    return Promise.reject(data)
+  }
+  return data
 }
 
 export const forceResetPassword = async (id) => {
@@ -1268,7 +1298,38 @@ export const getHealth = async () => {
   if (!response.ok) {
     throw new Error(data.message)
   }
+  setUploadParallelConnections(data.data.upload_parallel_connections)
   return data.data
+}
+
+// How many connections an upload may use at once, from the admin setting
+// "upload_parallel_connections". It stays at 1 until the setting has loaded.
+const MAX_UPLOAD_CONNECTIONS = 8
+let uploadParallelConnections = 1
+let uploadSettingsLoaded = false
+
+const setUploadParallelConnections = (value) => {
+  const parsed = parseInt(value, 10)
+  if (Number.isNaN(parsed)) {
+    return
+  }
+  uploadParallelConnections = Math.max(1, Math.min(MAX_UPLOAD_CONNECTIONS, parsed))
+  uploadSettingsLoaded = true
+}
+
+/**
+ * Make sure the upload settings have loaded. Call before starting uploads.
+ * @returns {Promise<number>} The number of connections uploads may use
+ */
+export const loadUploadSettings = async () => {
+  if (!uploadSettingsLoaded) {
+    try {
+      await getHealth()
+    } catch (e) {
+      // Upload one connection at a time if the setting can't be read
+    }
+  }
+  return uploadParallelConnections
 }
 
 export const getMyProfile = async () => {
@@ -1886,6 +1947,9 @@ const passwordChangeRequired = () => {
 
 const debouncedPasswordChangeRequired = debounce(passwordChangeRequired, 100)
 
+// Files at least this big are split into parts that upload at the same time.
+const PARALLEL_UPLOAD_MIN_FILE_SIZE = 256 * 1024 * 1024
+
 /**
  * Upload a single file using tus protocol
  * @param {File} file - The file to upload
@@ -1893,9 +1957,20 @@ const debouncedPasswordChangeRequired = debounce(passwordChangeRequired, 100)
  * @param {Function} onComplete - Complete callback function (receives upload URL)
  * @param {Function} onError - Error callback function
  * @param {Object} extraMetadata - Optional additional metadata to include
+ * @param {Object} options - Optional settings
+ * @param {number} options.parallelParts - How many parts a large file is split
+ *   into and uploaded at once. Defaults to the admin setting.
  * @returns {tus.Upload} - The tus upload instance (can be used for pause/resume/abort)
  */
-export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMetadata = {}) => {
+export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMetadata = {}, options = {}) => {
+  // Large files are split into parts that upload over separate connections,
+  // which tusd joins back together at the end. Small files aren't worth it:
+  // each part costs extra requests and the join copies the whole file.
+  const parallelParts =
+    file.size >= PARALLEL_UPLOAD_MIN_FILE_SIZE
+      ? Math.max(1, Math.min(MAX_UPLOAD_CONNECTIONS, options.parallelParts ?? uploadParallelConnections))
+      : 1
+
   const startUpload = (skipResume = false) => {
     const tusdEndpoint = getTusdUrl()
 
@@ -1926,6 +2001,7 @@ export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMe
       httpStack: urlRewritingHttpStack,
       retryDelays: [0, 1000, 3000, 5000],
       chunkSize: 20 * 1024 * 1024, // 20MB chunks
+      parallelUploads: parallelParts,
       removeFingerprintOnSuccess: true, // Clean up fingerprint after successful upload
       metadata: {
         filename: file.name,
@@ -1993,43 +2069,57 @@ export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMe
         // This prevents resume attempts when the site is accessed from a different URL
         const currentProtocol = window.location.protocol
         const currentHost = window.location.host
+        // A parallel upload is stored with the URLs of its parts instead of
+        // a single upload URL.
+        const previousUploadUrls = (u) => (u.uploadUrl ? [u.uploadUrl] : (u.parallelUploadUrls || []).filter(Boolean))
         const validPreviousUploads = previousUploads.filter((u) => {
-          const uploadUrl = new URL(u.uploadUrl)
-          if (uploadUrl.protocol !== currentProtocol) {
+          const urls = previousUploadUrls(u)
+          if (urls.length === 0) {
             return false
           }
-          if (uploadUrl.host !== currentHost) {
-            return false
-          }
-          return true
+          return urls.every((url) => {
+            try {
+              const uploadUrl = new URL(url)
+              return uploadUrl.protocol === currentProtocol && uploadUrl.host === currentHost
+            } catch (e) {
+              return false
+            }
+          })
         })
 
         if (validPreviousUploads.length > 0) {
           const previousUpload = validPreviousUploads[0]
-          // Extract upload ID from the previous upload URL
-          const previousUploadId = previousUpload.uploadUrl.split('/').pop()
+          const urls = previousUploadUrls(previousUpload)
 
-          // Verify with our backend that this upload session still exists
+          // Verify with our backend that every upload session still exists
           // If the file was already used to create a share, the session will be gone
           try {
-            const response = await fetch(`${apiUrl}/api/uploads/verify/${previousUploadId}`, {
-              method: 'GET',
-              headers: {
-                Authorization: `Bearer ${store.jwt}`
+            let allFound = true
+            for (const url of urls) {
+              const previousUploadId = url.split('/').pop()
+              const response = await fetch(`${apiUrl}/api/uploads/verify/${previousUploadId}`, {
+                method: 'GET',
+                headers: {
+                  Authorization: `Bearer ${store.jwt}`
+                }
+              })
+              if (!response.ok) {
+                allFound = false
+                break
               }
-            })
+            }
 
-            if (response.ok) {
+            if (allFound) {
               // Upload session exists in our backend, safe to resume
               upload.resumeFromPreviousUpload(previousUpload)
             } else {
               // Upload session doesn't exist (file was already shared), start fresh
               // Clear the stale fingerprint from localStorage
-              clearTusFingerprint(previousUpload.uploadUrl)
+              clearTusFingerprint(urls[0])
             }
           } catch (e) {
             // If verification fails, be safe and start fresh
-            clearTusFingerprint(previousUpload.uploadUrl)
+            clearTusFingerprint(urls[0])
           }
         }
         upload.start()
@@ -2088,6 +2178,8 @@ export const uploadFilesInChunks = async (
   onComplete,
   onError
 ) => {
+  const connections = await loadUploadSettings()
+
   // Check if we should bundle the files (many small files)
   const useBundle = shouldBundleFiles(files)
 
@@ -2107,27 +2199,37 @@ export const uploadFilesInChunks = async (
     )
   }
 
-  // Standard upload flow for normal file counts/sizes
-  const totalSize = files.reduce((total, file) => total + file.size, 0)
-  let uploadedSize = 0
-  const results = []
+  // Standard upload flow for normal file counts/sizes.
+  // Spread the connections over the files: upload several files at once, and
+  // split large files into parts when there are connections left over. A
+  // single file gets all of them. Four or more files get one each.
+  const concurrentFiles = Math.max(1, Math.min(connections, files.length))
+  const partsPerFile = Math.max(1, Math.floor(connections / concurrentFiles))
 
-  // Track the currently active upload for pause/resume
-  let currentUpload = null
+  const totalSize = files.reduce((total, file) => total + file.size, 0)
+  const uploadedBytesByFile = new Array(files.length).fill(0)
+  const results = new Array(files.length)
+  const completedFilePaths = []
+  // Index of each file uploading right now, mapped to its percentage
+  const activeFiles = new Map()
+
+  // Every upload in progress, for pause/resume
+  const activeUploads = new Set()
   let stopWatcher = null
+  let failed = false
 
   // Set up a watcher on uploadController.pause to handle pause/resume
   const setupPauseWatcher = () => {
     stopWatcher = watch(
       () => uploadController.pause,
       (isPaused) => {
-        if (currentUpload) {
+        activeUploads.forEach((upload) => {
           if (isPaused) {
-            currentUpload.abort()
+            upload.abort()
           } else {
-            currentUpload.start()
+            upload.start()
           }
-        }
+        })
       }
     )
   }
@@ -2140,68 +2242,105 @@ export const uploadFilesInChunks = async (
     }
   }
 
+  const filePath = (file) => file.fullPath || file.name
+
+  const reportProgress = () => {
+    const uploadedBytes = uploadedBytesByFile.reduce((total, bytes) => total + bytes, 0)
+    // The "current" file is the earliest one still uploading, so the name
+    // shown doesn't flick between files uploading side by side.
+    const currentIndex = activeFiles.size > 0 ? Math.min(...activeFiles.keys()) : null
+    const currentFile = currentIndex !== null ? files[currentIndex] : null
+    const activeUploadProgress = {}
+    activeFiles.forEach((percentage, index) => {
+      activeUploadProgress[filePath(files[index])] = percentage
+    })
+
+    onProgress({
+      percentage: totalSize > 0 ? Math.round((uploadedBytes / totalSize) * 100) : 100,
+      uploadedBytes,
+      totalBytes: totalSize,
+      currentFile: Math.min(completedFilePaths.length + 1, files.length),
+      totalFiles: files.length,
+      currentFileName: currentFile ? currentFile.name : undefined,
+      currentFilePath: currentFile ? filePath(currentFile) : undefined,
+      currentFileProgress: currentFile ? activeFiles.get(currentIndex) : undefined,
+      currentFileUploadedBytes: currentFile ? uploadedBytesByFile[currentIndex] : undefined,
+      currentFileTotalBytes: currentFile ? currentFile.size : undefined,
+      activeUploads: activeUploadProgress,
+      completedFilePaths: [...completedFilePaths]
+    })
+  }
+
+  const uploadOne = (index) =>
+    new Promise((resolve, reject) => {
+      const file = files[index]
+
+      // Wait for unpause before starting if currently paused
+      const waitForUnpauseAndStart = () => {
+        if (failed) {
+          return
+        }
+        if (uploadController.pause) {
+          // Check again in a bit
+          setTimeout(waitForUnpauseAndStart, 500)
+          return
+        }
+        startUpload()
+      }
+
+      const startUpload = () => {
+        activeFiles.set(index, 0)
+        const upload = uploadFileWithTus(
+          file,
+          (progress) => {
+            uploadedBytesByFile[index] = progress.uploadedBytes
+            activeFiles.set(index, progress.percentage)
+            reportProgress()
+          },
+          (uploadResult) => {
+            uploadResult.fullPath = file.fullPath
+            activeUploads.delete(upload)
+            activeFiles.delete(index)
+            uploadedBytesByFile[index] = file.size
+            completedFilePaths.push(filePath(file))
+            reportProgress()
+            resolve(uploadResult)
+          },
+          (error) => {
+            activeUploads.delete(upload)
+            activeFiles.delete(index)
+            reject(error)
+          },
+          {},
+          { parallelParts: partsPerFile }
+        )
+        activeUploads.add(upload)
+      }
+
+      waitForUnpauseAndStart()
+    })
+
   setupPauseWatcher()
 
-  // Process each file sequentially
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i]
-
-    try {
-      const result = await new Promise((resolve, reject) => {
-        // Wait for unpause before starting if currently paused
-        const waitForUnpauseAndStart = () => {
-          if (uploadController.pause) {
-            // Check again in a bit
-            setTimeout(waitForUnpauseAndStart, 500)
-            return
-          }
-          startUpload()
-        }
-
-        const startUpload = () => {
-          const upload = uploadFileWithTus(
-            file,
-            (progress) => {
-              // Calculate overall progress
-              const fileTotalUploaded = (progress.percentage / 100) * file.size
-              const overallPercentage = Math.round(((uploadedSize + fileTotalUploaded) / totalSize) * 100)
-
-              onProgress({
-                percentage: overallPercentage,
-                uploadedBytes: uploadedSize + progress.uploadedBytes,
-                totalBytes: totalSize,
-                currentFile: i + 1,
-                totalFiles: files.length,
-                currentFileName: file.name,
-                currentFilePath: file.fullPath || file.name,
-                currentFileProgress: progress.percentage,
-                currentFileUploadedBytes: progress.uploadedBytes,
-                currentFileTotalBytes: progress.totalBytes
-              })
-            },
-            (uploadResult) => {
-              uploadResult.fullPath = file.fullPath
-              currentUpload = null
-              resolve(uploadResult)
-            },
-            (error) => {
-              currentUpload = null
-              reject(error)
-            }
-          )
-          currentUpload = upload
-        }
-
-        waitForUnpauseAndStart()
-      })
-
-      results.push(result)
-      uploadedSize += file.size
-    } catch (error) {
-      cleanupWatcher()
-      onError(error)
-      return // Stop on first error
+  // Each worker takes the next file off the list until none are left
+  let nextIndex = 0
+  const worker = async () => {
+    while (!failed && nextIndex < files.length) {
+      const index = nextIndex++
+      results[index] = await uploadOne(index)
     }
+  }
+
+  try {
+    await Promise.all(Array.from({ length: concurrentFiles }, worker))
+  } catch (error) {
+    // Stop on first error, and stop the other files uploading alongside it
+    failed = true
+    activeUploads.forEach((upload) => upload.abort())
+    activeUploads.clear()
+    cleanupWatcher()
+    onError(error)
+    return
   }
 
   cleanupWatcher()

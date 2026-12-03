@@ -125,6 +125,8 @@ Route::group(['prefix' => 'users', 'middleware' => ['auth', Admin::class]], func
     Route::put('/{id}', 'AppUsersAdminController@update')->name('app.users.adminUpdate');
     Route::delete('/{id}', 'AppUsersAdminController@delete')->name('app.users.delete');
     Route::post('/{id}/force-reset-password', 'AppUsersAdminController@forceResetPassword')->name('app.users.forceResetPassword');
+    Route::post('/{id}/activate', 'AppUsersAdminController@activate')->name('app.users.activate');
+    Route::post('/{id}/resend-activation', 'AppUsersAdminController@resendActivation')->name('app.users.resendActivation');
 });
 
 /*

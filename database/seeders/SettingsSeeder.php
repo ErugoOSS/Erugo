@@ -167,6 +167,14 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
             [
+                'key' => 'upload_parallel_connections',
+                'value' => '4',
+                'previous_value' => null,
+                'group' => 'system.shares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
                 'key' => 'allow_file_replacement',
                 'value' => '1',
                 'previous_value' => null,

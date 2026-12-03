@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { uploadFileWithTus, addLiveshareFiles } from '../../api'
+import { uploadFileWithTus, loadUploadSettings, addLiveshareFiles } from '../../api'
 import { Plus, Loader2 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 
@@ -41,6 +41,9 @@ const handleFilesSelected = async (event) => {
   const uploadIds = []
 
   try {
+    // Large files upload in parts over several connections, per the admin setting
+    await loadUploadSettings()
+
     // Upload each file via TUS
     for (let i = 0; i < files.length; i++) {
       currentFileIndex.value = i + 1

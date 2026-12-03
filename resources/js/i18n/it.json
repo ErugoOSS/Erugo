@@ -30,6 +30,7 @@
     "create_account": "Crea account",
     "create_account_description": "Inserisci i tuoi dati per creare un account. Riceverai un codice di verifica via email.",
     "email": "Email",
+    "email_not_verified": "Il tuo indirizzo email non è ancora stato verificato. Ti abbiamo inviato un nuovo codice.",
     "email_verified_successfully": "Email verificata con successo! Ora puoi accedere.",
     "end_guest_session": "Termina sessione ospite",
     "enter_6_digit_code": "Inserisci il codice a 6 cifre",
@@ -77,7 +78,8 @@
     "verification_failed": "Verifica fallita",
     "verify_email": "Verifica email",
     "verifying": "Verifica...",
-    "welcome": "Benvenuto"
+    "welcome": "Benvenuto",
+    "checking_sign_in": "Accesso in corso…"
   },
   "button": {
     "reverse_share_invite": "Creare una richiesta di condivisione inversa",
@@ -442,7 +444,14 @@
       "title": "Informazioni su Erugo",
       "version": "Versione",
       "visit_github": "GitHub",
-      "visit_website": "Sito web"
+      "visit_website": "Sito web",
+      "open_source": "Open source",
+      "resources": "Risorse",
+      "website_desc": "Sito del progetto e novità",
+      "documentation_desc": "Guide per installare e usare Erugo",
+      "github_desc": "Codice sorgente, segnalazioni e release",
+      "discord_desc": "Chatta con altri utenti di Erugo",
+      "support_title": "Sostieni Erugo"
     },
     "account": {
       "change_password": "Cambia la mia password",
@@ -451,7 +460,8 @@
       "linked_accounts_description": "Collega il tuo account a un provider esterno per facilitare l'accesso. Dopo il collegamento, è possibile accedere direttamente selezionando il pulsante del provider nella schermata di login.",
       "myProfile_description": "Aggiorna il tuo indirizzo email o cambia il nome. Puoi modificare la password facendo clic sul pulsante \"Cambia la mia password\" e seguendo le istruzioni.",
       "name": "Il mio nome completo",
-      "unlink": "Scollega"
+      "unlink": "Scollega",
+      "no_providers": "Non ci sono ancora provider di accesso esterni da collegare. Un amministratore può aggiungerli in Impostazioni di sistema, Autenticazione."
     },
     "allShares": {
       "allUsers": "Tutti gli utenti",
@@ -522,7 +532,36 @@
       "upload_background_image": "Carica l'immagine di sfondo",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Usa i miei sfondi",
-      "use_my_backgrounds_description": "Usa gli sfondi che hai caricato. Se non è selezionata, verranno utilizzati gli sfondi di Unsplash."
+      "use_my_backgrounds_description": "Usa gli sfondi che hai caricato. Se non è selezionata, verranno utilizzati gli sfondi di Unsplash.",
+      "tabs": {
+        "backgrounds": "Sfondi",
+        "logo": "Logo e favicon",
+        "themes": "Temi",
+        "attribution": "Attribuzione"
+      },
+      "tabs_label": "Sezioni del branding",
+      "backgrounds_intro": "Scegli lo sfondo delle pagine di caricamento e di download.",
+      "background_source": "Origine dello sfondo",
+      "source_default": "Sfondo predefinito",
+      "source_default_description": "Lo sfondo incluso in Erugo",
+      "source_mine_description": "Alterna le immagini e i video che hai caricato",
+      "source_mine_empty": "Carica uno sfondo qui sotto per usare questa opzione",
+      "your_backgrounds": "I tuoi sfondi",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 o WebM. Fai clic per scegliere un file o trascinalo qui.",
+      "unsupported_file": "Questo tipo di file non è supportato.",
+      "no_backgrounds": "Nessuno sfondo caricato.",
+      "delete_background": "Elimina sfondo",
+      "interval_presets": "Intervalli comuni",
+      "choose_file": "Scegli file",
+      "not_saved_yet": "Non ancora salvato",
+      "reset_favicon_to_default": "Ripristina il favicon predefinito",
+      "theme_in_use": "In uso",
+      "delete_theme_disabled": "Il tema in uso e i temi inclusi in Erugo non possono essere eliminati.",
+      "theme_name_placeholder": "Il mio tema personalizzato",
+      "live_preview": "Anteprima dal vivo",
+      "preview_upload_page": "Pagina di caricamento",
+      "preview_note": "L'anteprima si aggiorna mentre apporti le modifiche. Premi Salva per applicarle.",
+      "preview_theme": "Tema selezionato"
     },
     "button": {
       "branding": {
@@ -644,7 +683,13 @@
         "time_period": "Periodo di tempo:",
         "title": "Andamento download",
         "top_shares": "Condivisioni più scaricate",
-        "unique_downloaders": "Scaricatori unici"
+        "unique_downloaders": "Scaricatori unici",
+        "card_description": "Download completati di tutte le condivisioni.",
+        "period": "Periodo",
+        "download_count": "{count, plural, one {download} other {download}}",
+        "download_total": "{count, plural, one {# download} other {# download}}",
+        "in_last_days": "negli ultimi {days} giorni",
+        "help_summary": "Informazioni su questi numeri"
       },
       "error_loading": "Impossibile caricare le statistiche di sistema",
       "file_types": {
@@ -702,7 +747,15 @@
         "protected": "Protetto",
         "title": "Statistiche di condivisione",
         "total_files": "File totali",
-        "total_shares": "Condivisioni totali"
+        "total_shares": "Condivisioni totali",
+        "lifecycle_title": "Ciclo di vita delle condivisioni",
+        "lifecycle_description": "Tutte le condivisioni, per stato attuale.",
+        "total_label": "in totale",
+        "active": "Attive",
+        "lifecycle_summary": "{active} attive, {expired} scadute, {deleted} eliminate",
+        "protected_count": "{count, plural, one {# condivisione protetta da password} other {# condivisioni protette da password}}",
+        "protected_note": "La protezione è indipendente dallo stato.",
+        "help_summary": "Cosa significano?"
       },
       "storage": {
         "available_space": "Spazio disponibile",
@@ -717,7 +770,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Spazio su disco",
+        "card_description": "Capacità del server, inclusi i file esterni a Erugo.",
+        "available_badge": "{percent}% disponibile",
+        "used_of": "usati su {total}",
+        "used_legend": "{amount} usati",
+        "free_legend": "{amount} liberi",
+        "logical_label": "Spazio logico delle condivisioni",
+        "physical_label": "Spazio fisico delle condivisioni",
+        "difference": "Differenza",
+        "help_summary": "Qual è la differenza?"
       },
       "users": {
         "active": "Attivo",
@@ -727,7 +790,22 @@
         "title": "Statistiche degli utenti",
         "top_users": "Utenti più attivi",
         "total_users": "Utenti totali",
-        "with_shares": "Utenti con condivisioni"
+        "with_shares": "Utenti con condivisioni",
+        "card_title": "Utenti e partecipazione",
+        "card_description": "Chi usa la tua istanza.",
+        "manage": "Gestisci utenti",
+        "by_share_count": "Per numero di condivisioni",
+        "share_count": "{count, plural, one {# condivisione} other {# condivisioni}}",
+        "help_summary": "Informazioni su utenti e ospiti"
+      },
+      "tiles": {
+        "active_shares": "Condivisioni attive",
+        "active_shares_sub": "{total} condivisioni in totale",
+        "created": "Condivisioni create",
+        "created_sub": "Negli ultimi 7 giorni",
+        "files_sub": "{average} file per condivisione",
+        "active_users": "Utenti attivi",
+        "active_users_sub": "Su {total} utenti registrati"
       }
     },
     "success": {
@@ -793,6 +871,8 @@
       "chunked_uploads_disabled_but_default": "Hai impostato la modalità di caricamento predefinita su chunked, ma i caricamenti chunked sono disabilitati!",
       "clean_files_after": "Pulisci i file dopo",
       "clean_files_after_description": "Quanto tempo dopo la scadenza di una condivisione prima che i file vengano eliminati dal sistema.",
+      "upload_parallel_connections": "Connessioni di caricamento parallele",
+      "upload_parallel_connections_description": "Quante connessioni usa il browser contemporaneamente durante il caricamento. Più file vengono caricati in parallelo, e i file da 256 MB in su vengono divisi in parti che il server riunisce alla fine. L'unione richiede spazio libero pari alla dimensione del file e un po' di tempo. Impostare a 1 se i caricamenti falliscono proprio alla fine dietro un proxy con un timeout breve. Da 1 a 8.",
       "days": "Giorni",
       "default_expiry_time": "Tempo di scadenza predefinito",
       "default_language": "Lingua predefinita",
@@ -916,7 +996,8 @@
       "dates": "Date",
       "downloads": "Download",
       "files": "File",
-      "name": "Nome"
+      "name": "Nome",
+      "more_actions": "Altre azioni"
     },
     "title": {
       "about": "About",
@@ -940,6 +1021,9 @@
     "users": {
       "account": "Tipo di account",
       "actions": "Azioni",
+      "activate": "Attiva",
+      "activate_failed": "Impossibile attivare l'account",
+      "activate_success": "Account attivato",
       "active": "Attivo",
       "add": "Aggiungi utente",
       "add_user_description": "Invieremo un'email all'utente con un link per impostare la sua password.",
@@ -952,6 +1036,7 @@
       "admin_help_text_2": "L'utente avrà gli stessi privilegi dell'utente.",
       "cannot_delete_yourself": "Non è possibile cancellare se stessi",
       "close": "Annulla",
+      "confirm_activate": "Attivare {name} ({email})? Potrà accedere subito, senza confermare l'indirizzo email.",
       "confirm_force_reset_password": "Hai davvero resettato la password di un utente? Dovrà creare una nuova password prima di poter utilizzare nuovamente il sistema.",
       "created": "Creato",
       "current_password": "Password corrente",
@@ -969,8 +1054,10 @@
       "leave_blank_to_keep_same_password": "Lascia vuoto per mantenere la stessa password.",
       "link_provider_confirm": "Collegare davvero il proprio account a questo provider?",
       "linked": "Account collegato",
+      "manage": "Gestisci",
       "must_change_password": "L'utente deve cambiare la password",
       "name": "Nome",
+      "not_activated": "Non attivato",
       "not_linked": "Account non collegato ",
       "password": "Nuova password",
       "password_confirmation": "Conferma la nuova password",
@@ -984,8 +1071,12 @@
       "profile_updated": "Il tuo profilo è stato aggiornato",
       "provider_unlink_failed": "Non è stato possibile scollegare il provider dal proprio account.",
       "provider_unlinked": "Il provider è stato scollegato dall'account.",
+      "resend_activation": "Invia di nuovo l'email di attivazione",
+      "resend_activation_failed": "Impossibile inviare l'email di attivazione",
+      "resend_activation_success": "Codice di attivazione inviato a {email}",
       "save_changes": "Salva le modifiche",
       "send_invite": "Invia la richiesta",
+      "status": "Stato",
       "unlink_provider_confirm": "Vuoi davvero scollegare il tuo account da questo provider?",
       "update_password": "Aggiorna la password",
       "user": "Utente",
@@ -993,8 +1084,56 @@
       "user_deleted_successfully": "L'utente è stato eliminato con successo",
       "user_updated_successfully": "Utente aggiornato con successo",
       "view_shares": "Visualizza le condivisioni",
-      "you": "Tu"
-    }
+      "you": "Tu",
+      "manage_registration": "Gestisci registrazione",
+      "self_registration_on": "La registrazione autonoma è attiva. Gli utenti possono creare il proprio account.",
+      "self_registration_off": "La registrazione autonoma è disattivata.",
+      "search": "Cerca utenti…",
+      "filter_role": "Filtra per tipo di account",
+      "filter_status": "Filtra per stato",
+      "all_roles": "Tutti i tipi di account",
+      "all_statuses": "Tutti gli stati",
+      "no_matches": "Nessun utente corrisponde alla ricerca.",
+      "count": "{count, plural, one {# utente} other {# utenti}}"
+    },
+    "nav": {
+      "settings": "Impostazioni",
+      "personal": "Personale",
+      "administration": "Amministrazione",
+      "configuration": "Configurazione",
+      "system": "Sistema",
+      "back_to_upload": "Torna al caricamento",
+      "back": "Indietro",
+      "menu": "Menu",
+      "close_menu": "Chiudi menu",
+      "help": "Aiuto"
+    },
+    "myShares": {
+      "search": "Cerca condivisioni…",
+      "filter_status": "Filtra per stato",
+      "status_all": "Tutti gli stati",
+      "status_active": "Attiva",
+      "status_expired": "Scaduta",
+      "status_deleted": "Eliminata",
+      "copy_link": "Copia link",
+      "link_copied": "Link copiato",
+      "link_copy_failed": "Impossibile copiare il link",
+      "open_share": "Apri condivisione",
+      "download_all": "Scarica tutti i file",
+      "add_files": "Aggiungi file",
+      "replace_file": "Sostituisci file",
+      "clone_share": "Duplica condivisione",
+      "reverse_share": "Condivisa con te",
+      "and_more": "e altri {count}",
+      "no_matches": "Nessuna condivisione corrisponde alla ricerca.",
+      "count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshare}}"
+    },
+    "sections_label": "Sezioni",
+    "loading_content": "Caricamento…",
+    "load_failed": "Impossibile caricare questa pagina. Riprova."
   },
   "setup": {
     "account_created": "Account creato con successo!",

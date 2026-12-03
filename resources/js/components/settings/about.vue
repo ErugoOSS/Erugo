@@ -1,6 +1,21 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { Info, ExternalLink, Server, Database, HardDrive, Loader2, Share2, Activity, CloudUpload, Settings } from 'lucide-vue-next'
+import {
+  ArrowUpRight,
+  BookOpen,
+  Database,
+  Github,
+  Globe,
+  HardDrive,
+  Heart,
+  Loader2,
+  MessageCircle,
+  Server,
+  Share2,
+  Activity,
+  CloudUpload,
+  Settings
+} from 'lucide-vue-next'
 import { domData } from '../../domData'
 import { getSystemInfo } from '../../api'
 import { store } from '../../store'
@@ -16,7 +31,7 @@ const loading = ref(true)
 onMounted(async () => {
   const data = domData()
   version.value = data.version || 'unknown'
-  
+
   // Only fetch system info for admins
   if (store.isAdmin()) {
     try {
@@ -39,6 +54,26 @@ const erugoWebsiteUrl = computed(() => {
   return baseUrl
 })
 
+const resources = computed(() => [
+  { key: 'website', url: erugoWebsiteUrl.value, icon: Globe, title: 'settings.about.visit_website', desc: 'settings.about.website_desc' },
+  { key: 'docs', url: 'https://erugo.app/docs/', icon: BookOpen, title: 'settings.about.documentation', desc: 'settings.about.documentation_desc' },
+  { key: 'github', url: 'https://github.com/DeanWard/erugo', icon: Github, title: 'settings.about.visit_github', desc: 'settings.about.github_desc' },
+  { key: 'discord', url: 'https://discord.gg/M74X2wmqY8', icon: MessageCircle, title: 'settings.about.discord', desc: 'settings.about.discord_desc' }
+])
+
+const iosFeatures = [
+  { icon: Share2, n: 1 },
+  { icon: Activity, n: 2 },
+  { icon: CloudUpload, n: 3 },
+  { icon: Settings, n: 4 }
+]
+
+const credits = [
+  { name: 'Laravel', url: 'https://laravel.com', desc: 'settings.about.credits.laravel' },
+  { name: 'Vue.js', url: 'https://vuejs.org', desc: 'settings.about.credits.vue' },
+  { name: 'tus', url: 'https://tus.io', desc: 'settings.about.credits.tus' }
+]
+
 const databaseDisplayName = computed(() => {
   if (!systemInfo.value) return ''
   const driver = systemInfo.value.database_driver
@@ -51,584 +86,761 @@ const databaseDisplayName = computed(() => {
   return names[driver] || driver
 })
 
+const storagePercent = computed(() => {
+  const value = Number(systemInfo.value?.storage?.disk_usage_percent)
+  if (!Number.isFinite(value)) return 0
+  return Math.min(Math.max(value, 0), 100)
+})
+
 const emit = defineEmits(['navItemClicked'])
 const handleNavItemClicked = (item) => {
   emit('navItemClicked', item)
 }
 
 const OpenExternalLink = (url) => {
-  window.open(url, '_blank')
+  window.open(url, '_blank', 'noopener')
 }
 </script>
 
 <template>
-  <div class="container-fluid">
-    <div class="row mb-5">
-     
-      <div class="col-12 col-md-12 pt-5">
-        <div class="row mb-5">
-          <div class="col-12 col-md-8 offset-md-2 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="about_erugo">
-              <div class="setting-group-body">
-                <p>{{ $t('settings.about.intro') }}</p>
-                <p>{{ $t('settings.about.created_by') }} <a href="https://github.com/deanward" target="_blank" rel="noopener noreferrer">Dean Ward</a>. {{ $t('settings.about.support_cta') }} <a href="https://ko-fi.com/deanward" target="_blank" rel="noopener noreferrer">{{ $t('settings.about.support_link') }}</a>.</p>
-                
-                <div class="about-info">
-                  <div class="version-display">
-                    <span class="version-label">{{ $t('settings.about.version') }}</span>
-                    <span class="version-value">{{ version }}</span>
-                  </div>
+  <div class="about-page" id="about_erugo">
+    <div class="about-layout">
+      <div class="about-main">
+        <!-- Intro -->
+        <section class="sp-card about-intro">
+          <div class="sp-card-body">
+            <div class="about-intro-top">
+              <h2>Erugo</h2>
+              <span class="sp-pill accent">{{ $t('settings.about.open_source') }}</span>
+            </div>
+            <p class="about-lead">{{ $t('settings.about.intro') }}</p>
 
-                  <div class="license-display">
-                    <span class="license-label">{{ $t('settings.about.license') }}</span>
-                    <a href="https://github.com/DeanWard/erugo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="license-value">MIT</a>
-                  </div>
-
-                  <div class="button-row">
-                    <button type="button" @click="OpenExternalLink(erugoWebsiteUrl)">
-                      <ExternalLink />
-                      {{ $t('settings.about.visit_website') }}
-                    </button>
-                    <button type="button" @click="OpenExternalLink('https://github.com/DeanWard/erugo')">
-                      <ExternalLink />
-                      {{ $t('settings.about.visit_github') }}
-                    </button>
-                    <button type="button" @click="OpenExternalLink('https://erugo.app/docs/')">
-                      <ExternalLink />
-                      {{ $t('settings.about.documentation') }}
-                    </button>
-                    <button type="button" @click="OpenExternalLink('https://discord.gg/M74X2wmqY8')">
-                      <ExternalLink />
-                      {{ $t('settings.about.discord') }}
-                    </button>
-                    <button type="button" class="donate-button" @click="OpenExternalLink('https://ko-fi.com/deanward')">
-                      <ExternalLink />
-                      {{ $t('settings.about.donate') }}
-                    </button>
-                  </div>
-                </div>
-
-                <div class="ios-app-section">
-                  <div class="ios-app-header">
-                    <div class="ios-app-icon">
-                      <img :src="iosAppIcon" alt="Erugo iOS App" />
-                    </div>
-                    <div class="ios-app-title-area">
-                      <h3 class="ios-app-name">{{ $t('settings.about.ios_app.app_name') }}</h3>
-                      <p class="ios-app-tagline">{{ $t('settings.about.ios_app.tagline') }}</p>
-                      <div class="ios-app-links">
-                        <a href="https://testflight.apple.com/join/Zz2DdSm5" target="_blank" rel="noopener noreferrer" class="testflight-link">
-                          {{ $t('settings.about.ios_app.testflight') }}
-                        </a>
-                        <a href="https://erugo.app/erugo-mobile-app" target="_blank" rel="noopener noreferrer" class="more-info-link">
-                          {{ $t('settings.about.ios_app.more_info') }}
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="ios-app-mockup">
-                    <img :src="iosMockupUpload" alt="Erugo iOS Upload Screen" />
-                  </div>
-
-                  <div class="ios-app-features">
-                    <div class="feature-card">
-                      <div class="feature-icon">
-                        <Share2 />
-                      </div>
-                      <div class="feature-text">
-                        <span class="feature-title">{{ $t('settings.about.ios_app.feature_1_title') }}</span>
-                        <span class="feature-desc">{{ $t('settings.about.ios_app.feature_1_desc') }}</span>
-                      </div>
-                    </div>
-                    <div class="feature-card">
-                      <div class="feature-icon">
-                        <Activity />
-                      </div>
-                      <div class="feature-text">
-                        <span class="feature-title">{{ $t('settings.about.ios_app.feature_2_title') }}</span>
-                        <span class="feature-desc">{{ $t('settings.about.ios_app.feature_2_desc') }}</span>
-                      </div>
-                    </div>
-                    <div class="feature-card">
-                      <div class="feature-icon">
-                        <CloudUpload />
-                      </div>
-                      <div class="feature-text">
-                        <span class="feature-title">{{ $t('settings.about.ios_app.feature_3_title') }}</span>
-                        <span class="feature-desc">{{ $t('settings.about.ios_app.feature_3_desc') }}</span>
-                      </div>
-                    </div>
-                    <div class="feature-card">
-                      <div class="feature-icon">
-                        <Settings />
-                      </div>
-                      <div class="feature-text">
-                        <span class="feature-title">{{ $t('settings.about.ios_app.feature_4_title') }}</span>
-                        <span class="feature-desc">{{ $t('settings.about.ios_app.feature_4_desc') }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="credits-section">
-                  <h4>{{ $t('settings.about.built_with') }}</h4>
-                  <div class="credits-list">
-                    <a href="https://laravel.com" target="_blank" rel="noopener noreferrer" class="credit-item">
-                      <span class="credit-name">Laravel</span>
-                      <span class="credit-desc">{{ $t('settings.about.credits.laravel') }}</span>
-                    </a>
-                    <a href="https://vuejs.org" target="_blank" rel="noopener noreferrer" class="credit-item">
-                      <span class="credit-name">Vue.js</span>
-                      <span class="credit-desc">{{ $t('settings.about.credits.vue') }}</span>
-                    </a>
-                    <a href="https://tus.io" target="_blank" rel="noopener noreferrer" class="credit-item">
-                      <span class="credit-name">tus</span>
-                      <span class="credit-desc">{{ $t('settings.about.credits.tus') }}</span>
-                    </a>
-                  </div>
-                </div>
-
-                <div class="system-info-section" v-if="store.isAdmin()">
-                  <h4>{{ $t('settings.about.system_info') }}</h4>
-                  
-                  <div v-if="loading" class="loading-state">
-                    <Loader2 class="spinner" />
-                    {{ $t('settings.about.loading') }}
-                  </div>
-                  
-                  <div v-else-if="systemInfo" class="system-info-grid">
-                    <div class="info-item">
-                      <Server class="info-icon" />
-                      <div class="info-content">
-                        <span class="info-label">PHP</span>
-                        <span class="info-value">{{ systemInfo.php_version }}</span>
-                      </div>
-                    </div>
-                    
-                    <div class="info-item">
-                      <Server class="info-icon" />
-                      <div class="info-content">
-                        <span class="info-label">Laravel</span>
-                        <span class="info-value">{{ systemInfo.laravel_version }}</span>
-                      </div>
-                    </div>
-                    
-                    <div class="info-item">
-                      <Database class="info-icon" />
-                      <div class="info-content">
-                        <span class="info-label">{{ $t('settings.about.database') }}</span>
-                        <span class="info-value">{{ databaseDisplayName }} {{ systemInfo.database_version }}</span>
-                      </div>
-                    </div>
-                    
-                    <div class="info-item">
-                      <HardDrive class="info-icon" />
-                      <div class="info-content">
-                        <span class="info-label">{{ $t('settings.about.max_upload') }}</span>
-                        <span class="info-value">{{ systemInfo.max_upload_size.formatted }}</span>
-                      </div>
-                    </div>
-                    
-                    <div class="info-item storage-item">
-                      <HardDrive class="info-icon" />
-                      <div class="info-content">
-                        <span class="info-label">{{ $t('settings.about.storage') }}</span>
-                        <span class="info-value">{{ systemInfo.storage.used_formatted }} {{ $t('settings.about.of') }} {{ systemInfo.storage.disk_total_formatted }}</span>
-                        <div class="storage-bar">
-                          <div class="storage-fill" :style="{ width: systemInfo.storage.disk_usage_percent + '%' }"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <dl class="about-facts">
+              <div>
+                <dt>{{ $t('settings.about.version') }}</dt>
+                <dd class="mono">{{ version }}</dd>
               </div>
+              <div>
+                <dt>{{ $t('settings.about.license') }}</dt>
+                <dd>
+                  <a href="https://github.com/DeanWard/erugo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>
+                </dd>
+              </div>
+              <div>
+                <dt>{{ $t('settings.about.created_by') }}</dt>
+                <dd>
+                  <a href="https://github.com/deanward" target="_blank" rel="noopener noreferrer">Dean Ward</a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- Links to the project -->
+        <section class="about-resources">
+          <h2 class="sp-section-title">{{ $t('settings.about.resources') }}</h2>
+          <div class="resource-grid">
+            <a
+              v-for="item in resources"
+              :key="item.key"
+              :href="item.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="resource-link"
+            >
+              <span class="about-icon"><component :is="item.icon" /></span>
+              <span class="resource-text">
+                <strong>{{ $t(item.title) }}</strong>
+                <small>{{ $t(item.desc) }}</small>
+              </span>
+              <ArrowUpRight class="resource-arrow" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        <!-- iOS companion app -->
+        <section class="sp-card about-companion">
+          <div class="companion-top">
+            <div class="companion-text">
+              <div class="companion-eyebrow">
+                <img :src="iosAppIcon" alt="Erugo iOS App" class="companion-icon" />
+                <span class="sp-pill accent">{{ $t('settings.about.ios_app.title') }}</span>
+              </div>
+              <h2>{{ $t('settings.about.ios_app.app_name') }}</h2>
+              <p>{{ $t('settings.about.ios_app.tagline') }}</p>
+              <div class="sp-card-actions companion-actions">
+                <button type="button" @click="OpenExternalLink('https://testflight.apple.com/join/Zz2DdSm5')">
+                  {{ $t('settings.about.ios_app.testflight') }}
+                </button>
+                <a
+                  href="https://erugo.app/erugo-mobile-app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="sp-link-button"
+                >
+                  {{ $t('settings.about.ios_app.more_info') }}
+                  <ArrowUpRight aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+            <div class="companion-shot">
+              <img :src="iosMockupUpload" alt="Erugo iOS Upload Screen" />
             </div>
           </div>
 
-        </div>
+          <ul class="companion-features">
+            <li v-for="feature in iosFeatures" :key="feature.n">
+              <span class="about-icon"><component :is="feature.icon" /></span>
+              <span>
+                <strong>{{ $t(`settings.about.ios_app.feature_${feature.n}_title`) }}</strong>
+                <small>{{ $t(`settings.about.ios_app.feature_${feature.n}_desc`) }}</small>
+              </span>
+            </li>
+          </ul>
+        </section>
       </div>
+
+      <aside class="about-side">
+        <!-- Server details, admins only -->
+        <section class="sp-card about-system" v-if="store.isAdmin()">
+          <div class="sp-card-body">
+            <div class="card-heading">
+              <span class="about-icon"><Server /></span>
+              <h2>{{ $t('settings.about.system_info') }}</h2>
+            </div>
+
+            <div v-if="loading" class="loading-state">
+              <Loader2 class="spinner" />
+              {{ $t('settings.about.loading') }}
+            </div>
+
+            <template v-else-if="systemInfo">
+              <dl class="system-list">
+                <div>
+                  <dt><Server aria-hidden="true" />PHP</dt>
+                  <dd>{{ systemInfo.php_version }}</dd>
+                </div>
+                <div>
+                  <dt><Server aria-hidden="true" />Laravel</dt>
+                  <dd>{{ systemInfo.laravel_version }}</dd>
+                </div>
+                <div>
+                  <dt><Database aria-hidden="true" />{{ $t('settings.about.database') }}</dt>
+                  <dd>{{ databaseDisplayName }} {{ systemInfo.database_version }}</dd>
+                </div>
+                <div>
+                  <dt><HardDrive aria-hidden="true" />{{ $t('settings.about.max_upload') }}</dt>
+                  <dd>{{ systemInfo.max_upload_size?.formatted }}</dd>
+                </div>
+              </dl>
+
+              <div class="storage" v-if="systemInfo.storage">
+                <div class="storage-heading">
+                  <strong>{{ $t('settings.about.storage') }}</strong>
+                  <span>
+                    {{ systemInfo.storage.used_formatted }} {{ $t('settings.about.of') }}
+                    {{ systemInfo.storage.disk_total_formatted }}
+                  </span>
+                </div>
+                <div
+                  class="storage-track"
+                  role="meter"
+                  :aria-label="$t('settings.about.storage')"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  :aria-valuenow="storagePercent"
+                >
+                  <span :style="{ width: storagePercent + '%' }"></span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <!-- Sponsorship -->
+        <section class="sp-card about-support">
+          <div class="sp-card-body">
+            <span class="about-icon"><Heart /></span>
+            <h2>{{ $t('settings.about.support_title') }}</h2>
+            <p>
+              {{ $t('settings.about.support_cta') }}
+              <a href="https://ko-fi.com/deanward" target="_blank" rel="noopener noreferrer">{{
+                $t('settings.about.support_link')
+              }}</a>.
+            </p>
+            <div class="sp-card-actions">
+              <button type="button" class="secondary" @click="OpenExternalLink('https://ko-fi.com/deanward')">
+                <Heart />
+                {{ $t('settings.about.donate') }}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Credits -->
+        <section class="about-credits">
+          <h2>{{ $t('settings.about.built_with') }}</h2>
+          <ul>
+            <li v-for="credit in credits" :key="credit.name">
+              <a :href="credit.url" target="_blank" rel="noopener noreferrer">{{ credit.name }}</a>
+              <span>{{ $t(credit.desc) }}</span>
+            </li>
+          </ul>
+        </section>
+      </aside>
     </div>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.about-info {
-  padding: 10px 0;
-}
+// All colours come from theme variables (see styles/_settings.scss for the rules).
+// The layout responds to the width of this component, not the window, because
+// the settings sidebar takes a varying share of the screen.
+.about-page {
+  container-type: inline-size;
+  --about-mono: ui-monospace, 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+  // Soft accent wash laid over the card background, for the app and support cards
+  --about-wash: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--link-color) 12%, transparent),
+    color-mix(in srgb, var(--link-color) 4%, transparent)
+  );
 
-.version-display,
-.license-display {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding: 16px;
-  background: var(--panel-section-background-color-alt);
-  border-radius: var(--panel-border-radius);
-
-  .version-label,
-  .license-label {
-    font-weight: 600;
-    color: var(--panel-text-color);
+  h2 {
+    margin: 0;
   }
 
-  .version-value,
-  .license-value {
-    font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-    font-size: 1.1rem;
+  a:not(.sp-link-button):not(.resource-link) {
     color: var(--link-color);
-    background: var(--panel-section-background-color);
-    padding: 4px 12px;
-    border-radius: 4px;
     text-decoration: none;
-    
+
     &:hover {
       color: var(--link-color-hover);
+      text-decoration: underline;
     }
   }
-}
 
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-  
-  button {
-    flex: 0 0 auto;
+  // Cards are spaced by the grid gap, not by the shared sibling margin
+  .about-layout > .about-main > *,
+  .about-layout > .about-side > * {
+    margin: 0;
   }
-  
-  .donate-button {
-    background: var(--color-success);
-    color: white;
-    
-    &:hover {
-      filter: brightness(1.1);
-    }
+
+  // ---------------------------------------------------------------------------
+  // Layout
+  // ---------------------------------------------------------------------------
+  .about-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+    gap: 24px;
+    align-items: start;
   }
-}
 
-.ios-app-section {
-  margin-top: 32px;
-  padding: 32px;
-  background: var(--panel-section-background-color-alt);
-  border-radius: var(--panel-border-radius);
-  overflow: hidden;
-}
-
-.ios-app-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 28px;
-  position: relative;
-  z-index: 1;
-  
-  @media (max-width: 500px) {
+  .about-main,
+  .about-side {
+    display: flex;
     flex-direction: column;
-    text-align: center;
+    gap: 24px;
+    min-width: 0;
   }
-}
 
-.ios-app-icon {
-  flex-shrink: 0;
-  
-  img {
-    width: 80px;
-    height: 80px;
-    border-radius: 18px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  }
-}
+  // Square icon tile used on links, features and card headings
+  .about-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--sp-accent-soft);
+    color: var(--sp-accent);
 
-.ios-app-title-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.ios-app-name {
-  margin: 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--panel-text-color);
-}
-
-.ios-app-tagline {
-  margin: 0 0 8px 0;
-  font-size: 0.95rem;
-  color: var(--panel-text-color-alt);
-}
-
-.ios-app-links {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-
-  @media (max-width: 500px) {
-    justify-content: center;
-  }
-}
-
-.testflight-link {
-  color: var(--link-color);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 600;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.more-info-link {
-  color: var(--link-color);
-  text-decoration: none;
-  font-size: 0.9rem;
-  
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.ios-app-mockup {
-  display: flex;
-  justify-content: center;
-  // Less overlap than before so the phone doesn't sit behind the links.
-  margin: -30px -20px -80px -20px;
-  position: relative;
-  z-index: 0;
-  
-  img {
-    max-width: calc(100% + 40px);
-    height: auto;
-    max-height: 400px;
-  }
-  
-  @media (max-width: 500px) {
-    margin: -60px -10px -50px -10px;
-    
-    img {
-      max-height: 300px;
+    svg {
+      width: 18px;
+      height: 18px;
     }
   }
-}
 
-.ios-app-features {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  position: relative;
-  z-index: 1;
-  
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
+  // ---------------------------------------------------------------------------
+  // Intro
+  // ---------------------------------------------------------------------------
+  .about-intro .sp-card-body {
+    padding: 30px;
   }
-}
 
-.feature-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  background: var(--panel-background-color);
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  }
-}
-
-.feature-icon {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--link-color);
-  border-radius: 10px;
-  
-  svg {
-    width: 18px;
-    height: 18px;
-    color: white;
-  }
-}
-
-.feature-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.feature-title {
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--panel-text-color);
-}
-
-.feature-desc {
-  font-size: 0.8rem;
-  color: var(--panel-text-color-alt);
-  line-height: 1.4;
-}
-
-.credits-section {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--input-border-color);
-  
-  h4 {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--panel-text-color-alt);
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-}
-
-.credits-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.credit-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--panel-section-background-color-alt);
-  border-radius: var(--panel-border-radius);
-  text-decoration: none;
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background: var(--panel-section-background-color);
-    transform: translateX(4px);
-  }
-  
-  .credit-name {
-    font-weight: 600;
-    color: var(--link-color);
-    min-width: 80px;
-  }
-  
-  .credit-desc {
-    font-size: 0.9rem;
-    color: var(--panel-text-color-alt);
-  }
-}
-
-.system-info-section {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--input-border-color);
-  
-  h4 {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--panel-text-color-alt);
-    margin-bottom: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-}
-
-.loading-state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--panel-text-color-alt);
-  padding: 16px;
-  
-  .spinner {
-    animation: spin 1s linear infinite;
-    width: 18px;
-    height: 18px;
-  }
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.system-info-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.info-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--panel-section-background-color-alt);
-  border-radius: var(--panel-border-radius);
-  
-  .info-icon {
-    width: 18px;
-    height: 18px;
-    color: var(--link-color);
-    flex-shrink: 0;
-  }
-  
-  .info-content {
+  .about-intro-top {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    flex: 1;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    h2 {
+      font-size: 30px;
+      font-weight: 650;
+      letter-spacing: -0.8px;
+      line-height: 1.15;
+      color: var(--sp-card-text);
+    }
   }
-  
-  .info-label {
-    font-weight: 600;
-    color: var(--panel-text-color);
-    min-width: 100px;
+
+  .about-lead {
+    max-width: 62ch;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--sp-card-muted);
   }
-  
-  .info-value {
-    font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-    font-size: 0.9rem;
-    color: var(--panel-text-color-alt);
+
+  .about-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 18px 24px;
+    margin: 26px 0 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--sp-card-line);
+
+    dt {
+      font-size: 12px;
+      font-weight: 400;
+      margin-bottom: 6px;
+      color: var(--sp-card-muted);
+    }
+
+    dd {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sp-card-text);
+      overflow-wrap: anywhere;
+    }
+
+    .mono {
+      font-family: var(--about-mono);
+      font-weight: 500;
+    }
   }
-  
-  &.storage-item {
-    .info-content {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-      
-      > span {
-        display: flex;
-        gap: 8px;
+
+  // ---------------------------------------------------------------------------
+  // Resources
+  // ---------------------------------------------------------------------------
+  .about-resources .sp-section-title {
+    margin-bottom: 14px;
+  }
+
+  .resource-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .resource-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--sp-card-line);
+    border-radius: var(--sp-radius);
+    background: var(--panel-section-background-color);
+    color: var(--sp-card-text);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+
+    &:hover {
+      border-color: var(--sp-accent-line);
+      background: linear-gradient(var(--sp-card-hover), var(--sp-card-hover)), var(--panel-section-background-color);
+      color: var(--sp-card-text);
+
+      .resource-arrow {
+        color: var(--sp-accent);
       }
     }
   }
+
+  .resource-text {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    small {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--sp-card-muted);
+    }
+  }
+
+  .resource-arrow {
+    width: 16px;
+    height: 16px;
+    align-self: flex-start;
+    color: var(--sp-card-muted);
+    transition: color 0.15s ease;
+  }
+
+  // ---------------------------------------------------------------------------
+  // iOS companion app
+  // ---------------------------------------------------------------------------
+  .about-companion {
+    overflow: hidden;
+    background: var(--about-wash), var(--panel-section-background-color);
+    border-color: var(--sp-accent-line);
+  }
+
+  .companion-top {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 28px 0 0 28px;
+  }
+
+  .companion-text {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 28px;
+
+    h2 {
+      font-size: 23px;
+      font-weight: 650;
+      line-height: 1.25;
+      letter-spacing: -0.5px;
+      color: var(--sp-card-text);
+    }
+
+    p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--sp-card-muted);
+    }
+  }
+
+  .companion-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .companion-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    border: 1px solid var(--sp-card-line);
+  }
+
+  .companion-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: 20px;
+
+    // The TestFlight label is long, so let it wrap instead of overflowing
+    > button {
+      height: auto;
+      min-height: var(--sp-control-height);
+      padding: 8px 16px;
+      line-height: 1.3;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+  .companion-shot {
+    flex: 0 1 280px;
+    min-width: 0;
+    align-self: flex-end;
+    margin: 0 0 -18px;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  .companion-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 24px;
+    margin: 0;
+    padding: 22px 28px 26px;
+    list-style: none;
+    border-top: 1px solid var(--sp-card-line);
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sp-card-text);
+    }
+
+    small {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--sp-card-muted);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // System information
+  // ---------------------------------------------------------------------------
+  .card-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+
+    h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--sp-card-text);
+    }
+  }
+
+  .loading-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    font-size: 14px;
+    color: var(--sp-card-muted);
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      animation: about-spin 1s linear infinite;
+    }
+  }
+
+  .system-list {
+    margin: 0 0 22px;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--sp-card-line);
+    }
+
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 400;
+      white-space: nowrap;
+      color: var(--sp-card-muted);
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      font-family: var(--about-mono);
+      font-size: 12px;
+      text-align: right;
+      overflow-wrap: anywhere;
+      color: var(--sp-card-text);
+    }
+  }
+
+  .storage-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 13px;
+
+    strong {
+      font-weight: 600;
+      color: var(--sp-card-text);
+    }
+
+    span {
+      font-family: var(--about-mono);
+      font-size: 12px;
+      color: var(--sp-card-muted);
+    }
+  }
+
+  .storage-track {
+    height: 6px;
+    margin-top: 10px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--sp-card-line);
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 6px;
+      background: var(--link-color);
+      transition: width 0.3s ease;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Support
+  // ---------------------------------------------------------------------------
+  .about-support {
+    background: var(--about-wash), var(--panel-section-background-color);
+    border-color: var(--sp-accent-line);
+
+    h2 {
+      margin-top: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--sp-card-text);
+    }
+
+    p {
+      margin: 8px 0 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--sp-card-muted);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Credits (sits on the page background, not a card)
+  // ---------------------------------------------------------------------------
+  .about-credits {
+    padding: 4px 4px 0;
+
+    h2 {
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--sp-muted);
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      padding: 10px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--sp-line);
+
+      &:last-child {
+        border-bottom: 0;
+      }
+
+      a {
+        font-weight: 600;
+      }
+
+      span {
+        color: var(--sp-muted);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Responsive (by component width)
+  // ---------------------------------------------------------------------------
+  @container (max-width: 860px) {
+    .about-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-side {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+
+    .about-credits {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container (max-width: 620px) {
+    .about-side {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .resource-grid,
+    .companion-features {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-intro .sp-card-body {
+      padding: 22px;
+    }
+
+    .about-intro-top h2 {
+      font-size: 26px;
+    }
+
+    // Phone picture moves under the text
+    .companion-top {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 22px 22px 0;
+    }
+
+    .companion-text {
+      padding-bottom: 0;
+    }
+
+    .companion-shot {
+      flex: none;
+      width: min(320px, 100%);
+      margin: 4px -22px -14px auto;
+    }
+
+    .companion-features {
+      padding: 20px 22px 22px;
+    }
+  }
 }
 
-.storage-bar {
-  width: 100%;
-  height: 6px;
-  background: var(--panel-section-background-color);
-  border-radius: 3px;
-  overflow: hidden;
-  
-  .storage-fill {
-    height: 100%;
-    background: var(--link-color);
-    border-radius: 3px;
-    transition: width 0.3s ease;
+@keyframes about-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-page .loading-state .spinner {
+    animation-duration: 3s;
   }
 }
 </style>
