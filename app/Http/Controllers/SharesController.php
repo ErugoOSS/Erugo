@@ -977,7 +977,7 @@ class SharesController extends Controller
 
   private function generateHaikuId(): string
   {
-    return Haikunator::haikunate() . '-' . Haikunator::haikunate();
+    return Haikunator::shareId();
   }
 
   private function generatePatternId(SettingsService $settingsService): string

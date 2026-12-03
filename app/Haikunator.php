@@ -40,6 +40,21 @@ class Haikunator {
         return sprintf("%s-%s", $adjective, $noun);
     }
 
+    /**
+     * A share link: two word pairs and a short random ending, such as
+     * dry-haze-soft-shadow-k3x9p. The words alone give about 2^26 links,
+     * few enough to find live shares by guessing. The ending adds 25 bits.
+     * It leaves out 0, 1, l and o, which are easy to misread.
+     */
+    public static function shareId(): string {
+        $chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+        $suffix = '';
+        for ($i = 0; $i < 5; $i++) {
+            $suffix .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+        return self::haikunate() . '-' . self::haikunate() . '-' . $suffix;
+    }
+
     public static function size(): int {
         return count(self::$adjectives) * count(self::$nouns);
     }

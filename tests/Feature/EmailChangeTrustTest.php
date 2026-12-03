@@ -66,7 +66,7 @@ class EmailChangeTrustTest extends TestCase
     {
         $user = $this->makeUser('me@example.com');
 
-        $this->putJson('/api/users/me', ['email' => self::COLLEAGUE], $this->bearer($user))->assertOk();
+        $this->putJson('/api/users/me', ['email' => self::COLLEAGUE, 'current_password' => 'password'], $this->bearer($user))->assertOk();
 
         $this->assertTrue($user->fresh()->email_unconfirmed);
     }
@@ -75,7 +75,7 @@ class EmailChangeTrustTest extends TestCase
     {
         $user = $this->makeUser('me@example.com');
 
-        $this->putJson('/api/app/v1/users/me', ['email' => self::COLLEAGUE], $this->bearer($user))->assertOk();
+        $this->putJson('/api/app/v1/users/me', ['email' => self::COLLEAGUE, 'current_password' => 'password'], $this->bearer($user))->assertOk();
 
         $this->assertTrue($user->fresh()->email_unconfirmed);
     }
@@ -94,7 +94,7 @@ class EmailChangeTrustTest extends TestCase
         $attacker = $this->makeUser('attacker@example.com');
         $invite = $this->inviteFor(self::COLLEAGUE);
 
-        $this->putJson('/api/users/me', ['email' => self::COLLEAGUE], $this->bearer($attacker))->assertOk();
+        $this->putJson('/api/users/me', ['email' => self::COLLEAGUE, 'current_password' => 'password'], $this->bearer($attacker))->assertOk();
 
         $this->postJson('/api/reverse-shares/accept-by-id', ['invite_id' => $invite->id], $this->bearer($attacker))
             ->assertForbidden();
@@ -107,7 +107,7 @@ class EmailChangeTrustTest extends TestCase
     public function test_a_password_reset_link_proves_the_new_email(): void
     {
         $user = $this->makeUser('me@example.com');
-        $this->putJson('/api/users/me', ['email' => self::COLLEAGUE], $this->bearer($user))->assertOk();
+        $this->putJson('/api/users/me', ['email' => self::COLLEAGUE, 'current_password' => 'password'], $this->bearer($user))->assertOk();
 
         $token = Password::broker()->createToken($user->fresh());
         $this->postJson('/api/auth/reset-password', [

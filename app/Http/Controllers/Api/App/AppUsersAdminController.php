@@ -85,21 +85,8 @@ class AppUsersAdminController extends Controller
                 'must_change_password' => false,
             ]);
 
-            // Migrate any existing reverse share invites to the new user
-            try {
-                $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-                foreach ($existingInvites as $invite) {
-                    // Delete the old guest user if it exists
-                    if ($invite->guestUser && $invite->guestUser->is_guest) {
-                        $invite->guestUser->delete();
-                    }
-                    // Point the invite to the new real user
-                    $invite->guest_user_id = $user->id;
-                    $invite->save();
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
-            }
+            // An admin made this account, so invites sent to its address move to it.
+            \App\Services\InviteTransfer::toUser($user);
 
             // Send account creation email with password reset token
             $token = PasswordTokens::createSetupToken($user);

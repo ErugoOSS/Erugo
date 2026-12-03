@@ -341,19 +341,8 @@ class AppAuthController extends Controller
                 'email_verification_code_expires_at' => $expiresAt,
             ]);
 
-            // Migrate any existing reverse share invites
-            try {
-                $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-                foreach ($existingInvites as $invite) {
-                    if ($invite->guestUser && $invite->guestUser->is_guest) {
-                        $invite->guestUser->delete();
-                    }
-                    $invite->guest_user_id = $user->id;
-                    $invite->save();
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
-            }
+            // Pending reverse-share invites for this address move to the
+            // account once the email is verified, not before.
 
             // Send verification email
             sendEmail::dispatch($user->email, emailVerificationMail::class, ['code' => $code, 'user' => $user]);
@@ -437,6 +426,8 @@ class AppAuthController extends Controller
         $user->email_verification_code_expires_at = null;
         $user->email_verified_at = Carbon::now();
         $user->save();
+
+        \App\Services\InviteTransfer::toUser($user);
 
         // Return tokens so the user is logged in after verification
         return $this->respondWithTokens($user);
@@ -1047,18 +1038,10 @@ class AppAuthController extends Controller
             'is_guest' => false,
         ]);
 
-        // Migrate any existing reverse share invites
-        try {
-            $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-            foreach ($existingInvites as $invite) {
-                if ($invite->guestUser && $invite->guestUser->is_guest) {
-                    $invite->guestUser->delete();
-                }
-                $invite->guest_user_id = $user->id;
-                $invite->save();
-            }
-        } catch (\Exception $e) {
-            \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
+        // Only take over invites sent to this address if the provider says
+        // it verified the email.
+        if ($authProviderUser->hasVerifiedEmail()) {
+            \App\Services\InviteTransfer::toUser($user);
         }
 
         return $user;

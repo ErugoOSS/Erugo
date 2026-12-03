@@ -104,10 +104,15 @@ class UsersController extends Controller
 
     User::normalizeRequestEmail($request);
 
+    // Changing the email needs the current password too. Otherwise anyone
+    // holding a stolen session could move the account to their own address,
+    // reset the password there and keep the account.
+    $emailChanging = $request->filled('email') && $request->input('email') !== $user->email;
+
     $validator = Validator::make($request->all(), [
       'password' => ['sometimes', 'confirmed', Password::min(8)],
       'current_password' => [
-        'required_with:password',
+        \Illuminate\Validation\Rule::requiredIf(fn () => $request->filled('password') || $emailChanging),
         function ($attribute, $value, $fail) {
           if (!Hash::check($value, Auth::user()->password)) {
             $fail('The current password is incorrect.');
@@ -237,23 +242,8 @@ class UsersController extends Controller
         'must_change_password' => false,
       ]);
 
-      // Migrate any existing reverse share invites to the new user
-      // This is in its own try-catch so it doesn't prevent the password email from being sent
-      try {
-        $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-        foreach ($existingInvites as $invite) {
-          // Delete the old guest user if it exists
-          if ($invite->guestUser && $invite->guestUser->is_guest) {
-            $invite->guestUser->delete();
-          }
-          // Point the invite to the new real user
-          $invite->guest_user_id = $user->id;
-          $invite->save();
-        }
-      } catch (\Exception $e) {
-        \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
-        // Continue anyway - user creation and password email are more important
-      }
+      // An admin made this account, so invites sent to its address move to it.
+      \App\Services\InviteTransfer::toUser($user);
 
       $token = PasswordTokens::createSetupToken($user);
 
@@ -502,7 +492,19 @@ class UsersController extends Controller
       );
     }
 
+    // The NoUsers middleware checks there are no users yet, but two requests
+    // arriving together could both pass it and both make an admin. Only one
+    // request at a time gets past here, and it checks again.
+    $lock = \Illuminate\Support\Facades\Cache::lock('erugo-first-user-setup', 30);
+    if (!$lock->get()) {
+      return response()->json(['status' => 'error', 'message' => 'First user already created'], 404);
+    }
+
     try {
+      if (User::count() > 0) {
+        return response()->json(['status' => 'error', 'message' => 'First user already created'], 404);
+      }
+
       $user = User::createAccount([
         'name' => $request->name,
         'email' => strtolower(trim($request->email)),
@@ -525,6 +527,8 @@ class UsersController extends Controller
         ['status' => 'error', 'message' => 'Failed to create first user'],
         500
       );
+    } finally {
+      $lock->release();
     }
   }
 }

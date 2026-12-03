@@ -91,8 +91,28 @@ class AppUserController extends Controller
             ], 422);
         }
 
+        // Changing the email needs the current password. Otherwise anyone
+        // holding a stolen token could move the account to their own address,
+        // reset the password there and keep the account.
+        $data = $validator->validated();
+        if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
+            if (!$request->filled('current_password')) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'CURRENT_PASSWORD_REQUIRED',
+                    'message' => 'Enter your current password to change your email'
+                ], 422);
+            }
+            if (!Hash::check((string) $request->input('current_password'), $user->password)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'AUTH_INVALID_PASSWORD',
+                    'message' => 'Current password is incorrect'
+                ], 400);
+            }
+        }
+
         try {
-            $data = $validator->validated();
             $oldEmail = $user->email;
             $user->fill($data);
 
