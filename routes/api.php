@@ -223,15 +223,16 @@ Route::group([], function ($router) {
     Route::get('/themes/active', [ThemesController::class, 'getActiveTheme'])->name('themes.getActive');
 
     //read shares [public]
-    Route::get('/shares/{share}', [SharesController::class, 'read'])->name('shares.read');
+    Route::get('/shares/{share}', [SharesController::class, 'read'])->name('shares.read')->middleware('throttle:share-lookup');
 
     //download shares [public]
-    Route::match(['GET', 'POST'], '/shares/{share}/download', [SharesController::class, 'download'])->name('shares.download');
+    Route::match(['GET', 'POST'], '/shares/{share}/download', [SharesController::class, 'download'])->name('shares.download')->middleware('throttle:share-download');
     
     //download specific file from share [public] - filepath can include nested directories
     Route::match(['GET', 'POST'], '/shares/{share}/download/file/{filepath}', [SharesController::class, 'downloadFile'])
         ->where('filepath', '.*')
-        ->name('shares.downloadFile');
+        ->name('shares.downloadFile')
+        ->middleware('throttle:share-download');
 
     //use background image [public]
     Route::get('/backgrounds', [BackgroundsController::class, 'list'])->name('backgrounds.list');

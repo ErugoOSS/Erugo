@@ -1174,6 +1174,7 @@
     "deletes": "Verwijderd",
     "download": {
       "invalid_password": "Wachtwoord delen is ongeldig",
+      "too_many_attempts": "Te veel verkeerde wachtwoorden. Probeer het later opnieuw.",
       "password_required": "Je moet het wachtwoord invoeren om deze share te downloaden.",
       "password_required_short": "Wachtwoord invoeren",
       "unlock": "Ontgrendelen"

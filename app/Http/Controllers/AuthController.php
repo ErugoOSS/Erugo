@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -91,8 +92,9 @@ class AuthController extends Controller
             ], 401);
         }
 
-        //get the user from the token
-        $user = Auth::setToken($refreshToken)->user();
+        //get the user from the token. It must be a refresh token, so a
+        //60-minute access token can't be swapped for a long-lived one.
+        $user = AuthTokens::userFromRefreshToken($refreshToken);
 
         if (!$user) {
             return response()->json([
@@ -272,7 +274,7 @@ class AuthController extends Controller
         }
 
         $refreshMinutes = config('jwt.refresh_token_ttl.web');
-        $refreshToken = Auth::setTTL($refreshMinutes)->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);
         $cookie = $this->refreshTokenCookie($refreshToken, $refreshMinutes);
 
         return response()->json([
@@ -312,7 +314,7 @@ class AuthController extends Controller
         }
 
         $refreshMinutes = config('jwt.refresh_token_ttl.web');
-        $refreshToken = Auth::setTTL($refreshMinutes)->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);
 
         $cookie = $this->refreshTokenCookie($refreshToken, $refreshMinutes);
 
@@ -392,6 +394,10 @@ class AuthController extends Controller
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                     'must_change_password' => false,
+                    // Sign out every existing session.
+                    'token_version' => (int) $user->token_version + 1,
+                    // The reset link went to this address, so it's proven.
+                    'email_unconfirmed' => false,
                 ])->save();
 
                 event(new PasswordReset($user));
@@ -411,7 +417,7 @@ class AuthController extends Controller
                 ], 403);
             }
 
-            $refreshToken = Auth::setTTL($refreshMinutes)->tokenById($user->id);
+            $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);
             $cookie = $this->refreshTokenCookie($refreshToken, $refreshMinutes);
             return response()->json([
                 'status' => 'success',
@@ -468,6 +474,15 @@ class AuthController extends Controller
             return response()->json([
                 'status' => 'error',
                 'message' => 'This invite was sent to a different email address'
+            ], 403);
+        }
+
+        // Anyone can type a new email into their profile, so a changed email
+        // only counts once a password reset link sent to it has been used.
+        if ($user->email_unconfirmed) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Please confirm your email address first: use "Forgot password" to send a reset link to it.'
             ], 403);
         }
 

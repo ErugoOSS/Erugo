@@ -23,6 +23,15 @@ const availableAuthProviders = ref([])
 const providersLoaded = ref(false)
 const onLocalhost = ref(false)
 
+// Changing the email needs the current password, so ask for it once the
+// email field differs from the saved one.
+const savedEmail = ref('')
+const emailPassword = ref('')
+const emailChanging = computed(
+  () => !!profile.value && (profile.value.email || '').trim().toLowerCase() !== savedEmail.value
+)
+const firstError = (e) => (Array.isArray(e) ? e[0] : e)
+
 onMounted(async () => {
   await loadEverything()
   editUser.value = {
@@ -47,6 +56,7 @@ const loadEverything = async () => {
 
 const loadProfile = async () => {
   profile.value = await getMyProfile()
+  savedEmail.value = (profile.value.email || '').toLowerCase()
 }
 
 const loadAvailableAuthProviders = async () => {
@@ -73,6 +83,10 @@ const editUserFormClickOutside = (e) => {
 const saveUser = async () => {
   errors.value = {}
 
+  if (emailChanging.value && !emailPassword.value) {
+    errors.value.current_password = t.value('settings.users.current_password_required')
+  }
+
   if (Object.keys(errors.value).length > 0) {
     toast.error(t.value('settings.users.profile_errors'))
     return
@@ -83,12 +97,17 @@ const saveUser = async () => {
       name: profile.value.name,
       email: profile.value.email
     }
+    if (emailChanging.value) {
+      profileData.current_password = emailPassword.value
+    }
     const updatedUser = await updateMyProfile(profileData)
     profile.value = updatedUser
+    savedEmail.value = (updatedUser.email || '').toLowerCase()
+    emailPassword.value = ''
     toast.success(t.value('settings.users.profile_updated'))
   } catch (error) {
     toast.error(t.value('settings.users.profile_update_failed'))
-    errors.value = error.data.errors
+    errors.value = error?.data?.errors || {}
   }
 }
 
@@ -182,6 +201,20 @@ const handleUnlinkProvider = async (provider) => {
                 <div class="setting-group-body-item">
                   <label for="email">{{ $t('settings.account.email') }}</label>
                   <input type="text" id="email" v-model="profile.email" />
+                </div>
+
+                <div class="setting-group-body-item" v-if="emailChanging">
+                  <label for="email_current_password">{{ $t('settings.users.current_password') }}</label>
+                  <input
+                    type="password"
+                    id="email_current_password"
+                    v-model="emailPassword"
+                    autocomplete="current-password"
+                    :class="{ error: errors?.current_password }"
+                  />
+                  <div class="error-message" v-if="errors?.current_password">
+                    {{ firstError(errors.current_password) }}
+                  </div>
                 </div>
 
                 <div class="setting-group-body-item">

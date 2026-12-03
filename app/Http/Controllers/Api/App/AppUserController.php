@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\App;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -90,8 +91,39 @@ class AppUserController extends Controller
             ], 422);
         }
 
+        // Changing the email needs the current password. Otherwise anyone
+        // holding a stolen token could move the account to their own address,
+        // reset the password there and keep the account.
+        $data = $validator->validated();
+        if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
+            if (!$request->filled('current_password')) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'CURRENT_PASSWORD_REQUIRED',
+                    'message' => 'Enter your current password to change your email'
+                ], 422);
+            }
+            if (!Hash::check((string) $request->input('current_password'), $user->password)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'AUTH_INVALID_PASSWORD',
+                    'message' => 'Current password is incorrect'
+                ], 400);
+            }
+        }
+
         try {
-            $user->update($validator->validated());
+            $oldEmail = $user->email;
+            $user->fill($data);
+
+            // A changed email isn't trusted for SSO email matching or
+            // reverse-share invites until a password reset link sent to it
+            // has been used.
+            if (array_key_exists('email', $data) && $user->email !== $oldEmail) {
+                $user->email_unconfirmed = true;
+            }
+
+            $user->save();
 
             // Refresh user to get updated timestamps
             $user->refresh();
@@ -167,11 +199,19 @@ class AppUserController extends Controller
         try {
             $user->password = Hash::make($request->password);
             $user->must_change_password = false;
+            // Sign out every other session. This device gets new tokens below.
+            $user->token_version = (int) $user->token_version + 1;
             $user->save();
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Password changed successfully'
+                'message' => 'Password changed successfully',
+                'data' => [
+                    'access_token' => Auth::login($user),
+                    'refresh_token' => AuthTokens::issueRefreshToken($user, (int) config('jwt.refresh_token_ttl.app')),
+                    'token_type' => 'Bearer',
+                    'expires_in' => (int) config('jwt.ttl') * 60,
+                ],
             ]);
         } catch (\Exception $e) {
             return response()->json([

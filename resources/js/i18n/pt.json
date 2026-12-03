@@ -1140,6 +1140,7 @@
     "deletes": "Eliminação",
     "download": {
       "invalid_password": "A palavra-passe de partilha é inválida",
+      "too_many_attempts": "Demasiadas palavras-passe incorretas. Tente novamente mais tarde.",
       "password_required": "É necessário introduzir a palavra-passe para descarregar esta partilha.",
       "password_required_short": "Introduzir a palavra-passe",
       "unlock": "Desbloquear"

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use App\Auth\JwtGuard;
+use Illuminate\Support\Facades\Auth;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\View;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureAuthRateLimiters();
+        $this->registerJwtGuard();
 
         // Use a view composer for email templates so settings are loaded fresh each time.
         // This is important for queue workers which are long-running processes -
@@ -41,6 +44,28 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::prependLocation(storage_path('templates'));
+    }
+
+    /**
+     * The "erugo-jwt" guard is the package's JWT guard plus a token_version
+     * check, so a password change signs out every existing session.
+     */
+    private function registerJwtGuard(): void
+    {
+        Auth::extend('erugo-jwt', function ($app, $name, array $config) {
+            $guard = new JwtGuard(
+                $app['tymon.jwt'],
+                $app['auth']->createUserProvider($config['provider']),
+                $app['request'],
+                $app['events']
+            );
+
+            $guard->setTTL($config['ttl'] ?? $app->make('config')->get('jwt.ttl'));
+
+            $app->refresh('request', $guard, 'setRequest');
+
+            return $guard;
+        });
     }
 
     /**
@@ -103,6 +128,18 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth-setup', function (Request $request) {
             return Limit::perMinute(5)->by('ip:'.$request->ip());
+        });
+
+        // Public share lookups, so share links can't be found by trying
+        // names. Generous enough for someone opening a lot of real links.
+        RateLimiter::for('share-lookup', function (Request $request) {
+            return Limit::perMinute(60)->by('ip:'.$request->ip());
+        });
+
+        // Downloads also show whether a share exists. Higher, because a
+        // multi-file share can be downloaded one file at a time.
+        RateLimiter::for('share-download', function (Request $request) {
+            return Limit::perMinute(300)->by('ip:'.$request->ip());
         });
     }
 

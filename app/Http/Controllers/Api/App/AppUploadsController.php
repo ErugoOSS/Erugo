@@ -116,6 +116,17 @@ class AppUploadsController extends Controller
             ], 422);
         }
 
+        // Same rule as the web upload: accounts made through a live share
+        // invite can only take part in live shares.
+        $user = Auth::user();
+        if ($user && $user->isRestricted()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'USER_RESTRICTED',
+                'message' => 'Restricted users cannot create shares'
+            ], 403);
+        }
+
         // Calculate expiry date from expiry_days (or use default)
         $maxExpiryTime = Setting::where('key', 'max_expiry_time')->first()?->value;
         $defaultExpiryTime = Setting::where('key', 'default_expiry_time')->first()?->value ?? 7;

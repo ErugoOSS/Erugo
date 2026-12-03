@@ -147,14 +147,17 @@ Route::group(['prefix' => 'shares', 'middleware' => ['auth']], function () {
 
 // Public share routes (after authenticated routes - wildcard filePath would otherwise match thumbnail routes)
 Route::get('/shares/{longId}', 'AppSharesController@read')
-    ->name('app.shares.read');
+    ->name('app.shares.read')
+    ->middleware('throttle:share-lookup');
 // GET or POST, so the share password can go in a POST body or the
 // X-Share-Password header instead of the query string.
 Route::match(['GET', 'POST'], '/shares/{longId}/download', 'AppSharesController@download')
-    ->name('app.shares.download');
+    ->name('app.shares.download')
+    ->middleware('throttle:share-download');
 Route::match(['GET', 'POST'], '/shares/{longId}/files/{filePath}', 'AppSharesController@downloadFile')
     ->where('filePath', '.*')
-    ->name('app.shares.downloadFile');
+    ->name('app.shares.downloadFile')
+    ->middleware('throttle:share-download');
 
 /*
 |--------------------------------------------------------------------------

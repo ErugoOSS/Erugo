@@ -41,7 +41,8 @@ return [
             'provider' => 'users',
         ],
         'api' => [
-            'driver' => 'jwt',
+            // The JWT guard plus a token_version check (App\Auth\JwtGuard).
+            'driver' => 'erugo-jwt',
             'provider' => 'users',
         ],
     ],

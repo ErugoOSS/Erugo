@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SharePasswords;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -92,7 +93,14 @@ class SharesController extends Controller
         ]);
       }
 
-      if (!Hash::check($password, $share->password)) {
+      if (SharePasswords::tooManyAttempts($share)) {
+        return response()->json([
+          'status' => 'error',
+          'message' => 'Too many wrong passwords. Please try again later.'
+        ], 429)->header('Retry-After', SharePasswords::retryAfter($share));
+      }
+
+      if (!SharePasswords::check($share, $password)) {
         return response()->json([
           'status' => 'error',
           'message' => 'Invalid password'
@@ -223,7 +231,10 @@ class SharesController extends Controller
       if (!$password) {
         return redirect()->to('/shares/' . $shareId . '?error=password_required');
       }
-      if (!Hash::check($password, $share->password)) {
+      if (SharePasswords::tooManyAttempts($share)) {
+        return redirect()->to('/shares/' . $shareId . '?error=too_many_attempts');
+      }
+      if (!SharePasswords::check($share, (string) $password)) {
         return redirect()->to('/shares/' . $shareId . '?error=invalid_password');
       }
     }
@@ -248,7 +259,9 @@ class SharesController extends Controller
       $diskFilePath = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
       if ($diskFilePath) {
 
-        $this->createDownloadRecord($share);
+        if (!$this->createDownloadRecord($share)) {
+          return redirect()->to('/shares/' . $shareId);
+        }
 
         return response()->download(
           $diskFilePath,
@@ -273,7 +286,9 @@ class SharesController extends Controller
       \Log::info('looking for: ' . $filename);
       //does the file exist?
       if (file_exists($filename)) {
-        $this->createDownloadRecord($share);
+        if (!$this->createDownloadRecord($share)) {
+          return redirect()->to('/shares/' . $shareId);
+        }
 
         return response()->download(
           $filename,
@@ -319,7 +334,11 @@ class SharesController extends Controller
       if (!$password) {
         return response()->json(['error' => 'Password required'], 401);
       }
-      if (!Hash::check($password, $share->password)) {
+      if (SharePasswords::tooManyAttempts($share)) {
+        return response()->json(['error' => 'Too many wrong passwords. Please try again later.'], 429)
+          ->header('Retry-After', SharePasswords::retryAfter($share));
+      }
+      if (!SharePasswords::check($share, (string) $password)) {
         return response()->json(['error' => 'Invalid password'], 401);
       }
     }
@@ -357,7 +376,9 @@ class SharesController extends Controller
         }
 
         if (file_exists($resolvedFilePath)) {
-          $this->createDownloadRecord($share);
+          if (!$this->createDownloadRecord($share)) {
+            return response()->json(['error' => 'Download limit reached'], 410);
+          }
           return response()->download(
             $resolvedFilePath,
             $this->sanitizeDownloadFilename($file->display_name)
@@ -425,7 +446,11 @@ class SharesController extends Controller
       return response()->json(['error' => 'Failed to read file from archive'], 500);
     }
 
-    $this->createDownloadRecord($share);
+    if (!$this->createDownloadRecord($share)) {
+      fclose($stream);
+      $zip->close();
+      return response()->json(['error' => 'Download limit reached'], 410);
+    }
 
     // Determine content type
     $mimeType = $foundFile->type ?? 'application/octet-stream';
@@ -814,6 +839,11 @@ class SharesController extends Controller
       return response()->json(['status' => 'error', 'message' => 'Share is not pending deletion'], 422);
     }
 
+    // A deletion an admin asked for is a takedown. Only an admin can undo it.
+    if ($share->deletion_requested_by === 'admin' && !$user->admin) {
+      return response()->json(['status' => 'error', 'message' => 'Only an admin can undo this deletion'], 403);
+    }
+
     $share->status = 'ready';
     $share->deletion_requested_at = null;
     $share->deletion_requested_by = null;
@@ -947,7 +977,7 @@ class SharesController extends Controller
 
   private function generateHaikuId(): string
   {
-    return Haikunator::haikunate() . '-' . Haikunator::haikunate();
+    return Haikunator::shareId();
   }
 
   private function generatePatternId(SettingsService $settingsService): string
@@ -984,23 +1014,39 @@ class SharesController extends Controller
     return $indexedSettings;
   }
 
+  /**
+   * Count a download and record it. Returns null, and counts nothing, if the
+   * share has reached its download limit.
+   *
+   * The count goes up in a single UPDATE that only matches while the share is
+   * under its limit, so downloads started at the same moment can't all slip
+   * through the earlier check.
+   */
   private function createDownloadRecord(Share $share)
   {
-    $ipAddress = request()->ip();
-    $userAgent = request()->userAgent();
+    $claimed = Share::whereKey($share->id)
+      ->where(function ($query) {
+        $query->whereNull('download_limit')->orWhereColumn('download_count', '<', 'download_limit');
+      })
+      ->increment('download_count');
+
+    if (!$claimed) {
+      return null;
+    }
+
+    $share->download_count = (int) Share::whereKey($share->id)->value('download_count');
+    $share->syncOriginalAttribute('download_count');
+
     $download = Download::create([
       'share_id' => $share->id,
-      'ip_address' => $ipAddress,
-      'user_agent' => $userAgent
+      'ip_address' => request()->ip(),
+      'user_agent' => request()->userAgent()
     ]);
-    $download->save();
 
-    if ($share->download_count == 0) {
+    if ($share->download_count === 1) {
       $this->sendShareDownloadedEmail($share);
     }
 
-    $share->download_count++;
-    $share->save();
     return $download;
   }
 

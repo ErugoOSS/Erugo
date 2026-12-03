@@ -26,4 +26,14 @@ class AuthProviderUser
     $this->avatar = $user['avatar'];
     $this->verified = $user['verified'];
   }
+
+  /**
+   * Whether the provider says it has checked that the user owns this email.
+   * Providers send this as a bool or as the text "true"; anything else,
+   * missing included, counts as not verified.
+   */
+  public function hasVerifiedEmail(): bool
+  {
+    return filter_var($this->verified, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === true;
+  }
 }

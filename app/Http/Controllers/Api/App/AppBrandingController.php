@@ -25,19 +25,12 @@ class AppBrandingController extends Controller
      */
     public function logo()
     {
-        // Check for custom logo in storage
-        if (Storage::disk('public')->exists('images/logo.png')) {
-            $path = Storage::disk('public')->path('images/logo.png');
-            return $this->fileResponseWithCaching($path, 'image/png');
+        $logo = \App\Settings\LogoStorage::current();
+        if (!$logo) {
+            abort(404, 'Logo not found');
         }
 
-        // Fall back to default logo
-        $defaultPath = Storage::disk('public')->path('images/_default-logo.png');
-        if (file_exists($defaultPath)) {
-            return $this->fileResponseWithCaching($defaultPath, 'image/png');
-        }
-
-        abort(404, 'Logo not found');
+        return $this->fileResponseWithCaching($logo[0], $logo[1]);
     }
 
     /**
@@ -71,7 +64,29 @@ class AppBrandingController extends Controller
      */
     public function logoPng()
     {
-        return $this->logo();
+        $logo = \App\Settings\LogoStorage::current();
+        if (!$logo) {
+            abort(404, 'Logo not found');
+        }
+        if ($logo[1] !== 'image/svg+xml') {
+            return $this->fileResponseWithCaching($logo[0], $logo[1]);
+        }
+
+        // The app can't draw SVG, so turn an SVG logo into a PNG once and
+        // keep it until the logo changes.
+        $cachedPath = Storage::disk('public')->path(\App\Settings\LogoStorage::PNG_CACHE);
+        if (!file_exists($cachedPath)) {
+            $pngData = $this->convertSvgToPng($logo[0], 256, '1024x256');
+            if (!$pngData) {
+                abort(500, 'Failed to convert logo to PNG');
+            }
+            if (!is_dir(dirname($cachedPath))) {
+                mkdir(dirname($cachedPath), 0755, true);
+            }
+            file_put_contents($cachedPath, $pngData);
+        }
+
+        return $this->fileResponseWithCaching($cachedPath, 'image/png');
     }
 
     /**
@@ -129,8 +144,9 @@ class AppBrandingController extends Controller
     /**
      * Convert SVG to PNG using ImageMagick
      */
-    private function convertSvgToPng(string $svgPath, int $size = 256): ?string
+    private function convertSvgToPng(string $svgPath, int $size = 256, ?string $geometry = null): ?string
     {
+        $geometry ??= $size . 'x' . $size;
         $tempOutput = sys_get_temp_dir() . '/favicon_' . uniqid() . '.png';
 
         // Use ImageMagick convert command
@@ -138,10 +154,9 @@ class AppBrandingController extends Controller
         // -density: higher density for better quality SVG rendering
         // -resize: output size
         $command = sprintf(
-            'convert -background none -density 300 %s -resize %dx%d %s 2>&1',
+            'convert -background none -density 300 %s -resize %s %s 2>&1',
             escapeshellarg($svgPath),
-            $size,
-            $size,
+            escapeshellarg($geometry),
             escapeshellarg($tempOutput)
         );
 
@@ -312,12 +327,22 @@ class AppBrandingController extends Controller
         $lastModified = filemtime($path);
         $etag = md5_file($path);
         
-        return response()->file($path, [
+        $headers = [
             'Content-Type' => $contentType,
             'Cache-Control' => 'public, max-age=86400',
             'ETag' => '"' . $etag . '"',
             'Last-Modified' => gmdate('D, d M Y H:i:s', $lastModified) . ' GMT',
-        ]);
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        // An SVG opened on its own is a page on this site, and any script in
+        // it would run with the user's cookies. Admins upload the favicon, so
+        // stop SVGs running anything.
+        if ($contentType === 'image/svg+xml') {
+            $headers['Content-Security-Policy'] = \App\Http\Controllers\SettingsController::SVG_CSP;
+        }
+
+        return response()->file($path, $headers);
     }
 
     /**
@@ -509,7 +534,7 @@ class AppBrandingController extends Controller
         $logo = $request->file('logo');
         
         try {
-            $stored = Storage::disk('public')->put('images/logo.png', file_get_contents($logo));
+            $stored = \App\Settings\LogoStorage::store($logo);
             
             if (!$stored) {
                 Log::error('Failed to store logo file');
@@ -546,8 +571,7 @@ class AppBrandingController extends Controller
                 ], 404);
             }
             
-            $defaultLogo = Storage::disk('public')->get('images/_default-logo.png');
-            Storage::disk('public')->put('images/logo.png', $defaultLogo);
+            \App\Settings\LogoStorage::reset();
 
             $logoSetting = Setting::where('key', 'logo')->where('group', 'ui.logo')->first();
             if ($logoSetting) {

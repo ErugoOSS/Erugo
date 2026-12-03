@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Support\AuthTokens;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PasswordTokens;
@@ -126,7 +127,9 @@ class AppAuthController extends Controller
         $refreshToken = $request->input('refresh_token');
         
         try {
-            $user = Auth::setToken($refreshToken)->user();
+            // It must be a refresh token, so a 60-minute access token can't be
+            // swapped for a 30-day refresh token.
+            $user = AuthTokens::userFromRefreshToken($refreshToken);
             
             if (!$user) {
                 return response()->json([
@@ -250,6 +253,10 @@ class AppAuthController extends Controller
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                     'must_change_password' => false,
+                    // Sign out every existing session.
+                    'token_version' => (int) $user->token_version + 1,
+                    // The reset link went to this address, so it's proven.
+                    'email_unconfirmed' => false,
                 ])->save();
 
                 event(new PasswordReset($user));
@@ -341,19 +348,8 @@ class AppAuthController extends Controller
                 'email_verification_code_expires_at' => $expiresAt,
             ]);
 
-            // Migrate any existing reverse share invites
-            try {
-                $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-                foreach ($existingInvites as $invite) {
-                    if ($invite->guestUser && $invite->guestUser->is_guest) {
-                        $invite->guestUser->delete();
-                    }
-                    $invite->guest_user_id = $user->id;
-                    $invite->save();
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
-            }
+            // Pending reverse-share invites for this address move to the
+            // account once the email is verified, not before.
 
             // Send verification email
             sendEmail::dispatch($user->email, emailVerificationMail::class, ['code' => $code, 'user' => $user]);
@@ -437,6 +433,8 @@ class AppAuthController extends Controller
         $user->email_verification_code_expires_at = null;
         $user->email_verified_at = Carbon::now();
         $user->save();
+
+        \App\Services\InviteTransfer::toUser($user);
 
         // Return tokens so the user is logged in after verification
         return $this->respondWithTokens($user);
@@ -582,7 +580,7 @@ class AppAuthController extends Controller
             ], 500);
         }
 
-        $refreshToken = Auth::setTTL($this->getRefreshTokenTTL())->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL());
 
         return response()->json([
             'status' => 'success',
@@ -657,7 +655,7 @@ class AppAuthController extends Controller
         }
 
         // Generate refresh token with 30-day TTL
-        $refreshToken = Auth::setTTL($this->getRefreshTokenTTL())->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL());
 
         return response()->json([
             'status' => 'success',
@@ -872,8 +870,13 @@ class AppAuthController extends Controller
             // No linked account found, try to find a user with the same email
             $user = null;
 
-            if ($provider->trust_email) {
-                $user = User::where('email', User::normalizeEmail($authProviderUser->email))->first();
+            // Only match on email when the provider says it verified it.
+            if ($provider->trust_email && $authProviderUser->hasVerifiedEmail()) {
+                // Skip accounts whose owner changed the email themselves and
+                // hasn't proven it yet.
+                $user = User::where('email', User::normalizeEmail($authProviderUser->email))
+                    ->where('email_unconfirmed', false)
+                    ->first();
             }
 
             // If no user found and allow_registration is enabled, create a new user
@@ -1042,18 +1045,10 @@ class AppAuthController extends Controller
             'is_guest' => false,
         ]);
 
-        // Migrate any existing reverse share invites
-        try {
-            $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-            foreach ($existingInvites as $invite) {
-                if ($invite->guestUser && $invite->guestUser->is_guest) {
-                    $invite->guestUser->delete();
-                }
-                $invite->guest_user_id = $user->id;
-                $invite->save();
-            }
-        } catch (\Exception $e) {
-            \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
+        // Only take over invites sent to this address if the provider says
+        // it verified the email.
+        if ($authProviderUser->hasVerifiedEmail()) {
+            \App\Services\InviteTransfer::toUser($user);
         }
 
         return $user;

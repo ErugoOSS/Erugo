@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Support\AuthTokens;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ReverseShareInvite;
@@ -47,6 +48,15 @@ class AppReverseSharesController extends Controller
      */
     public function invite(Request $request): JsonResponse
     {
+        // Guests and restricted accounts can't send invites of their own.
+        $user = Auth::user();
+        if (!$user || $user->is_guest || $user->isRestricted()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'INVITE_NOT_ALLOWED',
+                'message' => 'You cannot send reverse share invites'
+            ], 403);
+        }
         $allowReverseShares = Setting::where('key', 'allow_reverse_shares')->first()?->value;
         $allowReverseShares = filter_var($allowReverseShares, FILTER_VALIDATE_BOOLEAN);
 
@@ -276,6 +286,16 @@ class AppReverseSharesController extends Controller
             ], 403);
         }
 
+        // Anyone can type a new email into their profile, so a changed email
+        // only counts once a password reset link sent to it has been used.
+        if ($user->email_unconfirmed) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'EMAIL_UNCONFIRMED',
+                'message' => 'Please confirm your email address first: use "Forgot password" to send a reset link to it.'
+            ], 403);
+        }
+
         if ($invite->isExpired()) {
             return response()->json([
                 'status' => 'error',
@@ -321,7 +341,7 @@ class AppReverseSharesController extends Controller
         }
 
         // Generate refresh token with 30-day TTL
-        $refreshToken = Auth::setTTL($this->getRefreshTokenTTL())->tokenById($user->id);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL());
 
         $data = [
             'access_token' => $accessToken,
