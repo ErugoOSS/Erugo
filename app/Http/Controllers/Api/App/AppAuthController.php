@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Services\AccountActivation;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PasswordTokens;
@@ -89,7 +90,13 @@ class AppAuthController extends Controller
             return response()->json([
                 'status' => 'error',
                 'code' => 'AUTH_ACCOUNT_INACTIVE',
-                'message' => 'Account is not active'
+                'message' => 'Account is not active',
+                // True when the email was never verified, which older
+                // versions didn't enforce. The app can then offer to send a
+                // new code (resend-verification) and take it (verify-email).
+                'data' => [
+                    'email_verification_required' => AccountActivation::awaitingVerification($user),
+                ],
             ], 403);
         }
 

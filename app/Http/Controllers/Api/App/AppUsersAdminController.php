@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\App;
 
+use App\Services\AccountActivation;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\CreateUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
@@ -303,6 +304,61 @@ class AppUsersAdminController extends Controller
     /**
      * Format user for API response.
      */
+    /**
+     * Activate an account by hand.
+     */
+    public function activate($id): JsonResponse
+    {
+        $user = User::where('is_guest', false)->find($id);
+
+        if (!$user) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'USER_NOT_FOUND',
+                'message' => 'User not found'
+            ], 404);
+        }
+
+        AccountActivation::activate($user);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Account activated',
+            'data' => ['user' => $this->formatUser($user->fresh())]
+        ]);
+    }
+
+    /**
+     * Email an inactive account's owner a new verification code.
+     */
+    public function resendActivation($id): JsonResponse
+    {
+        $user = User::where('is_guest', false)->find($id);
+
+        if (!$user) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'USER_NOT_FOUND',
+                'message' => 'User not found'
+            ], 404);
+        }
+
+        if ($user->active) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'USER_ALREADY_ACTIVE',
+                'message' => 'Account is already active'
+            ], 400);
+        }
+
+        AccountActivation::sendCode($user);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Activation email sent'
+        ]);
+    }
+
     private function formatUser(User $user): array
     {
         return [

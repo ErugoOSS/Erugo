@@ -131,6 +131,16 @@ const attemptLogin = async () => {
       }
     }
   } catch (error) {
+    if (error.code === 'EMAIL_NOT_VERIFIED') {
+      // Right password, but the email was never verified. Older versions
+      // let these accounts log in anyway. Send a fresh code and show the
+      // code screen.
+      registrationEmail.value = email.value
+      verificationMode.value = true
+      toast.info(t.value('auth.email_not_verified'))
+      attemptResendCode({ quiet: true })
+      return
+    }
     toast.error(t.value('auth.invalid_email_or_password'))
   }
 }
@@ -260,11 +270,13 @@ const attemptVerifyEmail = async () => {
   }
 }
 
-const attemptResendCode = async () => {
+const attemptResendCode = async ({ quiet = false } = {}) => {
   isResending.value = true
   try {
     await resendVerificationCode(registrationEmail.value)
-    toast.success(t.value('auth.verification_code_resent'))
+    if (!quiet) {
+      toast.success(t.value('auth.verification_code_resent'))
+    }
   } catch (error) {
     toast.error(error.message || t.value('auth.failed_to_resend_code'))
   } finally {

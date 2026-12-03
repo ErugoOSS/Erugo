@@ -9,6 +9,7 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Password as PasswordFacade;
 use App\Models\User;
 use App\Services\PasswordTokens;
+use App\Services\AccountActivation;
 use App\Models\ReverseShareInvite;
 use Illuminate\Support\Facades\Hash;
 use App\Mail\accountCreatedMail;
@@ -445,6 +446,45 @@ class UsersController extends Controller
     }
   }
 
+
+  //activate an account by hand
+  public function activate($id)
+  {
+    $user = User::where('is_guest', false)->find($id);
+
+    if (!$user) {
+      return response()->json(['status' => 'error', 'message' => 'User not found'], 404);
+    }
+
+    AccountActivation::activate($user);
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'Account activated',
+      'data' => ['user' => $user->fresh()]
+    ]);
+  }
+
+  //email an inactive account's owner a new verification code
+  public function resendActivation($id)
+  {
+    $user = User::where('is_guest', false)->find($id);
+
+    if (!$user) {
+      return response()->json(['status' => 'error', 'message' => 'User not found'], 404);
+    }
+
+    if ($user->active) {
+      return response()->json(['status' => 'error', 'message' => 'Account is already active'], 400);
+    }
+
+    AccountActivation::sendCode($user);
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'Activation email sent'
+    ]);
+  }
 
   //create the first user
   public function createFirstUser(Request $request)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AccountActivation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -57,6 +58,18 @@ class AuthController extends Controller
 
         if (!$user->active) {
             Auth::logout();
+
+            // The password was right but the email was never verified, which
+            // older versions didn't enforce. Tell the login page so it can show
+            // the code screen, where a new code can be sent.
+            if (AccountActivation::awaitingVerification($user)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'EMAIL_NOT_VERIFIED',
+                    'message' => 'Account is not active'
+                ], 403);
+            }
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Account is not active'
