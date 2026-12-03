@@ -1282,6 +1282,47 @@
     animation: sp-spin 0.8s linear infinite;
   }
 
+  // The outline gives way to the content as a crossfade. The outline leaves
+  // the flow and fades on top, so the page takes the content's height at once
+  // rather than jumping when the fade ends.
+  .sp-loading-stack {
+    position: relative;
+  }
+
+  .sp-swap-enter-active {
+    transition:
+      opacity 220ms ease,
+      transform 280ms cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+
+  .sp-swap-leave-active {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
+  .sp-swap-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .sp-swap-leave-to {
+    opacity: 0;
+  }
+
+  .sp-fade-enter-active,
+  .sp-fade-leave-active {
+    transition: opacity 0.2s ease;
+  }
+
+  .sp-fade-enter-from,
+  .sp-fade-leave-to {
+    opacity: 0;
+  }
+
   @media (max-width: 850px) {
     .sp-skeleton-form,
     .sp-skeleton-panels {
@@ -1515,6 +1556,11 @@
   .settings-page .sp-skeleton::after {
     transition: none !important;
     animation: none !important;
+  }
+
+  // Content still fades in over the outline, without the drift
+  .settings-page .sp-swap-enter-from {
+    transform: none;
   }
 
   // The spinner still turns, but slowly
