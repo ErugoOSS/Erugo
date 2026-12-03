@@ -52,10 +52,34 @@ class ThemeRefreshTest extends TestCase
         $this->assertTrue((bool) DB::table('themes')->where('name', 'Erugo 2027')->value('bundled'));
     }
 
-    public function test_an_edited_erugo_2026_is_kept(): void
+    public function test_activating_erugo_2026_again_still_counts_as_stock(): void
     {
         $this->serverOn('Erugo 2026');
         DB::table('themes')->where('name', 'Erugo 2026')->update(['updated_at' => '2026-02-01 10:00:00']);
+
+        $this->runSwitch();
+
+        $this->assertSame('Erugo 2027', $this->activeTheme());
+    }
+
+    public function test_erugo_2026_from_0_2_0_without_status_colours_moves_too(): void
+    {
+        $this->serverOn('Erugo 2026');
+        $theme = json_decode(DB::table('themes')->where('name', 'Erugo 2026')->value('theme'), true);
+        unset($theme['status']);
+        DB::table('themes')->where('name', 'Erugo 2026')->update(['theme' => json_encode($theme)]);
+
+        $this->runSwitch();
+
+        $this->assertSame('Erugo 2027', $this->activeTheme());
+    }
+
+    public function test_an_edited_erugo_2026_is_kept(): void
+    {
+        $this->serverOn('Erugo 2026');
+        $theme = json_decode(DB::table('themes')->where('name', 'Erugo 2026')->value('theme'), true);
+        $theme['links']['default'] = '#123456';
+        DB::table('themes')->where('name', 'Erugo 2026')->update(['theme' => json_encode($theme)]);
 
         $this->runSwitch();
 
@@ -71,16 +95,17 @@ class ThemeRefreshTest extends TestCase
         $this->assertSame('Dracula', $this->activeTheme());
     }
 
-    public function test_running_it_again_changes_nothing(): void
+    public function test_running_it_twice_leaves_one_active_theme(): void
     {
         $this->serverOn('Erugo 2026');
         $this->runSwitch();
         DB::table('themes')->update(['active' => false]);
         DB::table('themes')->where('name', 'Erugo 2026')->update(['active' => true]);
-        DB::table('themes')->where('name', 'Erugo 2026')->update(['updated_at' => now()]);
 
+        // A migration only runs once, so switching back to Erugo 2026 later
+        // sticks. If up() did run again it must still leave one active theme.
         $this->runSwitch();
 
-        $this->assertSame('Erugo 2026', $this->activeTheme());
+        $this->assertSame(1, DB::table('themes')->where('active', true)->count());
     }
 }

@@ -10,24 +10,25 @@ use Illuminate\Support\Facades\DB;
  */
 return new class extends Migration
 {
-    // Every bundled theme row is inserted with this timestamp. Saving the
-    // theme from the editor updates it, so a different value means edited.
-    private const ERUGO_2026_SHIPPED_AT = '2025-11-29 00:00:00';
-
     public function up(): void
     {
-        $active = DB::table('themes')->where('active', true)->get(['id', 'name', 'updated_at']);
+        $active = DB::table('themes')->where('active', true)->get(['id', 'name', 'theme']);
         if ($active->count() !== 1) {
             return;
         }
 
         $current = $active->first();
-        if ($current->name !== 'Erugo 2026' || (string) $current->updated_at !== self::ERUGO_2026_SHIPPED_AT) {
+        if ($current->name !== 'Erugo 2026') {
+            return;
+        }
+
+        $sql = file_get_contents(base_path('themes.sql'));
+        if (!$this->isShippedErugo2026(json_decode($current->theme, true), $sql)) {
             return;
         }
 
         // The seeder adds new bundled themes, but it runs after migrations.
-        DB::unprepared(file_get_contents(base_path('themes.sql')));
+        DB::unprepared($sql);
 
         $new = DB::table('themes')->where('name', 'Erugo 2027')->value('id');
         if (!$new) {
@@ -38,6 +39,23 @@ return new class extends Migration
             DB::table('themes')->where('id', $current->id)->update(['active' => false]);
             DB::table('themes')->where('id', $new)->update(['active' => true]);
         });
+    }
+
+    // Compare colours, not timestamps: activating a theme also bumps its
+    // updated_at. 0.2.0 shipped Erugo 2026 without the status colours, and
+    // themes.sql never overwrites an existing row, so accept that too.
+    private function isShippedErugo2026(?array $stored, string $sql): bool
+    {
+        if (!$stored || !preg_match("/'Erugo 2026',\\s*'(\\{.*?\\n\\})\\s*\\n',/s", $sql, $m)) {
+            return false;
+        }
+
+        $shipped = json_decode($m[1], true);
+        if (!is_array($shipped)) {
+            return false;
+        }
+
+        return $stored == $shipped || $stored == array_diff_key($shipped, ['status' => true]);
     }
 
     public function down(): void
