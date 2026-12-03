@@ -793,6 +793,8 @@
       "chunked_uploads_disabled_but_default": "Hai impostato la modalità di caricamento predefinita su chunked, ma i caricamenti chunked sono disabilitati!",
       "clean_files_after": "Pulisci i file dopo",
       "clean_files_after_description": "Quanto tempo dopo la scadenza di una condivisione prima che i file vengano eliminati dal sistema.",
+      "upload_parallel_connections": "Connessioni di caricamento parallele",
+      "upload_parallel_connections_description": "Quante connessioni usa il browser contemporaneamente durante il caricamento. Più file vengono caricati in parallelo, e i file da 256 MB in su vengono divisi in parti che il server riunisce alla fine. L'unione richiede spazio libero pari alla dimensione del file e un po' di tempo. Impostare a 1 se i caricamenti falliscono proprio alla fine dietro un proxy con un timeout breve. Da 1 a 8.",
       "days": "Giorni",
       "default_expiry_time": "Tempo di scadenza predefinito",
       "default_language": "Lingua predefinita",

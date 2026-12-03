@@ -856,6 +856,8 @@
       "chunked_uploads_disabled_but_default": "You have set the default upload mode to chunked, but chunked uploads are disabled!",
       "clean_files_after": "Clean Files After",
       "clean_files_after_description": "How long after a share expires before files are deleted from the system.",
+      "upload_parallel_connections": "Parallel Upload Connections",
+      "upload_parallel_connections_description": "How many connections the browser uses at once when uploading. Several files upload side by side, and files of 256 MB or more are split into parts that the server joins when the upload finishes. Joining needs free disk space equal to the file size and takes a little time. Set to 1 if uploads fail at the very end behind a proxy with a short timeout. Between 1 and 8.",
       "days": "Days",
       "default_expiry_time": "Default Expiry Time",
       "default_language": "Default Language",

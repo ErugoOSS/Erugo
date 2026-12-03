@@ -793,6 +793,8 @@
       "chunked_uploads_disabled_but_default": "Sie haben den Standard-Upload-Modus auf \"in Teilen\" eingestellt, aber Uploads \"in Teilen\" sind deaktiviert!",
       "clean_files_after": "Dateien bereinigen nach",
       "clean_files_after_description": "Zeitraum zwischen dem Ablauf der geteilten Dateien bis zum Löschen dieser Dateien aus dem System",
+      "upload_parallel_connections": "Parallele Upload-Verbindungen",
+      "upload_parallel_connections_description": "Wie viele Verbindungen der Browser beim Hochladen gleichzeitig nutzt. Mehrere Dateien werden nebeneinander hochgeladen, und Dateien ab 256 MB werden in Teile aufgeteilt, die der Server am Ende zusammenfügt. Dafür braucht es freien Speicherplatz in Höhe der Dateigröße und etwas Zeit. Auf 1 setzen, wenn Uploads hinter einem Proxy mit kurzem Timeout ganz am Ende fehlschlagen. Zwischen 1 und 8.",
       "days": "Tage",
       "default_expiry_time": "Standard-Verfallszeit",
       "default_language": "Standardsprache",

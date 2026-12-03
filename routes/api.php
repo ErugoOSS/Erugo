@@ -39,7 +39,8 @@ Route::group([], function ($router) {
             'status' => 'success',
             'message' => 'OK',
             'data' => [
-                'max_share_size' => app(SettingsService::class)->getMaxUploadSize()
+                'max_share_size' => app(SettingsService::class)->getMaxUploadSize(),
+                'upload_parallel_connections' => app(SettingsService::class)->getUploadParallelConnections()
             ]
         ]);
     });

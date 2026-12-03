@@ -793,6 +793,8 @@
       "chunked_uploads_disabled_but_default": "Vous avez défini le mode de téléchargement par défaut sur « morceaux », mais les téléchargements en mode « morceaux » sont désactivés !",
       "clean_files_after": "Nettoyer les fichiers après",
       "clean_files_after_description": "Combien de temps après l'expiration d'un partage avant que les fichiers ne soient supprimés du système.",
+      "upload_parallel_connections": "Connexions d'envoi parallèles",
+      "upload_parallel_connections_description": "Nombre de connexions que le navigateur utilise en même temps pour envoyer des fichiers. Plusieurs fichiers sont envoyés en parallèle, et les fichiers de 256 Mo ou plus sont découpés en parties que le serveur réassemble à la fin. Le réassemblage demande un espace disque libre égal à la taille du fichier et prend un peu de temps. Mettez 1 si les envois échouent tout à la fin derrière un proxy avec un délai court. Entre 1 et 8.",
       "days": "Jours",
       "default_expiry_time": "Délai d'expiration par défaut",
       "default_language": "Langue par défaut",

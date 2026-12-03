@@ -115,7 +115,28 @@ class TusdHooksController extends Controller
                 ], 401);
             }
 
-            $fileSize = $payload['Event']['Upload']['Size'] ?? 0;
+            $upload = $payload['Event']['Upload'] ?? [];
+            $fileSize = $upload['Size'] ?? 0;
+
+            // With parallel uploads the browser sends a file as several partial
+            // uploads, then asks tusd to join them into a final upload. tusd
+            // doesn't check who owns the partials, so make sure they are all
+            // this user's before letting the final upload go ahead.
+            $partialIds = [];
+            if (!empty($upload['IsFinal'])) {
+                $partialIds = $this->partialUploadIds($upload);
+                if (!$this->partialUploadsBelongTo($user->id, $partialIds)) {
+                    Log::warning('tusd pre-create: Final upload refers to partial uploads the user does not own', [
+                        'user_id' => $user->id,
+                        'partial_uploads' => $upload['PartialUploads'] ?? null
+                    ]);
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Forbidden'
+                    ], 403);
+                }
+            }
+
             $settingsService = app(SettingsService::class);
             $maxUploadSize = $settingsService->getMaxUploadSize();
 
@@ -137,8 +158,11 @@ class TusdHooksController extends Controller
                 // Check cumulative size of all pending uploads for this user
                 // This prevents malicious users from bypassing frontend validation
                 // by uploading multiple files that together exceed the limit
+                // A final upload's size already includes its partial uploads,
+                // so leave those out or the file would count twice.
                 $pendingUploadsSize = UploadSession::where('user_id', $user->id)
-                    ->whereIn('status', ['pending', 'complete'])
+                    ->whereIn('status', ['pending', 'complete', 'partial'])
+                    ->whereNotIn('upload_id', $partialIds)
                     ->sum('filesize');
 
                 $totalSizeAfterUpload = $pendingUploadsSize + $fileSize;
@@ -191,7 +215,7 @@ class TusdHooksController extends Controller
     private function cleanupPendingUploads(int $userId): void
     {
         $sessions = UploadSession::where('user_id', $userId)
-            ->whereIn('status', ['pending', 'complete'])
+            ->whereIn('status', ['pending', 'complete', 'partial'])
             ->get();
 
         foreach ($sessions as $session) {
@@ -258,7 +282,9 @@ class TusdHooksController extends Controller
                 'filetype' => $filetype,
                 'total_chunks' => 1, // tusd handles chunking internally
                 'chunks_received' => 0,
-                'status' => 'pending'
+                // Partial uploads are only kept to check ownership and size
+                // until the final upload joins them. They never become files.
+                'status' => !empty($payload['Event']['Upload']['IsPartial']) ? 'partial' : 'pending'
             ]);
 
             Log::info('tusd post-create: Upload session created', [
@@ -294,7 +320,13 @@ class TusdHooksController extends Controller
                 ]);
                 return response()->json(['ok' => true]);
             }
-            
+
+            // A finished partial upload is just one piece of a file. The final
+            // upload that joins the pieces gets the File record.
+            if (!empty($payload['Event']['Upload']['IsPartial'])) {
+                return response()->json(['ok' => true]);
+            }
+
             $metadata = $payload['Event']['Upload']['MetaData'] ?? [];
             $filename = $metadata['filename'] ?? 'unknown';
             $filesize = $payload['Event']['Upload']['Size'] ?? 0;
@@ -323,6 +355,12 @@ class TusdHooksController extends Controller
                     'attempts' => $maxRetries
                 ]);
                 return response()->json(['ok' => true]);
+            }
+
+            // tusd copies partial uploads into the final upload but leaves the
+            // partials on disk, so remove them now the final file exists.
+            if (!empty($payload['Event']['Upload']['IsFinal'])) {
+                $this->deletePartialUploads($session->user_id, $this->partialUploadIds($payload['Event']['Upload']));
             }
 
             // Handle bundle uploads differently
@@ -570,6 +608,74 @@ class TusdHooksController extends Controller
             ]);
 
             return response()->json(['ok' => true]);
+        }
+    }
+
+    /**
+     * The IDs of the partial uploads a final upload was joined from.
+     */
+    private function partialUploadIds(array $upload): array
+    {
+        $ids = $upload['PartialUploads'] ?? [];
+        if (!is_array($ids)) {
+            return [];
+        }
+
+        return array_values(array_filter($ids, function ($id) {
+            return is_string($id) && preg_match('/^[a-f0-9]+$/i', $id);
+        }));
+    }
+
+    /**
+     * Check that every partial upload belongs to the user. The post-create
+     * hook that records a partial can arrive late, so wait briefly for it.
+     */
+    private function partialUploadsBelongTo(int $userId, array $ids): bool
+    {
+        if (empty($ids)) {
+            return false;
+        }
+
+        $ids = array_values(array_unique($ids));
+        $maxRetries = 10;
+        for ($attempt = 0; $attempt < $maxRetries; $attempt++) {
+            $owned = UploadSession::whereIn('upload_id', $ids)
+                ->where('user_id', $userId)
+                ->where('status', 'partial')
+                ->count();
+            if ($owned === count($ids)) {
+                return true;
+            }
+            if ($attempt < $maxRetries - 1) {
+                usleep(100000); // 100ms
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Delete a user's partial uploads, both the files and their sessions.
+     */
+    private function deletePartialUploads(int $userId, array $ids): void
+    {
+        if (empty($ids)) {
+            return;
+        }
+
+        $sessions = UploadSession::whereIn('upload_id', $ids)
+            ->where('user_id', $userId)
+            ->where('status', 'partial')
+            ->get();
+
+        foreach ($sessions as $session) {
+            $uploadPath = storage_path('app/uploads/' . $session->upload_id);
+            foreach ([$uploadPath, $uploadPath . '.info'] as $path) {
+                if (file_exists($path)) {
+                    unlink($path);
+                }
+            }
+            $session->delete();
         }
     }
 
