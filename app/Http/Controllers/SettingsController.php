@@ -76,6 +76,21 @@ class SettingsController extends Controller
             ], 422);
         }
 
+        // If application_url was saved, keep the CORS origin in sync unless the
+        // operator has intentionally set it to a different value.
+        $appUrlSetting = collect($savedSettings)->firstWhere('key', 'application_url');
+        if ($appUrlSetting) {
+            $newUrl      = $appUrlSetting->value ?? '';
+            $oldUrl      = $appUrlSetting->previous_value ?? '';
+            $corsEnv     = env('CORS_ORIGIN', '');
+
+            // Sync when CORS_ORIGIN was not set, or when it was already tracking
+            // application_url (i.e. they were the same value before this save).
+            if ($corsEnv === '' || $corsEnv === $oldUrl) {
+                file_put_contents(storage_path('cors.origin'), $newUrl);
+            }
+        }
+
         // Clear settings cache after successful save
         app(SettingsService::class)->clearCache();
 
