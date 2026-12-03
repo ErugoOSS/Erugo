@@ -6,6 +6,9 @@ import { domData } from './domData'
 const emitter = mitt()
 const toast = useToast()
 const livesharesAvailable = domData().liveshares_available === true
+// The server found a valid sign-in cookie, so the first refresh will most
+// likely succeed. Until it answers, show a loading state, not the login form.
+const sessionHint = domData().session_hint === true
 
 const uploadController = reactive({
   pause: false,
@@ -25,6 +28,7 @@ const store = reactive({
   jwt: null,
   jwtExpires: null,
   loggedIn: false,
+  authPending: sessionHint,
   settingsOpen: false,
   mode: 'upload',
   shareCode: null,
@@ -98,6 +102,11 @@ const store = reactive({
 
   isLoggedIn() {
     return this.loggedIn
+  },
+
+  // The startup sign-in check has finished, whichever way it went
+  finishAuthCheck() {
+    this.authPending = false
   },
 
   isGuest() {

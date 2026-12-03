@@ -78,7 +78,8 @@
     "verification_failed": "Verifica fallita",
     "verify_email": "Verifica email",
     "verifying": "Verifica...",
-    "welcome": "Benvenuto"
+    "welcome": "Benvenuto",
+    "checking_sign_in": "Accesso in corso…"
   },
   "button": {
     "reverse_share_invite": "Creare una richiesta di condivisione inversa",
@@ -443,7 +444,14 @@
       "title": "Informazioni su Erugo",
       "version": "Versione",
       "visit_github": "GitHub",
-      "visit_website": "Sito web"
+      "visit_website": "Sito web",
+      "open_source": "Open source",
+      "resources": "Risorse",
+      "website_desc": "Sito del progetto e novità",
+      "documentation_desc": "Guide per installare e usare Erugo",
+      "github_desc": "Codice sorgente, segnalazioni e release",
+      "discord_desc": "Chatta con altri utenti di Erugo",
+      "support_title": "Sostieni Erugo"
     },
     "account": {
       "change_password": "Cambia la mia password",
@@ -452,7 +460,8 @@
       "linked_accounts_description": "Collega il tuo account a un provider esterno per facilitare l'accesso. Dopo il collegamento, è possibile accedere direttamente selezionando il pulsante del provider nella schermata di login.",
       "myProfile_description": "Aggiorna il tuo indirizzo email o cambia il nome. Puoi modificare la password facendo clic sul pulsante \"Cambia la mia password\" e seguendo le istruzioni.",
       "name": "Il mio nome completo",
-      "unlink": "Scollega"
+      "unlink": "Scollega",
+      "no_providers": "Non ci sono ancora provider di accesso esterni da collegare. Un amministratore può aggiungerli in Impostazioni di sistema, Autenticazione."
     },
     "allShares": {
       "allUsers": "Tutti gli utenti",
@@ -523,7 +532,36 @@
       "upload_background_image": "Carica l'immagine di sfondo",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Usa i miei sfondi",
-      "use_my_backgrounds_description": "Usa gli sfondi che hai caricato. Se non è selezionata, verranno utilizzati gli sfondi di Unsplash."
+      "use_my_backgrounds_description": "Usa gli sfondi che hai caricato. Se non è selezionata, verranno utilizzati gli sfondi di Unsplash.",
+      "tabs": {
+        "backgrounds": "Sfondi",
+        "logo": "Logo e favicon",
+        "themes": "Temi",
+        "attribution": "Attribuzione"
+      },
+      "tabs_label": "Sezioni del branding",
+      "backgrounds_intro": "Scegli lo sfondo delle pagine di caricamento e di download.",
+      "background_source": "Origine dello sfondo",
+      "source_default": "Sfondo predefinito",
+      "source_default_description": "Lo sfondo incluso in Erugo",
+      "source_mine_description": "Alterna le immagini e i video che hai caricato",
+      "source_mine_empty": "Carica uno sfondo qui sotto per usare questa opzione",
+      "your_backgrounds": "I tuoi sfondi",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 o WebM. Fai clic per scegliere un file o trascinalo qui.",
+      "unsupported_file": "Questo tipo di file non è supportato.",
+      "no_backgrounds": "Nessuno sfondo caricato.",
+      "delete_background": "Elimina sfondo",
+      "interval_presets": "Intervalli comuni",
+      "choose_file": "Scegli file",
+      "not_saved_yet": "Non ancora salvato",
+      "reset_favicon_to_default": "Ripristina il favicon predefinito",
+      "theme_in_use": "In uso",
+      "delete_theme_disabled": "Il tema in uso e i temi inclusi in Erugo non possono essere eliminati.",
+      "theme_name_placeholder": "Il mio tema personalizzato",
+      "live_preview": "Anteprima dal vivo",
+      "preview_upload_page": "Pagina di caricamento",
+      "preview_note": "L'anteprima si aggiorna mentre apporti le modifiche. Premi Salva per applicarle.",
+      "preview_theme": "Tema selezionato"
     },
     "button": {
       "branding": {
@@ -645,7 +683,13 @@
         "time_period": "Periodo di tempo:",
         "title": "Andamento download",
         "top_shares": "Condivisioni più scaricate",
-        "unique_downloaders": "Scaricatori unici"
+        "unique_downloaders": "Scaricatori unici",
+        "card_description": "Download completati di tutte le condivisioni.",
+        "period": "Periodo",
+        "download_count": "{count, plural, one {download} other {download}}",
+        "download_total": "{count, plural, one {# download} other {# download}}",
+        "in_last_days": "negli ultimi {days} giorni",
+        "help_summary": "Informazioni su questi numeri"
       },
       "error_loading": "Impossibile caricare le statistiche di sistema",
       "file_types": {
@@ -703,7 +747,15 @@
         "protected": "Protetto",
         "title": "Statistiche di condivisione",
         "total_files": "File totali",
-        "total_shares": "Condivisioni totali"
+        "total_shares": "Condivisioni totali",
+        "lifecycle_title": "Ciclo di vita delle condivisioni",
+        "lifecycle_description": "Tutte le condivisioni, per stato attuale.",
+        "total_label": "in totale",
+        "active": "Attive",
+        "lifecycle_summary": "{active} attive, {expired} scadute, {deleted} eliminate",
+        "protected_count": "{count, plural, one {# condivisione protetta da password} other {# condivisioni protette da password}}",
+        "protected_note": "La protezione è indipendente dallo stato.",
+        "help_summary": "Cosa significano?"
       },
       "storage": {
         "available_space": "Spazio disponibile",
@@ -718,7 +770,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Spazio su disco",
+        "card_description": "Capacità del server, inclusi i file esterni a Erugo.",
+        "available_badge": "{percent}% disponibile",
+        "used_of": "usati su {total}",
+        "used_legend": "{amount} usati",
+        "free_legend": "{amount} liberi",
+        "logical_label": "Spazio logico delle condivisioni",
+        "physical_label": "Spazio fisico delle condivisioni",
+        "difference": "Differenza",
+        "help_summary": "Qual è la differenza?"
       },
       "users": {
         "active": "Attivo",
@@ -728,7 +790,22 @@
         "title": "Statistiche degli utenti",
         "top_users": "Utenti più attivi",
         "total_users": "Utenti totali",
-        "with_shares": "Utenti con condivisioni"
+        "with_shares": "Utenti con condivisioni",
+        "card_title": "Utenti e partecipazione",
+        "card_description": "Chi usa la tua istanza.",
+        "manage": "Gestisci utenti",
+        "by_share_count": "Per numero di condivisioni",
+        "share_count": "{count, plural, one {# condivisione} other {# condivisioni}}",
+        "help_summary": "Informazioni su utenti e ospiti"
+      },
+      "tiles": {
+        "active_shares": "Condivisioni attive",
+        "active_shares_sub": "{total} condivisioni in totale",
+        "created": "Condivisioni create",
+        "created_sub": "Negli ultimi 7 giorni",
+        "files_sub": "{average} file per condivisione",
+        "active_users": "Utenti attivi",
+        "active_users_sub": "Su {total} utenti registrati"
       }
     },
     "success": {
@@ -919,7 +996,8 @@
       "dates": "Date",
       "downloads": "Download",
       "files": "File",
-      "name": "Nome"
+      "name": "Nome",
+      "more_actions": "Altre azioni"
     },
     "title": {
       "about": "About",
@@ -1006,8 +1084,56 @@
       "user_deleted_successfully": "L'utente è stato eliminato con successo",
       "user_updated_successfully": "Utente aggiornato con successo",
       "view_shares": "Visualizza le condivisioni",
-      "you": "Tu"
-    }
+      "you": "Tu",
+      "manage_registration": "Gestisci registrazione",
+      "self_registration_on": "La registrazione autonoma è attiva. Gli utenti possono creare il proprio account.",
+      "self_registration_off": "La registrazione autonoma è disattivata.",
+      "search": "Cerca utenti…",
+      "filter_role": "Filtra per tipo di account",
+      "filter_status": "Filtra per stato",
+      "all_roles": "Tutti i tipi di account",
+      "all_statuses": "Tutti gli stati",
+      "no_matches": "Nessun utente corrisponde alla ricerca.",
+      "count": "{count, plural, one {# utente} other {# utenti}}"
+    },
+    "nav": {
+      "settings": "Impostazioni",
+      "personal": "Personale",
+      "administration": "Amministrazione",
+      "configuration": "Configurazione",
+      "system": "Sistema",
+      "back_to_upload": "Torna al caricamento",
+      "back": "Indietro",
+      "menu": "Menu",
+      "close_menu": "Chiudi menu",
+      "help": "Aiuto"
+    },
+    "myShares": {
+      "search": "Cerca condivisioni…",
+      "filter_status": "Filtra per stato",
+      "status_all": "Tutti gli stati",
+      "status_active": "Attiva",
+      "status_expired": "Scaduta",
+      "status_deleted": "Eliminata",
+      "copy_link": "Copia link",
+      "link_copied": "Link copiato",
+      "link_copy_failed": "Impossibile copiare il link",
+      "open_share": "Apri condivisione",
+      "download_all": "Scarica tutti i file",
+      "add_files": "Aggiungi file",
+      "replace_file": "Sostituisci file",
+      "clone_share": "Duplica condivisione",
+      "reverse_share": "Condivisa con te",
+      "and_more": "e altri {count}",
+      "no_matches": "Nessuna condivisione corrisponde alla ricerca.",
+      "count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshare}}"
+    },
+    "sections_label": "Sezioni",
+    "loading_content": "Caricamento…",
+    "load_failed": "Impossibile caricare questa pagina. Riprova."
   },
   "setup": {
     "account_created": "Account creato con successo!",

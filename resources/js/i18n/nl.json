@@ -78,7 +78,8 @@
     "verification_failed": "Verificatie mislukt",
     "verify_email": "E-mail controleren",
     "verifying": "Controleren...",
-    "welcome": "Welkom"
+    "welcome": "Welkom",
+    "checking_sign_in": "Bezig met inloggen…"
   },
   "button": {
     "reverse_share_invite": "Een verzoek tot omgekeerd delen maken",
@@ -443,7 +444,14 @@
       "title": "Over Erugo",
       "version": "Versie",
       "visit_github": "GitHub",
-      "visit_website": "Website"
+      "visit_website": "Website",
+      "open_source": "Open source",
+      "resources": "Bronnen",
+      "website_desc": "Projectwebsite en nieuws",
+      "documentation_desc": "Handleidingen voor het installeren en gebruiken van Erugo",
+      "github_desc": "Broncode, issues en releases",
+      "discord_desc": "Chat met andere Erugo-gebruikers",
+      "support_title": "Erugo steunen"
     },
     "account": {
       "change_password": "Mijn wachtwoord wijzigen",
@@ -452,7 +460,8 @@
       "linked_accounts_description": "Koppel je account aan een externe provider om gemakkelijker in te loggen. Na de koppeling kun je direct inloggen door de knop van de provider te selecteren op het inlogscherm.",
       "myProfile_description": "Werk je e-mailadres bij of verander je naam. Je kunt je wachtwoord wijzigen door op de knop \"Wijzig mijn wachtwoord\" te klikken en de aanwijzingen te volgen.",
       "name": "Mijn volledige naam",
-      "unlink": "Ontkoppelen"
+      "unlink": "Ontkoppelen",
+      "no_providers": "Er zijn nog geen externe aanmeldproviders om te koppelen. Een beheerder kan ze toevoegen onder Systeeminstellingen, Authenticatie."
     },
     "allShares": {
       "allUsers": "Alle gebruikers",
@@ -523,7 +532,36 @@
       "upload_background_image": "Upload achtergrondafbeelding",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Mijn achtergronden gebruiken",
-      "use_my_backgrounds_description": "Gebruik de achtergronden die je hebt geüpload. Als dit vakje niet is aangevinkt, worden de achtergronden van Unsplash gebruikt."
+      "use_my_backgrounds_description": "Gebruik de achtergronden die je hebt geüpload. Als dit vakje niet is aangevinkt, worden de achtergronden van Unsplash gebruikt.",
+      "tabs": {
+        "backgrounds": "Achtergronden",
+        "logo": "Logo & favicon",
+        "themes": "Thema's",
+        "attribution": "Vermelding"
+      },
+      "tabs_label": "Onderdelen van de huisstijl",
+      "backgrounds_intro": "Kies de achtergrond voor de upload- en downloadpagina's.",
+      "background_source": "Bron van de achtergrond",
+      "source_default": "Standaardachtergrond",
+      "source_default_description": "De achtergrond die bij Erugo hoort",
+      "source_mine_description": "Wisselt tussen de afbeeldingen en video's die je uploadt",
+      "source_mine_empty": "Upload hieronder een achtergrond om dit te gebruiken",
+      "your_backgrounds": "Jouw achtergronden",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 of WebM. Klik om een bestand te kiezen of sleep het hierheen.",
+      "unsupported_file": "Dit bestandstype wordt niet ondersteund.",
+      "no_backgrounds": "Nog geen achtergronden geüpload.",
+      "delete_background": "Achtergrond verwijderen",
+      "interval_presets": "Veelgebruikte intervallen",
+      "choose_file": "Bestand kiezen",
+      "not_saved_yet": "Nog niet opgeslagen",
+      "reset_favicon_to_default": "Favicon terugzetten naar standaard",
+      "theme_in_use": "In gebruik",
+      "delete_theme_disabled": "Het thema dat in gebruik is en de thema's die bij Erugo horen, kunnen niet worden verwijderd.",
+      "theme_name_placeholder": "Mijn eigen thema",
+      "live_preview": "Live voorbeeld",
+      "preview_upload_page": "Uploadpagina",
+      "preview_note": "Het voorbeeld werkt bij terwijl je wijzigingen maakt. Klik op Opslaan om ze toe te passen.",
+      "preview_theme": "Geselecteerd thema"
     },
     "button": {
       "branding": {
@@ -645,7 +683,13 @@
         "time_period": "Periode:",
         "title": "Activiteit downloaden",
         "top_shares": "Meest gedownloade aandelen",
-        "unique_downloaders": "Unieke downloaders"
+        "unique_downloaders": "Unieke downloaders",
+        "card_description": "Voltooide downloads van al je gedeelde links.",
+        "period": "Periode",
+        "download_count": "{count, plural, one {download} other {downloads}}",
+        "download_total": "{count, plural, one {# download} other {# downloads}}",
+        "in_last_days": "in de afgelopen {days} dagen",
+        "help_summary": "Over deze cijfers"
       },
       "error_loading": "Kan systeemstatistieken niet laden",
       "file_types": {
@@ -703,7 +747,15 @@
         "protected": "Beschermd",
         "title": "Statistieken delen",
         "total_files": "Totaal Bestanden",
-        "total_shares": "Totaal aandelen"
+        "total_shares": "Totaal aandelen",
+        "lifecycle_title": "Levenscyclus van gedeelde links",
+        "lifecycle_description": "Alle gedeelde links, per huidige status.",
+        "total_label": "totaal",
+        "active": "Actief",
+        "lifecycle_summary": "{active} actief, {expired} verlopen, {deleted} verwijderd",
+        "protected_count": "{count, plural, one {# gedeelde link met wachtwoord} other {# gedeelde links met wachtwoord}}",
+        "protected_note": "Wachtwoordbeveiliging staat los van de status.",
+        "help_summary": "Wat betekent dit?"
       },
       "storage": {
         "available_space": "Beschikbare ruimte",
@@ -718,7 +770,17 @@
         "physical_storage": "Physical Storage",
         "dedup_savings": "Saves {amount} vs logical",
         "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated"
+        "deduplicated": "deduplicated",
+        "card_title": "Schijfopslag",
+        "card_description": "Capaciteit van de server, inclusief bestanden buiten Erugo.",
+        "available_badge": "{percent}% beschikbaar",
+        "used_of": "gebruikt van {total}",
+        "used_legend": "{amount} gebruikt",
+        "free_legend": "{amount} vrij",
+        "logical_label": "Logische opslag van gedeelde links",
+        "physical_label": "Fysieke opslag van gedeelde links",
+        "difference": "Verschil",
+        "help_summary": "Wat is het verschil?"
       },
       "users": {
         "active": "Actief",
@@ -728,7 +790,22 @@
         "title": "Gebruikersstatistieken",
         "top_users": "Meest actieve gebruikers",
         "total_users": "Totaal gebruikers",
-        "with_shares": "Gebruikers met aandelen"
+        "with_shares": "Gebruikers met aandelen",
+        "card_title": "Gebruikers en deelname",
+        "card_description": "Wie je installatie gebruikt.",
+        "manage": "Gebruikers beheren",
+        "by_share_count": "Op aantal gedeelde links",
+        "share_count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}",
+        "help_summary": "Over gebruikers en gasten"
+      },
+      "tiles": {
+        "active_shares": "Actieve gedeelde links",
+        "active_shares_sub": "{total} gedeelde links in totaal",
+        "created": "Aangemaakte gedeelde links",
+        "created_sub": "In de afgelopen 7 dagen",
+        "files_sub": "{average} bestanden per gedeelde link",
+        "active_users": "Actieve gebruikers",
+        "active_users_sub": "Van {total} geregistreerde gebruikers"
       }
     },
     "success": {
@@ -919,7 +996,8 @@
       "dates": "Datums",
       "downloads": "Downloads",
       "files": "Bestanden",
-      "name": "Naam"
+      "name": "Naam",
+      "more_actions": "Meer acties"
     },
     "title": {
       "about": "Over",
@@ -1006,8 +1084,56 @@
       "user_deleted_successfully": "Gebruiker is succesvol verwijderd",
       "user_updated_successfully": "Gebruiker succesvol bijgewerkt",
       "view_shares": "Aandelen bekijken",
-      "you": "U"
-    }
+      "you": "U",
+      "manage_registration": "Registratie beheren",
+      "self_registration_on": "Zelfregistratie staat aan. Gebruikers kunnen zelf een account aanmaken.",
+      "self_registration_off": "Zelfregistratie staat uit.",
+      "search": "Gebruikers zoeken…",
+      "filter_role": "Filteren op accounttype",
+      "filter_status": "Filteren op status",
+      "all_roles": "Alle accounttypes",
+      "all_statuses": "Alle statussen",
+      "no_matches": "Geen gebruikers gevonden voor je zoekopdracht.",
+      "count": "{count, plural, one {# gebruiker} other {# gebruikers}}"
+    },
+    "nav": {
+      "settings": "Instellingen",
+      "personal": "Persoonlijk",
+      "administration": "Beheer",
+      "configuration": "Configuratie",
+      "system": "Systeem",
+      "back_to_upload": "Terug naar uploaden",
+      "back": "Terug",
+      "menu": "Menu",
+      "close_menu": "Menu sluiten",
+      "help": "Help"
+    },
+    "myShares": {
+      "search": "Gedeelde links zoeken…",
+      "filter_status": "Filteren op status",
+      "status_all": "Alle statussen",
+      "status_active": "Actief",
+      "status_expired": "Verlopen",
+      "status_deleted": "Verwijderd",
+      "copy_link": "Link kopiëren",
+      "link_copied": "Link gekopieerd",
+      "link_copy_failed": "Kon de link niet kopiëren",
+      "open_share": "Gedeelde link openen",
+      "download_all": "Alle bestanden downloaden",
+      "add_files": "Bestanden toevoegen",
+      "replace_file": "Bestand vervangen",
+      "clone_share": "Gedeelde link klonen",
+      "reverse_share": "Met jou gedeeld",
+      "and_more": "en nog {count}",
+      "no_matches": "Geen gedeelde links gevonden voor je zoekopdracht.",
+      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
+    "sections_label": "Onderdelen",
+    "loading_content": "Laden…",
+    "load_failed": "Deze pagina kon niet worden geladen. Probeer het opnieuw."
   },
   "setup": {
     "account_created": "Account succesvol aangemaakt!",
