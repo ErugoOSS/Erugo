@@ -1221,6 +1221,8 @@
     "password_required": "É necessária uma palavra-passe para proteger a partilha",
     "show_password": "Mostrar palavra-passe",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "restantes",
     "upload_mode_swapped": "Modo de carregamento alterado para {value}"
   },

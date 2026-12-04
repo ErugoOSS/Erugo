@@ -1365,6 +1365,8 @@
     "password_required": "Zum Schutz der Freigabe ist ein Passwort erforderlich",
     "show_password": "Passwort anzeigen",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "verbleibende",
     "upload_mode_swapped": "Upload-Modus auf {value} geändert"
   },

@@ -305,8 +305,9 @@
         min-width: 110px;
       }
       
+      // Fits "59m 59s remaining" and "12h 30m remaining"
       &.time-remaining-text {
-        min-width: 130px;
+        min-width: 165px;
       }
       
       &.file-name-text {

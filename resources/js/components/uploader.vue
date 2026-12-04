@@ -21,7 +21,7 @@ import {
   EyeOff,
   Dices
 } from 'lucide-vue-next'
-import { generatePassword, niceFileSize, niceFileType, simpleUUID } from '../utils'
+import { generatePassword, niceFileSize, niceFileType, niceTime, simpleUUID } from '../utils'
 import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
 import Recipient from './recipient.vue'
 import { uploadController } from '../store'
@@ -91,6 +91,13 @@ const timeRemaining = computed(() => {
   const bytesRemaining = totalBytes.value - uploadedBytes.value
   return bytesRemaining / uploadSpeed.value // seconds
 })
+const timeRemainingText = computed(() =>
+  niceTime(timeRemaining.value, {
+    h: t.value('uploader.time_remaining_hours_suffix', 'h'),
+    m: t.value('uploader.time_remaining_minutes_suffix', 'm'),
+    s: t.value('uploader.time_remaining_suffix', 's')
+  })
+)
 const expiryValue = ref(domData().default_expiry_time)
 const expiryUnit = ref('days')
 const maxExpiryTime = ref(domData().max_expiry_time)
@@ -884,7 +891,7 @@ const filesByDirectory = computed(() => {
               {{ niceFileSize(uploadSpeed) }}/s
             </div>
             <div class="progress-item time-remaining-text">
-              {{ Math.round(timeRemaining) }}{{ $t('uploader.time_remaining_suffix', 's') }} {{ t('uploader.time_remaining_text', 'remaining') }}
+              {{ timeRemainingText }} {{ t('uploader.time_remaining_text', 'remaining') }}
             </div>
             
             <div v-if="currentFileName" class="progress-item file-name-text">
