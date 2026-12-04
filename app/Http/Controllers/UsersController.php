@@ -197,7 +197,11 @@ class UsersController extends Controller
   //get all users
   public function index()
   {
-    $users = User::where('is_guest', false)->get();
+    $users = User::where('is_guest', false)->withExists('passkeys')->get()
+      ->each(function (User $user) {
+        $user->setAttribute('two_factor_enabled', $user->totp_enabled_at !== null || $user->passkeys_exists);
+        $user->makeHidden(['passkeys_exists', 'totp_enabled_at']);
+      });
 
     return response()->json([
       'status' => 'success',

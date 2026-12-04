@@ -39,6 +39,7 @@ Route::group(['prefix' => 'auth'], function () {
     Route::post('logout', 'AppAuthController@logout')->name('app.auth.logout');
     Route::post('forgot-password', 'AppAuthController@forgotPassword')->name('app.auth.forgotPassword')->middleware('throttle:auth-forgot-password');
     Route::post('reset-password', 'AppAuthController@resetPassword')->name('app.auth.resetPassword')->middleware('throttle:auth-reset-password');
+    Route::post('two-factor', 'AppAuthController@twoFactor')->name('app.auth.twoFactor')->middleware('throttle:auth-two-factor');
 
     // Self-registration routes
     Route::post('register', 'AppAuthController@register')->name('app.auth.register')->middleware('throttle:auth-register');

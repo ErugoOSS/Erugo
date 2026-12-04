@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { getUsers, createUser, deleteUser, updateUser, forceResetPassword, activateUser, resendActivation } from '../../api'
-import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound, BadgeCheck, MailCheck, UserCog, Search, Users as UsersIcon } from 'lucide-vue-next'
+import { getUsers, createUser, deleteUser, updateUser, forceResetPassword, activateUser, resendActivation, resetUserTwoFactor } from '../../api'
+import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound, BadgeCheck, MailCheck, UserCog, Search, Users as UsersIcon, ShieldCheck, ShieldOff } from 'lucide-vue-next'
 import { store } from '../../store'
 import { useToast } from 'vue-toastification'
 import { niceDate } from '../../utils'
@@ -256,6 +256,28 @@ const handleViewUserShares = (user) => {
   emit('viewUserShares', user)
 }
 
+// For someone who lost their phone and their recovery codes.
+const handleResetTwoFactor = async (user) => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.users.reset_two_factor'),
+    message: t.value('settings.users.confirm_reset_two_factor', { name: user.name }),
+    okText: t.value('settings.users.reset_two_factor'),
+    cancelText: t.value('settings.close')
+  })
+
+  if (!confirmed) return
+
+  resetUserTwoFactor(user.id).then(
+    () => {
+      loadUsers()
+      toast.success(t.value('settings.users.reset_two_factor_success', { name: user.name }))
+    },
+    () => {
+      toast.error(t.value('settings.users.reset_two_factor_failed'))
+    }
+  )
+}
+
 const handleForceResetPassword = (user) => {
   if (user.id === store.userId) {
     toast.error(t.value('settings.users.cannot_force_reset_own_password'))
@@ -343,6 +365,10 @@ const confirmForceResetPassword = () => {
             <td>
               <div class="pills">
                 <span class="sp-pill" :class="{ accent: user.admin }">{{ roleLabel(user) }}</span>
+                <span v-if="user.two_factor_enabled" class="sp-pill" :title="$t('settings.users.two_factor_on')">
+                  <ShieldCheck />
+                  {{ $t('settings.users.two_factor_short') }}
+                </span>
                 <span v-if="user.must_change_password" class="sp-pill warning">
                   <KeyRound />
                   {{ $t('settings.users.must_change_password') }}
@@ -540,6 +566,15 @@ const confirmForceResetPassword = () => {
         <button class="secondary" :disabled="manageUser.id === store.userId" @click="fromManage(handleForceResetPassword)">
           <KeyRound />
           {{ $t('settings.users.force_reset_password') }}
+        </button>
+        <button
+          v-if="manageUser.two_factor_enabled"
+          class="secondary"
+          :disabled="manageUser.id === store.userId"
+          @click="fromManage(handleResetTwoFactor)"
+        >
+          <ShieldOff />
+          {{ $t('settings.users.reset_two_factor') }}
         </button>
         <button class="secondary" :disabled="manageUser.id === store.userId" @click="fromManage((u) => handleDeleteUserClick(u.id))">
           <Trash />

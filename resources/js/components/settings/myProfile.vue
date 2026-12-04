@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, defineExpose, nextTick, computed } from 'vue'
 import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider } from '../../api'
-import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink } from 'lucide-vue-next'
+import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
 import { store } from '../../store'
@@ -9,6 +9,7 @@ import { store } from '../../store'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
+import TwoFactorSettings from './TwoFactorSettings.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
@@ -160,6 +161,7 @@ defineEmits(['navItemClicked'])
 
 const sectionTabs = computed(() => [
   { key: 'my_account', icon: User, label: t.value('settings.title.myProfile') },
+  { key: 'two_factor', icon: ShieldCheck, label: t.value('settings.title.two_factor') },
   { key: 'linked_accounts', icon: Link, label: t.value('settings.title.linked_accounts') }
 ])
 const { activeSection, selectSection } = useSectionTabs('myProfile', sectionTabs)
@@ -248,6 +250,21 @@ const handleUnlinkProvider = async (provider) => {
             <div class="section-help">
               <h6>{{ $t('settings.title.myProfile') }}</h6>
               <p>{{ $t('settings.account.myProfile_description') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'two_factor'" data-section="two_factor" role="tabpanel" id="sp-panel-two_factor" aria-labelledby="sp-tab-two_factor">
+          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
+            <div class="setting-group" id="two_factor">
+              <TwoFactorSettings />
+            </div>
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
+              <h6>{{ $t('settings.title.two_factor') }}</h6>
+              <p>{{ $t('settings.two_factor.description') }}</p>
+              <p>{{ $t('settings.two_factor.app_note') }}</p>
             </div>
           </div>
         </div>

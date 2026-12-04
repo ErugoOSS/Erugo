@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PasswordTokens;
 use App\Services\AccountActivation;
+use App\Services\TwoFactor;
 use App\Models\Setting;
 use App\Models\ReverseShareInvite;
 use App\Models\LiveshareInvite;
@@ -76,7 +77,9 @@ class AppAuthController extends Controller
 
         $credentials = $request->only('email', 'password');
 
-        if (!Auth::attempt($credentials)) {
+        // Check the password without opening a session: the second factor
+        // may still be needed.
+        if (!Auth::validate($credentials)) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'AUTH_INVALID_CREDENTIALS',
@@ -84,10 +87,9 @@ class AppAuthController extends Controller
             ], 401);
         }
 
-        $user = Auth::user();
+        $user = Auth::getLastAttempted();
 
         if (!$user->active) {
-            Auth::logout();
             return response()->json([
                 'status' => 'error',
                 'code' => 'AUTH_ACCOUNT_INACTIVE',
@@ -102,6 +104,39 @@ class AppAuthController extends Controller
         }
 
         return $this->respondWithTokens($user, $request->input('device_name'));
+    }
+
+    /**
+     * Finish a password sign-in that answered TWO_FACTOR_REQUIRED, with a
+     * code from the authenticator app or a recovery code. Passkeys aren't
+     * offered here: a native app can't use the site's passkeys without
+     * associated domains set up for the server.
+     */
+    public function twoFactor(Request $request, TwoFactor $twoFactor): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'two_factor_token' => 'required|string',
+            'method' => 'required|in:totp,recovery',
+            'code' => 'required|string|max:64',
+            'device_name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        $result = $twoFactor->answerWithCode($request->two_factor_token, $request->input('method'), $request->code);
+
+        return $result instanceof User
+            ? $this->respondWithTokens($result, $request->input('device_name'), 'Authentication successful', TwoFactor::VIA_SECOND_FACTOR)
+            : $result;
     }
 
     /**
@@ -150,7 +185,8 @@ class AppAuthController extends Controller
             // Invalidate old token and generate new ones
             Auth::invalidate();
             
-            return $this->respondWithTokens($user, null, 'Token refreshed');
+            // Refresh tokens are only issued once the second factor is done.
+            return $this->respondWithTokens($user, null, 'Token refreshed', TwoFactor::VIA_REFRESH);
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
@@ -265,6 +301,17 @@ class AppAuthController extends Controller
 
         if ($status === Password::PASSWORD_RESET) {
             $user = User::where('email', $request->email)->first();
+
+            // The reset link only proves access to the email account, so a
+            // user with 2FA still needs the second factor to sign in.
+            $twoFactor = app(TwoFactor::class);
+            if ($user->active && $twoFactor->isRequired($user, TwoFactor::VIA_PASSWORD)) {
+                return $twoFactor->challengeResponse(
+                    $user,
+                    'Your password has been changed. Enter a code to finish signing in.'
+                );
+            }
+
             return $this->respondWithTokens($user);
         }
 
@@ -632,8 +679,12 @@ class AppAuthController extends Controller
     /**
      * Respond with access and refresh tokens in body (for native apps)
      */
-    private function respondWithTokens(User $user, ?string $deviceName = null, string $message = 'Authentication successful'): JsonResponse
-    {
+    private function respondWithTokens(
+        User $user,
+        ?string $deviceName = null,
+        string $message = 'Authentication successful',
+        string $via = TwoFactor::VIA_PASSWORD
+    ): JsonResponse {
         // Every path that hands out tokens comes through here, including
         // password reset and linking an SSO provider, so check once more.
         if (!$user->active) {
@@ -642,6 +693,14 @@ class AppAuthController extends Controller
                 'code' => 'AUTH_ACCOUNT_INACTIVE',
                 'message' => 'Account is not active'
             ], 403);
+        }
+
+        // Each caller says how the session is being opened. Anything that
+        // doesn't say counts as a password sign-in and needs the second
+        // factor if the user has one.
+        $twoFactor = app(TwoFactor::class);
+        if ($twoFactor->isRequired($user, $via)) {
+            return $twoFactor->challengeResponse($user);
         }
 
         $accessToken = Auth::login($user);
@@ -834,7 +893,7 @@ class AppAuthController extends Controller
                 $this->linkProviderToUser($user, $provider, $authProviderUser);
                 $authState->delete();
 
-                return $this->respondWithTokens($user, $authState->device_name);
+                return $this->respondWithTokens($user, $authState->device_name, 'Authentication successful', TwoFactor::VIA_SSO);
             }
 
             // Normal login flow
@@ -864,7 +923,7 @@ class AppAuthController extends Controller
                 }
 
                 $authState->delete();
-                return $this->respondWithTokens($user, $authState->device_name);
+                return $this->respondWithTokens($user, $authState->device_name, 'Authentication successful', TwoFactor::VIA_SSO);
             }
 
             // No linked account found, try to find a user with the same email
@@ -917,7 +976,7 @@ class AppAuthController extends Controller
             $this->linkProviderToUser($user, $provider, $authProviderUser);
             $authState->delete();
 
-            return $this->respondWithTokens($user, $authState->device_name);
+            return $this->respondWithTokens($user, $authState->device_name, 'Authentication successful', TwoFactor::VIA_SSO);
         } catch (\Exception $e) {
             $authState->delete();
             \Log::error('External auth complete failed: ' . $e->getMessage());

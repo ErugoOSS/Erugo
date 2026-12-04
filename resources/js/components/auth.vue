@@ -6,6 +6,7 @@ import { useToast } from 'vue-toastification'
 import { domData } from '../domData'
 import { KeyRound, Fingerprint, UserPlus, Mail, ArrowLeft } from 'lucide-vue-next'
 import { store } from '../store'
+import TwoFactorChallenge from './TwoFactorChallenge.vue'
 import {
   login,
   refresh,
@@ -53,6 +54,12 @@ const registrationEmail = ref('')
 const isRegistering = ref(false)
 const isVerifying = ref(false)
 const isResending = ref(false)
+
+// Set when the password was right but the account has two-factor
+// authentication: { two_factor_token, methods, expires_in }
+const twoFactorChallenge = ref(null)
+// The challenge came from a password reset rather than the login form.
+const twoFactorAfterReset = ref(false)
 
 onMounted(async () => {
   const token = domData().token
@@ -114,23 +121,12 @@ const attemptLogin = async () => {
   }
 
   try {
-    const data = await login(email.value, password.value)
-    store.authSuccess(data)
-    toast.success(t.value('auth.login_successful'))
-
-    // If there's a pending invite, accept it after successful login
-    if (hasInviteIdPending.value && pendingInviteId.value) {
-      try {
-        await acceptReverseShareInviteById(pendingInviteId.value)
-        toast.success(t.value('auth.invite_accepted'))
-      } catch (inviteError) {
-        toast.error(t.value('auth.failed_to_accept_invite'))
-      } finally {
-        hasInviteIdPending.value = false
-        pendingInviteId.value = null
-      }
-    }
+    await finishLogin(await login(email.value, password.value))
   } catch (error) {
+    if (error.code === 'TWO_FACTOR_REQUIRED') {
+      twoFactorChallenge.value = error.data
+      return
+    }
     if (error.code === 'EMAIL_NOT_VERIFIED') {
       // Right password, but the email was never verified. Older versions
       // let these accounts log in anyway. Send a fresh code and show the
@@ -143,6 +139,44 @@ const attemptLogin = async () => {
     }
     toast.error(t.value('auth.invalid_email_or_password'))
   }
+}
+
+const finishLogin = async (data) => {
+  store.authSuccess(data)
+  toast.success(t.value('auth.login_successful'))
+
+  // If there's a pending invite, accept it after successful login
+  if (hasInviteIdPending.value && pendingInviteId.value) {
+    try {
+      await acceptReverseShareInviteById(pendingInviteId.value)
+      toast.success(t.value('auth.invite_accepted'))
+    } catch (inviteError) {
+      toast.error(t.value('auth.failed_to_accept_invite'))
+    } finally {
+      hasInviteIdPending.value = false
+      pendingInviteId.value = null
+    }
+  }
+}
+
+const onTwoFactorSuccess = async (data) => {
+  twoFactorChallenge.value = null
+  password.value = ''
+  if (twoFactorAfterReset.value) {
+    // Leave the reset link's page, the same as a reset without 2FA does.
+    store.authSuccess(data)
+    window.location.href = '/'
+    return
+  }
+  await finishLogin(data)
+}
+
+const onTwoFactorCancel = () => {
+  twoFactorChallenge.value = null
+  twoFactorAfterReset.value = false
+  haveResetToken.value = false
+  password.value = ''
+  password_confirmation.value = ''
 }
 
 const attemptRefresh = async () => {
@@ -213,6 +247,13 @@ const attemptResetPassword = async () => {
       window.location.href = '/'
     }, 3000)
   } catch (error) {
+    if (error.code === 'TWO_FACTOR_REQUIRED') {
+      // The password is changed. Signing in still needs the second factor.
+      toast.success(t.value('auth.password_reset_successfully'))
+      twoFactorAfterReset.value = true
+      twoFactorChallenge.value = error.data
+      return
+    }
     toast.error(t.value('auth.failed_to_reset_password'))
   }
 }
@@ -299,8 +340,16 @@ const switchToLogin = () => {
 </script>
 
 <template>
+  <!-- Second factor, after a correct password -->
+  <TwoFactorChallenge
+    v-if="twoFactorChallenge"
+    :challenge="twoFactorChallenge"
+    @success="onTwoFactorSuccess"
+    @cancel="onTwoFactorCancel"
+  />
+
   <!-- Verification Code Screen -->
-  <div class="auth-container" v-if="verificationMode">
+  <div class="auth-container" v-else-if="verificationMode">
     <div class="auth-container-inner">
       <h1>{{ $t('auth.verify_email') }}</h1>
       <p>{{ $t('auth.verification_code_sent', { email: registrationEmail }) }}</p>
