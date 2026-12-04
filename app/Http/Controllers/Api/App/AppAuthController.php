@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\PasswordTokens;
 use App\Services\AccountActivation;
 use App\Services\TwoFactor;
+use App\Services\AppPasskeyHandoff;
 use App\Models\Setting;
 use App\Models\ReverseShareInvite;
 use App\Models\LiveshareInvite;
@@ -137,6 +138,78 @@ class AppAuthController extends Controller
         return $result instanceof User
             ? $this->respondWithTokens($result, $request->input('device_name'), 'Authentication successful', TwoFactor::VIA_SECOND_FACTOR)
             : $result;
+    }
+
+    /**
+     * Start answering a sign-in challenge with a passkey. The app opens the
+     * returned page in a browser sheet (ASWebAuthenticationSession), which
+     * sends it back to <callback_scheme>://two-factor-callback with a code
+     * for twoFactorPasskeyComplete. See AppPasskeyHandoff.
+     */
+    public function twoFactorPasskeyInitiate(Request $request, AppPasskeyHandoff $handoff): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'two_factor_token' => 'required|string',
+            'callback_scheme' => AppCallbackScheme::rules(),
+            'device_name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        // Passkeys belong to this host name, so the page has to be on it,
+        // over HTTPS like the SSO callback.
+        $pageUrl = 'https://' . $request->getHttpHost() . '/auth/app-passkey';
+
+        $result = $handoff->start(
+            $request->two_factor_token,
+            strtolower($request->callback_scheme),
+            $request->input('device_name'),
+            $pageUrl
+        );
+
+        return $result instanceof JsonResponse
+            ? $result
+            : response()->json(['status' => 'success', 'data' => $result]);
+    }
+
+    /**
+     * Finish a passkey sign-in: swap the code from the callback for tokens.
+     */
+    public function twoFactorPasskeyComplete(Request $request, AppPasskeyHandoff $handoff, TwoFactor $twoFactor): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'code' => 'required|string|max:128',
+            'state' => 'required|string|size:64',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        $result = $handoff->complete($request->code, $request->state);
+        if (!$result) {
+            return $twoFactor->challengeExpired();
+        }
+
+        [$user, $deviceName] = $result;
+
+        return $this->respondWithTokens($user, $deviceName, 'Authentication successful', TwoFactor::VIA_SECOND_FACTOR);
     }
 
     /**

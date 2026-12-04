@@ -59,6 +59,10 @@ Route::group([], function ($router) {
         Route::post('two-factor/passkey/options', [AuthController::class, 'twoFactorPasskeyOptions'])->name('auth.twoFactor.passkeyOptions')->middleware('throttle:auth-two-factor');
         Route::post('two-factor/passkey', [AuthController::class, 'twoFactorPasskeyLogin'])->name('auth.twoFactor.passkey')->middleware('throttle:auth-two-factor');
 
+        //the mobile app's passkey page (/auth/app-passkey)
+        Route::post('two-factor/app-passkey/options', [AuthController::class, 'appPasskeyOptions'])->name('auth.twoFactor.appPasskeyOptions')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/app-passkey', [AuthController::class, 'appPasskeyAnswer'])->name('auth.twoFactor.appPasskey')->middleware('throttle:auth-two-factor');
+
         //sign in with just a passkey, when an admin has turned it on
         Route::post('passkey/options', [AuthController::class, 'passkeyLoginOptions'])->name('auth.passkey.options')->middleware('throttle:auth-two-factor');
         Route::post('passkey/login', [AuthController::class, 'passkeyLogin'])->name('auth.passkey.login')->middleware('throttle:auth-two-factor');

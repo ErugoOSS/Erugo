@@ -16,6 +16,7 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import LiveshareWorkspace from './components/liveshare/workspace.vue'
 import LiveshareInviteAccept from './components/liveshare/inviteAccept.vue'
+import AppPasskey from './components/AppPasskey.vue'
 
 //3rd party
 import { LogOut, Settings as SettingsIcon, MailPlus } from 'lucide-vue-next'
@@ -121,7 +122,11 @@ onUnmounted(() => {
 })
 
 const setMode = () => {
-  if (isSettingsRoute()) {
+  if (window.location.pathname === '/auth/app-passkey') {
+    // Opened by the mobile app in a browser sheet, to use a passkey
+    store.setMode('app_passkey')
+    setPageTitle('Two-factor authentication')
+  } else if (isSettingsRoute()) {
     // Landed straight on /settings: the upload page sits underneath, so
     // closing settings (or logging in first) leaves you somewhere useful.
     store.setMode('upload')
@@ -311,6 +316,9 @@ watch(
       <!-- liveshare invite acceptance page -->
       <LiveshareInviteAccept v-if="store.mode === 'invite'" :token="store.inviteToken" />
 
+      <!-- the mobile app's passkey page -->
+      <AppPasskey v-if="store.mode === 'app_passkey'" />
+
       <!-- thank guest for upload: shows if mode is thank_guest_for_upload -->
       <ThankGuestForUpload v-if="store.mode === 'thank_guest_for_upload'" />
     </div>
@@ -322,7 +330,8 @@ watch(
         <a href="https://erugo.app"><img :src="'/icon.svg'" alt="Erugo" class="erugo-icon" /> Erugo</a>
       </div>
       <!-- main menu: shows if user is logged in -->
-      <div class="main-menu" v-if="store.isLoggedIn()">
+      <!-- not on the app's passkey page, which only has the one job -->
+      <div class="main-menu" v-if="store.isLoggedIn() && store.mode !== 'app_passkey'">
         <button
           class="reverse-share-invite-button secondary icon-only"
           :title="t('button.reverse_share_invite')"

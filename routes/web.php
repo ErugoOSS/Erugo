@@ -106,6 +106,15 @@ Route::get('/settings/{path?}', function () {
     return view('app', ['settings' => $indexedSettings, 'theme' => $theme]);
 })->where('path', '.*');
 
+// The page the mobile app opens in a browser sheet to use a passkey as the
+// second step of signing in (see App\Services\AppPasskeyHandoff).
+Route::get('/auth/app-passkey', function () {
+    $indexedSettings = getSettings();
+    $theme = Theme::where('active', true)->first();
+
+    return view('app', ['settings' => $indexedSettings, 'theme' => $theme]);
+});
+
 Route::get('/reset-password/{token}', function ($token) {
     $indexedSettings = getSettings();
 

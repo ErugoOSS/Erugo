@@ -503,6 +503,27 @@ export const twoFactorPasskeyLogin = async (twoFactorToken, credential) => {
   return buildAuthSuccessData(await jsonOrThrow(response))
 }
 
+// The mobile app's passkey page (/auth/app-passkey). `state` comes from the
+// page's address and stands in for the app's sign-in challenge.
+export const appPasskeyOptions = async (state) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/app-passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ state })
+  })
+  return (await jsonOrThrow(response)).data.options
+}
+
+// Returns the link that takes the browser back to the app.
+export const appPasskeyAnswer = async (state, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/app-passkey`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ state, credential })
+  })
+  return (await jsonOrThrow(response)).data.redirect_url
+}
+
 // Signing in with just a passkey, when an admin has turned it on. The options
 // come with a token that ties them to the sign-in that follows.
 export const passkeyLoginOptions = async () => {

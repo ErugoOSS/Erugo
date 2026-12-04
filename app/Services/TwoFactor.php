@@ -522,7 +522,7 @@ class TwoFactor
         return $user;
     }
 
-    private function challengeExpired(): JsonResponse
+    public function challengeExpired(): JsonResponse
     {
         return response()->json([
             'status' => 'error',

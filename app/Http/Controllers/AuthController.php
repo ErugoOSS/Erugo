@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Contracts\Encryption\DecryptException;
 use App\Services\TwoFactor;
 use App\Services\Passkeys;
+use App\Services\AppPasskeyHandoff;
 
 
 class AuthController extends Controller
@@ -117,6 +118,29 @@ class AuthController extends Controller
         $result = $twoFactor->answerWithPasskey($request->two_factor_token, $request->input('credential'), $passkeys);
 
         return $result instanceof User ? $this->respondWithToken($result, TwoFactor::VIA_SECOND_FACTOR) : $result;
+    }
+
+    // ----- the mobile app's passkey page --------------------------------------
+    //
+    // The app can't use the server's passkeys itself, so it opens
+    // /auth/app-passkey in a browser sheet. These two endpoints run the
+    // passkey check for that page. See AppPasskeyHandoff.
+
+    public function appPasskeyOptions(Request $request, AppPasskeyHandoff $handoff, Passkeys $passkeys)
+    {
+        $request->validate(['state' => 'required|string|size:64']);
+
+        return $handoff->options($request->state, $passkeys);
+    }
+
+    public function appPasskeyAnswer(Request $request, AppPasskeyHandoff $handoff, Passkeys $passkeys)
+    {
+        $request->validate([
+            'state' => 'required|string|size:64',
+            'credential' => 'required|array',
+        ]);
+
+        return $handoff->answer($request->state, $request->input('credential'), $passkeys);
     }
 
     // ----- first-time setup when the admin policy requires two-factor -------
