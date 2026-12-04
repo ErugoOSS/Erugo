@@ -489,7 +489,22 @@
       "documentation_desc": "Guide per installare e usare Erugo",
       "github_desc": "Codice sorgente, segnalazioni e release",
       "discord_desc": "Chatta con altri utenti di Erugo",
-      "support_title": "Sostieni Erugo"
+      "support_title": "Sostieni Erugo",
+      "diagnostics": {
+        "button": "Scarica la diagnostica",
+        "generating": "Raccolta in corso…",
+        "description": "Scarica un archivio cifrato con log e impostazioni da inviare quando chiedi aiuto. Non contiene nomi, indirizzi email o password.",
+        "ready_title": "Diagnostica scaricata",
+        "ready_intro": "{filename} è stato scaricato. È cifrato e ti servirà questa password per aprirlo.",
+        "password": "Password",
+        "copy": "Copia la password",
+        "copied": "Copiata",
+        "warning_title": "Salva subito questa password. Non verrà mostrata di nuovo.",
+        "warning_body": "Inviala separatamente dall'archivio ZIP. Se l'archivio non si apre, prova 7-Zip o Keka, che supportano gli ZIP cifrati con AES.",
+        "done": "Fatto",
+        "failed": "Impossibile creare l'archivio di diagnostica",
+        "too_many": "Troppi archivi di diagnostica di seguito. Attendi un minuto e riprova."
+      }
     },
     "account": {
       "change_password": "Cambia la mia password",

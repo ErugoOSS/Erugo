@@ -489,7 +489,22 @@
       "documentation_desc": "Handleidingen voor het installeren en gebruiken van Erugo",
       "github_desc": "Broncode, issues en releases",
       "discord_desc": "Chat met andere Erugo-gebruikers",
-      "support_title": "Erugo steunen"
+      "support_title": "Erugo steunen",
+      "diagnostics": {
+        "button": "Diagnose downloaden",
+        "generating": "Bezig met verzamelen…",
+        "description": "Download een versleuteld pakket met logs en instellingen om mee te sturen als je om hulp vraagt. Er staan geen namen, e-mailadressen of wachtwoorden in.",
+        "ready_title": "Diagnose gedownload",
+        "ready_intro": "{filename} is gedownload. Het bestand is versleuteld en je hebt dit wachtwoord nodig om het te openen.",
+        "password": "Wachtwoord",
+        "copy": "Wachtwoord kopiëren",
+        "copied": "Gekopieerd",
+        "warning_title": "Bewaar dit wachtwoord nu. Het wordt niet nog een keer getoond.",
+        "warning_body": "Stuur het los van het zipbestand. Gaat het zipbestand niet open, probeer dan 7-Zip of Keka. Die kunnen met AES versleutelde zipbestanden openen.",
+        "done": "Klaar",
+        "failed": "Het diagnosepakket kon niet worden gemaakt",
+        "too_many": "Te veel diagnosepakketten achter elkaar. Wacht een minuut en probeer het opnieuw."
+      }
     },
     "account": {
       "change_password": "Mijn wachtwoord wijzigen",

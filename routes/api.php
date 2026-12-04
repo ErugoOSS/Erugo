@@ -21,6 +21,7 @@ use App\Http\Controllers\TusdHooksController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\SelfRegistrationController;
 use App\Http\Controllers\BackupsController;
+use App\Http\Controllers\DiagnosticsController;
 use App\Http\Controllers\LivesharesController;
 
 Route::get('/user', function (Request $request) {
@@ -151,6 +152,9 @@ Route::group([], function ($router) {
     Route::group(['prefix' => 'stats', 'middleware' => ['auth', Admin::class]], function ($router) {
         Route::get('/', [StatsController::class, 'getStats'])->name('stats.get');
         Route::get('/system-info', [StatsController::class, 'getSystemInfo'])->name('stats.systemInfo');
+        Route::post('/diagnostics', [DiagnosticsController::class, 'generate'])
+            ->name('stats.diagnostics')
+            ->middleware('throttle:diagnostics');
     });
 
     //read settings [auth]

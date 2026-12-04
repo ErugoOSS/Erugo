@@ -489,7 +489,22 @@
       "documentation_desc": "Anleitungen zur Einrichtung und Nutzung von Erugo",
       "github_desc": "Quellcode, Issues und Releases",
       "discord_desc": "Mit anderen Erugo-Nutzern chatten",
-      "support_title": "Erugo unterstützen"
+      "support_title": "Erugo unterstützen",
+      "diagnostics": {
+        "button": "Diagnosedaten herunterladen",
+        "generating": "Wird gesammelt…",
+        "description": "Laden Sie ein verschlüsseltes Paket mit Protokollen und Einstellungen herunter, das Sie mitschicken können, wenn Sie um Hilfe bitten. Es enthält keine Namen, E-Mail-Adressen oder Passwörter.",
+        "ready_title": "Diagnosedaten heruntergeladen",
+        "ready_intro": "{filename} wurde heruntergeladen. Die Datei ist verschlüsselt und lässt sich nur mit diesem Passwort öffnen.",
+        "password": "Passwort",
+        "copy": "Passwort kopieren",
+        "copied": "Kopiert",
+        "warning_title": "Speichern Sie dieses Passwort jetzt. Es wird nicht noch einmal angezeigt.",
+        "warning_body": "Schicken Sie es getrennt von der ZIP-Datei. Wenn sich die Datei nicht öffnen lässt, versuchen Sie 7-Zip oder Keka. Beide unterstützen AES-verschlüsselte ZIP-Dateien.",
+        "done": "Fertig",
+        "failed": "Die Diagnosedaten konnten nicht erstellt werden",
+        "too_many": "Zu viele Diagnosepakete hintereinander. Warten Sie eine Minute und versuchen Sie es erneut."
+      }
     },
     "account": {
       "change_password": "Mein Passwort ändern",
