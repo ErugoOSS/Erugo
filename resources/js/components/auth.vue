@@ -250,9 +250,16 @@ const onPasskeyLoginError = (error) => {
   toast.error(t.value('auth.passkey_login.failed'))
 }
 
-// Only offer passkeys in autofill while the sign-in form is on screen.
+// Only offer passkeys in autofill while the sign-in form is on screen. This
+// component stays on the page, hidden, once someone is signed in and on pages
+// that don't show it (App.vue decides), and a browser handles one passkey
+// request at a time: a request left waiting here makes adding a passkey in
+// settings, or using one on the app's passkey page, fail.
 const loginFormShown = computed(
   () =>
+    !store.isLoggedIn() &&
+    !store.authPending &&
+    (store.mode === 'upload' || store.mode === 'liveshare') &&
     !twoFactorChallenge.value &&
     !twoFactorSetup.value &&
     !verificationMode.value &&
