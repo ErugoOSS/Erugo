@@ -1446,6 +1446,8 @@
     "password_required": "Password is required to protect share",
     "show_password": "Show password",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "remaining",
     "upload_mode_swapped": "Upload mode changed to {value}"
   },

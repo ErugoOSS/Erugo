@@ -1365,6 +1365,8 @@
     "password_required": "La password è necessaria per proteggere la condivisione",
     "show_password": "Mostra password",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "rimanente",
     "upload_mode_swapped": "Modalità di caricamento cambiata in {value}"
   },

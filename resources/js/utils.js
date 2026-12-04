@@ -12,13 +12,18 @@ const simpleUUID = () => {
   });
 }
 
-const niceTime = seconds => {
-  if (seconds < 0) return '0s'
-  if (seconds < 60) return `${Math.round(seconds)}s`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`
-  const h = Math.floor(seconds / 3600)
-  const m = Math.round((seconds % 3600) / 60)
-  return `${h}h ${m}m`
+// Turns seconds into "45s", "2m 05s" or "1h 05m". The second unit is padded to
+// two digits so the text doesn't change width every tick. Pass { h, m, s } to
+// use translated unit labels.
+const niceTime = (seconds, units = {}) => {
+  const { h = 'h', m = 'm', s = 's' } = units
+  // Round once up front, otherwise 59.6s shows as "60s" and 119.6s as "1m 60s"
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0
+  const pad = n => String(n).padStart(2, '0')
+  if (total < 60) return `${total}${s}`
+  if (total < 3600) return `${Math.floor(total / 60)}${m} ${pad(total % 60)}${s}`
+  const minutes = Math.round(total / 60)
+  return `${Math.floor(minutes / 60)}${h} ${pad(minutes % 60)}${m}`
 }
 
 // Look-alike characters (0/O, 1/l/I) are left out so the password can be read

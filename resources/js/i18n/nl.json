@@ -1365,6 +1365,8 @@
     "password_required": "Wachtwoord is nodig om delen te beveiligen",
     "show_password": "Wachtwoord tonen",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "overgebleven",
     "upload_mode_swapped": "Uploadmodus gewijzigd in {value}"
   },
