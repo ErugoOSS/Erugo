@@ -141,6 +141,7 @@ class User extends Authenticatable implements JWTSubject
             'totp_enabled_at' => 'datetime',
             'totp_last_timestep' => 'integer',
             'two_factor_recovery_codes' => 'encrypted',
+            'upload_show_my_shares' => 'boolean',
         ];
     }
 

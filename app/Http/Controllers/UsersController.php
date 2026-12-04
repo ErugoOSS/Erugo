@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\TwoFactor;
 use App\Support\AuthTokens;
+use App\Support\UploadLayout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -192,6 +193,46 @@ class UsersController extends Controller
         500
       );
     }
+  }
+
+
+  /**
+   * Save the current user's own display choices. A null value goes back to
+   * the admin's default. Kept apart from updateMe, which drops empty fields
+   * and asks for a password for some changes.
+   */
+  public function updateMyPreferences(Request $request)
+  {
+    $user = Auth::user();
+
+    $validator = Validator::make($request->all(), [
+      'upload_layout' => ['present', 'nullable', 'string', \Illuminate\Validation\Rule::in(UploadLayout::LAYOUTS)],
+      'upload_show_my_shares' => ['present', 'nullable', 'boolean'],
+    ]);
+
+    if ($validator->fails()) {
+      return response()->json([
+        'status' => 'error',
+        'message' => 'Validation failed',
+        'data' => ['errors' => $validator->errors()],
+      ], 422);
+    }
+
+    $data = $validator->validated();
+    $user->upload_layout = $data['upload_layout'];
+    $user->upload_show_my_shares = $data['upload_show_my_shares'] === null
+      ? null
+      : (bool) $data['upload_show_my_shares'];
+    $user->save();
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'Preferences saved',
+      'data' => [
+        'upload_layout' => $user->upload_layout,
+        'upload_show_my_shares' => $user->upload_show_my_shares,
+      ],
+    ]);
   }
 
 

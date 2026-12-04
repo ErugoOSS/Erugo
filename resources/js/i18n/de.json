@@ -590,7 +590,8 @@
         "backgrounds": "Hintergründe",
         "logo": "Logo & Favicon",
         "themes": "Themen",
-        "attribution": "Namensnennung"
+        "attribution": "Namensnennung",
+        "layout": "Layout"
       },
       "tabs_label": "Bereiche für das Branding",
       "backgrounds_intro": "Wähle den Hintergrund für die Upload- und Download-Seiten.",
@@ -1374,5 +1375,48 @@
     "how_to_fix": "Wie beheben",
     "tusd_help_title": "Upload-Dienst nicht verfügbar",
     "tusd_unavailable": "Der Upload-Dienst ist nicht verfügbar. Der tusd-Dienst läuft nicht. Datei-Uploads funktionieren nicht, bis das Problem behoben ist."
+  },
+  "upload_layout": {
+    "title": "Layout der Upload-Seite",
+    "admin_description": "Wo das Upload-Feld für alle sitzt. Jede Person kann unter Mein Profil eine eigene Wahl treffen. Die Download-Seite einer Freigabe nutzt dasselbe Layout.",
+    "profile_tab": "Upload-Seite",
+    "profile_description": "Wähle, wo das Upload-Feld sitzt und ob deine Freigaben daneben angezeigt werden. Das ändert nur deine Ansicht.",
+    "profile_note": "Standard folgt der Wahl deines Administrators, derzeit {layout}.",
+    "use_default": "Standard",
+    "use_default_hint": "Derzeit {layout}",
+    "layouts": {
+      "left": "Links",
+      "left_hint": "Schwebend links",
+      "right": "Rechts",
+      "right_hint": "Schwebend rechts",
+      "center": "Mittig",
+      "center_hint": "In der Mitte der Seite",
+      "docked_left": "Links angedockt",
+      "docked_left_hint": "Volle Höhe links, Logo rechts",
+      "docked_right": "Rechts angedockt",
+      "docked_right_hint": "Volle Höhe rechts, Logo links"
+    },
+    "show_my_shares": "Meine Freigaben neben dem Feld anzeigen",
+    "show_my_shares_admin_description": "Füllt den freien Platz neben dem Upload-Feld mit einer Liste der eigenen Freigaben. Braucht einen breiten Bildschirm und erscheint nicht im mittigen Layout.",
+    "shares_default": "Standard ({value})",
+    "shares_on": "Anzeigen",
+    "shares_off": "Ausblenden",
+    "saved": "Layout gespeichert",
+    "save_failed": "Layout konnte nicht gespeichert werden",
+    "side_shares": {
+      "title": "Meine Freigaben",
+      "manage": "Verwalten",
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "loading": "Freigaben werden geladen…",
+      "load_failed": "Freigaben konnten nicht geladen werden.",
+      "none": "Du hast noch nichts freigegeben. Neue Freigaben erscheinen hier.",
+      "no_match": "Keine passenden Freigaben.",
+      "password": "Passwortgeschützt",
+      "downloads": "{value, plural, one {# Download} other {# Downloads}}",
+      "expires_on": "Läuft ab am {date}",
+      "expired_on": "Abgelaufen am {date}",
+      "open": "Freigabeseite öffnen"
+    }
   }
 }

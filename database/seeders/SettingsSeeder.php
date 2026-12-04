@@ -534,6 +534,24 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
 
+            // Where the upload panel sits, and whether My Shares fills the space
+            [
+                'key' => 'upload_layout',
+                'value' => 'left',
+                'previous_value' => null,
+                'group' => 'ui.layout',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'upload_show_my_shares',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'ui.layout',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
             // Liveshare invite email subject
             [
                 'key' => 'email_subject_liveshareInviteMail.twig',

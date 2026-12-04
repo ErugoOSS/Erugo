@@ -33,6 +33,10 @@ final class SettingAccess
         'background_slideshow_speed' => SettingVisibility::Public,
         'show_powered_by' => SettingVisibility::Public,
 
+        // ui.layout. The main page reads these to place the upload panel.
+        'upload_layout' => SettingVisibility::Public,
+        'upload_show_my_shares' => SettingVisibility::Public,
+
         // system
         'application_url' => SettingVisibility::Admin,
         'default_language' => SettingVisibility::Public,

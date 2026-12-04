@@ -86,6 +86,7 @@ Route::group([], function ($router) {
     Route::group(['prefix' => 'users/me', 'middleware' => ['auth']], function ($router) {
         Route::get('/', [UsersController::class, 'me'])->name('profile.view');
         Route::put('/', [UsersController::class, 'updateMe'])->name('profile.update');
+        Route::put('/preferences', [UsersController::class, 'updateMyPreferences'])->name('profile.preferences');
         Route::delete('/providers/{providerId}', [UsersController::class, 'unlinkProvider'])->name('profile.unlinkProvider');
 
         //two-factor authentication. Changes need the current password.

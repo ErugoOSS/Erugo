@@ -28,7 +28,7 @@ import { uploadController } from '../store'
 import { domData } from '../domData'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
-import { store } from '../store'
+import { store, emitter } from '../store'
 import DirectoryItem from './directory-item.vue'
 const { t } = useTranslate()
 const toast = useToast()
@@ -483,6 +483,8 @@ const doTusUpload = async (uploadId) => {
           thankGuestForUpload()
         } else {
           showSharePanel(createShareURL(result.data.share.long_id))
+          // The My Shares panel beside the uploader picks this up
+          emitter.emit('shareCreated', result.data.share)
         }
         uploadBasket.value = []
         shareName.value = ''
