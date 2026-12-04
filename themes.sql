@@ -161,6 +161,7 @@ VALUES
   },
   "checkbox": {
     "background": "#FDFCFF",
+    "border": "#8E7A9C",
     "checked": {
       "background": "#85418E",
       "check": "#FFFFFF"
