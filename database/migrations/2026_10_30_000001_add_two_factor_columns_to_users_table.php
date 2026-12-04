@@ -4,10 +4,20 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * The same name and tables as the two-factor migration in the community fork
+ * moutonnoireu/erugo-security, so a server moving from the fork back to Erugo
+ * sees it as already run and keeps its users' authenticator apps, passkeys and
+ * recovery codes. Don't rename it.
+ */
 return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('users', 'totp_secret') && Schema::hasTable('user_passkeys')) {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             // Authenticator app secret, encrypted with APP_KEY by the model cast.
             $table->text('totp_secret')->nullable();
