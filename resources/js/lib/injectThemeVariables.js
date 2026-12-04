@@ -54,7 +54,8 @@ const showsAgainst = (border, background) => {
 // If the colour on this element wouldn't show against the box's fill (the
 // input background), set it to 'initial' so _inputs.scss uses its fallback,
 // which is mixed from the label colour. Runs when the app starts, for the
-// theme the server wrote into the page, and after each injectThemeVariables.
+// theme the server wrote into the page. injectThemeVariables does the same
+// check itself from the theme it's given.
 export const keepCheckboxOutlineVisible = (element = document.documentElement) => {
   const style = getComputedStyle(element)
   const border = style.getPropertyValue('--checkbox-border-color').trim()
@@ -217,11 +218,16 @@ const injectThemeVariables = (location, theme) => {
       set('--checkbox-checked-check-color', theme?.checkbox?.checked?.check)
     }
 
-    // Outline of an unchecked checkbox. Without one in the theme, use the
-    // fallback rather than whatever the previously shown theme had.
-    injectionPoint.style.setProperty('--checkbox-border-color', 'initial')
-    set('--checkbox-border-color', theme?.checkbox?.border)
-    keepCheckboxOutlineVisible(injectionPoint)
+    // Outline of an unchecked checkbox: the theme's own if it will show on the
+    // box (filled with the input background), otherwise the fallback in
+    // _inputs.scss. Always set it, so a previewed theme without one doesn't
+    // keep the last theme's.
+    const checkboxBorder = theme?.checkbox?.border
+    const boxFill = theme?.input?.background ?? theme?.checkbox?.background
+    injectionPoint.style.setProperty(
+      '--checkbox-border-color',
+      showsAgainst(checkboxBorder, boxFill) ? checkboxBorder : 'initial'
+    )
 
     // Label
     if (theme?.label) {
