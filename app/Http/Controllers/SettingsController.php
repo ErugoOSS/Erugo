@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\TwoFactor;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
 use App\Models\Setting;
@@ -53,6 +54,16 @@ class SettingsController extends Controller
                 $smtpPasswordGiven = true;
             }
         }
+        if (array_key_exists(TwoFactor::SETTING_REQUIRED_FOR, $changes)
+            && !in_array($changes[TwoFactor::SETTING_REQUIRED_FOR], TwoFactor::POLICIES, true)) {
+            $message = 'Two-factor policy must be one of: ' . implode(', ', TwoFactor::POLICIES);
+            return response()->json([
+                'status' => 'error',
+                'message' => $message,
+                'errors' => [['key' => TwoFactor::SETTING_REQUIRED_FOR, 'error' => $message]],
+            ], 422);
+        }
+
         if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {
             return response()->json([
                 'status' => 'error',

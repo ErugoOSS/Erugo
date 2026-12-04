@@ -1,9 +1,8 @@
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
-import QRCode from 'qrcode'
-import { Smartphone, Fingerprint, KeyRound, Trash2, Plus, CircleX, Check, Copy, Download, RefreshCw } from 'lucide-vue-next'
+import { Smartphone, Fingerprint, KeyRound, Trash2, Plus, CircleX, Check, RefreshCw } from 'lucide-vue-next'
 import {
   getTwoFactorStatus,
   startTotpSetup,
@@ -15,6 +14,8 @@ import {
   deletePasskey
 } from '../../api'
 import { passkeysSupported, createPasskey } from '../../webauthn'
+import TotpQr from '../twoFactor/TotpQr.vue'
+import RecoveryCodes from '../twoFactor/RecoveryCodes.vue'
 
 // Your own second factors: an authenticator app, passkeys and recovery codes.
 // Every change asks for the current password first.
@@ -33,7 +34,6 @@ const canUsePasskeys = passkeysSupported()
 const dialog = ref(null)
 const password = ref('')
 const totpSetup = ref(null)
-const totpQr = ref('')
 const totpCode = ref('')
 const passkeyName = ref('')
 const recoveryCodes = ref([])
@@ -65,7 +65,6 @@ const close = () => {
   dialog.value = null
   password.value = ''
   totpSetup.value = null
-  totpQr.value = ''
   totpCode.value = ''
   passkeyName.value = ''
 }
@@ -87,6 +86,11 @@ const passwordError = (error) => {
     nextTick(() => passwordInput.value?.focus())
     return true
   }
+  if (error.code === 'TWO_FACTOR_REQUIRED_BY_POLICY') {
+    toast.error(t.value('settings.two_factor.last_method_required'))
+    close()
+    return true
+  }
   return false
 }
 
@@ -94,7 +98,6 @@ const passwordError = (error) => {
 const actions = {
   async totp_setup() {
     totpSetup.value = await startTotpSetup(password.value)
-    totpQr.value = await QRCode.toString(totpSetup.value.otpauth_uri, { type: 'svg', margin: 1 })
     dialog.value = { step: 'totp' }
     nextTick(() => codeInput.value?.focus())
   },
@@ -178,26 +181,6 @@ const submitPasskey = async () => {
   }
 }
 
-const codesText = computed(() => recoveryCodes.value.join('\n'))
-
-const copyCodes = async () => {
-  try {
-    await navigator.clipboard.writeText(codesText.value)
-    toast.success(t.value('settings.two_factor.codes_copied'))
-  } catch (error) {
-    toast.error(t.value('settings.two_factor.copy_failed'))
-  }
-}
-
-const downloadCodes = () => {
-  const blob = new Blob([codesText.value + '\n'], { type: 'text/plain' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `${window.location.hostname}-recovery-codes.txt`
-  link.click()
-  URL.revokeObjectURL(link.href)
-}
-
 const finishCodes = () => {
   recoveryCodes.value = []
   close()
@@ -215,6 +198,9 @@ const overlayClick = (e) => {
   <div class="setting-group-body" v-if="status">
     <p class="two-factor-state" :class="{ on: status.enabled }">
       {{ status.enabled ? $t('settings.two_factor.state_on') : $t('settings.two_factor.state_off') }}
+    </p>
+    <p class="help-text two-factor-required" v-if="status.required">
+      {{ $t('settings.two_factor.required_by_admin') }}
     </p>
 
     <div class="factors">
@@ -329,11 +315,7 @@ const overlayClick = (e) => {
       <template v-else-if="dialog.step === 'totp'">
         <h2>{{ $t('settings.two_factor.totp_title') }}</h2>
         <p>{{ $t('settings.two_factor.scan_description') }}</p>
-        <div class="qr" v-html="totpQr"></div>
-        <details class="manual-key">
-          <summary>{{ $t('settings.two_factor.cant_scan') }}</summary>
-          <code>{{ totpSetup.secret }}</code>
-        </details>
+        <TotpQr :uri="totpSetup.otpauth_uri" :secret="totpSetup.secret" />
         <div class="input-container">
           <label for="two_factor_setup_code">{{ $t('auth.two_factor.code') }}</label>
           <input
@@ -392,23 +374,7 @@ const overlayClick = (e) => {
       <template v-else-if="dialog.step === 'codes'">
         <h2>{{ $t('settings.two_factor.recovery_title') }}</h2>
         <p>{{ $t('settings.two_factor.codes_description') }}</p>
-        <ul class="codes">
-          <li v-for="code in recoveryCodes" :key="code"><code>{{ code }}</code></li>
-        </ul>
-        <div class="button-bar codes-actions">
-          <button class="secondary" @click="copyCodes">
-            <Copy />
-            {{ $t('settings.two_factor.copy') }}
-          </button>
-          <button class="secondary" @click="downloadCodes">
-            <Download />
-            {{ $t('settings.two_factor.download') }}
-          </button>
-          <button class="codes-done" @click="finishCodes">
-            <Check />
-            {{ $t('settings.two_factor.saved_them') }}
-          </button>
-        </div>
+        <RecoveryCodes :codes="recoveryCodes" @done="finishCodes" />
       </template>
     </div>
   </div>
@@ -540,48 +506,11 @@ const overlayClick = (e) => {
   flex-direction: column;
 }
 
-.qr {
-  align-self: center;
-  width: 200px;
-  height: 200px;
-  padding: 8px;
-  background: #fff;
-  border-radius: 8px;
-  :deep(svg) {
-    width: 100%;
-    height: 100%;
-  }
-}
-
-.manual-key {
-  font-size: 0.85rem;
-  code {
-    display: block;
-    margin-top: 6px;
-    word-break: break-all;
-    user-select: all;
-  }
-}
-
 .code-input {
   font-size: 1.5rem;
   letter-spacing: 0.5rem;
   text-align: center;
   font-family: monospace;
-}
-
-.codes {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 16px;
-  code {
-    font-size: 1rem;
-    user-select: all;
-  }
 }
 
 .button-bar {
@@ -592,19 +521,6 @@ const overlayClick = (e) => {
   button {
     flex: 1;
     white-space: nowrap;
-  }
-}
-
-// Copy and Download share a row; the button that closes the dialog gets a
-// row of its own, so none of the labels wrap.
-.codes-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  button {
-    width: 100%;
-  }
-  .codes-done {
-    grid-column: 1 / -1;
   }
 }
 

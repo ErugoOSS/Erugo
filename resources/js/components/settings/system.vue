@@ -84,6 +84,7 @@ const settings = ref({
   self_registration_enabled: false,
   self_registration_allow_any_domain: true,
   self_registration_allowed_domains: '',
+  mfa_required_for: 'none',
   trusted_proxies: '',
   licence: ''
 })
@@ -1086,6 +1087,19 @@ const handleDeleteAuthProvider = async (id) => {
 
                 <hr class="my-4" />
 
+                <h5 id="two_factor_policy" class="mb-3">{{ $t('settings.system.two_factor_policy') }}</h5>
+                <div class="setting-group-body-item">
+                  <label for="mfa_required_for">{{ $t('settings.system.two_factor_required_for') }}</label>
+                  <select id="mfa_required_for" v-model="settings.mfa_required_for">
+                    <option value="none">{{ $t('settings.system.two_factor_required_for_none') }}</option>
+                    <option value="admins">{{ $t('settings.system.two_factor_required_for_admins') }}</option>
+                    <option value="everyone">{{ $t('settings.system.two_factor_required_for_everyone') }}</option>
+                  </select>
+                  <p class="help-text">{{ $t('settings.system.two_factor_required_for_help') }}</p>
+                </div>
+
+                <hr class="my-4" />
+
                 <h5 id="auth_providers" class="mb-4">{{ $t('settings.system.your_auth_providers') }}</h5>
                 <div
                   class="setting-group-body-item auth-provider"
@@ -1261,6 +1275,8 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.self_registration_description') }}</p>
               <h6>{{ $t('settings.system.self_registration_allowed_domains') }}</h6>
               <p>{{ $t('settings.system.self_registration_allowed_domains_description') }}</p>
+              <h6>{{ $t('settings.system.two_factor_policy') }}</h6>
+              <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
               <h6>{{ $t('settings.system.auth_providers') }}</h6>
               <p>{{ $t('settings.system.auth_providers_description') }}</p>
               <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>

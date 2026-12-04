@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\AuthTokens;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -118,6 +119,94 @@ class AuthController extends Controller
         return $result instanceof User ? $this->respondWithToken($result, TwoFactor::VIA_SECOND_FACTOR) : $result;
     }
 
+    // ----- first-time setup when the admin policy requires two-factor -------
+    //
+    // A user who must have two-factor but has none gets a setup token after
+    // the password instead of a session. These four endpoints are all it
+    // works for. They don't ask for the password again: it was just checked.
+
+    public function twoFactorSetupTotp(Request $request, TwoFactor $twoFactor)
+    {
+        $request->validate(['setup_token' => 'required|string']);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $twoFactor->startTotp($user),
+        ]);
+    }
+
+    public function twoFactorSetupTotpConfirm(Request $request, TwoFactor $twoFactor)
+    {
+        $request->validate([
+            'setup_token' => 'required|string',
+            'code' => 'required|string|max:16',
+        ]);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        return $this->finishTwoFactorSetup($request->setup_token, $user, $twoFactor->confirmTotp($user, $request->code));
+    }
+
+    public function twoFactorSetupPasskeyOptions(Request $request, TwoFactor $twoFactor, Passkeys $passkeys)
+    {
+        $request->validate(['setup_token' => 'required|string']);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => ['options' => $passkeys->registrationOptions($user)],
+        ]);
+    }
+
+    public function twoFactorSetupPasskey(Request $request, TwoFactor $twoFactor, Passkeys $passkeys)
+    {
+        $request->validate([
+            'setup_token' => 'required|string',
+            'name' => 'nullable|string|max:100',
+            'credential' => 'required|array',
+        ]);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        $result = $twoFactor->addPasskey($user, $request->input('credential'), (string) $request->input('name', ''), $passkeys);
+
+        return $this->finishTwoFactorSetup($request->setup_token, $user, $result);
+    }
+
+    /**
+     * Once the first factor is saved, open the session and hand over the
+     * recovery codes, which are shown once.
+     */
+    private function finishTwoFactorSetup(string $token, User $user, array|JsonResponse $result)
+    {
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        app(TwoFactor::class)->completeSetup($token);
+
+        $response = $this->respondWithToken($user->fresh(), TwoFactor::VIA_SECOND_FACTOR);
+        $data = $response->getData(true);
+        $data['data']['recovery_codes'] = $result['recovery_codes'];
+
+        return $response->setData($data);
+    }
+
     //refresh the token
     public function refresh()
     {
@@ -148,8 +237,11 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Refresh tokens are only issued once the second factor is done.
-        return $this->respondWithToken($user, TwoFactor::VIA_REFRESH);
+        // Refresh tokens are only issued once the second factor is done. An
+        // SSO session stays one, so the two-factor policy leaves it alone.
+        $via = AuthTokens::refreshTokenIsFromSso($refreshToken) ? TwoFactor::VIA_SSO : TwoFactor::VIA_REFRESH;
+
+        return $this->respondWithToken($user, $via);
     }
 
     //logout the user
@@ -352,6 +444,19 @@ class AuthController extends Controller
         if ($twoFactor->isRequired($user, $via)) {
             return $twoFactor->challengeResponse($user);
         }
+        if ($twoFactor->needsSetup($user, $via)) {
+            // A session from before the admin required two-factor ends here.
+            // The next sign-in shows the setup screen.
+            if ($via === TwoFactor::VIA_REFRESH) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'TWO_FACTOR_SETUP_REQUIRED',
+                    'message' => 'Your administrator now requires two-factor authentication. Sign in again to set it up.',
+                ], 401);
+            }
+
+            return $twoFactor->setupRequiredResponse($user);
+        }
 
         $token = Auth::login($user);
 
@@ -363,7 +468,7 @@ class AuthController extends Controller
         }
 
         $refreshMinutes = config('jwt.refresh_token_ttl.web');
-        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes, $via === TwoFactor::VIA_SSO);
 
         $cookie = $this->refreshTokenCookie($refreshToken, $refreshMinutes);
 
@@ -473,6 +578,12 @@ class AuthController extends Controller
                 return $twoFactor->challengeResponse(
                     $user,
                     'Your password has been changed. Enter a code to finish signing in.'
+                );
+            }
+            if ($twoFactor->needsSetup($user, TwoFactor::VIA_PASSWORD)) {
+                return $twoFactor->setupRequiredResponse(
+                    $user,
+                    'Your password has been changed. Your administrator requires two-factor authentication, so set it up to finish signing in.'
                 );
             }
 

@@ -96,6 +96,15 @@
       "expired": "Sign-in timed out. Please sign in again.",
       "locked": "Too many wrong codes. Wait a while and try again.",
       "passkey_failed": "The passkey didn't work. Try again or use another method."
+    },
+    "two_factor_setup": {
+      "title": "Set up two-factor authentication",
+      "description": "Your administrator requires a second step when you sign in. Choose how you want to do it.",
+      "use_authenticator": "Use an authenticator app",
+      "more_later": "You can add another method later in My Account.",
+      "another_way": "Choose another way",
+      "expired": "Setup timed out. Please sign in again.",
+      "signed_out": "Your administrator now requires two-factor authentication. Sign in to set it up."
     }
   },
   "button": {
@@ -1077,7 +1086,14 @@
       "smtp_username_description": "The username required to authenticate with your SMTP server. This is typically the email address or account name associated with your email service.",
       "upload_modes": "Upload modes",
       "your_auth_providers": "Your Auth Providers",
-      "file_replacement": "File Replacement"
+      "file_replacement": "File Replacement",
+      "two_factor_policy": "Two-factor authentication",
+      "two_factor_policy_description": "Ask for an authenticator app or passkey after the password. People who must use it but haven't set it up are signed out within the hour, and see the setup screen when they sign in again. The mobile app can't set it up, so it sends them to the web first.",
+      "two_factor_required_for": "Required for",
+      "two_factor_required_for_none": "Not required",
+      "two_factor_required_for_admins": "Admins",
+      "two_factor_required_for_everyone": "Everyone",
+      "two_factor_required_for_help": "People who sign in through an auth provider aren't asked for a code."
     },
     "system_auth_provider_info_link": "About {name}",
     "table": {
@@ -1192,7 +1208,10 @@
       "reset_two_factor_success": "Two-factor authentication turned off for {name}",
       "reset_two_factor_failed": "Couldn't turn off two-factor authentication",
       "two_factor_on": "Two-factor authentication is on",
-      "two_factor_short": "2FA"
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Turn off two-factor authentication for {name}? Their authenticator app, passkeys and recovery codes will be removed. Two-factor is required for them, so they'll be asked to set it up again the next time they sign in. Only do this if you're sure it's them asking.",
+      "two_factor_not_set_up": "No 2FA",
+      "two_factor_not_set_up_help": "Two-factor authentication is required for this account but hasn't been set up. They'll be asked to at their next sign-in."
     },
     "nav": {
       "settings": "Settings",
@@ -1276,7 +1295,9 @@
       "passkey_cancelled": "Passkey setup was cancelled",
       "passkey_failed": "The passkey couldn't be added",
       "codes_copied": "Recovery codes copied",
-      "copy_failed": "Couldn't copy. Use Download instead."
+      "copy_failed": "Couldn't copy. Use Download instead.",
+      "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
+      "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
     }
   },
   "setup": {

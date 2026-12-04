@@ -503,6 +503,34 @@ export const twoFactorPasskeyLogin = async (twoFactorToken, credential) => {
   return buildAuthSuccessData(await jsonOrThrow(response))
 }
 
+// First-time setup after the password, for someone the admin requires to use
+// two-factor. Only the setup token from the sign-in response works here, and
+// adding the first method finishes the sign-in.
+const twoFactorSetupRequest = async (path, body) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/setup${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify(body)
+  })
+  return jsonOrThrow(response)
+}
+
+// The session to sign in with, and the recovery codes to show once first.
+const setupFinished = (data) => ({
+  session: buildAuthSuccessData(data),
+  recoveryCodes: data.data.recovery_codes || []
+})
+
+export const setupStartTotp = async (setupToken) =>
+  (await twoFactorSetupRequest('/totp', { setup_token: setupToken })).data
+export const setupConfirmTotp = async (setupToken, code) =>
+  setupFinished(await twoFactorSetupRequest('/totp/confirm', { setup_token: setupToken, code }))
+export const setupPasskeyOptions = async (setupToken) =>
+  (await twoFactorSetupRequest('/passkey/options', { setup_token: setupToken })).data.options
+export const setupAddPasskey = async (setupToken, name, credential) =>
+  setupFinished(await twoFactorSetupRequest('/passkey', { setup_token: setupToken, name, credential }))
+
 // Managing your own second factors. Every change needs the current password.
 const twoFactorRequest = async (path, method = 'GET', body = null) => {
   const response = await fetchWithAuth(`${apiUrl}/api/users/me/two-factor${path}`, {
@@ -588,7 +616,11 @@ export const refresh = async () => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    // TWO_FACTOR_SETUP_REQUIRED: the admin now requires two-factor and this
+    // session started without it, so the sign-in page says why.
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return buildAuthSuccessData(data)
 }

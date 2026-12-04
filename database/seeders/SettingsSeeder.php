@@ -436,6 +436,16 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
 
+            // Who must use two-factor authentication: none, admins or everyone.
+            // Same key and values as the community fork, see the migration.
+            [
+                'key' => 'mfa_required_for',
+                'value' => 'none',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Self-registration settings
             [
                 'key' => 'self_registration_enabled',

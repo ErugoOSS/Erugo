@@ -7,6 +7,7 @@ import { domData } from '../domData'
 import { KeyRound, Fingerprint, UserPlus, Mail, ArrowLeft } from 'lucide-vue-next'
 import { store } from '../store'
 import TwoFactorChallenge from './TwoFactorChallenge.vue'
+import TwoFactorSetup from './TwoFactorSetup.vue'
 import {
   login,
   refresh,
@@ -58,7 +59,10 @@ const isResending = ref(false)
 // Set when the password was right but the account has two-factor
 // authentication: { two_factor_token, methods, expires_in }
 const twoFactorChallenge = ref(null)
-// The challenge came from a password reset rather than the login form.
+// Set when the admin requires two-factor and the account has none yet:
+// { setup_token, expires_in }
+const twoFactorSetup = ref(null)
+// The challenge or setup came from a password reset rather than the login form.
 const twoFactorAfterReset = ref(false)
 
 onMounted(async () => {
@@ -127,6 +131,10 @@ const attemptLogin = async () => {
       twoFactorChallenge.value = error.data
       return
     }
+    if (error.code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      twoFactorSetup.value = error.data
+      return
+    }
     if (error.code === 'EMAIL_NOT_VERIFIED') {
       // Right password, but the email was never verified. Older versions
       // let these accounts log in anyway. Send a fresh code and show the
@@ -161,6 +169,7 @@ const finishLogin = async (data) => {
 
 const onTwoFactorSuccess = async (data) => {
   twoFactorChallenge.value = null
+  twoFactorSetup.value = null
   password.value = ''
   if (twoFactorAfterReset.value) {
     // Leave the reset link's page, the same as a reset without 2FA does.
@@ -173,6 +182,7 @@ const onTwoFactorSuccess = async (data) => {
 
 const onTwoFactorCancel = () => {
   twoFactorChallenge.value = null
+  twoFactorSetup.value = null
   twoFactorAfterReset.value = false
   haveResetToken.value = false
   password.value = ''
@@ -197,7 +207,11 @@ const attemptRefresh = async () => {
       }
     }
   } catch (error) {
-    //noop
+    // The session started before the admin required two-factor. Say why
+    // they have to sign in again.
+    if (error.code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      toast.info(t.value('auth.two_factor_setup.signed_out'))
+    }
   } finally {
     store.finishAuthCheck()
   }
@@ -252,6 +266,13 @@ const attemptResetPassword = async () => {
       toast.success(t.value('auth.password_reset_successfully'))
       twoFactorAfterReset.value = true
       twoFactorChallenge.value = error.data
+      return
+    }
+    if (error.code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      // The password is changed. Signing in needs a second factor set up.
+      toast.success(t.value('auth.password_reset_successfully'))
+      twoFactorAfterReset.value = true
+      twoFactorSetup.value = error.data
       return
     }
     toast.error(t.value('auth.failed_to_reset_password'))
@@ -344,6 +365,14 @@ const switchToLogin = () => {
   <TwoFactorChallenge
     v-if="twoFactorChallenge"
     :challenge="twoFactorChallenge"
+    @success="onTwoFactorSuccess"
+    @cancel="onTwoFactorCancel"
+  />
+
+  <!-- First-time setup, when the admin requires two-factor -->
+  <TwoFactorSetup
+    v-else-if="twoFactorSetup"
+    :setup="twoFactorSetup"
     @success="onTwoFactorSuccess"
     @cancel="onTwoFactorCancel"
   />

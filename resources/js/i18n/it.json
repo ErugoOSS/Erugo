@@ -96,6 +96,15 @@
       "expired": "L'accesso è scaduto. Accedi di nuovo.",
       "locked": "Troppi codici errati. Aspetta un po' e riprova.",
       "passkey_failed": "La passkey non ha funzionato. Riprova o usa un altro metodo."
+    },
+    "two_factor_setup": {
+      "title": "Configura l'autenticazione a due fattori",
+      "description": "L'amministratore richiede un secondo passaggio quando accedi. Scegli come farlo.",
+      "use_authenticator": "Usa un'app di autenticazione",
+      "more_later": "Potrai aggiungere un altro metodo più tardi in «Il mio account».",
+      "another_way": "Scegli un altro metodo",
+      "expired": "La configurazione è scaduta. Accedi di nuovo.",
+      "signed_out": "L'amministratore ora richiede l'autenticazione a due fattori. Accedi per configurarla."
     }
   },
   "button": {
@@ -1005,7 +1014,14 @@
       "smtp_username": "Nome utente SMTP",
       "smtp_username_description": "Il nome utente richiesto per l'autenticazione con il server SMTP. In genere si tratta dell'indirizzo email o del nome dell'account associato al servizio di posta elettronica.",
       "upload_modes": "Modalità di caricamento",
-      "your_auth_providers": "I tuoi fornitori di autenticazione"
+      "your_auth_providers": "I tuoi fornitori di autenticazione",
+      "two_factor_policy": "Autenticazione a due fattori",
+      "two_factor_policy_description": "Chiede un'app di autenticazione o una passkey dopo la password. Chi deve usarla ma non l'ha ancora configurata viene disconnesso entro un'ora e vede la schermata di configurazione al prossimo accesso. L'app mobile non può configurarla, quindi rimanda prima al web.",
+      "two_factor_required_for": "Obbligatoria per",
+      "two_factor_required_for_none": "Non richiesta",
+      "two_factor_required_for_admins": "Amministratori",
+      "two_factor_required_for_everyone": "Tutti",
+      "two_factor_required_for_help": "A chi accede tramite un provider di autenticazione non viene chiesto alcun codice."
     },
     "system_auth_provider_info_link": "Informazioni su {name}",
     "table": {
@@ -1118,7 +1134,10 @@
       "reset_two_factor_success": "Autenticazione a due fattori disattivata per {name}",
       "reset_two_factor_failed": "Impossibile disattivare l'autenticazione a due fattori",
       "two_factor_on": "L'autenticazione a due fattori è attiva",
-      "two_factor_short": "2FA"
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Disattivare l'autenticazione a due fattori per {name}? App di autenticazione, passkey e codici di recupero verranno rimossi. L'autenticazione a due fattori è obbligatoria per questa persona, quindi le verrà chiesto di configurarla di nuovo al prossimo accesso. Fallo solo se sei sicuro che a chiederlo sia proprio questa persona.",
+      "two_factor_not_set_up": "Senza 2FA",
+      "two_factor_not_set_up_help": "L'autenticazione a due fattori è obbligatoria per questo account ma non è stata configurata. Verrà chiesta al prossimo accesso."
     },
     "nav": {
       "settings": "Impostazioni",
@@ -1205,7 +1224,9 @@
       "passkey_cancelled": "La creazione della passkey è stata annullata",
       "passkey_failed": "Impossibile aggiungere la passkey",
       "codes_copied": "Codici di recupero copiati",
-      "copy_failed": "Impossibile copiare. Usa invece Scarica."
+      "copy_failed": "Impossibile copiare. Usa invece Scarica.",
+      "required_by_admin": "L'amministratore richiede l'autenticazione a due fattori, quindi non puoi rimuovere il tuo ultimo metodo.",
+      "last_method_required": "L'amministratore richiede l'autenticazione a due fattori. Aggiungi un altro metodo prima di rimuovere questo."
     }
   },
   "setup": {

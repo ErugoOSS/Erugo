@@ -260,7 +260,10 @@ const handleViewUserShares = (user) => {
 const handleResetTwoFactor = async (user) => {
   const confirmed = await confirmDialog.show({
     title: t.value('settings.users.reset_two_factor'),
-    message: t.value('settings.users.confirm_reset_two_factor', { name: user.name }),
+    message: t.value(
+      user.two_factor_required ? 'settings.users.confirm_reset_two_factor_required' : 'settings.users.confirm_reset_two_factor',
+      { name: user.name }
+    ),
     okText: t.value('settings.users.reset_two_factor'),
     cancelText: t.value('settings.close')
   })
@@ -368,6 +371,14 @@ const confirmForceResetPassword = () => {
                 <span v-if="user.two_factor_enabled" class="sp-pill" :title="$t('settings.users.two_factor_on')">
                   <ShieldCheck />
                   {{ $t('settings.users.two_factor_short') }}
+                </span>
+                <span
+                  v-else-if="user.two_factor_required"
+                  class="sp-pill warning"
+                  :title="$t('settings.users.two_factor_not_set_up_help')"
+                >
+                  <ShieldCheck />
+                  {{ $t('settings.users.two_factor_not_set_up') }}
                 </span>
                 <span v-if="user.must_change_password" class="sp-pill warning">
                   <KeyRound />

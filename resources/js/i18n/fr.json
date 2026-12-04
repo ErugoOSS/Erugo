@@ -96,6 +96,15 @@
       "expired": "La connexion a expiré. Veuillez vous reconnecter.",
       "locked": "Trop de codes incorrects. Patientez un moment puis réessayez.",
       "passkey_failed": "La clé d'accès n'a pas fonctionné. Réessayez ou utilisez une autre méthode."
+    },
+    "two_factor_setup": {
+      "title": "Configurer l'authentification à deux facteurs",
+      "description": "Votre administrateur exige une deuxième étape lors de la connexion. Choisissez comment vous voulez la faire.",
+      "use_authenticator": "Utiliser une application d'authentification",
+      "more_later": "Vous pourrez ajouter une autre méthode plus tard dans « Mon profil ».",
+      "another_way": "Choisir une autre méthode",
+      "expired": "La configuration a expiré. Veuillez vous reconnecter.",
+      "signed_out": "Votre administrateur exige désormais l'authentification à deux facteurs. Connectez-vous pour la configurer."
     }
   },
   "button": {
@@ -1005,7 +1014,14 @@
       "smtp_username": "Nom d'utilisateur SMTP",
       "smtp_username_description": "Le nom d'utilisateur requis pour s'authentifier auprès de votre serveur SMTP. Il s'agit généralement de l'adresse mail ou du nom de compte associé à votre service de messagerie.",
       "upload_modes": "Modes de téléchargement",
-      "your_auth_providers": "Vos fournisseurs d'authentification"
+      "your_auth_providers": "Vos fournisseurs d'authentification",
+      "two_factor_policy": "Authentification à deux facteurs",
+      "two_factor_policy_description": "Demande une application d'authentification ou une clé d'accès après le mot de passe. Les personnes qui doivent l'utiliser mais ne l'ont pas encore configurée sont déconnectées dans l'heure et voient l'écran de configuration à leur prochaine connexion. L'application mobile ne peut pas la configurer et les renvoie d'abord vers le web.",
+      "two_factor_required_for": "Obligatoire pour",
+      "two_factor_required_for_none": "Non requise",
+      "two_factor_required_for_admins": "Les administrateurs",
+      "two_factor_required_for_everyone": "Tout le monde",
+      "two_factor_required_for_help": "Les personnes qui se connectent via un fournisseur d'authentification n'ont pas de code à saisir."
     },
     "system_auth_provider_info_link": "À propos",
     "table": {
@@ -1118,7 +1134,10 @@
       "reset_two_factor_success": "Authentification à deux facteurs désactivée pour {name}",
       "reset_two_factor_failed": "Impossible de désactiver l'authentification à deux facteurs",
       "two_factor_on": "L'authentification à deux facteurs est activée",
-      "two_factor_short": "2FA"
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Désactiver l'authentification à deux facteurs pour {name} ? Son application d'authentification, ses clés d'accès et ses codes de récupération seront supprimés. L'authentification à deux facteurs est obligatoire pour cette personne, elle devra donc la configurer à nouveau à sa prochaine connexion. Ne le faites que si vous êtes sûr que c'est bien cette personne qui le demande.",
+      "two_factor_not_set_up": "Pas de 2FA",
+      "two_factor_not_set_up_help": "L'authentification à deux facteurs est obligatoire pour ce compte mais n'a pas été configurée. La configuration sera demandée à la prochaine connexion."
     },
     "nav": {
       "settings": "Paramètres",
@@ -1205,7 +1224,9 @@
       "passkey_cancelled": "La création de la clé d'accès a été annulée",
       "passkey_failed": "La clé d'accès n'a pas pu être ajoutée",
       "codes_copied": "Codes de récupération copiés",
-      "copy_failed": "Copie impossible. Utilisez plutôt Télécharger."
+      "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
+      "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
+      "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
     }
   },
   "setup": {

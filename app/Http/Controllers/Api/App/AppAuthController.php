@@ -182,11 +182,15 @@ class AppAuthController extends Controller
                 ], 403);
             }
 
+            // Refresh tokens are only issued once the second factor is done. An
+            // SSO session stays one, so the two-factor policy leaves it alone.
+            // Read before the token is invalidated, which makes it unreadable.
+            $via = AuthTokens::refreshTokenIsFromSso($refreshToken) ? TwoFactor::VIA_SSO : TwoFactor::VIA_REFRESH;
+
             // Invalidate old token and generate new ones
             Auth::invalidate();
-            
-            // Refresh tokens are only issued once the second factor is done.
-            return $this->respondWithTokens($user, null, 'Token refreshed', TwoFactor::VIA_REFRESH);
+
+            return $this->respondWithTokens($user, null, 'Token refreshed', $via);
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
@@ -702,6 +706,12 @@ class AppAuthController extends Controller
         if ($twoFactor->isRequired($user, $via)) {
             return $twoFactor->challengeResponse($user);
         }
+        // The app can't add a second factor, so someone the admin requires
+        // to have one is sent to the web. A refresh gets 401 so the app
+        // signs out, and the next sign-in shows this message.
+        if ($twoFactor->needsSetup($user, $via)) {
+            return $twoFactor->setupOnWebResponse($via === TwoFactor::VIA_REFRESH ? 401 : 403);
+        }
 
         $accessToken = Auth::login($user);
 
@@ -714,7 +724,7 @@ class AppAuthController extends Controller
         }
 
         // Generate refresh token with 30-day TTL
-        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL());
+        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL(), $via === TwoFactor::VIA_SSO);
 
         return response()->json([
             'status' => 'success',

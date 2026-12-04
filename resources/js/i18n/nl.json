@@ -96,6 +96,15 @@
       "expired": "De aanmelding is verlopen. Meld je opnieuw aan.",
       "locked": "Te veel foute codes. Wacht even en probeer het dan opnieuw.",
       "passkey_failed": "De passkey werkte niet. Probeer het opnieuw of gebruik een andere methode."
+    },
+    "two_factor_setup": {
+      "title": "Tweestapsverificatie instellen",
+      "description": "Je beheerder vraagt om een tweede stap bij het aanmelden. Kies hoe je dat wilt doen.",
+      "use_authenticator": "Een authenticator-app gebruiken",
+      "more_later": "Je kunt later nog een methode toevoegen onder ‘Mijn profiel’.",
+      "another_way": "Een andere manier kiezen",
+      "expired": "Het instellen is verlopen. Meld je opnieuw aan.",
+      "signed_out": "Je beheerder vraagt nu om tweestapsverificatie. Meld je aan om het in te stellen."
     }
   },
   "button": {
@@ -1005,7 +1014,14 @@
       "smtp_username": "SMTP Gebruikersnaam",
       "smtp_username_description": "De gebruikersnaam die nodig is om te verifiëren met je SMTP-server. Dit is meestal het e-mailadres of de accountnaam die is gekoppeld aan uw e-mailservice.",
       "upload_modes": "Upload opties",
-      "your_auth_providers": "Uw autorisatoren"
+      "your_auth_providers": "Uw autorisatoren",
+      "two_factor_policy": "Tweestapsverificatie",
+      "two_factor_policy_description": "Vraagt na het wachtwoord om een authenticator-app of passkey. Wie het moet gebruiken maar het nog niet heeft ingesteld, wordt binnen een uur afgemeld en ziet bij de volgende aanmelding het instelscherm. De mobiele app kan het niet instellen en stuurt mensen daarom eerst naar het web.",
+      "two_factor_required_for": "Verplicht voor",
+      "two_factor_required_for_none": "Niet verplicht",
+      "two_factor_required_for_admins": "Beheerders",
+      "two_factor_required_for_everyone": "Iedereen",
+      "two_factor_required_for_help": "Wie zich aanmeldt via een auth provider, krijgt geen code gevraagd."
     },
     "system_auth_provider_info_link": "Over {name}",
     "table": {
@@ -1118,7 +1134,10 @@
       "reset_two_factor_success": "Tweestapsverificatie uitgezet voor {name}",
       "reset_two_factor_failed": "Tweestapsverificatie kon niet worden uitgezet",
       "two_factor_on": "Tweestapsverificatie staat aan",
-      "two_factor_short": "2FA"
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Tweestapsverificatie uitzetten voor {name}? De authenticator-app, passkeys en herstelcodes worden verwijderd. Tweestapsverificatie is voor deze persoon verplicht, dus bij de volgende aanmelding wordt gevraagd het opnieuw in te stellen. Doe dit alleen als je zeker weet dat de persoon het zelf vraagt.",
+      "two_factor_not_set_up": "Geen 2FA",
+      "two_factor_not_set_up_help": "Tweestapsverificatie is verplicht voor dit account maar nog niet ingesteld. Bij de volgende aanmelding wordt erom gevraagd."
     },
     "nav": {
       "settings": "Instellingen",
@@ -1205,7 +1224,9 @@
       "passkey_cancelled": "Het aanmaken van de passkey is geannuleerd",
       "passkey_failed": "De passkey kon niet worden toegevoegd",
       "codes_copied": "Herstelcodes gekopieerd",
-      "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden."
+      "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
+      "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
+      "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
     }
   },
   "setup": {

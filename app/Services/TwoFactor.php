@@ -12,11 +12,16 @@ use ParagonIE\ConstantTime\Base32;
 
 /**
  * Second factor for password sign-in: an authenticator app (TOTP), passkeys
- * and single-use recovery codes. Each user turns it on for themselves.
+ * and single-use recovery codes. Users turn it on for themselves, and admins
+ * can require it for admins or for everyone (mfa_required_for).
  *
  * After a correct password, a user with a second factor gets a short-lived
  * challenge token instead of a session. The session is issued once a code or
  * passkey is checked against that token.
+ *
+ * A user who must have a second factor but has none gets a setup token
+ * instead. It only works for adding a first factor, and the session is
+ * issued once one is added.
  *
  * Based on the community fork moutonnoireu/erugo-security (MIT).
  */
@@ -29,14 +34,30 @@ class TwoFactor
      * treated as a password sign-in.
      */
     public const VIA_PASSWORD = 'password';
-    /** The refresh token was only issued after the second factor. */
+    /**
+     * Renewing a password session. The refresh token was only issued after
+     * the second factor, but the policy may have changed since, so a user
+     * who now has to set one up is turned away.
+     */
     public const VIA_REFRESH = 'refresh';
     /** External sign-in. The identity provider does its own checks. */
     public const VIA_SSO = 'sso';
     /** The second factor was just checked. */
     public const VIA_SECOND_FACTOR = 'second_factor';
 
+    /**
+     * Admin policy: who must use a second factor. The key and values are the
+     * community fork's, so a server moving back keeps its admin's choice.
+     */
+    public const SETTING_REQUIRED_FOR = 'mfa_required_for';
+    public const POLICY_NONE = 'none';
+    public const POLICY_ADMINS = 'admins';
+    public const POLICY_EVERYONE = 'everyone';
+    public const POLICIES = [self::POLICY_NONE, self::POLICY_ADMINS, self::POLICY_EVERYONE];
+
     public const CHALLENGE_TTL = 300;
+    /** How long a setup token, or a new authenticator secret, waits for a code. */
+    public const SETUP_TTL = 900;
     public const MAX_CHALLENGE_ATTEMPTS = 5;
     public const RECOVERY_CODE_COUNT = 10;
 
@@ -63,6 +84,63 @@ class TwoFactor
         }
 
         return $this->isEnabledFor($user);
+    }
+
+    /**
+     * Whether the admin policy says this user must have a second factor.
+     * Guests can't sign in with a password, so it never applies to them.
+     */
+    public function isRequiredFor(User $user): bool
+    {
+        if ($user->is_guest) {
+            return false;
+        }
+
+        return match ($this->policy()) {
+            self::POLICY_EVERYONE => true,
+            self::POLICY_ADMINS => (bool) $user->admin,
+            default => false,
+        };
+    }
+
+    public function policy(): string
+    {
+        $value = app(SettingsService::class)->get(self::SETTING_REQUIRED_FOR);
+
+        return in_array($value, self::POLICIES, true) ? $value : self::POLICY_NONE;
+    }
+
+    /**
+     * Whether the user must add a second factor before this session can be
+     * opened. SSO sign-ins are left alone: the identity provider does its own
+     * checks. Refreshing a password session is not, so turning the policy on
+     * reaches people who are already signed in within the hour.
+     */
+    public function needsSetup(User $user, string $via): bool
+    {
+        if (in_array($via, [self::VIA_SSO, self::VIA_SECOND_FACTOR], true)) {
+            return false;
+        }
+
+        return $this->isRequiredFor($user) && !$this->isEnabledFor($user);
+    }
+
+    /**
+     * Whether removing this factor would leave a user who must have two-factor
+     * with none. Recovery codes don't count: they're only a way back in.
+     */
+    public function wouldRemoveLastRequiredFactor(User $user, bool $removingTotp = false, ?int $removingPasskeyId = null): bool
+    {
+        if (!$this->isRequiredFor($user)) {
+            return false;
+        }
+
+        $totpLeft = $user->totp_enabled_at !== null && !$removingTotp;
+        $passkeysLeft = $user->passkeys()
+            ->when($removingPasskeyId !== null, fn ($q) => $q->whereKeyNot($removingPasskeyId))
+            ->exists();
+
+        return !$totpLeft && !$passkeysLeft;
     }
 
     /** @return string[] */
@@ -179,6 +257,180 @@ class TwoFactor
         }
 
         return 0;
+    }
+
+    // ----- first-time setup when the policy requires it ----------------------
+
+    /**
+     * The web sign-in response for a user who must set up two-factor first.
+     * The setup token only works on the auth/two-factor/setup endpoints.
+     */
+    public function setupRequiredResponse(User $user, ?string $message = null): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'TWO_FACTOR_SETUP_REQUIRED',
+            'message' => $message ?? 'Your administrator requires two-factor authentication. Set it up to finish signing in.',
+            'data' => [
+                'setup_token' => $this->createSetupToken($user),
+                'expires_in' => self::SETUP_TTL,
+            ],
+        ], 403);
+    }
+
+    /**
+     * The same for the app API, without a token: the app can't add a second
+     * factor, so the user has to do it on the web first.
+     */
+    public function setupOnWebResponse(int $status = 403): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'TWO_FACTOR_SETUP_REQUIRED',
+            'message' => 'Your administrator requires two-factor authentication. Sign in on the web to set it up, then sign in here again.',
+        ], $status);
+    }
+
+    public function createSetupToken(User $user): string
+    {
+        $token = Str::random(64);
+        Cache::put($this->setupKey($token), [
+            'user_id' => $user->id,
+            'token_version' => (int) $user->token_version,
+        ], self::SETUP_TTL);
+
+        return $token;
+    }
+
+    /**
+     * The user a setup token belongs to. Once they have a factor the token
+     * stops working, so a second token from another sign-in can't add a
+     * factor and open a session without the one already added.
+     */
+    public function userForSetupToken(?string $token): ?User
+    {
+        if (!is_string($token) || $token === '') {
+            return null;
+        }
+
+        $data = Cache::get($this->setupKey($token));
+        if (!is_array($data)) {
+            return null;
+        }
+
+        $user = User::find($data['user_id']);
+        if (!$user || !$user->active || $user->is_guest
+            || (int) $user->token_version !== (int) $data['token_version']
+            || $this->isEnabledFor($user)) {
+            return null;
+        }
+
+        return $user;
+    }
+
+    public function completeSetup(string $token): void
+    {
+        Cache::forget($this->setupKey($token));
+    }
+
+    public function setupExpired(): JsonResponse
+    {
+        return $this->error('TWO_FACTOR_SETUP_EXPIRED', 'Setup timed out. Please sign in again.');
+    }
+
+    private function setupKey(string $token): string
+    {
+        return 'two-factor:setup:' . hash('sha256', $token);
+    }
+
+    // ----- adding a factor (My Account and first-time setup) ---------------
+
+    /**
+     * Start adding an authenticator app. The new secret is kept aside until
+     * a code from the app proves it was saved.
+     *
+     * @return array{secret: string, otpauth_uri: string}
+     */
+    public function startTotp(User $user): array
+    {
+        $secret = Totp::generateSecret();
+        Cache::put($this->pendingTotpKey($user), encrypt($secret), self::SETUP_TTL);
+
+        return [
+            'secret' => $secret,
+            'otpauth_uri' => Totp::provisioningUri($secret, $user->email, $this->issuer()),
+        ];
+    }
+
+    /**
+     * Save the authenticator app once a code from it checks out. Returns the
+     * new recovery codes when this is the user's first factor, null when
+     * they already had codes, or the error response to send.
+     *
+     * @return array{recovery_codes: ?array}|JsonResponse
+     */
+    public function confirmTotp(User $user, string $code): array|JsonResponse
+    {
+        $pending = Cache::get($this->pendingTotpKey($user));
+        if (!$pending) {
+            return $this->error('TWO_FACTOR_SETUP_EXPIRED', 'Setup timed out. Please start again.');
+        }
+
+        $secret = decrypt($pending);
+        $step = Totp::verify($secret, $code);
+        if ($step === null) {
+            return $this->error('TWO_FACTOR_INVALID_CODE', 'That code is not right');
+        }
+
+        $firstFactor = !$this->isEnabledFor($user);
+        $user->forceFill([
+            'totp_secret' => $secret,
+            'totp_enabled_at' => now(),
+            'totp_last_timestep' => $step,
+        ])->save();
+        Cache::forget($this->pendingTotpKey($user));
+
+        return ['recovery_codes' => $firstFactor ? $this->regenerateRecoveryCodes($user) : null];
+    }
+
+    /**
+     * Save a passkey. Only works within a few minutes of
+     * Passkeys::registrationOptions(). Same return as confirmTotp().
+     *
+     * @return array{recovery_codes: ?array}|JsonResponse
+     */
+    public function addPasskey(User $user, array $credential, string $name, Passkeys $passkeys): array|JsonResponse
+    {
+        $firstFactor = !$this->isEnabledFor($user);
+
+        try {
+            $passkeys->register($user, $credential, $name);
+        } catch (\Throwable $e) {
+            report($e);
+            return $this->error('PASSKEY_REGISTRATION_FAILED', 'The passkey could not be added');
+        }
+
+        return ['recovery_codes' => $firstFactor ? $this->regenerateRecoveryCodes($user) : null];
+    }
+
+    private function pendingTotpKey(User $user): string
+    {
+        return 'two-factor:totp-setup:' . $user->id;
+    }
+
+    private function issuer(): string
+    {
+        return (string) (app(SettingsService::class)->get('application_name') ?: 'Erugo');
+    }
+
+    /** Errors are 422: the web client signs the user out on 401 and 403. */
+    private function error(string $code, string $message): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => $code,
+            'message' => $message,
+        ], 422);
     }
 
     // ----- answering a challenge (shared by the web and app endpoints) -----

@@ -4,13 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\Passkeys;
-use App\Services\SettingsService;
-use App\Services\Totp;
 use App\Services\TwoFactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -25,8 +22,6 @@ use Illuminate\Support\Facades\Hash;
  */
 class TwoFactorController extends Controller
 {
-    private const SETUP_TTL = 900;
-
     public function __construct(private TwoFactor $twoFactor)
     {
     }
@@ -58,15 +53,9 @@ class TwoFactorController extends Controller
             return $error;
         }
 
-        $secret = Totp::generateSecret();
-        Cache::put($this->pendingTotpKey($user), encrypt($secret), self::SETUP_TTL);
-
         return response()->json([
             'status' => 'success',
-            'data' => [
-                'secret' => $secret,
-                'otpauth_uri' => Totp::provisioningUri($secret, $user->email, $this->issuer()),
-            ],
+            'data' => $this->twoFactor->startTotp($user),
         ]);
     }
 
@@ -79,26 +68,12 @@ class TwoFactorController extends Controller
             return $user;
         }
 
-        $pending = Cache::get($this->pendingTotpKey($user));
-        if (!$pending) {
-            return $this->error('TWO_FACTOR_SETUP_EXPIRED', 'Setup timed out. Please start again.');
+        $result = $this->twoFactor->confirmTotp($user, $request->code);
+        if ($result instanceof JsonResponse) {
+            return $result;
         }
 
-        $secret = decrypt($pending);
-        $step = Totp::verify($secret, $request->code);
-        if ($step === null) {
-            return $this->error('TWO_FACTOR_INVALID_CODE', 'That code is not right');
-        }
-
-        $firstFactor = !$this->twoFactor->isEnabledFor($user);
-        $user->forceFill([
-            'totp_secret' => $secret,
-            'totp_enabled_at' => now(),
-            'totp_last_timestep' => $step,
-        ])->save();
-        Cache::forget($this->pendingTotpKey($user));
-
-        return $this->statusWithCodes($user, $firstFactor ? $this->twoFactor->regenerateRecoveryCodes($user) : null);
+        return $this->statusWithCodes($user, $result['recovery_codes']);
     }
 
     public function totpDisable(Request $request): JsonResponse
@@ -109,6 +84,9 @@ class TwoFactorController extends Controller
         }
         if ($error = $this->checkPassword($request, $user)) {
             return $error;
+        }
+        if ($this->twoFactor->wouldRemoveLastRequiredFactor($user, removingTotp: true)) {
+            return $this->requiredByPolicy();
         }
 
         $user->forceFill(['totp_secret' => null, 'totp_enabled_at' => null, 'totp_last_timestep' => null])->save();
@@ -145,18 +123,14 @@ class TwoFactorController extends Controller
             return $user;
         }
 
-        $firstFactor = !$this->twoFactor->isEnabledFor($user);
-
-        try {
-            // Only works within a few minutes of passkeyOptions, which asked
-            // for the password.
-            $passkeys->register($user, $request->input('credential'), (string) $request->input('name', ''));
-        } catch (\Throwable $e) {
-            report($e);
-            return $this->error('PASSKEY_REGISTRATION_FAILED', 'The passkey could not be added');
+        // Only works within a few minutes of passkeyOptions, which asked for
+        // the password.
+        $result = $this->twoFactor->addPasskey($user, $request->input('credential'), (string) $request->input('name', ''), $passkeys);
+        if ($result instanceof JsonResponse) {
+            return $result;
         }
 
-        return $this->statusWithCodes($user, $firstFactor ? $this->twoFactor->regenerateRecoveryCodes($user) : null);
+        return $this->statusWithCodes($user, $result['recovery_codes']);
     }
 
     public function passkeyDelete(Request $request, int $id): JsonResponse
@@ -167,6 +141,10 @@ class TwoFactorController extends Controller
         }
         if ($error = $this->checkPassword($request, $user)) {
             return $error;
+        }
+        if ($user->passkeys()->whereKey($id)->exists()
+            && $this->twoFactor->wouldRemoveLastRequiredFactor($user, removingPasskeyId: $id)) {
+            return $this->requiredByPolicy();
         }
 
         $user->passkeys()->whereKey($id)->delete();
@@ -192,7 +170,10 @@ class TwoFactorController extends Controller
     }
 
     /**
-     * Admin: remove every second factor of a user who lost their device.
+     * Admin: remove every second factor of a user who lost their device. This
+     * works even when the policy requires two-factor: the user is asked to set
+     * it up again at their next sign-in, and sessions they already have end at
+     * their next refresh.
      */
     public function adminReset(int $id): JsonResponse
     {
@@ -228,6 +209,8 @@ class TwoFactorController extends Controller
             'totp_enabled' => $user->totp_enabled_at !== null,
             'passkeys' => $user->passkeys()->orderBy('created_at')->get(['id', 'name', 'created_at', 'last_used_at']),
             'recovery_codes_remaining' => $this->twoFactor->remainingRecoveryCodes($user),
+            // The admin policy requires it, so the last factor can't be removed.
+            'required' => $this->twoFactor->isRequiredFor($user),
         ];
     }
 
@@ -260,6 +243,14 @@ class TwoFactorController extends Controller
         return null;
     }
 
+    private function requiredByPolicy(): JsonResponse
+    {
+        return $this->error(
+            'TWO_FACTOR_REQUIRED_BY_POLICY',
+            'Your administrator requires two-factor authentication. Add another method before removing this one.'
+        );
+    }
+
     private function error(string $code, string $message): JsonResponse
     {
         return response()->json([
@@ -269,13 +260,4 @@ class TwoFactorController extends Controller
         ], 422);
     }
 
-    private function pendingTotpKey(User $user): string
-    {
-        return 'two-factor:totp-setup:' . $user->id;
-    }
-
-    private function issuer(): string
-    {
-        return (string) (app(SettingsService::class)->get('application_name') ?: 'Erugo');
-    }
 }

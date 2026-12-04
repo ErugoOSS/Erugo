@@ -96,6 +96,15 @@
       "expired": "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
       "locked": "Zu viele falsche Codes. Warte eine Weile und versuche es dann erneut.",
       "passkey_failed": "Der Passkey hat nicht funktioniert. Versuche es erneut oder nutze eine andere Methode."
+    },
+    "two_factor_setup": {
+      "title": "Zwei-Faktor-Authentifizierung einrichten",
+      "description": "Dein Administrator verlangt bei der Anmeldung einen zweiten Schritt. Wähle aus, wie du ihn erledigen möchtest.",
+      "use_authenticator": "Eine Authenticator-App verwenden",
+      "more_later": "Weitere Methoden kannst du später unter „Mein Konto“ hinzufügen.",
+      "another_way": "Andere Methode wählen",
+      "expired": "Die Einrichtung ist abgelaufen. Bitte melde dich erneut an.",
+      "signed_out": "Dein Administrator verlangt jetzt Zwei-Faktor-Authentifizierung. Melde dich an, um sie einzurichten."
     }
   },
   "button": {
@@ -1005,7 +1014,14 @@
       "smtp_username": "SMTP-Benutzername",
       "smtp_username_description": "Der Benutzername, der für die Authentifizierung bei Ihrem SMTP-Server erforderlich ist. Dies ist normalerweise die E-Mail-Adresse oder der Kontoname, der mit Ihrem E-Mail-Dienst verbunden ist.",
       "upload_modes": "Upload-Modi",
-      "your_auth_providers": "Ihre Auth-Provider"
+      "your_auth_providers": "Ihre Auth-Provider",
+      "two_factor_policy": "Zwei-Faktor-Authentifizierung",
+      "two_factor_policy_description": "Nach dem Passwort wird eine Authenticator-App oder ein Passkey verlangt. Wer sie nutzen muss, sie aber noch nicht eingerichtet hat, wird innerhalb einer Stunde abgemeldet und sieht bei der nächsten Anmeldung die Einrichtung. Die mobile App kann sie nicht einrichten und schickt die Person deshalb zuerst ins Web.",
+      "two_factor_required_for": "Verpflichtend für",
+      "two_factor_required_for_none": "Nicht erforderlich",
+      "two_factor_required_for_admins": "Administratoren",
+      "two_factor_required_for_everyone": "Alle",
+      "two_factor_required_for_help": "Wer sich über einen Auth Provider anmeldet, wird nicht nach einem Code gefragt."
     },
     "system_auth_provider_info_link": "Über {name}",
     "table": {
@@ -1118,7 +1134,10 @@
       "reset_two_factor_success": "Zwei-Faktor-Authentifizierung für {name} ausgeschaltet",
       "reset_two_factor_failed": "Zwei-Faktor-Authentifizierung konnte nicht ausgeschaltet werden",
       "two_factor_on": "Zwei-Faktor-Authentifizierung ist eingeschaltet",
-      "two_factor_short": "2FA"
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Zwei-Faktor-Authentifizierung für {name} ausschalten? Authenticator-App, Passkeys und Wiederherstellungscodes werden entfernt. Zwei-Faktor ist für diese Person verpflichtend, sie wird also bei der nächsten Anmeldung erneut zur Einrichtung aufgefordert. Tu das nur, wenn du sicher bist, dass die Person selbst fragt.",
+      "two_factor_not_set_up": "Keine 2FA",
+      "two_factor_not_set_up_help": "Zwei-Faktor-Authentifizierung ist für dieses Konto verpflichtend, aber noch nicht eingerichtet. Die Person wird bei der nächsten Anmeldung dazu aufgefordert."
     },
     "nav": {
       "settings": "Einstellungen",
@@ -1205,7 +1224,9 @@
       "passkey_cancelled": "Die Passkey-Einrichtung wurde abgebrochen",
       "passkey_failed": "Der Passkey konnte nicht hinzugefügt werden",
       "codes_copied": "Wiederherstellungscodes kopiert",
-      "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen."
+      "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
+      "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
+      "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
     }
   },
   "setup": {

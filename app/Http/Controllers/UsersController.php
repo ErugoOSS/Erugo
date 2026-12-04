@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\TwoFactor;
 use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -197,9 +198,12 @@ class UsersController extends Controller
   //get all users
   public function index()
   {
+    $twoFactor = app(TwoFactor::class);
     $users = User::where('is_guest', false)->withExists('passkeys')->get()
-      ->each(function (User $user) {
+      ->each(function (User $user) use ($twoFactor) {
         $user->setAttribute('two_factor_enabled', $user->totp_enabled_at !== null || $user->passkeys_exists);
+        // The admin policy requires it for this user.
+        $user->setAttribute('two_factor_required', $twoFactor->isRequiredFor($user));
         $user->makeHidden(['passkeys_exists', 'totp_enabled_at']);
       });
 
