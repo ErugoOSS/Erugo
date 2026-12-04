@@ -1,8 +1,9 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 
 import { getBackgroundImages } from '../../api'
 import { domData } from '../../domData'
+import { store } from '../../store'
 
 const VIDEO_EXTENSIONS = ['mp4', 'webm']
 
@@ -11,6 +12,28 @@ const useMyBackgrounds = ref(false)
 const backgroundFiles = ref([])
 const interval = ref(null)
 const currentBackgroundIndex = ref(0)
+const backgroundsEl = ref(null)
+
+// Settings covers the whole screen, so a video background behind it is never
+// seen. Leaving it playing under the settings page's backdrop blur makes the
+// browser redraw the blur every frame, and on macOS the video can flash
+// through over the settings page. Pause it while settings is open.
+const syncVideoPlayback = () => {
+  const videos = backgroundsEl.value?.querySelectorAll('video') || []
+  for (const video of videos) {
+    if (store.settingsOpen) {
+      video.pause()
+    } else if (video.paused) {
+      video.play().catch(() => {})
+    }
+  }
+}
+
+watch(
+  () => [store.settingsOpen, currentBackgroundIndex.value, backgroundFiles.value],
+  syncVideoPlayback,
+  { flush: 'post' }
+)
 
 const isVideo = (filename) => {
   const extension = filename.split('.').pop().toLowerCase()
@@ -55,7 +78,7 @@ const changeBackground = () => {
     ></div>
   </div>
 
-  <div class="backgrounds" v-else>
+  <div class="backgrounds" v-else ref="backgroundsEl">
     <template v-for="(file, index) in backgroundFiles" :key="file">
       <!-- Video backgrounds - only render when active -->
       <div 
@@ -63,7 +86,7 @@ const changeBackground = () => {
         class="backgrounds-item backgrounds-item-video active"
       >
         <video
-          autoplay
+          :autoplay="!store.settingsOpen"
           loop
           muted
           playsinline
