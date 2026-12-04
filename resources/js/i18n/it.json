@@ -52,6 +52,8 @@
     "name": "Nome completo",
     "no_account": "Non hai un account?",
     "or": "Oppure",
+    "use_email": "Accedi con email",
+    "sign_in_with_provider": "Accedi con {name}",
     "password": "Password",
     "password_reset_email_sent": "Email di reimpostazione della password inviata",
     "password_reset_successfully": "La password è stata reimpostata con successo",
@@ -1053,7 +1055,14 @@
       "passkey_login_enabled": "Consenti l'accesso con la sola passkey",
       "passkey_login_enabled_help": "Funziona con le passkey aggiunte in Il mio account → Autenticazione a due fattori.",
       "passkey_login": "Accesso con passkey",
-      "passkey_login_description": "Aggiunge il pulsante \"Accedi con una passkey\" alla pagina di accesso, e i browser che lo supportano propongono le passkey salvate nel campo email. La passkey si sblocca con PIN, impronta o volto, quindi vale sia come password sia come secondo passaggio e rispetta la regola sull'autenticazione a due fattori qui sopra. L'app mobile accede ancora con la password."
+      "passkey_login_description": "Aggiunge il pulsante \"Accedi con una passkey\" alla pagina di accesso, e i browser che lo supportano propongono le passkey salvate nel campo email. La passkey si sblocca con PIN, impronta o volto, quindi vale sia come password sia come secondo passaggio e rispetta la regola sull'autenticazione a due fattori qui sopra. L'app mobile accede ancora con la password.",
+      "login_page": "Pagina di accesso",
+      "login_page_mode": "Modi di accesso mostrati",
+      "login_page_mode_all": "Tutti",
+      "login_page_mode_providers_only": "Solo provider di autenticazione e passkey",
+      "login_page_mode_providers_first": "Provider di autenticazione e passkey, con un pulsante \"Accedi con email\"",
+      "login_page_mode_help": "Se non è attivo nessun provider di autenticazione né l'accesso con passkey, il modulo email viene sempre mostrato. Aggiungi ?login=email all'indirizzo per vedere il modulo email a prescindere da questa impostazione.",
+      "login_page_description": "Se tutti accedono tramite un provider di autenticazione come Microsoft o Google, puoi nascondere il modulo email e password o metterlo dietro un pulsante. Il pulsante \"Crea account\" viene nascosto insieme al modulo. Cambia solo la pagina: chi ha una password può ancora usarla per accedere, e l'app mobile accede ancora con una password."
     },
     "system_auth_provider_info_link": "Informazioni su {name}",
     "table": {

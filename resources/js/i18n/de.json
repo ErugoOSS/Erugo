@@ -52,6 +52,8 @@
     "name": "Vollständiger Name",
     "no_account": "Sie haben noch kein Konto?",
     "or": "Oder",
+    "use_email": "Mit E-Mail anmelden",
+    "sign_in_with_provider": "Mit {name} anmelden",
     "password": "Passwort",
     "password_reset_email_sent": "E-Mail zum Zurücksetzen des Passworts gesendet",
     "password_reset_successfully": "Passwort erfolgreich zurückgesetzt",
@@ -1053,7 +1055,14 @@
       "passkey_login_enabled": "Anmeldung nur mit Passkey erlauben",
       "passkey_login_enabled_help": "Funktioniert mit Passkeys, die unter Mein Konto → Zwei-Faktor-Authentifizierung hinzugefügt wurden.",
       "passkey_login": "Anmeldung mit Passkey",
-      "passkey_login_description": "Zeigt auf der Anmeldeseite die Schaltfläche „Mit Passkey anmelden“, und Browser, die es unterstützen, schlagen gespeicherte Passkeys im E-Mail-Feld vor. Der Passkey wird mit PIN, Fingerabdruck oder Gesicht entsperrt. Er zählt deshalb als Passwort und als zweiter Schritt und erfüllt die Zwei-Faktor-Regel oben. Die mobile App meldet sich weiterhin mit Passwort an."
+      "passkey_login_description": "Zeigt auf der Anmeldeseite die Schaltfläche „Mit Passkey anmelden“, und Browser, die es unterstützen, schlagen gespeicherte Passkeys im E-Mail-Feld vor. Der Passkey wird mit PIN, Fingerabdruck oder Gesicht entsperrt. Er zählt deshalb als Passwort und als zweiter Schritt und erfüllt die Zwei-Faktor-Regel oben. Die mobile App meldet sich weiterhin mit Passwort an.",
+      "login_page": "Anmeldeseite",
+      "login_page_mode": "Angezeigte Anmeldewege",
+      "login_page_mode_all": "Alle",
+      "login_page_mode_providers_only": "Nur Anmeldeanbieter und Passkeys",
+      "login_page_mode_providers_first": "Anmeldeanbieter und Passkeys, mit einer Schaltfläche „Mit E-Mail anmelden“",
+      "login_page_mode_help": "Ist kein Anmeldeanbieter und keine Passkey-Anmeldung aktiv, wird das E-Mail-Formular immer angezeigt. Mit ?login=email in der Adresse erscheint das E-Mail-Formular unabhängig von dieser Einstellung.",
+      "login_page_description": "Wenn sich alle über einen Anmeldeanbieter wie Microsoft oder Google anmelden, kannst du das Formular für E-Mail und Passwort ausblenden oder hinter eine Schaltfläche legen. Die Schaltfläche „Konto erstellen“ verschwindet mit ihm. Das ändert nur die Seite: Wer ein Passwort hat, kann sich weiterhin damit anmelden, und die mobile App meldet sich weiterhin mit Passwort an."
     },
     "system_auth_provider_info_link": "Über {name}",
     "table": {

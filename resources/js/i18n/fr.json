@@ -52,6 +52,8 @@
     "name": "Nom complet",
     "no_account": "Vous n'avez pas de compte ?",
     "or": "Ou",
+    "use_email": "Se connecter avec l'e-mail",
+    "sign_in_with_provider": "Se connecter avec {name}",
     "password": "Mot de passe",
     "password_reset_email_sent": "Envoi du mail de réinitialisation du mot de passe",
     "password_reset_successfully": "Réinitialisation du mot de passe réussie",
@@ -1053,7 +1055,14 @@
       "passkey_login_enabled": "Autoriser la connexion avec une clé d'accès seule",
       "passkey_login_enabled_help": "Fonctionne avec les clés d'accès ajoutées dans Mon compte → Authentification à deux facteurs.",
       "passkey_login": "Connexion par clé d'accès",
-      "passkey_login_description": "Ajoute un bouton « Se connecter avec une clé d'accès » sur la page de connexion, et les navigateurs compatibles proposent les clés d'accès enregistrées dans le champ e-mail. La clé d'accès se déverrouille avec un code PIN, une empreinte ou le visage : elle compte donc à la fois comme mot de passe et comme deuxième étape, et respecte la règle de double authentification ci-dessus. L'application mobile se connecte toujours avec un mot de passe."
+      "passkey_login_description": "Ajoute un bouton « Se connecter avec une clé d'accès » sur la page de connexion, et les navigateurs compatibles proposent les clés d'accès enregistrées dans le champ e-mail. La clé d'accès se déverrouille avec un code PIN, une empreinte ou le visage : elle compte donc à la fois comme mot de passe et comme deuxième étape, et respecte la règle de double authentification ci-dessus. L'application mobile se connecte toujours avec un mot de passe.",
+      "login_page": "Page de connexion",
+      "login_page_mode": "Moyens de connexion affichés",
+      "login_page_mode_all": "Tous",
+      "login_page_mode_providers_only": "Seulement les fournisseurs d'authentification et les passkeys",
+      "login_page_mode_providers_first": "Fournisseurs d'authentification et passkeys, avec un bouton « Se connecter avec l'e-mail »",
+      "login_page_mode_help": "Si aucun fournisseur d'authentification ni la connexion par passkey n'est activé, le formulaire e-mail est toujours affiché. Ajoutez ?login=email à l'adresse pour afficher le formulaire e-mail quel que soit ce réglage.",
+      "login_page_description": "Si tout le monde se connecte via un fournisseur d'authentification comme Microsoft ou Google, vous pouvez masquer le formulaire e-mail et mot de passe ou le placer derrière un bouton. Le bouton « Créer un compte » est masqué avec lui. Cela ne change que la page : toute personne ayant un mot de passe peut toujours s'en servir, et l'application mobile se connecte toujours avec un mot de passe."
     },
     "system_auth_provider_info_link": "À propos",
     "table": {

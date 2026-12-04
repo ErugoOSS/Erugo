@@ -456,6 +456,16 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // Which ways to sign in the login page shows: all, providers_only
+            // or providers_first. See the migration.
+            [
+                'key' => 'login_page_mode',
+                'value' => 'all',
+                'previous_value' => null,
+                'group' => 'system.auth',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Self-registration settings
             [
                 'key' => 'self_registration_enabled',
