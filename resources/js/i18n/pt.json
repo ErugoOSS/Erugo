@@ -1184,6 +1184,8 @@
     "upload_mode_not_supported": "Não está selecionado nenhum modo de carregamento válido! Não temos a certeza do que sugerir porque isto não deveria ser possível."
   },
   "uploader": {
+    "copy_password": "Copiar palavra-passe",
+    "copy_password_failed": "Não foi possível copiar a palavra-passe",
     "current_mode": {
       "chunked": "Modo de carregamento por blocos",
       "direct": "Modo de carregamento direto"
@@ -1197,7 +1199,9 @@
       "weeks": "Semana(s)",
       "years": "Ano(s)"
     },
+    "generate_password": "Gerar palavra-passe",
     "guest_share_created": "Obrigado! Os seus ficheiros foram enviados com sucesso. Dentro de alguns instantes, a sessão será encerrada.",
+    "hide_password": "Ocultar palavra-passe",
     "interrupted_upload": {
       "description": "Parece que tinha um carregamento em curso que foi interrompido.",
       "files": "Ficheiros",
@@ -1214,6 +1218,7 @@
     "password_confirmation_required": "Confirmação da palavra-passe necessária",
     "password_mismatch": "As palavras-passe não coincidem",
     "password_required": "É necessária uma palavra-passe para proteger a partilha",
+    "show_password": "Mostrar palavra-passe",
     "time_remaining_suffix": "s",
     "time_remaining_text": "restantes",
     "upload_mode_swapped": "Modo de carregamento alterado para {value}"

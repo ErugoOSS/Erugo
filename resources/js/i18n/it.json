@@ -1328,6 +1328,8 @@
     "upload_mode_not_supported": "Non è stata selezionata alcuna modalità di caricamento valida! Non sappiamo cosa suggerire perché questo non dovrebbe essere possibile."
   },
   "uploader": {
+    "copy_password": "Copia password",
+    "copy_password_failed": "Impossibile copiare la password",
     "current_mode": {
       "chunked": "Modalità di caricamento chunked",
       "direct": "Modalità di caricamento diretto"
@@ -1341,7 +1343,9 @@
       "weeks": "Settimana/e",
       "years": "Anno/i"
     },
+    "generate_password": "Genera password",
     "guest_share_created": "Grazie! I file sono stati inviati con successo. Tra pochi istanti verrà effettuato il logout.",
+    "hide_password": "Nascondi password",
     "interrupted_upload": {
       "description": "Sembra che il caricamento in corso sia stato interrotto.",
       "files": "File",
@@ -1358,6 +1362,7 @@
     "password_confirmation_required": "È richiesta la conferma della password",
     "password_mismatch": "Le password non corrispondono",
     "password_required": "La password è necessaria per proteggere la condivisione",
+    "show_password": "Mostra password",
     "time_remaining_suffix": "s",
     "time_remaining_text": "rimanente",
     "upload_mode_swapped": "Modalità di caricamento cambiata in {value}"

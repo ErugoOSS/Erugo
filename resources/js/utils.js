@@ -12,6 +12,26 @@ const simpleUUID = () => {
   });
 }
 
+// Look-alike characters (0/O, 1/l/I) are left out so the password can be read
+// out or typed in by the person receiving the share.
+const PASSWORD_CHARS = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+const generatePassword = (length = 12) => {
+  // Rejection sampling: drop bytes that would make some characters more
+  // likely than others when wrapped with %.
+  const limit = 256 - (256 % PASSWORD_CHARS.length)
+  let password = ''
+  while (password.length < length) {
+    const bytes = window.crypto.getRandomValues(new Uint8Array(length * 2))
+    for (const byte of bytes) {
+      if (byte >= limit) continue
+      password += PASSWORD_CHARS[byte % PASSWORD_CHARS.length]
+      if (password.length === length) break
+    }
+  }
+  return password
+}
+
 const niceFileSize = size => {
   //return in most readable format
   if (size < 1024) return `${size} bytes`
@@ -115,4 +135,4 @@ const convertToRealType = value => {
   return value
 }
 
-export { niceFileSize, niceFileType, niceExpirationDate, timeUntilExpiration, getApiUrl, getTusdUrl, simpleUUID, niceFileName, niceDate, niceString, niceNumber, mapSettings }
+export { generatePassword, niceFileSize, niceFileType, niceExpirationDate, timeUntilExpiration, getApiUrl, getTusdUrl, simpleUUID, niceFileName, niceDate, niceString, niceNumber, mapSettings }

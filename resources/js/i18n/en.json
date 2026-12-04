@@ -1409,6 +1409,8 @@
     "upload_mode_not_supported": "No valid upload mode is selected! We're not sure what to suggest because this shouldn't be possible."
   },
   "uploader": {
+    "copy_password": "Copy password",
+    "copy_password_failed": "Couldn't copy the password",
     "current_mode": {
       "chunked": "Chunked upload mode",
       "direct": "Direct upload mode"
@@ -1422,7 +1424,9 @@
       "weeks": "Week(s)",
       "years": "Year(s)"
     },
+    "generate_password": "Generate password",
     "guest_share_created": "Thank you! Your files have been sent successfully. In a few moments you will be logged out.",
+    "hide_password": "Hide password",
     "interrupted_upload": {
       "description": "It looks like you had an upload in progress that was interrupted.",
       "files": "Files",
@@ -1439,6 +1443,7 @@
     "password_confirmation_required": "Password confirmation required",
     "password_mismatch": "Passwords don't match",
     "password_required": "Password is required to protect share",
+    "show_password": "Show password",
     "time_remaining_suffix": "s",
     "time_remaining_text": "remaining",
     "upload_mode_swapped": "Upload mode changed to {value}"
