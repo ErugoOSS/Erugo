@@ -436,6 +436,26 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
 
+            // Who must use two-factor authentication: none, admins or everyone.
+            // Same key and values as erugo-security, see the migration.
+            [
+                'key' => 'mfa_required_for',
+                'value' => 'none',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            // Sign in with just a passkey, no email or password. Same key as
+            // erugo-security, see the migration.
+            [
+                'key' => 'passkey_login_enabled',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Self-registration settings
             [
                 'key' => 'self_registration_enabled',

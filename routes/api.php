@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UsersController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Middleware\AdminMiddleware as Admin;
 use App\Http\Middleware\NoUsersMiddleware as NoUsers;
 use App\Http\Middleware\EnsureLivesharesAvailable as LivesharesAvailable;
@@ -53,6 +54,26 @@ Route::group([], function ($router) {
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('auth.forgotPassword')->middleware('throttle:auth-forgot-password');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('auth.resetPassword')->middleware('throttle:auth-reset-password');
 
+        //second step of a password sign-in for users with 2FA
+        Route::post('two-factor', [AuthController::class, 'twoFactorLogin'])->name('auth.twoFactor')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/passkey/options', [AuthController::class, 'twoFactorPasskeyOptions'])->name('auth.twoFactor.passkeyOptions')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/passkey', [AuthController::class, 'twoFactorPasskeyLogin'])->name('auth.twoFactor.passkey')->middleware('throttle:auth-two-factor');
+
+        //the mobile app's passkey page (/auth/app-passkey)
+        Route::post('two-factor/app-passkey/options', [AuthController::class, 'appPasskeyOptions'])->name('auth.twoFactor.appPasskeyOptions')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/app-passkey', [AuthController::class, 'appPasskeyAnswer'])->name('auth.twoFactor.appPasskey')->middleware('throttle:auth-two-factor');
+
+        //sign in with just a passkey, when an admin has turned it on
+        Route::post('passkey/options', [AuthController::class, 'passkeyLoginOptions'])->name('auth.passkey.options')->middleware('throttle:auth-two-factor');
+        Route::post('passkey/login', [AuthController::class, 'passkeyLogin'])->name('auth.passkey.login')->middleware('throttle:auth-two-factor');
+
+        //first-time setup for users the admin policy requires to have 2FA.
+        //Only the setup token from the password step works here.
+        Route::post('two-factor/setup/totp', [AuthController::class, 'twoFactorSetupTotp'])->name('auth.twoFactor.setupTotp')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/setup/totp/confirm', [AuthController::class, 'twoFactorSetupTotpConfirm'])->name('auth.twoFactor.setupTotpConfirm')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/setup/passkey/options', [AuthController::class, 'twoFactorSetupPasskeyOptions'])->name('auth.twoFactor.setupPasskeyOptions')->middleware('throttle:auth-two-factor');
+        Route::post('two-factor/setup/passkey', [AuthController::class, 'twoFactorSetupPasskey'])->name('auth.twoFactor.setupPasskey')->middleware('throttle:auth-two-factor');
+
         // Self-registration routes
         Route::post('register', [SelfRegistrationController::class, 'register'])->name('auth.register')->middleware('throttle:auth-register');
         Route::post('verify-email', [SelfRegistrationController::class, 'verifyEmail'])->name('auth.verifyEmail')->middleware('throttle:auth-verify-email');
@@ -65,6 +86,18 @@ Route::group([], function ($router) {
         Route::get('/', [UsersController::class, 'me'])->name('profile.view');
         Route::put('/', [UsersController::class, 'updateMe'])->name('profile.update');
         Route::delete('/providers/{providerId}', [UsersController::class, 'unlinkProvider'])->name('profile.unlinkProvider');
+
+        //two-factor authentication. Changes need the current password.
+        Route::get('/two-factor', [TwoFactorController::class, 'status'])->name('profile.twoFactor.status');
+        Route::group(['prefix' => 'two-factor', 'middleware' => 'throttle:10,1'], function ($router) {
+            Route::post('/totp/setup', [TwoFactorController::class, 'totpSetup'])->name('profile.twoFactor.totpSetup');
+            Route::post('/totp/confirm', [TwoFactorController::class, 'totpConfirm'])->name('profile.twoFactor.totpConfirm');
+            Route::delete('/totp', [TwoFactorController::class, 'totpDisable'])->name('profile.twoFactor.totpDisable');
+            Route::post('/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('profile.twoFactor.recoveryCodes');
+            Route::post('/passkeys/options', [TwoFactorController::class, 'passkeyOptions'])->name('profile.twoFactor.passkeyOptions');
+            Route::post('/passkeys', [TwoFactorController::class, 'passkeyRegister'])->name('profile.twoFactor.passkeyRegister');
+            Route::delete('/passkeys/{id}', [TwoFactorController::class, 'passkeyDelete'])->whereNumber('id')->name('profile.twoFactor.passkeyDelete');
+        });
     });
 
     //manage users [auth, admin]
@@ -88,6 +121,9 @@ Route::group([], function ($router) {
         //activate an account, or send its owner a new verification code
         Route::post('/{id}/activate', [UsersController::class, 'activate'])->name('users.activate');
         Route::post('/{id}/resend-activation', [UsersController::class, 'resendActivation'])->name('users.resendActivation');
+
+        //turn off every second factor of a user who lost their device
+        Route::delete('/{id}/two-factor', [TwoFactorController::class, 'adminReset'])->whereNumber('id')->name('users.resetTwoFactor');
     });
 
 

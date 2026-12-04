@@ -119,6 +119,9 @@ class User extends Authenticatable implements JWTSubject
         'email_verification_code',
         'email_verification_code_expires_at',
         'token_version',
+        'totp_secret',
+        'totp_last_timestep',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -134,6 +137,10 @@ class User extends Authenticatable implements JWTSubject
             'password' => 'hashed',
             'token_version' => 'integer',
             'email_unconfirmed' => 'boolean',
+            'totp_secret' => 'encrypted',
+            'totp_enabled_at' => 'datetime',
+            'totp_last_timestep' => 'integer',
+            'two_factor_recovery_codes' => 'encrypted',
         ];
     }
 
@@ -170,6 +177,11 @@ class User extends Authenticatable implements JWTSubject
     public function isRestricted(): bool
     {
         return (bool) $this->is_restricted;
+    }
+
+    public function passkeys()
+    {
+        return $this->hasMany(UserPasskey::class);
     }
 
     public function invite()

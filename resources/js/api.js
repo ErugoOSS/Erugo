@@ -338,7 +338,12 @@ export const resetPassword = async (token, email, password, password_confirmatio
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    // TWO_FACTOR_REQUIRED: the password was changed, but signing in still
+    // needs the second factor. error.data has the challenge.
+    const error = new Error(data.message)
+    error.code = data.code
+    error.data = data.data
+    throw error
   }
   return data
 }
@@ -446,11 +451,153 @@ export const login = async (email, password) => {
   })
   const data = await response.json()
   if (!response.ok) {
+    // TWO_FACTOR_REQUIRED carries the challenge in error.data.
     const error = new Error(data.message)
     error.code = data.code
+    error.data = data.data
     throw error
   }
   return buildAuthSuccessData(data)
+}
+
+// ----- two-factor authentication -----
+
+const jsonOrThrow = async (response) => {
+  const data = await response.json()
+  if (!response.ok) {
+    const error = new Error(data.message)
+    error.code = data.code
+    error.data = data.data
+    throw error
+  }
+  return data
+}
+
+// Second step of sign-in. method is 'totp' or 'recovery'.
+export const twoFactorLogin = async (twoFactorToken, method, code) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ two_factor_token: twoFactorToken, method, code })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
+export const twoFactorPasskeyOptions = async (twoFactorToken) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ two_factor_token: twoFactorToken })
+  })
+  return (await jsonOrThrow(response)).data.options
+}
+
+export const twoFactorPasskeyLogin = async (twoFactorToken, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/passkey`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ two_factor_token: twoFactorToken, credential })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
+// The mobile app's passkey page (/auth/app-passkey). `state` comes from the
+// page's address and stands in for the app's sign-in challenge.
+export const appPasskeyOptions = async (state) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/app-passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ state })
+  })
+  return (await jsonOrThrow(response)).data.options
+}
+
+// Returns the link that takes the browser back to the app.
+export const appPasskeyAnswer = async (state, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/app-passkey`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ state, credential })
+  })
+  return (await jsonOrThrow(response)).data.redirect_url
+}
+
+// Signing in with just a passkey, when an admin has turned it on. The options
+// come with a token that ties them to the sign-in that follows.
+export const passkeyLoginOptions = async () => {
+  const response = await fetch(`${apiUrl}/api/auth/passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() }
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const passkeyLogin = async (token, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/passkey/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ token, credential })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
+// First-time setup after the password, for someone the admin requires to use
+// two-factor. Only the setup token from the sign-in response works here, and
+// adding the first method finishes the sign-in.
+const twoFactorSetupRequest = async (path, body) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/setup${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify(body)
+  })
+  return jsonOrThrow(response)
+}
+
+// The session to sign in with, and the recovery codes to show once first.
+const setupFinished = (data) => ({
+  session: buildAuthSuccessData(data),
+  recoveryCodes: data.data.recovery_codes || []
+})
+
+export const setupStartTotp = async (setupToken) =>
+  (await twoFactorSetupRequest('/totp', { setup_token: setupToken })).data
+export const setupConfirmTotp = async (setupToken, code) =>
+  setupFinished(await twoFactorSetupRequest('/totp/confirm', { setup_token: setupToken, code }))
+export const setupPasskeyOptions = async (setupToken) =>
+  (await twoFactorSetupRequest('/passkey/options', { setup_token: setupToken })).data.options
+export const setupAddPasskey = async (setupToken, name, credential) =>
+  setupFinished(await twoFactorSetupRequest('/passkey', { setup_token: setupToken, name, credential }))
+
+// Managing your own second factors. Every change needs the current password.
+const twoFactorRequest = async (path, method = 'GET', body = null) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/me/two-factor${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getTwoFactorStatus = () => twoFactorRequest('')
+export const startTotpSetup = (password) => twoFactorRequest('/totp/setup', 'POST', { password })
+export const confirmTotpSetup = (code) => twoFactorRequest('/totp/confirm', 'POST', { code })
+export const disableTotp = (password) => twoFactorRequest('/totp', 'DELETE', { password })
+export const regenerateRecoveryCodes = (password) => twoFactorRequest('/recovery-codes', 'POST', { password })
+export const getPasskeyRegistrationOptions = async (password) =>
+  (await twoFactorRequest('/passkeys/options', 'POST', { password })).options
+export const registerPasskey = (name, credential) => twoFactorRequest('/passkeys', 'POST', { name, credential })
+export const deletePasskey = (id, password) => twoFactorRequest(`/passkeys/${id}`, 'DELETE', { password })
+
+export const resetUserTwoFactor = async (userId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${userId}/two-factor`, {
+    method: 'DELETE',
+    headers: { ...addJsonHeader() }
+  })
+  return jsonOrThrow(response)
 }
 
 export const sendReverseShareInvite = async (email, name, message) => {
@@ -510,7 +657,11 @@ export const refresh = async () => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    // TWO_FACTOR_SETUP_REQUIRED: the admin now requires two-factor and this
+    // session started without it, so the sign-in page says why.
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return buildAuthSuccessData(data)
 }

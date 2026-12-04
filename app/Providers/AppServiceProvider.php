@@ -82,6 +82,12 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Second step of sign-in. TwoFactor also limits wrong codes per user,
+        // across challenges; this one is per IP.
+        RateLimiter::for('auth-two-factor', function (Request $request) {
+            return Limit::perMinute(20)->by('ip:'.$request->ip());
+        });
+
         RateLimiter::for('auth-forgot-password', function (Request $request) {
             $email = $this->normalizedEmail($request);
 

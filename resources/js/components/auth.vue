@@ -1,11 +1,14 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { sanitizeSvg } from '../lib/sanitize'
 import { getApiUrl } from '../utils'
 import { useToast } from 'vue-toastification'
 import { domData } from '../domData'
 import { KeyRound, Fingerprint, UserPlus, Mail, ArrowLeft } from 'lucide-vue-next'
 import { store } from '../store'
+import TwoFactorChallenge from './TwoFactorChallenge.vue'
+import TwoFactorSetup from './TwoFactorSetup.vue'
+import { passkeysSupported, passkeyAutofillSupported, getPasskeyAssertion } from '../webauthn'
 import {
   login,
   refresh,
@@ -18,7 +21,9 @@ import {
   getRegistrationSettings,
   registerUser,
   verifyEmail,
-  resendVerificationCode
+  resendVerificationCode,
+  passkeyLoginOptions,
+  passkeyLogin
 } from '../api'
 
 import { useTranslate } from '@tolgee/vue'
@@ -54,6 +59,27 @@ const isRegistering = ref(false)
 const isVerifying = ref(false)
 const isResending = ref(false)
 
+// Set when the password was right but the account has two-factor
+// authentication: { two_factor_token, methods, expires_in }
+const twoFactorChallenge = ref(null)
+// Set when the admin requires two-factor and the account has none yet:
+// { setup_token, expires_in }
+const twoFactorSetup = ref(null)
+// The challenge or setup came from a password reset rather than the login form.
+const twoFactorAfterReset = ref(false)
+
+// Signing in with just a passkey, when the admin has turned it on.
+const passkeyLoginEnabled = domData().passkey_login_enabled === true && passkeysSupported()
+const passkeyBusy = ref(false)
+// The background request that offers passkeys in the email field's autofill.
+let autofillAbort = null
+let autofillTimer = null
+// Times in a row the request failed before anyone picked a passkey.
+let autofillFailures = 0
+const autofillSupported = passkeyLoginEnabled ? passkeyAutofillSupported() : Promise.resolve(false)
+
+onUnmounted(() => stopPasskeyAutofill())
+
 onMounted(async () => {
   const token = domData().token
   if (token) {
@@ -76,6 +102,8 @@ onMounted(async () => {
 
   // Now try to refresh (if user is already logged in, this will accept the pending invite)
   attemptRefresh()
+
+  startPasskeyAutofill()
 
   getAvailableAuthProviders().then((data) => {
     authProviders.value = data
@@ -114,35 +142,181 @@ const attemptLogin = async () => {
   }
 
   try {
-    const data = await login(email.value, password.value)
-    store.authSuccess(data)
-    toast.success(t.value('auth.login_successful'))
-
-    // If there's a pending invite, accept it after successful login
-    if (hasInviteIdPending.value && pendingInviteId.value) {
-      try {
-        await acceptReverseShareInviteById(pendingInviteId.value)
-        toast.success(t.value('auth.invite_accepted'))
-      } catch (inviteError) {
-        toast.error(t.value('auth.failed_to_accept_invite'))
-      } finally {
-        hasInviteIdPending.value = false
-        pendingInviteId.value = null
-      }
-    }
+    await finishLogin(await login(email.value, password.value))
   } catch (error) {
+    if (error.code === 'TWO_FACTOR_REQUIRED') {
+      twoFactorChallenge.value = error.data
+      return
+    }
+    if (error.code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      twoFactorSetup.value = error.data
+      return
+    }
     if (error.code === 'EMAIL_NOT_VERIFIED') {
       // Right password, but the email was never verified. Older versions
-      // let these accounts log in anyway. Send a fresh code and show the
-      // code screen.
-      registrationEmail.value = email.value
-      verificationMode.value = true
-      toast.info(t.value('auth.email_not_verified'))
-      attemptResendCode({ quiet: true })
+      // let these accounts log in anyway.
+      showEmailVerification(email.value)
       return
     }
     toast.error(t.value('auth.invalid_email_or_password'))
   }
+}
+
+// Send a fresh code and show the code screen.
+const showEmailVerification = (address) => {
+  registrationEmail.value = address
+  verificationMode.value = true
+  toast.info(t.value('auth.email_not_verified'))
+  attemptResendCode({ quiet: true })
+}
+
+// ----- signing in with just a passkey -----
+
+const attemptPasskeyLogin = async () => {
+  // Only one passkey request can be open at a time.
+  stopPasskeyAutofill()
+  passkeyBusy.value = true
+  try {
+    const { token, options } = await passkeyLoginOptions()
+    await finishLogin(await passkeyLogin(token, await getPasskeyAssertion(options)))
+  } catch (error) {
+    onPasskeyLoginError(error)
+    startPasskeyAutofill()
+  } finally {
+    passkeyBusy.value = false
+  }
+}
+
+// Offer the browser's saved passkeys in the email field's autofill. Picking
+// one signs straight in. The request waits in the background until then.
+const startPasskeyAutofill = async () => {
+  stopPasskeyAutofill()
+  if (!passkeyLoginEnabled || !loginFormShown.value) return
+
+  // Set before anything is awaited, so a second call cancels this one.
+  const controller = new AbortController()
+  autofillAbort = controller
+  if (!(await autofillSupported) || controller.signal.aborted) return
+
+  // The server forgets the options after five minutes, so get new ones first.
+  autofillTimer = setTimeout(startPasskeyAutofill, 4 * 60 * 1000)
+
+  let picked = false
+  try {
+    const { token, options } = await passkeyLoginOptions()
+    if (controller.signal.aborted) return
+    const credential = await getPasskeyAssertion(options, { mediation: 'conditional', signal: controller.signal })
+    // A passkey was picked. Stop renewing, but don't abort: that would hide
+    // an error from the sign-in below.
+    clearTimeout(autofillTimer)
+    autofillTimer = null
+    autofillAbort = null
+    autofillFailures = 0
+    picked = true
+    await finishLogin(await passkeyLogin(token, credential))
+  } catch (error) {
+    if (controller.signal.aborted) return
+    // Only say something if the user picked a passkey. Otherwise the page
+    // just loaded and nobody asked for anything.
+    if (picked) onPasskeyLoginError(error)
+    // Try again, unless it keeps failing on its own (too many requests, or
+    // a browser that turns the request down). The button still works then.
+    if (++autofillFailures < 3) {
+      startPasskeyAutofill()
+    } else {
+      stopPasskeyAutofill()
+    }
+  }
+}
+
+const stopPasskeyAutofill = () => {
+  clearTimeout(autofillTimer)
+  autofillTimer = null
+  autofillAbort?.abort()
+  autofillAbort = null
+}
+
+const onPasskeyLoginError = (error) => {
+  // Cancelled, or no passkey picked: nothing went wrong.
+  if (error.name === 'NotAllowedError' || error.name === 'AbortError') return
+  if (error.code === 'EMAIL_NOT_VERIFIED') {
+    showEmailVerification(error.data.email)
+    return
+  }
+  if (error.code === 'ACCOUNT_NOT_ACTIVE') {
+    toast.error(t.value('auth.passkey_login.not_active'))
+    return
+  }
+  toast.error(t.value('auth.passkey_login.failed'))
+}
+
+// Only offer passkeys in autofill while the sign-in form is on screen. This
+// component stays on the page, hidden, once someone is signed in and on pages
+// that don't show it (App.vue decides), and a browser handles one passkey
+// request at a time: a request left waiting here makes adding a passkey in
+// settings, or using one on the app's passkey page, fail.
+const loginFormShown = computed(
+  () =>
+    !store.isLoggedIn() &&
+    !store.authPending &&
+    (store.mode === 'upload' || store.mode === 'liveshare') &&
+    !twoFactorChallenge.value &&
+    !twoFactorSetup.value &&
+    !verificationMode.value &&
+    !forgotPasswordMode.value &&
+    !registrationMode.value &&
+    !haveResetToken.value &&
+    !waitingForRedirect.value
+)
+
+watch(loginFormShown, async (shown) => {
+  if (!shown) {
+    stopPasskeyAutofill()
+    return
+  }
+  // Wait for the email field to be on the page.
+  await nextTick()
+  startPasskeyAutofill()
+})
+
+const finishLogin = async (data) => {
+  store.authSuccess(data)
+  toast.success(t.value('auth.login_successful'))
+
+  // If there's a pending invite, accept it after successful login
+  if (hasInviteIdPending.value && pendingInviteId.value) {
+    try {
+      await acceptReverseShareInviteById(pendingInviteId.value)
+      toast.success(t.value('auth.invite_accepted'))
+    } catch (inviteError) {
+      toast.error(t.value('auth.failed_to_accept_invite'))
+    } finally {
+      hasInviteIdPending.value = false
+      pendingInviteId.value = null
+    }
+  }
+}
+
+const onTwoFactorSuccess = async (data) => {
+  twoFactorChallenge.value = null
+  twoFactorSetup.value = null
+  password.value = ''
+  if (twoFactorAfterReset.value) {
+    // Leave the reset link's page, the same as a reset without 2FA does.
+    store.authSuccess(data)
+    window.location.href = '/'
+    return
+  }
+  await finishLogin(data)
+}
+
+const onTwoFactorCancel = () => {
+  twoFactorChallenge.value = null
+  twoFactorSetup.value = null
+  twoFactorAfterReset.value = false
+  haveResetToken.value = false
+  password.value = ''
+  password_confirmation.value = ''
 }
 
 const attemptRefresh = async () => {
@@ -163,7 +337,11 @@ const attemptRefresh = async () => {
       }
     }
   } catch (error) {
-    //noop
+    // The session started before the admin required two-factor. Say why
+    // they have to sign in again.
+    if (error.code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      toast.info(t.value('auth.two_factor_setup.signed_out'))
+    }
   } finally {
     store.finishAuthCheck()
   }
@@ -213,6 +391,20 @@ const attemptResetPassword = async () => {
       window.location.href = '/'
     }, 3000)
   } catch (error) {
+    if (error.code === 'TWO_FACTOR_REQUIRED') {
+      // The password is changed. Signing in still needs the second factor.
+      toast.success(t.value('auth.password_reset_successfully'))
+      twoFactorAfterReset.value = true
+      twoFactorChallenge.value = error.data
+      return
+    }
+    if (error.code === 'TWO_FACTOR_SETUP_REQUIRED') {
+      // The password is changed. Signing in needs a second factor set up.
+      toast.success(t.value('auth.password_reset_successfully'))
+      twoFactorAfterReset.value = true
+      twoFactorSetup.value = error.data
+      return
+    }
     toast.error(t.value('auth.failed_to_reset_password'))
   }
 }
@@ -299,8 +491,24 @@ const switchToLogin = () => {
 </script>
 
 <template>
+  <!-- Second factor, after a correct password -->
+  <TwoFactorChallenge
+    v-if="twoFactorChallenge"
+    :challenge="twoFactorChallenge"
+    @success="onTwoFactorSuccess"
+    @cancel="onTwoFactorCancel"
+  />
+
+  <!-- First-time setup, when the admin requires two-factor -->
+  <TwoFactorSetup
+    v-else-if="twoFactorSetup"
+    :setup="twoFactorSetup"
+    @success="onTwoFactorSuccess"
+    @cancel="onTwoFactorCancel"
+  />
+
   <!-- Verification Code Screen -->
-  <div class="auth-container" v-if="verificationMode">
+  <div class="auth-container" v-else-if="verificationMode">
     <div class="auth-container-inner">
       <h1>{{ $t('auth.verify_email') }}</h1>
       <p>{{ $t('auth.verification_code_sent', { email: registrationEmail }) }}</p>
@@ -349,7 +557,13 @@ const switchToLogin = () => {
         <p v-else>{{ loginMessage }}</p>
         <div class="input-container">
           <label for="email">{{ $t('auth.email') }}</label>
-          <input type="text" v-model="email" :placeholder="$t('auth.email')" @keyup.enter="moveToPassword" />
+          <input
+            type="text"
+            v-model="email"
+            :placeholder="$t('auth.email')"
+            :autocomplete="passkeyLoginEnabled ? 'username webauthn' : 'username'"
+            @keyup.enter="moveToPassword"
+          />
         </div>
         <div class="input-container">
           <label for="password">{{ $t('auth.password') }}</label>
@@ -370,6 +584,14 @@ const switchToLogin = () => {
           </div>
           <div class="col-6 pe-0">
             <a href="" @click.prevent="forgotPasswordMode = true">{{ $t('auth.forgot_password') }}</a>
+          </div>
+        </div>
+        <div class="row mt-3 w-100" v-if="passkeyLoginEnabled">
+          <div class="col ps-0 pe-0">
+            <button class="block secondary" @click="attemptPasskeyLogin" :disabled="passkeyBusy">
+              <Fingerprint />
+              {{ $t('auth.passkey_login.button') }}
+            </button>
           </div>
         </div>
 

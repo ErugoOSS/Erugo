@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\AuthTokens;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +24,9 @@ use Illuminate\Auth\Events\PasswordReset;
 use App\Models\ReverseShareInvite;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Contracts\Encryption\DecryptException;
+use App\Services\TwoFactor;
+use App\Services\Passkeys;
+use App\Services\AppPasskeyHandoff;
 
 
 class AuthController extends Controller
@@ -48,18 +52,18 @@ class AuthController extends Controller
         $credentials = $request->only('email', 'password');
         $credentials['email'] = strtolower(trim($credentials['email']));
 
-        if (!Auth::attempt($credentials)) {
+        // Check the password without opening a session: the second factor
+        // may still be needed.
+        if (!Auth::validate($credentials)) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized'
             ], 401);
         }
 
-        $user = Auth::user();
+        $user = Auth::getLastAttempted();
 
         if (!$user->active) {
-            Auth::logout();
-
             // The password was right but the email was never verified, which
             // older versions didn't enforce. Tell the login page so it can show
             // the code screen, where a new code can be sent.
@@ -77,7 +81,230 @@ class AuthController extends Controller
             ], 403);
         }
 
-        return $this->respondWithToken($user);
+        return $this->respondWithToken($user, TwoFactor::VIA_PASSWORD);
+    }
+
+    /**
+     * Finish a password sign-in with a code from the authenticator app or a
+     * recovery code.
+     */
+    public function twoFactorLogin(Request $request, TwoFactor $twoFactor)
+    {
+        $request->validate([
+            'two_factor_token' => 'required|string',
+            'method' => 'required|in:totp,recovery',
+            'code' => 'required|string|max:64',
+        ]);
+
+        $result = $twoFactor->answerWithCode($request->two_factor_token, $request->input('method'), $request->code);
+
+        return $result instanceof User ? $this->respondWithToken($result, TwoFactor::VIA_SECOND_FACTOR) : $result;
+    }
+
+    public function twoFactorPasskeyOptions(Request $request, TwoFactor $twoFactor, Passkeys $passkeys)
+    {
+        $request->validate(['two_factor_token' => 'required|string']);
+
+        return $twoFactor->passkeyOptions($request->two_factor_token, $passkeys);
+    }
+
+    public function twoFactorPasskeyLogin(Request $request, TwoFactor $twoFactor, Passkeys $passkeys)
+    {
+        $request->validate([
+            'two_factor_token' => 'required|string',
+            'credential' => 'required|array',
+        ]);
+
+        $result = $twoFactor->answerWithPasskey($request->two_factor_token, $request->input('credential'), $passkeys);
+
+        return $result instanceof User ? $this->respondWithToken($result, TwoFactor::VIA_SECOND_FACTOR) : $result;
+    }
+
+    // ----- the mobile app's passkey page --------------------------------------
+    //
+    // The app can't use the server's passkeys itself, so it opens
+    // /auth/app-passkey in a browser sheet. These two endpoints run the
+    // passkey check for that page. See AppPasskeyHandoff.
+
+    public function appPasskeyOptions(Request $request, AppPasskeyHandoff $handoff, Passkeys $passkeys)
+    {
+        $request->validate(['state' => 'required|string|size:64']);
+
+        return $handoff->options($request->state, $passkeys);
+    }
+
+    public function appPasskeyAnswer(Request $request, AppPasskeyHandoff $handoff, Passkeys $passkeys)
+    {
+        $request->validate([
+            'state' => 'required|string|size:64',
+            'credential' => 'required|array',
+        ]);
+
+        return $handoff->answer($request->state, $request->input('credential'), $passkeys);
+    }
+
+    // ----- first-time setup when the admin policy requires two-factor -------
+    //
+    // A user who must have two-factor but has none gets a setup token after
+    // the password instead of a session. These four endpoints are all it
+    // works for. They don't ask for the password again: it was just checked.
+
+    public function twoFactorSetupTotp(Request $request, TwoFactor $twoFactor)
+    {
+        $request->validate(['setup_token' => 'required|string']);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $twoFactor->startTotp($user),
+        ]);
+    }
+
+    public function twoFactorSetupTotpConfirm(Request $request, TwoFactor $twoFactor)
+    {
+        $request->validate([
+            'setup_token' => 'required|string',
+            'code' => 'required|string|max:16',
+        ]);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        return $this->finishTwoFactorSetup($request->setup_token, $user, $twoFactor->confirmTotp($user, $request->code));
+    }
+
+    public function twoFactorSetupPasskeyOptions(Request $request, TwoFactor $twoFactor, Passkeys $passkeys)
+    {
+        $request->validate(['setup_token' => 'required|string']);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => ['options' => $passkeys->registrationOptions($user)],
+        ]);
+    }
+
+    public function twoFactorSetupPasskey(Request $request, TwoFactor $twoFactor, Passkeys $passkeys)
+    {
+        $request->validate([
+            'setup_token' => 'required|string',
+            'name' => 'nullable|string|max:100',
+            'credential' => 'required|array',
+        ]);
+
+        $user = $twoFactor->userForSetupToken($request->setup_token);
+        if (!$user) {
+            return $twoFactor->setupExpired();
+        }
+
+        $result = $twoFactor->addPasskey($user, $request->input('credential'), (string) $request->input('name', ''), $passkeys);
+
+        return $this->finishTwoFactorSetup($request->setup_token, $user, $result);
+    }
+
+    /**
+     * Once the first factor is saved, open the session and hand over the
+     * recovery codes, which are shown once.
+     */
+    private function finishTwoFactorSetup(string $token, User $user, array|JsonResponse $result)
+    {
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        app(TwoFactor::class)->completeSetup($token);
+
+        $response = $this->respondWithToken($user->fresh(), TwoFactor::VIA_SECOND_FACTOR);
+        $data = $response->getData(true);
+        $data['data']['recovery_codes'] = $result['recovery_codes'];
+
+        return $response->setData($data);
+    }
+
+    // ----- signing in with just a passkey ------------------------------------
+    //
+    // Only when an admin has turned on passkey_login_enabled. The passkey is
+    // checked with user verification, so it stands in for both the password
+    // and the second step.
+
+    public function passkeyLoginOptions(Passkeys $passkeys)
+    {
+        if (!app(TwoFactor::class)->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $token = Str::random(64);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'token' => $token,
+                'options' => $passkeys->discoverableOptions($token),
+            ],
+        ]);
+    }
+
+    public function passkeyLogin(Request $request, Passkeys $passkeys)
+    {
+        if (!app(TwoFactor::class)->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $request->validate([
+            'token' => 'required|string',
+            'credential' => 'required|array',
+        ]);
+
+        // Unknown passkey, wrong account or a failed check all get the same
+        // answer. Guests have no passkeys, but are turned away here as well.
+        $user = $passkeys->verifyDiscoverable($request->token, $request->input('credential'));
+        if (!$user || $user->is_guest) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'PASSKEY_LOGIN_FAILED',
+                'message' => 'This passkey could not be used to sign in',
+            ], 401);
+        }
+
+        // The same checks as a password sign-in. The passkey has proved who
+        // this is, so the email can go back for the code screen.
+        if (!$user->active) {
+            if (AccountActivation::awaitingVerification($user)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'EMAIL_NOT_VERIFIED',
+                    'message' => 'Account is not active',
+                    'data' => ['email' => $user->email],
+                ], 403);
+            }
+
+            return response()->json([
+                'status' => 'error',
+                'code' => 'ACCOUNT_NOT_ACTIVE',
+                'message' => 'Account is not active'
+            ], 403);
+        }
+
+        return $this->respondWithToken($user, TwoFactor::VIA_PASSKEY);
+    }
+
+    private function passkeyLoginOff()
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'PASSKEY_LOGIN_DISABLED',
+            'message' => 'Signing in with a passkey is not turned on',
+        ], 404);
     }
 
     //refresh the token
@@ -110,7 +337,11 @@ class AuthController extends Controller
             ], 403);
         }
 
-        return $this->respondWithToken($user);
+        // Refresh tokens are only issued once the second factor is done. An
+        // SSO session stays one, so the two-factor policy leaves it alone.
+        $via = AuthTokens::refreshTokenIsFromSso($refreshToken) ? TwoFactor::VIA_SSO : TwoFactor::VIA_REFRESH;
+
+        return $this->respondWithToken($user, $via);
     }
 
     //logout the user
@@ -302,8 +533,31 @@ class AuthController extends Controller
         return cookie('refresh_token', $value, $minutes, null, null, request()->isSecure(), true);
     }
 
-    private function respondWithToken($user)
+    /**
+     * Open a session. Every web path that signs someone in comes through
+     * here and says how, so the second factor can't be skipped by a path
+     * that forgets to ask for it.
+     */
+    private function respondWithToken($user, string $via = TwoFactor::VIA_PASSWORD)
     {
+        $twoFactor = app(TwoFactor::class);
+        if ($twoFactor->isRequired($user, $via)) {
+            return $twoFactor->challengeResponse($user);
+        }
+        if ($twoFactor->needsSetup($user, $via)) {
+            // A session from before the admin required two-factor ends here.
+            // The next sign-in shows the setup screen.
+            if ($via === TwoFactor::VIA_REFRESH) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'TWO_FACTOR_SETUP_REQUIRED',
+                    'message' => 'Your administrator now requires two-factor authentication. Sign in again to set it up.',
+                ], 401);
+            }
+
+            return $twoFactor->setupRequiredResponse($user);
+        }
+
         $token = Auth::login($user);
 
         if (!$token) {
@@ -314,7 +568,7 @@ class AuthController extends Controller
         }
 
         $refreshMinutes = config('jwt.refresh_token_ttl.web');
-        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);
+        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes, $via === TwoFactor::VIA_SSO);
 
         $cookie = $this->refreshTokenCookie($refreshToken, $refreshMinutes);
 
@@ -415,6 +669,22 @@ class AuthController extends Controller
                     'status' => 'error',
                     'message' => 'Account is not active'
                 ], 403);
+            }
+
+            // The reset link only proves access to the email account, so a
+            // user with 2FA still needs the second factor to sign in.
+            $twoFactor = app(TwoFactor::class);
+            if ($twoFactor->isRequired($user, TwoFactor::VIA_PASSWORD)) {
+                return $twoFactor->challengeResponse(
+                    $user,
+                    'Your password has been changed. Enter a code to finish signing in.'
+                );
+            }
+            if ($twoFactor->needsSetup($user, TwoFactor::VIA_PASSWORD)) {
+                return $twoFactor->setupRequiredResponse(
+                    $user,
+                    'Your password has been changed. Your administrator requires two-factor authentication, so set it up to finish signing in.'
+                );
             }
 
             $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes);

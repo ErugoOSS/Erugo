@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PasswordTokens;
 use App\Services\AccountActivation;
+use App\Services\TwoFactor;
+use App\Services\AppPasskeyHandoff;
 use App\Models\Setting;
 use App\Models\ReverseShareInvite;
 use App\Models\LiveshareInvite;
@@ -76,7 +78,9 @@ class AppAuthController extends Controller
 
         $credentials = $request->only('email', 'password');
 
-        if (!Auth::attempt($credentials)) {
+        // Check the password without opening a session: the second factor
+        // may still be needed.
+        if (!Auth::validate($credentials)) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'AUTH_INVALID_CREDENTIALS',
@@ -84,10 +88,9 @@ class AppAuthController extends Controller
             ], 401);
         }
 
-        $user = Auth::user();
+        $user = Auth::getLastAttempted();
 
         if (!$user->active) {
-            Auth::logout();
             return response()->json([
                 'status' => 'error',
                 'code' => 'AUTH_ACCOUNT_INACTIVE',
@@ -102,6 +105,214 @@ class AppAuthController extends Controller
         }
 
         return $this->respondWithTokens($user, $request->input('device_name'));
+    }
+
+    /**
+     * Finish a password sign-in that answered TWO_FACTOR_REQUIRED, with a
+     * code from the authenticator app or a recovery code. Passkeys aren't
+     * offered here: a native app can't use the site's passkeys without
+     * associated domains set up for the server.
+     */
+    public function twoFactor(Request $request, TwoFactor $twoFactor): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'two_factor_token' => 'required|string',
+            'method' => 'required|in:totp,recovery',
+            'code' => 'required|string|max:64',
+            'device_name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        $result = $twoFactor->answerWithCode($request->two_factor_token, $request->input('method'), $request->code);
+
+        return $result instanceof User
+            ? $this->respondWithTokens($result, $request->input('device_name'), 'Authentication successful', TwoFactor::VIA_SECOND_FACTOR)
+            : $result;
+    }
+
+    /**
+     * Start answering a sign-in challenge with a passkey. The app opens the
+     * returned page in a browser sheet (ASWebAuthenticationSession), which
+     * sends it back to <callback_scheme>://two-factor-callback with a code
+     * for twoFactorPasskeyComplete. See AppPasskeyHandoff.
+     */
+    public function twoFactorPasskeyInitiate(Request $request, AppPasskeyHandoff $handoff): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'two_factor_token' => 'required|string',
+            'callback_scheme' => AppCallbackScheme::rules(),
+            'device_name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        // Passkeys belong to this host name, so the page has to be on it,
+        // over HTTPS like the SSO callback.
+        $pageUrl = 'https://' . $request->getHttpHost() . '/auth/app-passkey';
+
+        $result = $handoff->start(
+            $request->two_factor_token,
+            strtolower($request->callback_scheme),
+            $request->input('device_name'),
+            $pageUrl
+        );
+
+        return $result instanceof JsonResponse
+            ? $result
+            : response()->json(['status' => 'success', 'data' => $result]);
+    }
+
+    /**
+     * Finish a passkey sign-in: swap the code from the callback for tokens.
+     */
+    public function twoFactorPasskeyComplete(Request $request, AppPasskeyHandoff $handoff, TwoFactor $twoFactor): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'code' => 'required|string|max:128',
+            'state' => 'required|string|size:64',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        $result = $handoff->complete($request->code, $request->state);
+        if (!$result) {
+            return $twoFactor->challengeExpired();
+        }
+
+        [$user, $deviceName] = $result;
+
+        return $this->respondWithTokens($user, $deviceName, 'Authentication successful', TwoFactor::VIA_SECOND_FACTOR);
+    }
+
+    /**
+     * Start signing in with just a passkey, when the admin allows it. Works
+     * like twoFactorPasskeyInitiate, without a password first: the page asks
+     * for any passkey saved for this server and sends the browser back to
+     * <callback_scheme>://passkey-callback with a code for passkeyComplete.
+     */
+    public function passkeyInitiate(Request $request, AppPasskeyHandoff $handoff, TwoFactor $twoFactor): JsonResponse
+    {
+        if (!$twoFactor->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $validator = Validator::make($request->all(), [
+            'callback_scheme' => AppCallbackScheme::rules(),
+            'device_name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $handoff->startSignIn(
+                strtolower($request->callback_scheme),
+                $request->input('device_name'),
+                'https://' . $request->getHttpHost() . '/auth/app-passkey/sign-in'
+            ),
+        ]);
+    }
+
+    /**
+     * Finish a passkey-only sign-in: swap the code from the callback for
+     * tokens. The account checks match a password sign-in.
+     */
+    public function passkeyComplete(Request $request, AppPasskeyHandoff $handoff, TwoFactor $twoFactor): JsonResponse
+    {
+        if (!$twoFactor->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $validator = Validator::make($request->all(), [
+            'code' => 'required|string|max:128',
+            'state' => 'required|string|size:64',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        $result = $handoff->complete($request->code, $request->state, signIn: true);
+        if (!$result) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'PASSKEY_LOGIN_EXPIRED',
+                'message' => 'This sign-in has expired. Please try again.',
+            ], 422);
+        }
+
+        [$user, $deviceName] = $result;
+
+        if (!$user->active) {
+            $awaitingVerification = AccountActivation::awaitingVerification($user);
+
+            return response()->json([
+                'status' => 'error',
+                'code' => 'AUTH_ACCOUNT_INACTIVE',
+                'message' => 'Account is not active',
+                // As after a password, plus the email: the app didn't ask
+                // for it, and needs it to send and check a new code.
+                'data' => array_filter([
+                    'email_verification_required' => $awaitingVerification,
+                    'email' => $awaitingVerification ? $user->email : null,
+                ], fn ($value) => $value !== null),
+            ], 403);
+        }
+
+        return $this->respondWithTokens($user, $deviceName, 'Authentication successful', TwoFactor::VIA_PASSKEY);
+    }
+
+    private function passkeyLoginOff(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'PASSKEY_LOGIN_DISABLED',
+            'message' => 'Signing in with a passkey is not turned on',
+        ], 404);
     }
 
     /**
@@ -147,10 +358,15 @@ class AppAuthController extends Controller
                 ], 403);
             }
 
+            // Refresh tokens are only issued once the second factor is done. An
+            // SSO session stays one, so the two-factor policy leaves it alone.
+            // Read before the token is invalidated, which makes it unreadable.
+            $via = AuthTokens::refreshTokenIsFromSso($refreshToken) ? TwoFactor::VIA_SSO : TwoFactor::VIA_REFRESH;
+
             // Invalidate old token and generate new ones
             Auth::invalidate();
-            
-            return $this->respondWithTokens($user, null, 'Token refreshed');
+
+            return $this->respondWithTokens($user, null, 'Token refreshed', $via);
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
@@ -265,6 +481,17 @@ class AppAuthController extends Controller
 
         if ($status === Password::PASSWORD_RESET) {
             $user = User::where('email', $request->email)->first();
+
+            // The reset link only proves access to the email account, so a
+            // user with 2FA still needs the second factor to sign in.
+            $twoFactor = app(TwoFactor::class);
+            if ($user->active && $twoFactor->isRequired($user, TwoFactor::VIA_PASSWORD)) {
+                return $twoFactor->challengeResponse(
+                    $user,
+                    'Your password has been changed. Enter a code to finish signing in.'
+                );
+            }
+
             return $this->respondWithTokens($user);
         }
 
@@ -632,8 +859,12 @@ class AppAuthController extends Controller
     /**
      * Respond with access and refresh tokens in body (for native apps)
      */
-    private function respondWithTokens(User $user, ?string $deviceName = null, string $message = 'Authentication successful'): JsonResponse
-    {
+    private function respondWithTokens(
+        User $user,
+        ?string $deviceName = null,
+        string $message = 'Authentication successful',
+        string $via = TwoFactor::VIA_PASSWORD
+    ): JsonResponse {
         // Every path that hands out tokens comes through here, including
         // password reset and linking an SSO provider, so check once more.
         if (!$user->active) {
@@ -642,6 +873,20 @@ class AppAuthController extends Controller
                 'code' => 'AUTH_ACCOUNT_INACTIVE',
                 'message' => 'Account is not active'
             ], 403);
+        }
+
+        // Each caller says how the session is being opened. Anything that
+        // doesn't say counts as a password sign-in and needs the second
+        // factor if the user has one.
+        $twoFactor = app(TwoFactor::class);
+        if ($twoFactor->isRequired($user, $via)) {
+            return $twoFactor->challengeResponse($user);
+        }
+        // The app can't add a second factor, so someone the admin requires
+        // to have one is sent to the web. A refresh gets 401 so the app
+        // signs out, and the next sign-in shows this message.
+        if ($twoFactor->needsSetup($user, $via)) {
+            return $twoFactor->setupOnWebResponse($via === TwoFactor::VIA_REFRESH ? 401 : 403);
         }
 
         $accessToken = Auth::login($user);
@@ -655,7 +900,7 @@ class AppAuthController extends Controller
         }
 
         // Generate refresh token with 30-day TTL
-        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL());
+        $refreshToken = AuthTokens::issueRefreshToken($user, $this->getRefreshTokenTTL(), $via === TwoFactor::VIA_SSO);
 
         return response()->json([
             'status' => 'success',
@@ -834,7 +1079,7 @@ class AppAuthController extends Controller
                 $this->linkProviderToUser($user, $provider, $authProviderUser);
                 $authState->delete();
 
-                return $this->respondWithTokens($user, $authState->device_name);
+                return $this->respondWithTokens($user, $authState->device_name, 'Authentication successful', TwoFactor::VIA_SSO);
             }
 
             // Normal login flow
@@ -864,7 +1109,7 @@ class AppAuthController extends Controller
                 }
 
                 $authState->delete();
-                return $this->respondWithTokens($user, $authState->device_name);
+                return $this->respondWithTokens($user, $authState->device_name, 'Authentication successful', TwoFactor::VIA_SSO);
             }
 
             // No linked account found, try to find a user with the same email
@@ -917,7 +1162,7 @@ class AppAuthController extends Controller
             $this->linkProviderToUser($user, $provider, $authProviderUser);
             $authState->delete();
 
-            return $this->respondWithTokens($user, $authState->device_name);
+            return $this->respondWithTokens($user, $authState->device_name, 'Authentication successful', TwoFactor::VIA_SSO);
         } catch (\Exception $e) {
             $authState->delete();
             \Log::error('External auth complete failed: ' . $e->getMessage());

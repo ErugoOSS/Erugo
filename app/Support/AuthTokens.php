@@ -8,14 +8,22 @@ use Illuminate\Support\Facades\Auth;
 class AuthTokens
 {
     public const REFRESH = 'refresh';
+    public const FROM_SSO = 'sso';
 
     /**
      * Issue a refresh token. It's marked as one, so the refresh endpoints can
-     * tell it apart from a 60-minute access token.
+     * tell it apart from a 60-minute access token. A session that started
+     * with SSO is marked too, so a two-factor policy, which doesn't apply to
+     * SSO, doesn't end it at the next refresh.
      */
-    public static function issueRefreshToken(User $user, int $minutes): string
+    public static function issueRefreshToken(User $user, int $minutes, bool $fromSso = false): string
     {
-        $token = Auth::setTTL($minutes)->claims(['typ' => self::REFRESH])->tokenById($user->id);
+        $claims = ['typ' => self::REFRESH];
+        if ($fromSso) {
+            $claims['via'] = self::FROM_SSO;
+        }
+
+        $token = Auth::setTTL($minutes)->claims($claims)->tokenById($user->id);
 
         // Inline claims and the TTL stay on the JWT instance, so put them back
         // or the next token made in this request would be a refresh token too.
@@ -79,6 +87,25 @@ class AuthTokens
         }
 
         return $user;
+    }
+
+    /**
+     * Whether a refresh token belongs to a session that started with SSO.
+     * Tokens from before this was recorded count as password sessions.
+     */
+    public static function refreshTokenIsFromSso(?string $token): bool
+    {
+        if (!$token) {
+            return false;
+        }
+
+        try {
+            $payload = Auth::setToken($token)->getPayload();
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        return self::claim($payload, 'via') === self::FROM_SSO;
     }
 
     /**

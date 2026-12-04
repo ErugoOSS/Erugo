@@ -94,6 +94,12 @@ final class SettingAccess
         'self_registration_allow_any_domain' => SettingVisibility::Admin,
         'self_registration_allowed_domains' => SettingVisibility::Admin,
 
+        // system.security. The sign-in screen doesn't need it: the server
+        // says when someone has to set up two-factor.
+        'mfa_required_for' => SettingVisibility::Admin,
+        // The sign-in screen shows the passkey button when this is on.
+        'passkey_login_enabled' => SettingVisibility::Public,
+
         // system.licence. Admin rather than Secret: /api/app/v1/config hands the
         // licence to every signed-in mobile app, so hiding it from admins here
         // would protect nothing.
