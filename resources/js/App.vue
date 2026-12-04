@@ -126,6 +126,10 @@ const setMode = () => {
     // Opened by the mobile app in a browser sheet, to use a passkey
     store.setMode('app_passkey')
     setPageTitle('Two-factor authentication')
+  } else if (window.location.pathname === '/auth/app-passkey/sign-in') {
+    // The same, to sign in with just a passkey
+    store.setMode('app_passkey')
+    setPageTitle('Sign in with a passkey')
   } else if (isSettingsRoute()) {
     // Landed straight on /settings: the upload page sits underneath, so
     // closing settings (or logging in first) leaves you somewhere useful.

@@ -104,7 +104,10 @@
     "passkey_login": {
       "button": "Inloggen met een passkey",
       "failed": "Met deze passkey kun je niet inloggen.",
-      "not_active": "Dit account is uitgeschakeld."
+      "not_active": "Dit account is uitgeschakeld.",
+      "app_description": "Gebruik je passkey om in de app in te loggen.",
+      "app_unsupported": "Deze browser kan geen passkeys gebruiken. Ga terug naar de app en log op een andere manier in.",
+      "turned_off": "Inloggen met een passkey is uitgeschakeld."
     },
     "two_factor_setup": {
       "title": "Tweestapsverificatie instellen",

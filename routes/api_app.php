@@ -42,6 +42,8 @@ Route::group(['prefix' => 'auth'], function () {
     Route::post('two-factor', 'AppAuthController@twoFactor')->name('app.auth.twoFactor')->middleware('throttle:auth-two-factor');
     Route::post('two-factor/passkey/initiate', 'AppAuthController@twoFactorPasskeyInitiate')->name('app.auth.twoFactor.passkeyInitiate')->middleware('throttle:auth-two-factor');
     Route::post('two-factor/passkey/complete', 'AppAuthController@twoFactorPasskeyComplete')->name('app.auth.twoFactor.passkeyComplete')->middleware('throttle:auth-two-factor');
+    Route::post('passkey/initiate', 'AppAuthController@passkeyInitiate')->name('app.auth.passkey.initiate')->middleware('throttle:auth-two-factor');
+    Route::post('passkey/complete', 'AppAuthController@passkeyComplete')->name('app.auth.passkey.complete')->middleware('throttle:auth-two-factor');
 
     // Self-registration routes
     Route::post('register', 'AppAuthController@register')->name('app.auth.register')->middleware('throttle:auth-register');

@@ -104,7 +104,10 @@
     "passkey_login": {
       "button": "Sign in with a passkey",
       "failed": "That passkey couldn't be used to sign in.",
-      "not_active": "This account has been turned off."
+      "not_active": "This account has been turned off.",
+      "app_description": "Use your passkey to sign in to the app.",
+      "app_unsupported": "This browser can't use passkeys. Go back to the app and sign in another way.",
+      "turned_off": "Signing in with a passkey has been turned off."
     },
     "two_factor_setup": {
       "title": "Set up two-factor authentication",

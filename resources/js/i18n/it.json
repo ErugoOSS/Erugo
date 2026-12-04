@@ -104,7 +104,10 @@
     "passkey_login": {
       "button": "Accedi con una passkey",
       "failed": "Non è possibile accedere con questa passkey.",
-      "not_active": "Questo account è disattivato."
+      "not_active": "Questo account è disattivato.",
+      "app_description": "Usa la tua passkey per accedere all'app.",
+      "app_unsupported": "Questo browser non supporta le passkey. Torna all'app e accedi in un altro modo.",
+      "turned_off": "L'accesso con passkey è stato disattivato."
     },
     "two_factor_setup": {
       "title": "Configura l'autenticazione a due fattori",

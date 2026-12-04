@@ -213,6 +213,109 @@ class AppAuthController extends Controller
     }
 
     /**
+     * Start signing in with just a passkey, when the admin allows it. Works
+     * like twoFactorPasskeyInitiate, without a password first: the page asks
+     * for any passkey saved for this server and sends the browser back to
+     * <callback_scheme>://passkey-callback with a code for passkeyComplete.
+     */
+    public function passkeyInitiate(Request $request, AppPasskeyHandoff $handoff, TwoFactor $twoFactor): JsonResponse
+    {
+        if (!$twoFactor->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $validator = Validator::make($request->all(), [
+            'callback_scheme' => AppCallbackScheme::rules(),
+            'device_name' => 'nullable|string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $handoff->startSignIn(
+                strtolower($request->callback_scheme),
+                $request->input('device_name'),
+                'https://' . $request->getHttpHost() . '/auth/app-passkey/sign-in'
+            ),
+        ]);
+    }
+
+    /**
+     * Finish a passkey-only sign-in: swap the code from the callback for
+     * tokens. The account checks match a password sign-in.
+     */
+    public function passkeyComplete(Request $request, AppPasskeyHandoff $handoff, TwoFactor $twoFactor): JsonResponse
+    {
+        if (!$twoFactor->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $validator = Validator::make($request->all(), [
+            'code' => 'required|string|max:128',
+            'state' => 'required|string|size:64',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Validation failed',
+                'data' => [
+                    'errors' => $validator->errors()
+                ]
+            ], 422);
+        }
+
+        $result = $handoff->complete($request->code, $request->state, signIn: true);
+        if (!$result) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'PASSKEY_LOGIN_EXPIRED',
+                'message' => 'This sign-in has expired. Please try again.',
+            ], 422);
+        }
+
+        [$user, $deviceName] = $result;
+
+        if (!$user->active) {
+            $awaitingVerification = AccountActivation::awaitingVerification($user);
+
+            return response()->json([
+                'status' => 'error',
+                'code' => 'AUTH_ACCOUNT_INACTIVE',
+                'message' => 'Account is not active',
+                // As after a password, plus the email: the app didn't ask
+                // for it, and needs it to send and check a new code.
+                'data' => array_filter([
+                    'email_verification_required' => $awaitingVerification,
+                    'email' => $awaitingVerification ? $user->email : null,
+                ], fn ($value) => $value !== null),
+            ], 403);
+        }
+
+        return $this->respondWithTokens($user, $deviceName, 'Authentication successful', TwoFactor::VIA_PASSKEY);
+    }
+
+    private function passkeyLoginOff(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'PASSKEY_LOGIN_DISABLED',
+            'message' => 'Signing in with a passkey is not turned on',
+        ], 404);
+    }
+
+    /**
      * Refresh the access token using a refresh token
      */
     public function refresh(Request $request): JsonResponse

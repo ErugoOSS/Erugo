@@ -104,7 +104,10 @@
     "passkey_login": {
       "button": "Mit Passkey anmelden",
       "failed": "Mit diesem Passkey ist keine Anmeldung möglich.",
-      "not_active": "Dieses Konto ist deaktiviert."
+      "not_active": "Dieses Konto ist deaktiviert.",
+      "app_description": "Verwende deinen Passkey, um dich in der App anzumelden.",
+      "app_unsupported": "Dieser Browser kann keine Passkeys verwenden. Geh zurück zur App und melde dich anders an.",
+      "turned_off": "Die Anmeldung mit Passkey wurde deaktiviert."
     },
     "two_factor_setup": {
       "title": "Zwei-Faktor-Authentifizierung einrichten",

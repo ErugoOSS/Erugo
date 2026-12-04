@@ -104,7 +104,10 @@
     "passkey_login": {
       "button": "Se connecter avec une clé d'accès",
       "failed": "Cette clé d'accès ne permet pas de se connecter.",
-      "not_active": "Ce compte est désactivé."
+      "not_active": "Ce compte est désactivé.",
+      "app_description": "Utilisez votre clé d'accès pour vous connecter à l'application.",
+      "app_unsupported": "Ce navigateur ne prend pas en charge les clés d'accès. Revenez à l'application et connectez-vous autrement.",
+      "turned_off": "La connexion avec une clé d'accès a été désactivée."
     },
     "two_factor_setup": {
       "title": "Configurer l'authentification à deux facteurs",
