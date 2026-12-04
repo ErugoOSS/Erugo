@@ -97,6 +97,11 @@
       "locked": "Zu viele falsche Codes. Warte eine Weile und versuche es dann erneut.",
       "passkey_failed": "Der Passkey hat nicht funktioniert. Versuche es erneut oder nutze eine andere Methode."
     },
+    "passkey_login": {
+      "button": "Mit Passkey anmelden",
+      "failed": "Mit diesem Passkey ist keine Anmeldung möglich.",
+      "not_active": "Dieses Konto ist deaktiviert."
+    },
     "two_factor_setup": {
       "title": "Zwei-Faktor-Authentifizierung einrichten",
       "description": "Dein Administrator verlangt bei der Anmeldung einen zweiten Schritt. Wähle aus, wie du ihn erledigen möchtest.",
@@ -1021,7 +1026,11 @@
       "two_factor_required_for_none": "Nicht erforderlich",
       "two_factor_required_for_admins": "Administratoren",
       "two_factor_required_for_everyone": "Alle",
-      "two_factor_required_for_help": "Wer sich über einen Auth Provider anmeldet, wird nicht nach einem Code gefragt."
+      "two_factor_required_for_help": "Wer sich über einen Auth Provider anmeldet, wird nicht nach einem Code gefragt.",
+      "passkey_login_enabled": "Anmeldung nur mit Passkey erlauben",
+      "passkey_login_enabled_help": "Funktioniert mit Passkeys, die unter Mein Konto → Zwei-Faktor-Authentifizierung hinzugefügt wurden.",
+      "passkey_login": "Anmeldung mit Passkey",
+      "passkey_login_description": "Zeigt auf der Anmeldeseite die Schaltfläche „Mit Passkey anmelden“, und Browser, die es unterstützen, schlagen gespeicherte Passkeys im E-Mail-Feld vor. Der Passkey wird mit PIN, Fingerabdruck oder Gesicht entsperrt. Er zählt deshalb als Passwort und als zweiter Schritt und erfüllt die Zwei-Faktor-Regel oben. Die mobile App meldet sich weiterhin mit Passwort an."
     },
     "system_auth_provider_info_link": "Über {name}",
     "table": {

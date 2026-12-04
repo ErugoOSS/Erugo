@@ -24,6 +24,17 @@ const descriptors = (list = []) => list.map((item) => ({ ...item, id: fromBase64
 export const passkeysSupported = () =>
   typeof window !== 'undefined' && !!window.PublicKeyCredential && !!navigator.credentials
 
+// Whether the browser can offer passkeys in a field's autofill list
+// (autocomplete="username webauthn").
+export const passkeyAutofillSupported = async () => {
+  if (!passkeysSupported() || !window.PublicKeyCredential.isConditionalMediationAvailable) return false
+  try {
+    return await window.PublicKeyCredential.isConditionalMediationAvailable()
+  } catch {
+    return false
+  }
+}
+
 export const createPasskey = async (options) => {
   const publicKey = {
     ...options,
@@ -45,13 +56,19 @@ export const createPasskey = async (options) => {
   }
 }
 
-export const getPasskeyAssertion = async (options) => {
+// mediation: 'conditional' waits for the user to pick a passkey from autofill
+// instead of opening the browser's passkey window. Pass an AbortSignal to be
+// able to cancel that wait.
+export const getPasskeyAssertion = async (options, { mediation, signal } = {}) => {
   const publicKey = {
     ...options,
     challenge: fromBase64Url(options.challenge),
     allowCredentials: descriptors(options.allowCredentials)
   }
-  const credential = await navigator.credentials.get({ publicKey })
+  const request = { publicKey }
+  if (mediation) request.mediation = mediation
+  if (signal) request.signal = signal
+  const credential = await navigator.credentials.get(request)
   return {
     id: credential.id,
     rawId: toBase64Url(credential.rawId),

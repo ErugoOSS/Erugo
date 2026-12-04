@@ -207,6 +207,82 @@ class AuthController extends Controller
         return $response->setData($data);
     }
 
+    // ----- signing in with just a passkey ------------------------------------
+    //
+    // Only when an admin has turned on passkey_login_enabled. The passkey is
+    // checked with user verification, so it stands in for both the password
+    // and the second step.
+
+    public function passkeyLoginOptions(Passkeys $passkeys)
+    {
+        if (!app(TwoFactor::class)->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $token = Str::random(64);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'token' => $token,
+                'options' => $passkeys->discoverableOptions($token),
+            ],
+        ]);
+    }
+
+    public function passkeyLogin(Request $request, Passkeys $passkeys)
+    {
+        if (!app(TwoFactor::class)->passkeyLoginEnabled()) {
+            return $this->passkeyLoginOff();
+        }
+
+        $request->validate([
+            'token' => 'required|string',
+            'credential' => 'required|array',
+        ]);
+
+        // Unknown passkey, wrong account or a failed check all get the same
+        // answer. Guests have no passkeys, but are turned away here as well.
+        $user = $passkeys->verifyDiscoverable($request->token, $request->input('credential'));
+        if (!$user || $user->is_guest) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'PASSKEY_LOGIN_FAILED',
+                'message' => 'This passkey could not be used to sign in',
+            ], 401);
+        }
+
+        // The same checks as a password sign-in. The passkey has proved who
+        // this is, so the email can go back for the code screen.
+        if (!$user->active) {
+            if (AccountActivation::awaitingVerification($user)) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'EMAIL_NOT_VERIFIED',
+                    'message' => 'Account is not active',
+                    'data' => ['email' => $user->email],
+                ], 403);
+            }
+
+            return response()->json([
+                'status' => 'error',
+                'code' => 'ACCOUNT_NOT_ACTIVE',
+                'message' => 'Account is not active'
+            ], 403);
+        }
+
+        return $this->respondWithToken($user, TwoFactor::VIA_PASSKEY);
+    }
+
+    private function passkeyLoginOff()
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'PASSKEY_LOGIN_DISABLED',
+            'message' => 'Signing in with a passkey is not turned on',
+        ], 404);
+    }
+
     //refresh the token
     public function refresh()
     {

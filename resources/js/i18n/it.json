@@ -97,6 +97,11 @@
       "locked": "Troppi codici errati. Aspetta un po' e riprova.",
       "passkey_failed": "La passkey non ha funzionato. Riprova o usa un altro metodo."
     },
+    "passkey_login": {
+      "button": "Accedi con una passkey",
+      "failed": "Non è possibile accedere con questa passkey.",
+      "not_active": "Questo account è disattivato."
+    },
     "two_factor_setup": {
       "title": "Configura l'autenticazione a due fattori",
       "description": "L'amministratore richiede un secondo passaggio quando accedi. Scegli come farlo.",
@@ -1021,7 +1026,11 @@
       "two_factor_required_for_none": "Non richiesta",
       "two_factor_required_for_admins": "Amministratori",
       "two_factor_required_for_everyone": "Tutti",
-      "two_factor_required_for_help": "A chi accede tramite un provider di autenticazione non viene chiesto alcun codice."
+      "two_factor_required_for_help": "A chi accede tramite un provider di autenticazione non viene chiesto alcun codice.",
+      "passkey_login_enabled": "Consenti l'accesso con la sola passkey",
+      "passkey_login_enabled_help": "Funziona con le passkey aggiunte in Il mio account → Autenticazione a due fattori.",
+      "passkey_login": "Accesso con passkey",
+      "passkey_login_description": "Aggiunge il pulsante \"Accedi con una passkey\" alla pagina di accesso, e i browser che lo supportano propongono le passkey salvate nel campo email. La passkey si sblocca con PIN, impronta o volto, quindi vale sia come password sia come secondo passaggio e rispetta la regola sull'autenticazione a due fattori qui sopra. L'app mobile accede ancora con la password."
     },
     "system_auth_provider_info_link": "Informazioni su {name}",
     "table": {

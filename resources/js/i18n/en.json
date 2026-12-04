@@ -97,6 +97,11 @@
       "locked": "Too many wrong codes. Wait a while and try again.",
       "passkey_failed": "The passkey didn't work. Try again or use another method."
     },
+    "passkey_login": {
+      "button": "Sign in with a passkey",
+      "failed": "That passkey couldn't be used to sign in.",
+      "not_active": "This account has been turned off."
+    },
     "two_factor_setup": {
       "title": "Set up two-factor authentication",
       "description": "Your administrator requires a second step when you sign in. Choose how you want to do it.",
@@ -1093,7 +1098,11 @@
       "two_factor_required_for_none": "Not required",
       "two_factor_required_for_admins": "Admins",
       "two_factor_required_for_everyone": "Everyone",
-      "two_factor_required_for_help": "People who sign in through an auth provider aren't asked for a code."
+      "two_factor_required_for_help": "People who sign in through an auth provider aren't asked for a code.",
+      "passkey_login_enabled": "Let people sign in with just a passkey",
+      "passkey_login_enabled_help": "Works with passkeys added under My Account → Two-factor authentication.",
+      "passkey_login": "Passkey sign-in",
+      "passkey_login_description": "Adds a \"Sign in with a passkey\" button to the sign-in page, and browsers that support it offer saved passkeys in the email field. The passkey is unlocked with a PIN, fingerprint or face, so it counts as both the password and the second step, and it meets the two-factor rule above. The mobile app still signs in with a password."
     },
     "system_auth_provider_info_link": "About {name}",
     "table": {

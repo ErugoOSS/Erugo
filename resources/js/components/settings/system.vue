@@ -85,6 +85,7 @@ const settings = ref({
   self_registration_allow_any_domain: true,
   self_registration_allowed_domains: '',
   mfa_required_for: 'none',
+  passkey_login_enabled: false,
   trusted_proxies: '',
   licence: ''
 })
@@ -1097,6 +1098,15 @@ const handleDeleteAuthProvider = async (id) => {
                   </select>
                   <p class="help-text">{{ $t('settings.system.two_factor_required_for_help') }}</p>
                 </div>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input type="checkbox" id="passkey_login_enabled" v-model="settings.passkey_login_enabled" />
+                    <label for="passkey_login_enabled">
+                      {{ $t('settings.system.passkey_login_enabled') }}
+                    </label>
+                  </div>
+                  <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
+                </div>
 
                 <hr class="my-4" />
 
@@ -1277,6 +1287,8 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.self_registration_allowed_domains_description') }}</p>
               <h6>{{ $t('settings.system.two_factor_policy') }}</h6>
               <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
+              <h6>{{ $t('settings.system.passkey_login') }}</h6>
+              <p>{{ $t('settings.system.passkey_login_description') }}</p>
               <h6>{{ $t('settings.system.auth_providers') }}</h6>
               <p>{{ $t('settings.system.auth_providers_description') }}</p>
               <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>

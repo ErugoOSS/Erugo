@@ -28,7 +28,8 @@ use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredentialUserEntity;
 
 /**
- * WebAuthn passkeys used as a second factor (web-auth/webauthn-lib).
+ * WebAuthn passkeys (web-auth/webauthn-lib), used as a second factor and,
+ * when an admin turns on passkey_login_enabled, to sign in on their own.
  *
  * The relying party id is the host the browser uses to reach Erugo, so
  * passkeys are bound to that domain. APP_URL can't be used for it: the
@@ -180,6 +181,70 @@ class Passkeys
         return true;
     }
 
+    /**
+     * Options for signing in with just a passkey. No account is named, so
+     * the browser offers whichever passkeys it holds for this site. User
+     * verification (PIN, fingerprint or face) is required, which is what
+     * lets the passkey stand in for both the password and the second step.
+     */
+    public function discoverableOptions(string $token): array
+    {
+        $options = PublicKeyCredentialRequestOptions::create(
+            random_bytes(32),
+            $this->rpId(),
+            [],
+            PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED,
+            self::TIMEOUT_MS,
+        );
+
+        $json = $this->serialize($options);
+        Cache::put($this->discoverableKey($token), $json, self::OPTIONS_TTL);
+
+        return json_decode($json, true);
+    }
+
+    /**
+     * Check a passkey-only sign-in and return who it belongs to, or null.
+     * Each set of options can be used once.
+     */
+    public function verifyDiscoverable(string $token, array $credential): ?User
+    {
+        $optionsJson = Cache::pull($this->discoverableKey($token));
+        if (!is_string($optionsJson)) {
+            return null;
+        }
+
+        try {
+            /** @var PublicKeyCredentialRequestOptions $options */
+            $options = $this->serializer()->deserialize($optionsJson, PublicKeyCredentialRequestOptions::class, 'json');
+            $publicKeyCredential = $this->parseCredential($credential);
+            $response = $publicKeyCredential->response;
+
+            // The passkey has to say which account it belongs to. Passkeys
+            // are saved with the user's ID as that answer.
+            if (!$response instanceof AuthenticatorAssertionResponse || $response->userHandle === null) {
+                return null;
+            }
+
+            $passkey = UserPasskey::where('credential_id', Base64UrlSafe::encodeUnpadded($publicKeyCredential->rawId))->first();
+            if (!$passkey || !hash_equals((string) $passkey->user_id, $response->userHandle)) {
+                return null;
+            }
+
+            $source = AuthenticatorAssertionResponseValidator::create($this->ceremonies()->requestCeremony())
+                ->check($this->loadSource($passkey), $response, $options, $this->rpId(), $response->userHandle);
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+
+        $passkey->credential_source = $this->serialize($source);
+        $passkey->last_used_at = now();
+        $passkey->save();
+
+        return $passkey->user;
+    }
+
     private function parseCredential(array $credential): PublicKeyCredential
     {
         return $this->serializer()->deserialize(json_encode($credential), PublicKeyCredential::class, 'json');
@@ -224,5 +289,10 @@ class Passkeys
     private function authenticationKey(string $challengeToken): string
     {
         return 'passkey:login:' . hash('sha256', $challengeToken);
+    }
+
+    private function discoverableKey(string $token): string
+    {
+        return 'passkey:passwordless:' . hash('sha256', $token);
     }
 }

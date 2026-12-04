@@ -97,6 +97,11 @@
       "locked": "Trop de codes incorrects. Patientez un moment puis réessayez.",
       "passkey_failed": "La clé d'accès n'a pas fonctionné. Réessayez ou utilisez une autre méthode."
     },
+    "passkey_login": {
+      "button": "Se connecter avec une clé d'accès",
+      "failed": "Cette clé d'accès ne permet pas de se connecter.",
+      "not_active": "Ce compte est désactivé."
+    },
     "two_factor_setup": {
       "title": "Configurer l'authentification à deux facteurs",
       "description": "Votre administrateur exige une deuxième étape lors de la connexion. Choisissez comment vous voulez la faire.",
@@ -1021,7 +1026,11 @@
       "two_factor_required_for_none": "Non requise",
       "two_factor_required_for_admins": "Les administrateurs",
       "two_factor_required_for_everyone": "Tout le monde",
-      "two_factor_required_for_help": "Les personnes qui se connectent via un fournisseur d'authentification n'ont pas de code à saisir."
+      "two_factor_required_for_help": "Les personnes qui se connectent via un fournisseur d'authentification n'ont pas de code à saisir.",
+      "passkey_login_enabled": "Autoriser la connexion avec une clé d'accès seule",
+      "passkey_login_enabled_help": "Fonctionne avec les clés d'accès ajoutées dans Mon compte → Authentification à deux facteurs.",
+      "passkey_login": "Connexion par clé d'accès",
+      "passkey_login_description": "Ajoute un bouton « Se connecter avec une clé d'accès » sur la page de connexion, et les navigateurs compatibles proposent les clés d'accès enregistrées dans le champ e-mail. La clé d'accès se déverrouille avec un code PIN, une empreinte ou le visage : elle compte donc à la fois comme mot de passe et comme deuxième étape, et respecte la règle de double authentification ci-dessus. L'application mobile se connecte toujours avec un mot de passe."
     },
     "system_auth_provider_info_link": "À propos",
     "table": {

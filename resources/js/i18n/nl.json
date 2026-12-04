@@ -97,6 +97,11 @@
       "locked": "Te veel foute codes. Wacht even en probeer het dan opnieuw.",
       "passkey_failed": "De passkey werkte niet. Probeer het opnieuw of gebruik een andere methode."
     },
+    "passkey_login": {
+      "button": "Inloggen met een passkey",
+      "failed": "Met deze passkey kun je niet inloggen.",
+      "not_active": "Dit account is uitgeschakeld."
+    },
     "two_factor_setup": {
       "title": "Tweestapsverificatie instellen",
       "description": "Je beheerder vraagt om een tweede stap bij het aanmelden. Kies hoe je dat wilt doen.",
@@ -1021,7 +1026,11 @@
       "two_factor_required_for_none": "Niet verplicht",
       "two_factor_required_for_admins": "Beheerders",
       "two_factor_required_for_everyone": "Iedereen",
-      "two_factor_required_for_help": "Wie zich aanmeldt via een auth provider, krijgt geen code gevraagd."
+      "two_factor_required_for_help": "Wie zich aanmeldt via een auth provider, krijgt geen code gevraagd.",
+      "passkey_login_enabled": "Inloggen met alleen een passkey toestaan",
+      "passkey_login_enabled_help": "Werkt met passkeys die zijn toegevoegd onder Mijn account → Tweestapsverificatie.",
+      "passkey_login": "Inloggen met passkey",
+      "passkey_login_description": "Voegt een knop \"Inloggen met een passkey\" toe aan de inlogpagina, en browsers die het ondersteunen bieden opgeslagen passkeys aan in het e-mailveld. De passkey wordt ontgrendeld met een pincode, vingerafdruk of gezicht. Hij telt daardoor als wachtwoord én als tweede stap, en voldoet aan de regel voor tweestapsverificatie hierboven. De mobiele app logt nog steeds in met een wachtwoord."
     },
     "system_auth_provider_info_link": "Over {name}",
     "table": {

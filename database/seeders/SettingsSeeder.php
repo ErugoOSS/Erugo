@@ -446,6 +446,16 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // Sign in with just a passkey, no email or password. Same key as
+            // the community fork, see the migration.
+            [
+                'key' => 'passkey_login_enabled',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Self-registration settings
             [
                 'key' => 'self_registration_enabled',

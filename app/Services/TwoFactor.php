@@ -29,7 +29,7 @@ class TwoFactor
 {
     /**
      * How a session is being opened. Every path that hands out a session
-     * says which one it is, and only the last three skip the second factor.
+     * says which one it is, and only the last four skip the second factor.
      * Anything else, including a path added later that forgets to say, is
      * treated as a password sign-in.
      */
@@ -44,6 +44,13 @@ class TwoFactor
     public const VIA_SSO = 'sso';
     /** The second factor was just checked. */
     public const VIA_SECOND_FACTOR = 'second_factor';
+    /**
+     * Signed in with just a passkey, with user verification (PIN, fingerprint
+     * or face). That is something the user has and something they know or
+     * are, so it counts as both steps. The passkey is also a second factor
+     * on the account, so the admin policy is met too.
+     */
+    public const VIA_PASSKEY = 'passkey';
 
     /**
      * Admin policy: who must use a second factor. The key and values are the
@@ -54,6 +61,9 @@ class TwoFactor
     public const POLICY_ADMINS = 'admins';
     public const POLICY_EVERYONE = 'everyone';
     public const POLICIES = [self::POLICY_NONE, self::POLICY_ADMINS, self::POLICY_EVERYONE];
+
+    /** Admin setting: sign in with just a passkey. The community fork's key. */
+    public const SETTING_PASSKEY_LOGIN = 'passkey_login_enabled';
 
     public const CHALLENGE_TTL = 300;
     /** How long a setup token, or a new authenticator secret, waits for a code. */
@@ -79,7 +89,7 @@ class TwoFactor
      */
     public function isRequired(User $user, string $via): bool
     {
-        if (in_array($via, [self::VIA_REFRESH, self::VIA_SSO, self::VIA_SECOND_FACTOR], true)) {
+        if (in_array($via, [self::VIA_REFRESH, self::VIA_SSO, self::VIA_SECOND_FACTOR, self::VIA_PASSKEY], true)) {
             return false;
         }
 
@@ -118,11 +128,17 @@ class TwoFactor
      */
     public function needsSetup(User $user, string $via): bool
     {
-        if (in_array($via, [self::VIA_SSO, self::VIA_SECOND_FACTOR], true)) {
+        if (in_array($via, [self::VIA_SSO, self::VIA_SECOND_FACTOR, self::VIA_PASSKEY], true)) {
             return false;
         }
 
         return $this->isRequiredFor($user) && !$this->isEnabledFor($user);
+    }
+
+    /** Whether the admin lets people sign in with just a passkey. Off unless set. */
+    public function passkeyLoginEnabled(): bool
+    {
+        return app(SettingsService::class)->get(self::SETTING_PASSKEY_LOGIN) === true;
     }
 
     /**

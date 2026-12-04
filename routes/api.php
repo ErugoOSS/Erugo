@@ -59,6 +59,10 @@ Route::group([], function ($router) {
         Route::post('two-factor/passkey/options', [AuthController::class, 'twoFactorPasskeyOptions'])->name('auth.twoFactor.passkeyOptions')->middleware('throttle:auth-two-factor');
         Route::post('two-factor/passkey', [AuthController::class, 'twoFactorPasskeyLogin'])->name('auth.twoFactor.passkey')->middleware('throttle:auth-two-factor');
 
+        //sign in with just a passkey, when an admin has turned it on
+        Route::post('passkey/options', [AuthController::class, 'passkeyLoginOptions'])->name('auth.passkey.options')->middleware('throttle:auth-two-factor');
+        Route::post('passkey/login', [AuthController::class, 'passkeyLogin'])->name('auth.passkey.login')->middleware('throttle:auth-two-factor');
+
         //first-time setup for users the admin policy requires to have 2FA.
         //Only the setup token from the password step works here.
         Route::post('two-factor/setup/totp', [AuthController::class, 'twoFactorSetupTotp'])->name('auth.twoFactor.setupTotp')->middleware('throttle:auth-two-factor');

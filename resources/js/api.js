@@ -503,6 +503,26 @@ export const twoFactorPasskeyLogin = async (twoFactorToken, credential) => {
   return buildAuthSuccessData(await jsonOrThrow(response))
 }
 
+// Signing in with just a passkey, when an admin has turned it on. The options
+// come with a token that ties them to the sign-in that follows.
+export const passkeyLoginOptions = async () => {
+  const response = await fetch(`${apiUrl}/api/auth/passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() }
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const passkeyLogin = async (token, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/passkey/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ token, credential })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
 // First-time setup after the password, for someone the admin requires to use
 // two-factor. Only the setup token from the sign-in response works here, and
 // adding the first method finishes the sign-in.
