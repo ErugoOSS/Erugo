@@ -1202,6 +1202,8 @@
     "upload_mode_not_supported": "Es ist kein gültiger Upload-Modus ausgewählt! Wir sind uns nicht sicher, was wir vorschlagen sollen, da dies nicht möglich sein sollte."
   },
   "uploader": {
+    "copy_password": "Passwort kopieren",
+    "copy_password_failed": "Passwort konnte nicht kopiert werden",
     "current_mode": {
       "chunked": "Chunked-Loading-Modus",
       "direct": "Direkter Upload-Modus"
@@ -1215,7 +1217,9 @@
       "weeks": "Woche(n)",
       "years": "Jahr(e)"
     },
+    "generate_password": "Passwort generieren",
     "guest_share_created": "Dankeschön! Ihre Dateien wurden erfolgreich gesendet. In wenigen Augenblicken werden Sie abgemeldet.",
+    "hide_password": "Passwort verbergen",
     "interrupted_upload": {
       "description": "Es sieht so aus, als hätten Sie einen Upload durchgeführt, der unterbrochen wurde.",
       "files": "Dateien",
@@ -1232,6 +1236,7 @@
     "password_confirmation_required": "Passwortbestätigung erforderlich",
     "password_mismatch": "Passwörter stimmen nicht überein",
     "password_required": "Zum Schutz der Freigabe ist ein Passwort erforderlich",
+    "show_password": "Passwort anzeigen",
     "time_remaining_suffix": "s",
     "time_remaining_text": "verbleibende",
     "upload_mode_swapped": "Upload-Modus auf {value} geändert"

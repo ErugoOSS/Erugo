@@ -16,9 +16,12 @@ import {
   Clock9,
   Lock,
   LockOpen,
-  RotateCcw
+  RotateCcw,
+  Eye,
+  EyeOff,
+  Dices
 } from 'lucide-vue-next'
-import { niceFileSize, niceFileType, simpleUUID } from '../utils'
+import { generatePassword, niceFileSize, niceFileType, simpleUUID } from '../utils'
 import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
 import Recipient from './recipient.vue'
 import { uploadController } from '../store'
@@ -691,7 +694,10 @@ const canExpireInYears = computed(() => {
 
 const showPasswordForm = ref(false)
 const passwordFormClickOutside = (e) => {
-  if (!e.target.closest('.user-form')) {
+  // Only the backdrop itself counts. Checking closest('.user-form') breaks when
+  // a button swaps its icon on click: the clicked icon is gone from the page by
+  // the time the event gets here, so it looks like a click outside.
+  if (e.target === e.currentTarget) {
     showPasswordForm.value = false
   }
 }
@@ -728,6 +734,32 @@ const setPassword = () => {
   showPasswordForm.value = false
 }
 
+const showFormPassword = ref(false)
+const showPasswordCopySuccess = ref(false)
+
+const generateSharePassword = () => {
+  const password = generatePassword()
+  shareFormPassword.value = password
+  shareFormPasswordConfirm.value = password
+  passwordFormErrors.value.password = null
+  passwordFormErrors.value.passwordConfirm = null
+  // Show it, otherwise the user can't see what was made
+  showFormPassword.value = true
+}
+
+const copySharePassword = async () => {
+  if (!shareFormPassword.value) return
+  try {
+    await navigator.clipboard.writeText(shareFormPassword.value)
+    showPasswordCopySuccess.value = true
+    setTimeout(() => {
+      showPasswordCopySuccess.value = false
+    }, 2000)
+  } catch (e) {
+    toast.error(t.value('uploader.copy_password_failed'))
+  }
+}
+
 const removePassword = () => {
   sharePassword.value = ''
   sharePasswordConfirm.value = ''
@@ -735,6 +767,7 @@ const removePassword = () => {
   passwordFormErrors.value.passwordConfirm = null
   shareFormPassword.value = ''
   shareFormPasswordConfirm.value = ''
+  showFormPassword.value = false
   showPasswordForm.value = false
 }
 
@@ -742,6 +775,8 @@ const passwordInput = ref(null)
 watch(showPasswordForm, (newVal) => {
   if (newVal) {
     passwordInput.value.focus()
+  } else {
+    showFormPassword.value = false
   }
 })
 
@@ -1048,16 +1083,42 @@ const filesByDirectory = computed(() => {
       <p>{{ $t('settings.share.password_protect_description') }}</p>
       <div class="input-container">
         <label for="edit_share_password">{{ $t('settings.share.password') }}</label>
-        <input
-          type="password"
-          v-model="shareFormPassword"
-          id="edit_share_password"
-          :placeholder="$t('settings.share.password')"
-          required
-          :class="{ error: passwordFormErrors.password }"
-          @keyup.enter="setPassword"
-          ref="passwordInput"
-        />
+        <div class="password-input-group">
+          <input
+            :type="showFormPassword ? 'text' : 'password'"
+            v-model="shareFormPassword"
+            id="edit_share_password"
+            :placeholder="$t('settings.share.password')"
+            required
+            :class="{ error: passwordFormErrors.password }"
+            @keyup.enter="setPassword"
+            ref="passwordInput"
+            autocomplete="new-password"
+          />
+          <div class="password-input-actions">
+            <button
+              type="button"
+              class="icon-only"
+              @click="showFormPassword = !showFormPassword"
+              :title="showFormPassword ? $t('uploader.hide_password') : $t('uploader.show_password')"
+              :aria-label="showFormPassword ? $t('uploader.hide_password') : $t('uploader.show_password')"
+            >
+              <EyeOff v-if="showFormPassword" />
+              <Eye v-else />
+            </button>
+            <button
+              type="button"
+              class="icon-only"
+              @click="copySharePassword"
+              :disabled="!shareFormPassword"
+              :title="$t('uploader.copy_password')"
+              :aria-label="$t('uploader.copy_password')"
+            >
+              <Check v-if="showPasswordCopySuccess" />
+              <Copy v-else />
+            </button>
+          </div>
+        </div>
         <div class="error-message" v-if="passwordFormErrors.password">
           {{ passwordFormErrors.password }}
         </div>
@@ -1066,19 +1127,25 @@ const filesByDirectory = computed(() => {
       <div class="input-container">
         <label for="edit_share_password_confirm">{{ $t('settings.share.password_confirm') }}</label>
         <input
-          type="password"
+          :type="showFormPassword ? 'text' : 'password'"
           v-model="shareFormPasswordConfirm"
           id="edit_share_password_confirm"
           :placeholder="$t('settings.share.password_confirm')"
           required
           :class="{ error: passwordFormErrors.passwordConfirm }"
           @keyup.enter="setPassword"
+          autocomplete="new-password"
         />
 
         <div class="error-message" v-if="passwordFormErrors.passwordConfirm">
           {{ passwordFormErrors.passwordConfirm }}
         </div>
       </div>
+
+      <button type="button" class="secondary generate-password-button" @click="generateSharePassword">
+        <Dices />
+        {{ $t('uploader.generate_password') }}
+      </button>
 
       <div class="button-bar">
         <button @click="setPassword">
@@ -1221,6 +1288,44 @@ const filesByDirectory = computed(() => {
     button {
       display: block;
       width: 100%;
+    }
+
+    .password-input-group {
+      position: relative;
+      width: 100%;
+
+      input {
+        padding-right: 86px;
+      }
+
+      & + .error-message {
+        right: 86px;
+      }
+    }
+
+    // Sits over the 50px-high input (its bottom margin is left out)
+    .password-input-actions {
+      position: absolute;
+      top: 0;
+      right: 10px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      button {
+        display: inline-flex;
+        width: 30px;
+        height: 30px;
+        margin: 0;
+        border-radius: 100%;
+
+        svg {
+          width: 16px;
+          height: 16px;
+          margin: 0;
+        }
+      }
     }
   }
 
