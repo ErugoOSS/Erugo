@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 
 use App\Models\Share;
 use App\Models\File;
@@ -134,36 +133,10 @@ class UploadsController extends Controller
       return $this->buildShareFromUploads($request, $user, $expiryDate, null);
     }
 
-    // A guest can create one share. Requests sent together (a double click,
-    // several tabs) can all get past authentication before the first one
-    // deletes the guest, so only one may build the share at a time, and the
-    // others must stop before they create anything (issue #322).
-    $invite = $user->invite;
-    if (!$invite || $invite->completed_at) {
-      return $this->inviteAlreadyUsedResponse();
-    }
-
-    $lock = Cache::lock('reverse-share-invite:' . $invite->id, 600);
-    if (!$lock->get()) {
-      return $this->inviteAlreadyUsedResponse();
-    }
-
-    try {
-      // Another request may have finished between reading the invite and taking the lock.
-      $invite->refresh();
-      if ($invite->completed_at || (int) $invite->guest_user_id !== (int) $user->id) {
-        return $this->inviteAlreadyUsedResponse();
-      }
-
-      return $this->buildShareFromUploads($request, $user, $expiryDate, $invite);
-    } finally {
-      $lock->release();
-    }
-  }
-
-  private function inviteAlreadyUsedResponse()
-  {
-    return response()->json([
+    return ReverseShareInvite::buildGuestShare(
+      $user,
+      fn (ReverseShareInvite $invite) => $this->buildShareFromUploads($request, $user, $expiryDate, $invite)
+    ) ?? response()->json([
       'status' => 'error',
       'message' => 'A share has already been created from this invite'
     ], 409);

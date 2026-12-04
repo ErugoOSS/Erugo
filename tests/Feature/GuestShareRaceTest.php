@@ -128,6 +128,14 @@ class GuestShareRaceTest extends TestCase
         ], $this->bearer($guest));
     }
 
+    private function createShareThroughApp(User $guest, string $uploadId)
+    {
+        return $this->postJson('/api/app/v1/uploads/create-share', [
+            'upload_ids' => [$uploadId],
+            'name' => 'From guest',
+        ], $this->bearer($guest));
+    }
+
     public function test_guest_creates_one_share_and_releases_the_lock(): void
     {
         $invite = $this->invite();
@@ -177,6 +185,54 @@ class GuestShareRaceTest extends TestCase
         $dirsBefore = $this->shareDirs($guest);
 
         $this->createShare($guest, $uploadId)->assertStatus(409);
+
+        $this->assertSame(0, Share::count());
+        $this->assertSame($dirsBefore, $this->shareDirs($guest));
+    }
+
+    public function test_app_guest_creates_one_share_and_releases_the_lock(): void
+    {
+        $invite = $this->invite();
+        $guest = User::findOrFail($invite->guest_user_id);
+
+        $this->createShareThroughApp($guest, $this->upload($guest))->assertOk();
+
+        $this->assertSame($invite->id, Share::sole()->invite_id);
+        $this->assertNull(User::find($guest->id));
+        $this->assertTrue(Cache::lock('reverse-share-invite:' . $invite->id)->get());
+    }
+
+    public function test_app_request_while_the_first_holds_the_lock_creates_nothing(): void
+    {
+        $invite = $this->invite();
+        $guest = User::findOrFail($invite->guest_user_id);
+        $uploadId = $this->upload($guest);
+
+        $first = Cache::lock('reverse-share-invite:' . $invite->id, 600);
+        $this->assertTrue($first->get());
+        $dirsBefore = $this->shareDirs($guest);
+
+        $this->createShareThroughApp($guest, $uploadId)
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'INVITE_ALREADY_USED');
+
+        $this->assertSame(0, Share::count());
+        $this->assertNotNull(UploadSession::where('upload_id', $uploadId)->first());
+        $this->assertSame($dirsBefore, $this->shareDirs($guest));
+
+        $first->release();
+    }
+
+    public function test_app_request_after_another_finished_the_invite_creates_nothing(): void
+    {
+        $invite = $this->invite();
+        $guest = User::findOrFail($invite->guest_user_id);
+        $uploadId = $this->upload($guest);
+
+        $invite->finishGuestUpload();
+        $dirsBefore = $this->shareDirs($guest);
+
+        $this->createShareThroughApp($guest, $uploadId)->assertStatus(409);
 
         $this->assertSame(0, Share::count());
         $this->assertSame($dirsBefore, $this->shareDirs($guest));
