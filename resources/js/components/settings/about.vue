@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import {
   ArrowUpRight,
   BookOpen,
@@ -14,19 +14,56 @@ import {
   Share2,
   Activity,
   CloudUpload,
-  Settings
+  Settings,
+  PackageSearch
 } from 'lucide-vue-next'
+import { useToast } from 'vue-toastification'
+import { useTranslate } from '@tolgee/vue'
 import { domData } from '../../domData'
-import { getSystemInfo } from '../../api'
+import { getSystemInfo, downloadDiagnosticsBundle } from '../../api'
 import { store } from '../../store'
+import DiagnosticsSheet from './DiagnosticsSheet.vue'
 
 // iOS app assets
 import iosAppIcon from '../../assets/ios-app/erugo-ios-icon.png'
 import iosMockupUpload from '../../assets/ios-app/ios-mockup-upload.png'
 
+const { t } = useTranslate()
+const toast = useToast()
+
 const version = ref('unknown')
 const systemInfo = ref(null)
 const loading = ref(true)
+
+// Diagnostics bundle. The password is only kept until the sheet has closed.
+const diagnosticsBusy = ref(false)
+const diagnosticsBundle = ref(null)
+const diagnosticsSheetActive = ref(false)
+let diagnosticsClearTimer = null
+
+const downloadDiagnostics = async () => {
+  if (diagnosticsBusy.value) return
+  diagnosticsBusy.value = true
+  try {
+    clearTimeout(diagnosticsClearTimer)
+    diagnosticsBundle.value = await downloadDiagnosticsBundle()
+    diagnosticsSheetActive.value = true
+  } catch (error) {
+    toast.error(
+      error.status === 429 ? t.value('settings.about.diagnostics.too_many') : t.value('settings.about.diagnostics.failed')
+    )
+  } finally {
+    diagnosticsBusy.value = false
+  }
+}
+
+const closeDiagnosticsSheet = () => {
+  diagnosticsSheetActive.value = false
+  // Wait for the sheet to slide away before emptying it
+  diagnosticsClearTimer = setTimeout(() => (diagnosticsBundle.value = null), 400)
+}
+
+onBeforeUnmount(() => clearTimeout(diagnosticsClearTimer))
 
 onMounted(async () => {
   const data = domData()
@@ -254,6 +291,21 @@ const OpenExternalLink = (url) => {
                 </div>
               </div>
             </template>
+
+            <div class="diagnostics">
+              <p>{{ $t('settings.about.diagnostics.description') }}</p>
+              <div class="sp-card-actions">
+                <button type="button" class="secondary" :disabled="diagnosticsBusy" @click="downloadDiagnostics">
+                  <Loader2 v-if="diagnosticsBusy" class="spinner" />
+                  <PackageSearch v-else />
+                  {{
+                    diagnosticsBusy
+                      ? $t('settings.about.diagnostics.generating')
+                      : $t('settings.about.diagnostics.button')
+                  }}
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -289,6 +341,13 @@ const OpenExternalLink = (url) => {
         </section>
       </aside>
     </div>
+    <DiagnosticsSheet
+      v-if="store.isAdmin()"
+      :active="diagnosticsSheetActive"
+      :decryption-key="diagnosticsBundle?.key || ''"
+      :filename="diagnosticsBundle?.filename || ''"
+      @close="closeDiagnosticsSheet"
+    />
   </div>
 </template>
 
@@ -683,6 +742,28 @@ const OpenExternalLink = (url) => {
       font-family: var(--about-mono);
       font-size: 12px;
       color: var(--sp-card-muted);
+    }
+  }
+
+  .diagnostics {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--sp-card-line);
+
+    p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--sp-card-muted);
+    }
+
+    .sp-card-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .spinner {
+      animation: about-spin 1s linear infinite;
     }
   }
 

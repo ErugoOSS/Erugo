@@ -451,7 +451,22 @@
       "documentation_desc": "Guides d'installation et d'utilisation d'Erugo",
       "github_desc": "Code source, tickets et versions",
       "discord_desc": "Discuter avec d'autres utilisateurs d'Erugo",
-      "support_title": "Soutenir Erugo"
+      "support_title": "Soutenir Erugo",
+      "diagnostics": {
+        "button": "Télécharger le diagnostic",
+        "generating": "Collecte en cours…",
+        "description": "Téléchargez une archive chiffrée des journaux et des paramètres à joindre à une demande d'aide. Elle ne contient aucun nom, aucune adresse e-mail ni aucun mot de passe.",
+        "ready_title": "Diagnostic téléchargé",
+        "ready_intro": "{filename} a été téléchargé. Il est chiffré et vous aurez besoin de ce mot de passe pour l'ouvrir.",
+        "password": "Mot de passe",
+        "copy": "Copier le mot de passe",
+        "copied": "Copié",
+        "warning_title": "Enregistrez ce mot de passe maintenant. Il ne sera plus affiché.",
+        "warning_body": "Envoyez-le séparément de l'archive. Si l'archive ne s'ouvre pas, essayez 7-Zip ou Keka, qui prennent en charge les ZIP chiffrés en AES.",
+        "done": "Terminé",
+        "failed": "Impossible de créer l'archive de diagnostic",
+        "too_many": "Trop d'archives de diagnostic d'affilée. Attendez une minute et réessayez."
+      }
     },
     "account": {
       "change_password": "Modifier mon mot de passe",

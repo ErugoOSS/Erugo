@@ -869,6 +869,37 @@ export const getSystemInfo = async () => {
   return data.data
 }
 
+// Makes a diagnostics bundle and saves it in the browser. Returns the zip's
+// password, which the server doesn't keep.
+export const downloadDiagnosticsBundle = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/stats/diagnostics`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.message || 'Failed to create the diagnostics bundle')
+    error.status = response.status
+    throw error
+  }
+
+  const { filename, key, zip } = data.data
+  const bytes = Uint8Array.from(atob(zip), (c) => c.charCodeAt(0))
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  // Some browsers cancel the download if the link goes away straight after the click
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+  return { filename, key }
+}
+
 export const saveBackgroundImage = async (backgroundImage) => {
   const formData = new FormData()
   formData.append('background_image', backgroundImage)

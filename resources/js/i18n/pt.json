@@ -430,7 +430,22 @@
       "documentation_desc": "Guias para instalar e utilizar o Erugo",
       "github_desc": "Código-fonte, problemas e versões",
       "discord_desc": "Converse com outros utilizadores do Erugo",
-      "support_title": "Apoiar o Erugo"
+      "support_title": "Apoiar o Erugo",
+      "diagnostics": {
+        "button": "Descarregar diagnóstico",
+        "generating": "A recolher…",
+        "description": "Descarregue um pacote encriptado com registos e definições para enviar quando pedir ajuda. Não contém nomes, endereços de e-mail nem palavras-passe.",
+        "ready_title": "Diagnóstico descarregado",
+        "ready_intro": "{filename} foi descarregado. Está encriptado e vai precisar desta palavra-passe para o abrir.",
+        "password": "Palavra-passe",
+        "copy": "Copiar palavra-passe",
+        "copied": "Copiada",
+        "warning_title": "Guarde esta palavra-passe agora. Não voltará a ser mostrada.",
+        "warning_body": "Envie-a separadamente do ficheiro ZIP. Se o ZIP não abrir, experimente o 7-Zip ou o Keka, que suportam ZIP encriptados com AES.",
+        "done": "Concluído",
+        "failed": "Não foi possível criar o pacote de diagnóstico",
+        "too_many": "Demasiados pacotes de diagnóstico seguidos. Aguarde um minuto e tente novamente."
+      }
     },
     "account": {
       "change_password": "Alterar a minha palavra-passe",

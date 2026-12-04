@@ -471,7 +471,22 @@
       "documentation_desc": "Guides for setting up and using Erugo",
       "github_desc": "Source code, issues and releases",
       "discord_desc": "Chat with other Erugo users",
-      "support_title": "Support Erugo"
+      "support_title": "Support Erugo",
+      "diagnostics": {
+        "button": "Download diagnostics",
+        "generating": "Collecting…",
+        "description": "Download an encrypted bundle of logs and settings to send when asking for help. It contains no names, email addresses or passwords.",
+        "ready_title": "Diagnostics downloaded",
+        "ready_intro": "{filename} has been downloaded. It's encrypted, and you'll need this password to open it.",
+        "password": "Password",
+        "copy": "Copy password",
+        "copied": "Copied",
+        "warning_title": "Save this password now. It won't be shown again.",
+        "warning_body": "Send it separately from the zip. If the zip won't open, try 7-Zip or Keka, which handle AES-encrypted zips.",
+        "done": "Done",
+        "failed": "Couldn't create the diagnostics bundle",
+        "too_many": "Too many diagnostics bundles in a row. Wait a minute and try again."
+      }
     },
     "account": {
       "change_password": "Change my password",

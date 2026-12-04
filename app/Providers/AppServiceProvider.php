@@ -141,6 +141,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('share-download', function (Request $request) {
             return Limit::perMinute(300)->by('ip:'.$request->ip());
         });
+
+        // Each diagnostics bundle walks the storage folders and reads the
+        // logs, so don't let it be run over and over.
+        RateLimiter::for('diagnostics', function (Request $request) {
+            return Limit::perMinute(3)->by('user:'.($request->user()?->id ?? $request->ip()));
+        });
     }
 
     private function normalizedEmail(Request $request): string
