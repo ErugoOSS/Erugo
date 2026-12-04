@@ -617,6 +617,7 @@
       "preview_theme": "Tema selezionato"
     },
     "button": {
+      "saving": "Salvataggio…",
       "branding": {
         "save": "Salva le impostazioni del branding"
       },

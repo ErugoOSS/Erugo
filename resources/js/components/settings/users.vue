@@ -10,6 +10,8 @@ import { useSetting } from '../../composables/useSetting'
 
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
+import BusyButton from '../busyButton.vue'
+import { useBusy } from '../../composables/useBusy'
 
 const { t } = useTranslate()
 
@@ -25,6 +27,9 @@ const { value: selfRegistrationEnabled } = useSetting('self_registration_enabled
 
 const newUser = ref({})
 const editUser = ref({})
+
+const { busy: savingUser, run: runSaveUser } = useBusy()
+const { busy: resettingPassword, run: runResetPassword } = useBusy()
 
 onMounted(async () => {
   loadUsers()
@@ -178,7 +183,7 @@ const saveUser = () => {
   errors.value = {}
 
   if (newUserFormActive.value) {
-    createUser(newUser.value).then(
+    return createUser(newUser.value).then(
       (data) => {
         loadUsers()
         newUserFormActive.value = false
@@ -191,7 +196,7 @@ const saveUser = () => {
       }
     )
   } else if (editUserFormActive.value) {
-    updateUser(editUser.value).then(
+    return updateUser(editUser.value).then(
       (data) => {
         loadUsers()
         editUserFormActive.value = false
@@ -294,7 +299,7 @@ const handleForceResetPassword = (user) => {
 const confirmForceResetPassword = () => {
   if (!resetPasswordUser.value) return
 
-  forceResetPassword(resetPasswordUser.value.id).then(
+  return forceResetPassword(resetPasswordUser.value.id).then(
     (data) => {
       loadUsers()
       toast.success(t.value('settings.users.force_reset_password_success'))
@@ -464,10 +469,10 @@ const confirmForceResetPassword = () => {
       </div>
 
       <div class="button-bar">
-        <button @click="saveUser">
-          <UserPlus />
+        <BusyButton :busy="savingUser" :busy-label="$t('settings.button.saving')" @click="runSaveUser(saveUser)">
+          <template #icon><UserPlus /></template>
           {{ $t('settings.users.add') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="newUserFormActive = false">
           <CircleX />
           {{ $t('settings.close') }}
@@ -522,10 +527,10 @@ const confirmForceResetPassword = () => {
       </div>
 
       <div class="button-bar">
-        <button @click="saveUser">
-          <UserRoundCheck />
+        <BusyButton :busy="savingUser" :busy-label="$t('settings.button.saving')" @click="runSaveUser(saveUser)">
+          <template #icon><UserRoundCheck /></template>
           {{ $t('settings.users.save_changes') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="editUserFormActive = false">
           <CircleX />
           {{ $t('settings.close') }}
@@ -609,10 +614,10 @@ const confirmForceResetPassword = () => {
         {{ $t('settings.users.confirm_force_reset_password', { name: resetPasswordUser.name }) }}
       </p>
       <div class="button-bar">
-        <button @click="confirmForceResetPassword">
-          <KeyRound />
+        <BusyButton :busy="resettingPassword" @click="runResetPassword(confirmForceResetPassword)">
+          <template #icon><KeyRound /></template>
           {{ $t('settings.users.force_reset_password') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="resetPasswordFormActive = false; resetPasswordUser = null">
           <CircleX />
           {{ $t('settings.close') }}

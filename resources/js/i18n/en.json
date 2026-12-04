@@ -637,6 +637,7 @@
       "preview_theme": "Selected theme"
     },
     "button": {
+      "saving": "Saving…",
       "branding": {
         "save": "Save Branding Settings"
       },
