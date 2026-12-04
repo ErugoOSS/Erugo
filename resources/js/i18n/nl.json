@@ -564,6 +564,7 @@
       "preview_theme": "Geselecteerd thema"
     },
     "button": {
+      "saving": "Opslaan…",
       "branding": {
         "save": "Branding-instellingen opslaan"
       },

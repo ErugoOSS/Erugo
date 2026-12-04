@@ -543,6 +543,7 @@
       "preview_theme": "Tema selecionado"
     },
     "button": {
+      "saving": "A guardar…",
       "branding": {
         "save": "Guardar as Definições de Marca"
       },

@@ -37,7 +37,9 @@ import AllLiveshares from './settings/allLiveshares.vue'
 import About from './settings/about.vue'
 import { getMyProfile } from '../api'
 import ButtonWithMenu from './buttonWithMenu.vue'
+import BusyButton from './busyButton.vue'
 import { useSetting } from '../composables/useSetting'
+import { holdBusy } from '../composables/useBusy'
 import {
   useSettingsNavigation,
   updateSettingsUrl,
@@ -343,6 +345,24 @@ const leaveSettings = () => {
   closeSettings()
 }
 
+// Which page's save is running, so its button can show a spinner. Keyed by
+// tab so moving to another page mid-save doesn't leave that page's button busy.
+const savingTab = ref(null)
+
+const runSave = async (tab, save) => {
+  if (savingTab.value === tab) return
+  savingTab.value = tab
+  const started = Date.now()
+  try {
+    await save()
+  } finally {
+    await holdBusy(started)
+    if (savingTab.value === tab) {
+      savingTab.value = null
+    }
+  }
+}
+
 const createShare = () => {
   closeSettings()
 }
@@ -497,22 +517,34 @@ const onKeydown = (event) => {
               </button>
             </template>
             <template v-else-if="activeTab === 'branding'">
-              <button @click="$refs['brandingSettings'].saveSettings()">
-                <Save />
+              <BusyButton
+                :busy="savingTab === 'branding'"
+                :busy-label="$t('settings.button.saving')"
+                @click="runSave('branding', () => $refs['brandingSettings'].saveSettings())"
+              >
+                <template #icon><Save /></template>
                 {{ $t('settings.button.branding.save') }}
-              </button>
+              </BusyButton>
             </template>
             <template v-else-if="activeTab === 'system'">
-              <button @click="$refs['systemSettings'].saveSettings()">
-                <Save />
+              <BusyButton
+                :busy="savingTab === 'system'"
+                :busy-label="$t('settings.button.saving')"
+                @click="runSave('system', () => $refs['systemSettings'].saveSettings())"
+              >
+                <template #icon><Save /></template>
                 {{ $t('settings.button.system.save') }}
-              </button>
+              </BusyButton>
             </template>
             <template v-else-if="activeTab === 'emailTemplates'">
-              <button @click="$refs['emailTemplates'].saveEmailTemplates()">
-                <Save />
+              <BusyButton
+                :busy="savingTab === 'emailTemplates'"
+                :busy-label="$t('settings.button.saving')"
+                @click="runSave('emailTemplates', () => $refs['emailTemplates'].saveEmailTemplates())"
+              >
+                <template #icon><Save /></template>
                 {{ $t('settings.button.emailTemplates.save') }}
-              </button>
+              </BusyButton>
             </template>
             <template v-else-if="activeTab === 'users'">
               <button @click="usersPanel.addUser">
@@ -521,10 +553,14 @@ const onKeydown = (event) => {
               </button>
             </template>
             <template v-else-if="activeTab === 'myProfile'">
-              <button @click="$refs['myProfilePanel'].saveUser()">
-                <Save />
+              <BusyButton
+                :busy="savingTab === 'myProfile'"
+                :busy-label="$t('settings.button.saving')"
+                @click="runSave('myProfile', () => $refs['myProfilePanel'].saveUser())"
+              >
+                <template #icon><Save /></template>
                 {{ $t('settings.button.myProfile.save') }}
-              </button>
+              </BusyButton>
             </template>
             <template v-else-if="activeTab === 'myShares'">
               <button @click="createShare">

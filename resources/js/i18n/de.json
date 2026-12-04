@@ -564,6 +564,7 @@
       "preview_theme": "Ausgewähltes Thema"
     },
     "button": {
+      "saving": "Wird gespeichert…",
       "branding": {
         "save": "Speichern der Branding-Einstellungen"
       },

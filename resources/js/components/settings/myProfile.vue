@@ -8,6 +8,8 @@ import { store } from '../../store'
 
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
+import BusyButton from '../busyButton.vue'
+import { useBusy } from '../../composables/useBusy'
 import SectionTabs from './SectionTabs.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
@@ -19,6 +21,7 @@ const profile = ref(null)
 const editUserFormActive = ref(false)
 const editUser = ref({})
 const errors = ref({})
+const { busy: savingPassword, run: runSavePassword } = useBusy()
 const availableAuthProviders = ref([])
 const providersLoaded = ref(false)
 const onLocalhost = ref(false)
@@ -355,10 +358,10 @@ const handleUnlinkProvider = async (provider) => {
       </div>
 
       <div class="button-bar">
-        <button @click="savePassword">
-          <UserRoundCheck />
+        <BusyButton :busy="savingPassword" :busy-label="$t('settings.button.saving')" @click="runSavePassword(savePassword)">
+          <template #icon><UserRoundCheck /></template>
           {{ $t('settings.users.save_changes') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="editUserFormActive = false">
           <CircleX />
           {{ $t('settings.users.close') }}
