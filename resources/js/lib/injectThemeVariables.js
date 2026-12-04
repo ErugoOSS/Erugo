@@ -1,3 +1,70 @@
+// Reads a plain CSS colour as [r, g, b, alpha]. Returns null for anything
+// else, such as a gradient.
+const readColour = (value) => {
+  if (typeof value !== 'string' || !CSS.supports('color', value)) {
+    return null
+  }
+  const context = document.createElement('canvas').getContext('2d')
+  context.fillStyle = value
+  // The canvas hands colours back as #rrggbb, or rgba() when see-through
+  const out = context.fillStyle
+  if (out.startsWith('#')) {
+    return [1, 3, 5].map((i) => parseInt(out.slice(i, i + 2), 16)).concat(1)
+  }
+  const parts = out.match(/[\d.]+/g)?.map(Number)
+  return parts?.length === 4 ? parts : null
+}
+
+const luminance = ([r, g, b]) => {
+  const [R, G, B] = [r, g, b].map((c) => {
+    c /= 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B
+}
+
+const contrast = (line, behind) => {
+  // Blend a see-through border with what's behind it, as the screen will
+  const alpha = line[3]
+  const seen = line.slice(0, 3).map((c, i) => c * alpha + behind[i] * (1 - alpha))
+  const [light, dark] = [luminance(seen), luminance(behind)].sort((a, b) => b - a)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+// Whether a border colour will be easy to see on a background. Uses the 3:1
+// contrast WCAG asks for around form controls. A gradient has to pass against
+// every colour in it. If we can't find any colour in the background, any
+// border that isn't mostly see-through passes.
+const showsAgainst = (border, background) => {
+  const line = readColour(border)
+  if (!line) {
+    return false
+  }
+  const found = readColour(background)
+    ? [background]
+    : (String(background ?? '').match(/#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi) ?? [])
+  const behind = found.map(readColour).filter(Boolean)
+  if (!behind.length) {
+    return line[3] >= 0.5
+  }
+  return behind.every((colour) => contrast(line, colour) >= 3)
+}
+
+// Unchecked checkboxes take their outline from the theme's checkbox.border.
+// If the colour on this element wouldn't show against the box's fill (the
+// input background), set it to 'initial' so _inputs.scss uses its fallback,
+// which is mixed from the label colour. Runs when the app starts, for the
+// theme the server wrote into the page. injectThemeVariables does the same
+// check itself from the theme it's given.
+export const keepCheckboxOutlineVisible = (element = document.documentElement) => {
+  const style = getComputedStyle(element)
+  const border = style.getPropertyValue('--checkbox-border-color').trim()
+  const fill = style.getPropertyValue('--input-background-color').trim()
+  if (border && !showsAgainst(border, fill)) {
+    element.style.setProperty('--checkbox-border-color', 'initial')
+  }
+}
+
 const injectThemeVariables = (location, theme) => {
   const injectionPoint = document.querySelector(location)
   if (!theme) {
@@ -150,6 +217,17 @@ const injectThemeVariables = (location, theme) => {
       set('--checkbox-checked-background-color', theme?.checkbox?.checked?.background)
       set('--checkbox-checked-check-color', theme?.checkbox?.checked?.check)
     }
+
+    // Outline of an unchecked checkbox: the theme's own if it will show on the
+    // box (filled with the input background), otherwise the fallback in
+    // _inputs.scss. Always set it, so a previewed theme without one doesn't
+    // keep the last theme's.
+    const checkboxBorder = theme?.checkbox?.border
+    const boxFill = theme?.input?.background ?? theme?.checkbox?.background
+    injectionPoint.style.setProperty(
+      '--checkbox-border-color',
+      showsAgainst(checkboxBorder, boxFill) ? checkboxBorder : 'initial'
+    )
 
     // Label
     if (theme?.label) {

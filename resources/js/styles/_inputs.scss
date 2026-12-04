@@ -103,7 +103,12 @@ select {
       content: "";
       width: 20px;
       height: 20px;
+      box-sizing: border-box;
       background: var(--input-background-color);
+      // The theme's checkbox.border when it will show up against the box
+      // (see injectThemeVariables.js). Otherwise a mix of the label colour,
+      // which is readable on this background or the label would be too.
+      border: 1.5px solid var(--checkbox-border-color, color-mix(in srgb, var(--label-text-color) 60%, transparent));
       color: transparent;
       border-radius: 5px;
       display: inline-flex;
@@ -120,6 +125,7 @@ select {
   input:checked + label {
     &::before {
       content: "check";
+      border-color: transparent;
       background: var(--checkbox-checked-background-color);
       color: var(--checkbox-checked-check-color);
     }

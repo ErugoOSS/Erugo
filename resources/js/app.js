@@ -8,6 +8,7 @@ import App from './App.vue'
 import Toast, { POSITION } from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 import { domData } from './domData'
+import { keepCheckboxOutlineVisible } from './lib/injectThemeVariables'
 
 //import languages
 import en from './i18n/en.json'
@@ -126,6 +127,9 @@ const tolgee = Tolgee().use(DevTools()).use(FormatIcu()).init({
   }
 })
 
+
+// The server writes the active theme's colours into the page
+keepCheckboxOutlineVisible()
 
 createApp(App)
   .use(Toast, {
