@@ -31,9 +31,38 @@ The Docker Hub token is kept in a GitHub environment called `release`, not in th
    ```
 
 3. Open the Release run in the Actions tab. It waits at **Build and push** with "Review deployments". Check the run is for the tag you pushed, then approve it. When it finishes, Docker Hub and GHCR both have `0.3.0`, `0.3`, `0`, `latest` and `sha-<commit>`.
-4. Open the draft release on GitHub, write the notes and publish it.
+4. Open the draft release on GitHub and write the notes. Add a `<!-- discord ... -->` comment if you want a message in Discord (see below), then publish it.
+5. Open the Announce release run in the Actions tab. It waits at **Post to Discord** with "Review deployments". Approve it and the announcement goes out.
 
 The version shown in the app comes from the tag, without the leading `v`.
+
+## Announcing on Discord
+
+Publishing a full release runs `.github/workflows/discord-release.yml`, which posts an embed to the release channel in the Erugo Discord with the version and a link to the release. Pre-releases aren't announced.
+
+To add a message under the title, put a hidden comment anywhere in the release notes. GitHub doesn't show it on the release page:
+
+```markdown
+<!-- discord
+Two-factor sign-in is here, with TOTP apps and passkeys.
+Also fixes the upload stall on slow connections.
+-->
+```
+
+Discord's markdown is simpler than GitHub's. Bold, italics, links, inline code and simple lists work, but tables and images don't, so write this for Discord rather than pasting the GitHub notes in. Anything over about 4000 characters is cut off. Mentions such as `@everyone` are posted as plain text and don't ping anyone.
+
+To publish a release without announcing it, put `<!-- discord: skip -->` in the notes. The run then finishes without asking for approval.
+
+To post an announcement again, for example if the first one failed, go to Actions > Announce release > Run workflow, choose the tag under **Use workflow from** and enter the same tag. It reads the notes as they are now, so you can fix the comment first.
+
+### Setup
+
+The webhook URL is kept in a GitHub environment called `discord`, for the same reason the Docker Hub token is kept in `release`. Anyone who has the URL can post to the channel.
+
+1. **Webhook.** In Discord, open the release channel's settings (the gear next to its name), go to Integrations > Webhooks > New Webhook, give it a name and avatar, check the channel, save, then click **Copy Webhook URL**.
+2. **Environment.** In the GitHub repo, go to Settings > Environments > New environment and call it `discord`. Tick **Required reviewers** and add yourself, and add a deployment tag rule for `v*`, the same as `release`. Under **Environment secrets**, add `DISCORD_WEBHOOK_URL` with the URL from step 1.
+
+If the URL leaks, delete the webhook in Discord, make a new one and update the secret.
 
 ## Release candidates
 

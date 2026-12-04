@@ -1,0 +1,91 @@
+name: Announce release
+
+# Posts to the Erugo Discord when a full release is published. The text comes
+# from a hidden <!-- discord ... --> comment in the release notes. See
+# "Announcing on Discord" in RELEASING.md.
+#
+# The webhook URL lives in the "discord" environment, not the repo. That
+# environment only accepts v* tags and waits for a reviewer to approve each
+# run, so a workflow pushed to some other branch can't read it. The prepare
+# job reads the notes without the secret and decides whether to post, so a
+# pre-release or a skipped release never asks for approval.
+
+on:
+  release:
+    types: [published]
+  # To post an announcement again, for example if the first one failed. Pick
+  # the tag itself under "Use workflow from".
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release to announce, for example v0.4.0. Pick the same tag under "Use workflow from".'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-${{ github.event.release.tag_name || github.event.inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Build the message
+    runs-on: ubuntu-latest
+    outputs:
+      post: ${{ steps.message.outputs.post }}
+      payload: ${{ steps.message.outputs.payload }}
+    steps:
+      - name: Check out the script
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Get the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if ! [[ "$INPUT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::'$INPUT_TAG' is not a version tag like v1.2.3"
+              exit 1
+            fi
+            if [ "$GITHUB_REF" != "refs/tags/$INPUT_TAG" ]; then
+              echo "::error::Run this from the tag: choose $INPUT_TAG under 'Use workflow from', not $GITHUB_REF_NAME"
+              exit 1
+            fi
+            gh api "repos/$GH_REPO/releases/tags/$INPUT_TAG" > "$RUNNER_TEMP/release.json"
+          else
+            jq .release "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/release.json"
+          fi
+
+      - name: Build the message
+        id: message
+        run: python3 .github/scripts/discord_release.py "$RUNNER_TEMP/release.json"
+
+  announce:
+    name: Post to Discord
+    needs: prepare
+    if: needs.prepare.outputs.post == 'true'
+    runs-on: ubuntu-latest
+    environment: discord
+    permissions: {}
+    steps:
+      - name: Send the webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PAYLOAD: ${{ needs.prepare.outputs.payload }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::error::DISCORD_WEBHOOK_URL isn't set in the discord environment"
+            exit 1
+          fi
+          curl --fail-with-body -sS \
+            -H "Content-Type: application/json" \
+            --data-binary "$PAYLOAD" \
+            "$WEBHOOK_URL"
+          echo "Posted to Discord."
