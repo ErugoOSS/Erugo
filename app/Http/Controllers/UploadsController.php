@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 use App\Models\Share;
 use App\Models\File;
@@ -129,6 +130,51 @@ class UploadsController extends Controller
       ], 403);
     }
 
+    if (!$user->is_guest) {
+      return $this->buildShareFromUploads($request, $user, $expiryDate, null);
+    }
+
+    // A guest can create one share. Requests sent together (a double click,
+    // several tabs) can all get past authentication before the first one
+    // deletes the guest, so only one may build the share at a time, and the
+    // others must stop before they create anything (issue #322).
+    $invite = $user->invite;
+    if (!$invite || $invite->completed_at) {
+      return $this->inviteAlreadyUsedResponse();
+    }
+
+    $lock = Cache::lock('reverse-share-invite:' . $invite->id, 600);
+    if (!$lock->get()) {
+      return $this->inviteAlreadyUsedResponse();
+    }
+
+    try {
+      // Another request may have finished between reading the invite and taking the lock.
+      $invite->refresh();
+      if ($invite->completed_at || (int) $invite->guest_user_id !== (int) $user->id) {
+        return $this->inviteAlreadyUsedResponse();
+      }
+
+      return $this->buildShareFromUploads($request, $user, $expiryDate, $invite);
+    } finally {
+      $lock->release();
+    }
+  }
+
+  private function inviteAlreadyUsedResponse()
+  {
+    return response()->json([
+      'status' => 'error',
+      'message' => 'A share has already been created from this invite'
+    ], 409);
+  }
+
+  /**
+   * Move completed uploads into a new share. $invite is the guest's reverse
+   * share invite, and null for a signed-in user.
+   */
+  private function buildShareFromUploads(Request $request, $user, Carbon $expiryDate, ?ReverseShareInvite $invite)
+  {
     // Generate a unique long ID for the share
     $longId = app('App\Http\Controllers\SharesController')->generateLongId();
 
@@ -362,9 +408,8 @@ class UploadsController extends Controller
     // Dispatch job to create ZIP file
     CreateShareZip::dispatch($share);
 
-    if ($user->is_guest) {
-      // Guest user flow (unchanged)
-      $invite = $user->invite;
+    if ($invite) {
+      // Guest user flow
       $share->public = false;
       $share->invite_id = $invite->id;
       $share->user_id = null;
