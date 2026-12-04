@@ -52,6 +52,8 @@
     "name": "Volledige naam",
     "no_account": "Heb je geen account?",
     "or": "Of",
+    "use_email": "Inloggen met e-mail",
+    "sign_in_with_provider": "Inloggen met {name}",
     "password": "Wachtwoord",
     "password_reset_email_sent": "Wachtwoord reset e-mail verzonden",
     "password_reset_successfully": "Wachtwoord opnieuw ingesteld",
@@ -1054,7 +1056,14 @@
       "passkey_login_enabled": "Inloggen met alleen een passkey toestaan",
       "passkey_login_enabled_help": "Werkt met passkeys die zijn toegevoegd onder Mijn account → Tweestapsverificatie.",
       "passkey_login": "Inloggen met passkey",
-      "passkey_login_description": "Voegt een knop \"Inloggen met een passkey\" toe aan de inlogpagina, en browsers die het ondersteunen bieden opgeslagen passkeys aan in het e-mailveld. De passkey wordt ontgrendeld met een pincode, vingerafdruk of gezicht. Hij telt daardoor als wachtwoord én als tweede stap, en voldoet aan de regel voor tweestapsverificatie hierboven. De mobiele app logt nog steeds in met een wachtwoord."
+      "passkey_login_description": "Voegt een knop \"Inloggen met een passkey\" toe aan de inlogpagina, en browsers die het ondersteunen bieden opgeslagen passkeys aan in het e-mailveld. De passkey wordt ontgrendeld met een pincode, vingerafdruk of gezicht. Hij telt daardoor als wachtwoord én als tweede stap, en voldoet aan de regel voor tweestapsverificatie hierboven. De mobiele app logt nog steeds in met een wachtwoord.",
+      "login_page": "Inlogpagina",
+      "login_page_mode": "Getoonde manieren om in te loggen",
+      "login_page_mode_all": "Allemaal",
+      "login_page_mode_providers_only": "Alleen authenticatieproviders en passkeys",
+      "login_page_mode_providers_first": "Authenticatieproviders en passkeys, met een knop \"Inloggen met e-mail\"",
+      "login_page_mode_help": "Staat er geen authenticatieprovider of inloggen met een passkey aan, dan wordt het e-mailformulier altijd getoond. Voeg ?login=email aan het adres toe om het e-mailformulier te zien, ongeacht deze instelling.",
+      "login_page_description": "Als iedereen inlogt via een authenticatieprovider zoals Microsoft of Google, kun je het formulier voor e-mail en wachtwoord verbergen of achter een knop zetten. De knop \"Account aanmaken\" verdwijnt dan ook. Dit verandert alleen de pagina: wie een wachtwoord heeft kan er nog steeds mee inloggen, en de mobiele app logt nog steeds in met een wachtwoord."
     },
     "system_auth_provider_info_link": "Over {name}",
     "table": {

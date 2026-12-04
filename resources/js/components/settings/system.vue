@@ -81,6 +81,7 @@ const settings = ref({
   smtp_password: '',
   smtp_sender_name: '',
   smtp_sender_address: '',
+  login_page_mode: 'all',
   self_registration_enabled: false,
   self_registration_allow_any_domain: true,
   self_registration_allowed_domains: '',
@@ -1043,6 +1044,20 @@ const handleDeleteAuthProvider = async (id) => {
               </svg>
 
               <div class="setting-group-body">
+                <!-- Which ways to sign in the login page shows -->
+                <h5 id="login_page_mode" class="mb-3">{{ $t('settings.system.login_page') }}</h5>
+                <div class="setting-group-body-item">
+                  <label for="login_page_mode_select">{{ $t('settings.system.login_page_mode') }}</label>
+                  <select id="login_page_mode_select" v-model="settings.login_page_mode">
+                    <option value="all">{{ $t('settings.system.login_page_mode_all') }}</option>
+                    <option value="providers_only">{{ $t('settings.system.login_page_mode_providers_only') }}</option>
+                    <option value="providers_first">{{ $t('settings.system.login_page_mode_providers_first') }}</option>
+                  </select>
+                  <p class="help-text">{{ $t('settings.system.login_page_mode_help') }}</p>
+                </div>
+
+                <hr class="my-4" />
+
                 <!-- Self Registration Settings -->
                 <h5 id="self_registration" class="mb-3">{{ $t('settings.system.self_registration') }}</h5>
                 <div class="setting-group-body-item">
@@ -1281,6 +1296,8 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
           <div class="d-none d-md-block col ps-0">
             <div class="section-help">
+              <h6>{{ $t('settings.system.login_page') }}</h6>
+              <p>{{ $t('settings.system.login_page_description') }}</p>
               <h6>{{ $t('settings.system.self_registration') }}</h6>
               <p>{{ $t('settings.system.self_registration_description') }}</p>
               <h6>{{ $t('settings.system.self_registration_allowed_domains') }}</h6>

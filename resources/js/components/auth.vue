@@ -44,7 +44,9 @@ const haveResetToken = ref(false)
 const resetToken = ref('')
 const waitingForRedirect = ref(false)
 const authProviders = ref([])
+const authProvidersLoaded = ref(false)
 const reverseShareToken = ref('')
+const emailInput = ref(null)
 
 // Reverse share invite by ID (for existing users)
 const pendingInviteId = ref(null)
@@ -78,6 +80,33 @@ let autofillTimer = null
 let autofillFailures = 0
 const autofillSupported = passkeyLoginEnabled ? passkeyAutofillSupported() : Promise.resolve(false)
 
+// Which ways to sign in the page shows (System › Auth › Login page):
+// - all: the email form, then the provider and passkey buttons
+// - providers_only: only the provider and passkey buttons
+// - providers_first: the buttons, and "Use email" brings up the email form
+// Thanks to @xxiten for the idea (https://github.com/ErugoOSS/Erugo/issues/328).
+const loginPageMode = ['providers_only', 'providers_first'].includes(domData().login_page_mode)
+  ? domData().login_page_mode
+  : 'all'
+
+// "Use email" was pressed, or the link has ?login=email. The link is how an
+// admin still gets the email form on providers_only when a provider is broken.
+const emailFormRequested = ref(new URLSearchParams(window.location.search).get('login') === 'email')
+
+const showEmailForm = computed(() => {
+  if (loginPageMode === 'all' || emailFormRequested.value) return true
+  if (passkeyLoginEnabled) return false
+  // Nothing to show until we know which providers there are. With none,
+  // the email form is the only way in, so show it whatever the setting says.
+  return authProvidersLoaded.value && authProviders.value.length === 0
+})
+
+const requestEmailForm = async () => {
+  emailFormRequested.value = true
+  await nextTick()
+  emailInput.value?.focus()
+}
+
 onUnmounted(() => stopPasskeyAutofill())
 
 onMounted(async () => {
@@ -105,9 +134,14 @@ onMounted(async () => {
 
   startPasskeyAutofill()
 
-  getAvailableAuthProviders().then((data) => {
-    authProviders.value = data
-  })
+  getAvailableAuthProviders()
+    .then((data) => {
+      authProviders.value = data
+    })
+    .catch(() => {})
+    .finally(() => {
+      authProvidersLoaded.value = true
+    })
 
   // Check if self-registration is enabled
   try {
@@ -260,6 +294,7 @@ const loginFormShown = computed(
     !store.isLoggedIn() &&
     !store.authPending &&
     (store.mode === 'upload' || store.mode === 'liveshare') &&
+    showEmailForm.value &&
     !twoFactorChallenge.value &&
     !twoFactorSetup.value &&
     !verificationMode.value &&
@@ -555,67 +590,113 @@ const switchToLogin = () => {
         <h1>{{ $t('auth.welcome') }}</h1>
         <p v-if="hasInviteIdPending">{{ $t('auth.login_to_accept_invite') }}</p>
         <p v-else>{{ loginMessage }}</p>
-        <div class="input-container">
-          <label for="email">{{ $t('auth.email') }}</label>
-          <input
-            type="text"
-            v-model="email"
-            :placeholder="$t('auth.email')"
-            :autocomplete="passkeyLoginEnabled ? 'username webauthn' : 'username'"
-            @keyup.enter="moveToPassword"
-          />
-        </div>
-        <div class="input-container">
-          <label for="password">{{ $t('auth.password') }}</label>
-          <input
-            type="password"
-            v-model="password"
-            :placeholder="$t('auth.password')"
-            @keyup.enter="attemptLogin"
-            ref="passwordInput"
-          />
-        </div>
-        <div class="row mt-3 align-items-center w-100">
-          <div class="col-6 ps-0">
-            <button class="block" @click="attemptLogin">
-              <KeyRound />
-              {{ $t('auth.login') }}
-            </button>
-          </div>
-          <div class="col-6 pe-0">
-            <a href="" @click.prevent="forgotPasswordMode = true">{{ $t('auth.forgot_password') }}</a>
-          </div>
-        </div>
-        <div class="row mt-3 w-100" v-if="passkeyLoginEnabled">
-          <div class="col ps-0 pe-0">
-            <button class="block secondary" @click="attemptPasskeyLogin" :disabled="passkeyBusy">
-              <Fingerprint />
-              {{ $t('auth.passkey_login.button') }}
-            </button>
-          </div>
-        </div>
 
-        <!-- Create Account Link -->
-        <template v-if="selfRegistrationEnabled">
-          <div class="row w-100 mt-4 mb-0 align-items-center">
-            <div class="col">
-              <hr />
-            </div>
-            <div class="col text-center pt-0 pb-0">
-              <p class="m-0" style="font-size: 0.7rem; line-height: 0.8rem">{{ $t('auth.no_account') }}</p>
-            </div>
-            <div class="col">
-              <hr />
-            </div>
-          </div>
-          <div class="row mt-3 w-100">
+        <!-- Provider and passkey buttons first, when the admin chose that -->
+        <template v-if="!showEmailForm">
+          <div class="row mt-3 w-100" v-for="provider in authProviders" :key="provider.id">
             <div class="col ps-0 pe-0">
-              <button class="block secondary" @click="switchToRegistration">
-                <UserPlus />
-                {{ $t('auth.create_account') }}
+              <button class="block secondary provider-button" @click="attemptAuthProviderLogin(provider.id)">
+                <Fingerprint v-if="!provider.icon" />
+                <svg v-else v-html="sanitizeSvg(provider.icon)" class="custom"></svg>
+                {{ $t('auth.sign_in_with_provider', { name: provider.name }) }}
               </button>
             </div>
           </div>
+          <div class="row mt-3 w-100" v-if="passkeyLoginEnabled">
+            <div class="col ps-0 pe-0">
+              <button class="block secondary" @click="attemptPasskeyLogin" :disabled="passkeyBusy">
+                <Fingerprint />
+                {{ $t('auth.passkey_login.button') }}
+              </button>
+            </div>
+          </div>
+          <template v-if="loginPageMode === 'providers_first'">
+            <div class="row w-100 mt-4 mb-0 align-items-center">
+              <div class="col">
+                <hr />
+              </div>
+              <div class="col-auto text-center pt-0 pb-0">
+                <p class="m-0" style="font-size: 0.7rem; line-height: 0.8rem">{{ $t('auth.or') }}</p>
+              </div>
+              <div class="col">
+                <hr />
+              </div>
+            </div>
+            <div class="row mt-3 w-100">
+              <div class="col ps-0 pe-0">
+                <button class="block secondary" @click="requestEmailForm">
+                  <Mail />
+                  {{ $t('auth.use_email') }}
+                </button>
+              </div>
+            </div>
+          </template>
+        </template>
+
+        <template v-else>
+          <div class="input-container">
+            <label for="email">{{ $t('auth.email') }}</label>
+            <input
+              type="text"
+              v-model="email"
+              ref="emailInput"
+              :placeholder="$t('auth.email')"
+              :autocomplete="passkeyLoginEnabled ? 'username webauthn' : 'username'"
+              @keyup.enter="moveToPassword"
+            />
+          </div>
+          <div class="input-container">
+            <label for="password">{{ $t('auth.password') }}</label>
+            <input
+              type="password"
+              v-model="password"
+              :placeholder="$t('auth.password')"
+              @keyup.enter="attemptLogin"
+              ref="passwordInput"
+            />
+          </div>
+          <div class="row mt-3 align-items-center w-100">
+            <div class="col-6 ps-0">
+              <button class="block" @click="attemptLogin">
+                <KeyRound />
+                {{ $t('auth.login') }}
+              </button>
+            </div>
+            <div class="col-6 pe-0">
+              <a href="" @click.prevent="forgotPasswordMode = true">{{ $t('auth.forgot_password') }}</a>
+            </div>
+          </div>
+          <div class="row mt-3 w-100" v-if="passkeyLoginEnabled">
+            <div class="col ps-0 pe-0">
+              <button class="block secondary" @click="attemptPasskeyLogin" :disabled="passkeyBusy">
+                <Fingerprint />
+                {{ $t('auth.passkey_login.button') }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Create Account Link -->
+          <template v-if="selfRegistrationEnabled">
+            <div class="row w-100 mt-4 mb-0 align-items-center">
+              <div class="col">
+                <hr />
+              </div>
+              <div class="col text-center pt-0 pb-0">
+                <p class="m-0" style="font-size: 0.7rem; line-height: 0.8rem">{{ $t('auth.no_account') }}</p>
+              </div>
+              <div class="col">
+                <hr />
+              </div>
+            </div>
+            <div class="row mt-3 w-100">
+              <div class="col ps-0 pe-0">
+                <button class="block secondary" @click="switchToRegistration">
+                  <UserPlus />
+                  {{ $t('auth.create_account') }}
+                </button>
+              </div>
+            </div>
+          </template>
         </template>
       </template>
 
@@ -679,7 +760,9 @@ const switchToLogin = () => {
       </template>
 
       <!-- Auth Providers -->
-      <template v-if="authProviders.length > 0 && !waitingForRedirect && !forgotPasswordMode && !registrationMode">
+      <template
+        v-if="authProviders.length > 0 && showEmailForm && !waitingForRedirect && !forgotPasswordMode && !registrationMode"
+      >
         <div class="row w-100 mt-5 mb-0 align-items-center">
           <div class="col">
             <hr />

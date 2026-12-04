@@ -94,6 +94,8 @@ final class SettingAccess
         'email_subject_liveshareInviteMail.twig' => SettingVisibility::Admin,
 
         // system.auth
+        // The login page reads this to decide which ways to sign in it shows.
+        'login_page_mode' => SettingVisibility::Public,
         'self_registration_enabled' => SettingVisibility::Public,
         'self_registration_allow_any_domain' => SettingVisibility::Admin,
         'self_registration_allowed_domains' => SettingVisibility::Admin,

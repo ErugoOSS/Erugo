@@ -52,6 +52,8 @@
     "name": "Full Name",
     "no_account": "Don't have an account?",
     "or": "Or",
+    "use_email": "Sign in with email",
+    "sign_in_with_provider": "Sign in with {name}",
     "password": "Password",
     "password_reset_email_sent": "Password reset email sent",
     "password_reset_successfully": "Password reset successfully",
@@ -1126,7 +1128,14 @@
       "passkey_login_enabled": "Let people sign in with just a passkey",
       "passkey_login_enabled_help": "Works with passkeys added under My Account → Two-factor authentication.",
       "passkey_login": "Passkey sign-in",
-      "passkey_login_description": "Adds a \"Sign in with a passkey\" button to the sign-in page, and browsers that support it offer saved passkeys in the email field. The passkey is unlocked with a PIN, fingerprint or face, so it counts as both the password and the second step, and it meets the two-factor rule above. The mobile app still signs in with a password."
+      "passkey_login_description": "Adds a \"Sign in with a passkey\" button to the sign-in page, and browsers that support it offer saved passkeys in the email field. The passkey is unlocked with a PIN, fingerprint or face, so it counts as both the password and the second step, and it meets the two-factor rule above. The mobile app still signs in with a password.",
+      "login_page": "Login page",
+      "login_page_mode": "Ways to sign in shown",
+      "login_page_mode_all": "All of them",
+      "login_page_mode_providers_only": "Only auth providers and passkeys",
+      "login_page_mode_providers_first": "Auth providers and passkeys, with a \"Sign in with email\" button",
+      "login_page_mode_help": "With no auth provider or passkey sign-in turned on, the email form is always shown. Add ?login=email to the address to get the email form whatever this is set to.",
+      "login_page_description": "If everyone signs in through an auth provider such as Microsoft or Google, you can hide the email and password form or put it behind a button. The \"Create account\" button goes with it. This only changes the page: anyone with a password can still sign in with it, and the mobile app still signs in with a password."
     },
     "system_auth_provider_info_link": "About {name}",
     "table": {
