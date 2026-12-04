@@ -125,7 +125,7 @@ class TwoFactorPolicyTest extends TestCase
         $this->login($this->makeUser())->assertOk();
     }
 
-    public function test_the_migration_keeps_a_choice_made_on_the_community_fork(): void
+    public function test_the_migration_keeps_a_choice_made_on_erugo_security(): void
     {
         $this->setPolicy('everyone');
 

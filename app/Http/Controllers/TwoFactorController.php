@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Hash;
  * Errors here are 422, never 401 or 403: the web client signs the user out
  * when an authenticated request gets either of those.
  *
- * Based on the community fork moutonnoireu/erugo-security (MIT).
+ * Based on erugo-security by moutonnoireu (MIT):
+ * https://github.com/moutonnoireu/erugo-security
  */
 class TwoFactorController extends Controller
 {

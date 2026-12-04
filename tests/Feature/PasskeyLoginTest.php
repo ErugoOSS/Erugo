@@ -105,7 +105,7 @@ class PasskeyLoginTest extends TestCase
         $this->assertFalse(app(TwoFactor::class)->passkeyLoginEnabled());
     }
 
-    public function test_the_migration_keeps_a_choice_made_on_the_community_fork(): void
+    public function test_the_migration_keeps_a_choice_made_on_erugo_security(): void
     {
         $this->turnOn();
 

@@ -437,7 +437,7 @@ class SettingsSeeder extends Seeder
             ],
 
             // Who must use two-factor authentication: none, admins or everyone.
-            // Same key and values as the community fork, see the migration.
+            // Same key and values as erugo-security, see the migration.
             [
                 'key' => 'mfa_required_for',
                 'value' => 'none',
@@ -447,7 +447,7 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
             // Sign in with just a passkey, no email or password. Same key as
-            // the community fork, see the migration.
+            // erugo-security, see the migration.
             [
                 'key' => 'passkey_login_enabled',
                 'value' => 'false',

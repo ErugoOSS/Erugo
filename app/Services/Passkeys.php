@@ -35,7 +35,8 @@ use Webauthn\PublicKeyCredentialUserEntity;
  * passkeys are bound to that domain. APP_URL can't be used for it: the
  * Docker image sets it to "/". HTTPS is required, except on localhost.
  *
- * From the community fork moutonnoireu/erugo-security (MIT).
+ * From erugo-security by moutonnoireu (MIT):
+ * https://github.com/moutonnoireu/erugo-security
  */
 class Passkeys
 {

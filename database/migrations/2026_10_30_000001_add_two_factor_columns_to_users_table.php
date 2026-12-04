@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * The same name and tables as the two-factor migration in the community fork
- * moutonnoireu/erugo-security, so a server moving from the fork back to Erugo
+ * The same name and tables as the two-factor migration in erugo-security
+ * (https://github.com/moutonnoireu/erugo-security), so a server moving from erugo-security to Erugo
  * sees it as already run and keeps its users' authenticator apps, passkeys and
  * recovery codes. Don't rename it.
  */

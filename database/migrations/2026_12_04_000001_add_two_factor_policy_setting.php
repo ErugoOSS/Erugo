@@ -8,8 +8,8 @@ return new class extends Migration
     /**
      * Who must use two-factor authentication: none, admins or everyone.
      *
-     * The key, group and values are the same as in the community fork
-     * moutonnoireu/erugo-security, so a server moving back from the fork
+     * The key, group and values are the same as in erugo-security
+     * (https://github.com/moutonnoireu/erugo-security), so a server moving from erugo-security
      * keeps the choice its admin made there.
      */
     public function up(): void

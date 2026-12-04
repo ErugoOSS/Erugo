@@ -23,7 +23,8 @@ use ParagonIE\ConstantTime\Base32;
  * instead. It only works for adding a first factor, and the session is
  * issued once one is added.
  *
- * Based on the community fork moutonnoireu/erugo-security (MIT).
+ * Based on erugo-security by moutonnoireu (MIT):
+ * https://github.com/moutonnoireu/erugo-security
  */
 class TwoFactor
 {
@@ -53,8 +54,8 @@ class TwoFactor
     public const VIA_PASSKEY = 'passkey';
 
     /**
-     * Admin policy: who must use a second factor. The key and values are the
-     * community fork's, so a server moving back keeps its admin's choice.
+     * Admin policy: who must use a second factor. The key and values are
+     * erugo-security's, so a server moving from it keeps its admin's choice.
      */
     public const SETTING_REQUIRED_FOR = 'mfa_required_for';
     public const POLICY_NONE = 'none';
@@ -62,7 +63,7 @@ class TwoFactor
     public const POLICY_EVERYONE = 'everyone';
     public const POLICIES = [self::POLICY_NONE, self::POLICY_ADMINS, self::POLICY_EVERYONE];
 
-    /** Admin setting: sign in with just a passkey. The community fork's key. */
+    /** Admin setting: sign in with just a passkey. erugo-security's key. */
     public const SETTING_PASSKEY_LOGIN = 'passkey_login_enabled';
 
     public const CHALLENGE_TTL = 300;

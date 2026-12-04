@@ -8,7 +8,8 @@ use ParagonIE\ConstantTime\Base32;
  * RFC 6238 time-based one-time passwords (SHA-1, 6 digits, 30 seconds),
  * the format used by every authenticator app.
  *
- * From the community fork moutonnoireu/erugo-security (MIT).
+ * From erugo-security by moutonnoireu (MIT):
+ * https://github.com/moutonnoireu/erugo-security
  */
 class Totp
 {

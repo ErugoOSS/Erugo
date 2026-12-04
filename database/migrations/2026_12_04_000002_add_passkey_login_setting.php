@@ -9,8 +9,8 @@ return new class extends Migration
      * Whether people can sign in with just a passkey, without their email
      * and password. Off by default.
      *
-     * The key, group and values are the same as in the community fork
-     * moutonnoireu/erugo-security, so a server moving back from the fork
+     * The key, group and values are the same as in erugo-security
+     * (https://github.com/moutonnoireu/erugo-security), so a server moving from erugo-security
      * keeps the choice its admin made there.
      */
     public function up(): void

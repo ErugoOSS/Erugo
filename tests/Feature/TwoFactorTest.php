@@ -16,7 +16,8 @@ use Tests\TestCase;
  * Two-factor authentication: setting it up, signing in with it on the web and
  * in the app, and every other way of getting a session refusing to skip it.
  *
- * Several tests come from the community fork moutonnoireu/erugo-security.
+ * Several tests come from erugo-security by moutonnoireu:
+ * https://github.com/moutonnoireu/erugo-security
  */
 class TwoFactorTest extends TestCase
 {

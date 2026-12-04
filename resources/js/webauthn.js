@@ -1,4 +1,5 @@
-// From the community fork moutonnoireu/erugo-security (MIT).
+// From erugo-security by moutonnoireu (MIT):
+// https://github.com/moutonnoireu/erugo-security
 // Helpers to pass WebAuthn options/credentials between the server (JSON,
 // base64url) and navigator.credentials (ArrayBuffers).
 
