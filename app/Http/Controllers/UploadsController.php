@@ -129,6 +129,25 @@ class UploadsController extends Controller
       ], 403);
     }
 
+    if (!$user->is_guest) {
+      return $this->buildShareFromUploads($request, $user, $expiryDate, null);
+    }
+
+    return ReverseShareInvite::buildGuestShare(
+      $user,
+      fn (ReverseShareInvite $invite) => $this->buildShareFromUploads($request, $user, $expiryDate, $invite)
+    ) ?? response()->json([
+      'status' => 'error',
+      'message' => 'A share has already been created from this invite'
+    ], 409);
+  }
+
+  /**
+   * Move completed uploads into a new share. $invite is the guest's reverse
+   * share invite, and null for a signed-in user.
+   */
+  private function buildShareFromUploads(Request $request, $user, Carbon $expiryDate, ?ReverseShareInvite $invite)
+  {
     // Generate a unique long ID for the share
     $longId = app('App\Http\Controllers\SharesController')->generateLongId();
 
@@ -362,9 +381,8 @@ class UploadsController extends Controller
     // Dispatch job to create ZIP file
     CreateShareZip::dispatch($share);
 
-    if ($user->is_guest) {
-      // Guest user flow (unchanged)
-      $invite = $user->invite;
+    if ($invite) {
+      // Guest user flow
       $share->public = false;
       $share->invite_id = $invite->id;
       $share->user_id = null;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class ReverseShareInvite extends Model
 {
@@ -78,5 +79,38 @@ class ReverseShareInvite extends Model
     $this->completed_at = now();
     $this->guest_user_id = null;
     $this->save();
+  }
+
+  /**
+   * Run $build with the guest's open invite, holding a lock on it so only one
+   * request can turn it into a share. Requests sent together (a double click,
+   * several tabs) can all get past authentication before the first one
+   * deletes the guest, and the others must stop before they create anything
+   * (issue #322). Returns null without calling $build if the invite is
+   * already finished or another request holds it.
+   */
+  public static function buildGuestShare(User $guest, callable $build): mixed
+  {
+    $invite = $guest->invite;
+    if (!$invite || $invite->completed_at) {
+      return null;
+    }
+
+    $lock = Cache::lock('reverse-share-invite:' . $invite->id, 600);
+    if (!$lock->get()) {
+      return null;
+    }
+
+    try {
+      // Another request may have finished between reading the invite and taking the lock.
+      $invite->refresh();
+      if ($invite->completed_at || (int) $invite->guest_user_id !== (int) $guest->id) {
+        return null;
+      }
+
+      return $build($invite);
+    } finally {
+      $lock->release();
+    }
   }
 }

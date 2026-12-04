@@ -157,6 +157,26 @@ class AppUploadsController extends Controller
             ], 401);
         }
 
+        if (!$user->is_guest) {
+            return $this->buildShare($request, $user, $expiryDate, null);
+        }
+
+        return ReverseShareInvite::buildGuestShare(
+            $user,
+            fn (ReverseShareInvite $invite) => $this->buildShare($request, $user, $expiryDate, $invite)
+        ) ?? response()->json([
+            'status' => 'error',
+            'code' => 'INVITE_ALREADY_USED',
+            'message' => 'A share has already been created from this invite'
+        ], 409);
+    }
+
+    /**
+     * Move completed uploads into a new share. $invite is the guest's reverse
+     * share invite, and null for a signed-in user.
+     */
+    private function buildShare(Request $request, $user, Carbon $expiryDate, ?ReverseShareInvite $invite): JsonResponse
+    {
         // Generate a unique long ID for the share
         $longId = app('App\Http\Controllers\SharesController')->generateLongId();
 
@@ -369,8 +389,7 @@ class AppUploadsController extends Controller
         CreateShareZip::dispatch($share);
 
         // Handle guest user flow
-        if ($user->is_guest) {
-            $invite = $user->invite;
+        if ($invite) {
             $share->public = false;
             $share->invite_id = $invite->id;
             $share->user_id = null;
