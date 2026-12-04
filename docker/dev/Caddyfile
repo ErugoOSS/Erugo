@@ -1,3 +1,12 @@
+# Pass X-Forwarded-* headers on to Laravel when they come from a private
+# address, so a reverse proxy's real client IP isn't lost here. Laravel's own
+# trusted_proxies setting then decides whether to believe them.
+{
+    servers {
+        trusted_proxies static private_ranges
+    }
+}
+
 # Development Caddyfile for Laravel with Vite HMR support
 :80 {
     root * /var/www/html/public
@@ -71,6 +80,18 @@
         reverse_proxy localhost:5173
     }
 
+    # Only tusd, running in this container, may call the upload hooks. It
+    # connects over loopback. remote_ip checks the TCP peer address, not
+    # X-Forwarded-For, so a forwarded header can't fake it. The regexp also
+    # catches variants Laravel would still route, such as /index.php/api/...
+    @tusd_hooks_external {
+        path_regexp (?i)tusd-hooks
+        not remote_ip 127.0.0.1 ::1
+    }
+    handle @tusd_hooks_external {
+        respond 404
+    }
+
     # Proxy tusd uploads - must be handled before Laravel catches it
     handle /files/* {
         # CORS headers for tus uploads
@@ -105,7 +126,17 @@
         try_files {path} {path}/ /index.php?{query}
         
         # Enable PHP processing
-        php_fastcgi unix//run/php/php-fpm.sock
+        # Read up to 16 MB of a request body before handing the request to
+        # PHP-FPM. Without this a client that stops sending halfway ties up
+        # an FPM worker forever, and with only 5 workers a handful of those
+        # hangs the whole site (#256). Caddy now does the waiting instead.
+        # Almost every request to PHP is far smaller than this, since share
+        # uploads go to tusd. Only a background video over 16 MB still
+        # streams straight through. A bigger buffer would let anyone make
+        # Caddy hold more memory per connection.
+        php_fastcgi unix//run/php/php-fpm.sock {
+            request_buffers 16MiB
+        }
     }
 }
 

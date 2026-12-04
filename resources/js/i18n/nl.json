@@ -30,6 +30,7 @@
     "create_account": "Account aanmaken",
     "create_account_description": "Vul je gegevens in om een account aan te maken. Je ontvangt een verificatiecode via e-mail.",
     "email": "E-mail",
+    "email_not_verified": "Je e-mailadres is nog niet bevestigd. We hebben je een nieuwe code gestuurd.",
     "email_verified_successfully": "E-mail geverifieerd! Je kunt nu inloggen.",
     "end_guest_session": "Einde gastsessie",
     "enter_6_digit_code": "6-cijferige code invoeren",
@@ -77,7 +78,46 @@
     "verification_failed": "Verificatie mislukt",
     "verify_email": "E-mail controleren",
     "verifying": "Controleren...",
-    "welcome": "Welkom"
+    "welcome": "Welkom",
+    "checking_sign_in": "Bezig met inloggen…",
+    "two_factor": {
+      "title": "Tweestapsverificatie",
+      "totp_description": "Voer de 6-cijferige code uit je authenticator-app in.",
+      "recovery_description": "Voer een van de herstelcodes in die je bewaarde toen je tweestapsverificatie aanzette. Elke code werkt één keer.",
+      "passkey_description": "Gebruik de passkey die je aan je account hebt toegevoegd.",
+      "code": "Code",
+      "recovery_code": "Herstelcode",
+      "verify": "Aanmelden",
+      "use_passkey": "Mijn passkey gebruiken",
+      "app_passkey_description": "Gebruik je passkey om het aanmelden in de app af te ronden.",
+      "app_passkey_returning": "Klaar. Je gaat terug naar de app…",
+      "app_passkey_expired": "Deze aanmeldlink is verlopen. Ga terug naar de app en meld je opnieuw aan.",
+      "app_passkey_unsupported": "Deze browser kan geen passkeys gebruiken. Ga terug naar de app en gebruik een code.",
+      "use_a_passkey": "Een passkey gebruiken",
+      "use_authenticator": "Mijn authenticator-app gebruiken",
+      "use_recovery_code": "Een herstelcode gebruiken",
+      "invalid_code": "Die code klopt niet. Probeer het opnieuw.",
+      "expired": "De aanmelding is verlopen. Meld je opnieuw aan.",
+      "locked": "Te veel foute codes. Wacht even en probeer het dan opnieuw.",
+      "passkey_failed": "De passkey werkte niet. Probeer het opnieuw of gebruik een andere methode."
+    },
+    "passkey_login": {
+      "button": "Inloggen met een passkey",
+      "failed": "Met deze passkey kun je niet inloggen.",
+      "not_active": "Dit account is uitgeschakeld.",
+      "app_description": "Gebruik je passkey om in de app in te loggen.",
+      "app_unsupported": "Deze browser kan geen passkeys gebruiken. Ga terug naar de app en log op een andere manier in.",
+      "turned_off": "Inloggen met een passkey is uitgeschakeld."
+    },
+    "two_factor_setup": {
+      "title": "Tweestapsverificatie instellen",
+      "description": "Je beheerder vraagt om een tweede stap bij het aanmelden. Kies hoe je dat wilt doen.",
+      "use_authenticator": "Een authenticator-app gebruiken",
+      "more_later": "Je kunt later nog een methode toevoegen onder ‘Mijn profiel’.",
+      "another_way": "Een andere manier kiezen",
+      "expired": "Het instellen is verlopen. Meld je opnieuw aan.",
+      "signed_out": "Je beheerder vraagt nu om tweestapsverificatie. Meld je aan om het in te stellen."
+    }
   },
   "button": {
     "reverse_share_invite": "Een verzoek tot omgekeerd delen maken",
@@ -293,7 +333,7 @@
       "current": "UW PLAN",
       "currentPlan": "Huidig plan",
       "currentPlanSelected": "Huidig plan",
-      "free": "Gratis",
+      "free": "vrij",
       "manage": "Beheer",
       "selected": "GESELECTEERD",
       "title": "Uw plan beheren"
@@ -418,10 +458,53 @@
   },
   "settings": {
     "about": {
+      "built_with": "Gebouwd met",
+      "created_by": "Gemaakt en onderhouden door",
+      "credits": {
+        "laravel": "PHP framework",
+        "tus": "Bestanden opnieuw uploaden",
+        "vue": "Frontend framework"
+      },
+      "database": "Database",
       "description": "Informatie over uw Erugo installatie.",
+      "discord": "Discord",
+      "documentation": "Documentatie",
+      "donate": "Ondersteuning Ontwikkeling",
+      "intro": "Erugo is een gratis, open-source, self-hosted platform voor het delen van bestanden. Geen tracking, geen statistieken - gewoon eenvoudig, privé bestanden delen met respect voor jouw gegevens.",
+      "license": "Licentie",
+      "loading": "Systeeminfo wordt geladen...",
+      "max_upload": "Max upload",
+      "of": "van",
+      "storage": "Opslag",
+      "support_cta": "Als je Erugo nuttig vindt, overweeg dan",
+      "support_link": "de ontwikkeling ervan ondersteunen",
+      "system_info": "Systeeminformatie",
       "title": "Over Erugo",
       "version": "Versie",
-      "visit_website": "Bezoek erugo.app"
+      "visit_github": "GitHub",
+      "visit_website": "Website",
+      "open_source": "Open source",
+      "resources": "Bronnen",
+      "website_desc": "Projectwebsite en nieuws",
+      "documentation_desc": "Handleidingen voor het installeren en gebruiken van Erugo",
+      "github_desc": "Broncode, issues en releases",
+      "discord_desc": "Chat met andere Erugo-gebruikers",
+      "support_title": "Erugo steunen",
+      "diagnostics": {
+        "button": "Diagnose downloaden",
+        "generating": "Bezig met verzamelen…",
+        "description": "Download een versleuteld pakket met logs en instellingen om mee te sturen als je om hulp vraagt. Er staan geen namen, e-mailadressen of wachtwoorden in.",
+        "ready_title": "Diagnose gedownload",
+        "ready_intro": "{filename} is gedownload. Het bestand is versleuteld en je hebt dit wachtwoord nodig om het te openen.",
+        "password": "Wachtwoord",
+        "copy": "Wachtwoord kopiëren",
+        "copied": "Gekopieerd",
+        "warning_title": "Bewaar dit wachtwoord nu. Het wordt niet nog een keer getoond.",
+        "warning_body": "Stuur het los van het zipbestand. Gaat het zipbestand niet open, probeer dan 7-Zip of Keka. Die kunnen met AES versleutelde zipbestanden openen.",
+        "done": "Klaar",
+        "failed": "Het diagnosepakket kon niet worden gemaakt",
+        "too_many": "Te veel diagnosepakketten achter elkaar. Wacht een minuut en probeer het opnieuw."
+      }
     },
     "account": {
       "change_password": "Mijn wachtwoord wijzigen",
@@ -430,7 +513,8 @@
       "linked_accounts_description": "Koppel je account aan een externe provider om gemakkelijker in te loggen. Na de koppeling kun je direct inloggen door de knop van de provider te selecteren op het inlogscherm.",
       "myProfile_description": "Werk je e-mailadres bij of verander je naam. Je kunt je wachtwoord wijzigen door op de knop \"Wijzig mijn wachtwoord\" te klikken en de aanwijzingen te volgen.",
       "name": "Mijn volledige naam",
-      "unlink": "Ontkoppelen"
+      "unlink": "Ontkoppelen",
+      "no_providers": "Er zijn nog geen externe aanmeldproviders om te koppelen. Een beheerder kan ze toevoegen onder Systeeminstellingen, Authenticatie."
     },
     "allShares": {
       "allUsers": "Alle gebruikers",
@@ -501,9 +585,40 @@
       "upload_background_image": "Upload achtergrondafbeelding",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Mijn achtergronden gebruiken",
-      "use_my_backgrounds_description": "Gebruik de achtergronden die je hebt geüpload. Als dit vakje niet is aangevinkt, worden de achtergronden van Unsplash gebruikt."
+      "use_my_backgrounds_description": "Gebruik de achtergronden die je hebt geüpload. Als dit vakje niet is aangevinkt, worden de achtergronden van Unsplash gebruikt.",
+      "tabs": {
+        "backgrounds": "Achtergronden",
+        "logo": "Logo & favicon",
+        "themes": "Thema's",
+        "attribution": "Vermelding",
+        "layout": "Indeling"
+      },
+      "tabs_label": "Onderdelen van de huisstijl",
+      "backgrounds_intro": "Kies de achtergrond voor de upload- en downloadpagina's.",
+      "background_source": "Bron van de achtergrond",
+      "source_default": "Standaardachtergrond",
+      "source_default_description": "De achtergrond die bij Erugo hoort",
+      "source_mine_description": "Wisselt tussen de afbeeldingen en video's die je uploadt",
+      "source_mine_empty": "Upload hieronder een achtergrond om dit te gebruiken",
+      "your_backgrounds": "Jouw achtergronden",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 of WebM. Klik om een bestand te kiezen of sleep het hierheen.",
+      "unsupported_file": "Dit bestandstype wordt niet ondersteund.",
+      "no_backgrounds": "Nog geen achtergronden geüpload.",
+      "delete_background": "Achtergrond verwijderen",
+      "interval_presets": "Veelgebruikte intervallen",
+      "choose_file": "Bestand kiezen",
+      "not_saved_yet": "Nog niet opgeslagen",
+      "reset_favicon_to_default": "Favicon terugzetten naar standaard",
+      "theme_in_use": "In gebruik",
+      "delete_theme_disabled": "Het thema dat in gebruik is en de thema's die bij Erugo horen, kunnen niet worden verwijderd.",
+      "theme_name_placeholder": "Mijn eigen thema",
+      "live_preview": "Live voorbeeld",
+      "preview_upload_page": "Uploadpagina",
+      "preview_note": "Het voorbeeld werkt bij terwijl je wijzigingen maakt. Klik op Opslaan om ze toe te passen.",
+      "preview_theme": "Geselecteerd thema"
     },
     "button": {
+      "saving": "Opslaan…",
       "branding": {
         "save": "Branding-instellingen opslaan"
       },
@@ -526,7 +641,8 @@
     },
     "close": "Sluit",
     "confirm": {
-      "pruneExpiredShares": "Weet je zeker dat je verlopen aandelen wilt verwijderen? Het is niet mogelijk om deze bewerking ongedaan te maken."
+      "pruneExpiredShares": "Weet je zeker dat je verlopen aandelen wilt verwijderen? Het is niet mogelijk om deze bewerking ongedaan te maken.",
+      "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
     },
     "description": {
       "about": "Informatie over uw Erugo installatie",
@@ -567,7 +683,9 @@
     "error": {
       "pruneExpiredShares": "Kan verwijdering van verlopen aandelen niet plannen!",
       "shareExpired": "Delen niet verlopen",
-      "shareExtended": "Niet gelukt om aandeel uit te breiden"
+      "shareExtended": "Niet gelukt om aandeel uit te breiden",
+      "requestDeletion": "Failed to request share deletion",
+      "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
       "auth_provider": {
@@ -584,6 +702,18 @@
     },
     "loading": "Aandelen uploaden...",
     "noShares": "Er zijn geen aandelen. Maak er een!",
+    "pendingDeletion": {
+      "title": "Verwijdering in behandeling",
+      "description": "Voor de volgende shares is verwijdering aangevraagd. U kunt dit ongedaan maken voordat ze permanent worden verwijderd.",
+      "requestedOn": "Aangevraagd op",
+      "deleteAll": "Alles definitief verwijderen",
+      "confirmPrompt": "Typ DELETE (hoofdletters) om alle wachtende shares en hun bestanden permanent te verwijderen. Dit kan niet ongedaan worden gemaakt.",
+      "confirmMismatch": "Bevestiging komt niet overeen — u moet DELETE exact in hoofdletters typen."
+    },
+    "expiredShares": {
+      "title": "{count, plural, one {1 verlopen share} other {# verlopen shares}}",
+      "notice": "Deze shares zijn verlopen en hun bestanden staan nog steeds op schijf. Om ze te verwijderen, selecteer 'Verwijdering aanvragen' in het actiemenu van de share."
+    },
     "provider": {
       "edit": "Bewerk",
       "view": "Bekijk"
@@ -608,7 +738,13 @@
         "time_period": "Periode:",
         "title": "Activiteit downloaden",
         "top_shares": "Meest gedownloade aandelen",
-        "unique_downloaders": "Unieke downloaders"
+        "unique_downloaders": "Unieke downloaders",
+        "card_description": "Voltooide downloads van al je gedeelde links.",
+        "period": "Periode",
+        "download_count": "{count, plural, one {download} other {downloads}}",
+        "download_total": "{count, plural, one {# download} other {# downloads}}",
+        "in_last_days": "in de afgelopen {days} dagen",
+        "help_summary": "Over deze cijfers"
       },
       "error_loading": "Kan systeemstatistieken niet laden",
       "file_types": {
@@ -644,7 +780,9 @@
         "unique_downloaders_description": "Aantal unieke IP-adressen die aandelen hebben gedownload.",
         "unique_downloaders_title": "Unieke downloaders",
         "users_description": "Overzicht van gebruikersaccounts en hun activiteitsniveaus.",
-        "users_title": "Gebruikersstatistieken"
+        "users_title": "Gebruikersstatistieken",
+        "physical_storage_title": "Physical vs Logical Storage",
+        "physical_storage_description": "Physical storage counts each unique file once, even when cloned via hard links. Logical storage is the sum of all share sizes."
       },
       "loading": "Statistieken worden geladen...",
       "nav": {
@@ -664,7 +802,15 @@
         "protected": "Beschermd",
         "title": "Statistieken delen",
         "total_files": "Totaal Bestanden",
-        "total_shares": "Totaal aandelen"
+        "total_shares": "Totaal aandelen",
+        "lifecycle_title": "Levenscyclus van gedeelde links",
+        "lifecycle_description": "Alle gedeelde links, per huidige status.",
+        "total_label": "totaal",
+        "active": "Actief",
+        "lifecycle_summary": "{active} actief, {expired} verlopen, {deleted} verwijderd",
+        "protected_count": "{count, plural, one {# gedeelde link met wachtwoord} other {# gedeelde links met wachtwoord}}",
+        "protected_note": "Wachtwoordbeveiliging staat los van de status.",
+        "help_summary": "Wat betekent dit?"
       },
       "storage": {
         "available_space": "Beschikbare ruimte",
@@ -674,7 +820,22 @@
         "of_disk": "van schijf",
         "share_storage": "Opslag delen",
         "title": "Overzicht opslag",
-        "used": "tweedehands"
+        "used": "gebruikt",
+        "logical_storage": "Logical Storage",
+        "physical_storage": "Physical Storage",
+        "dedup_savings": "Saves {amount} vs logical",
+        "dedup_savings_label": "Hard-link Deduplication",
+        "deduplicated": "deduplicated",
+        "card_title": "Schijfopslag",
+        "card_description": "Capaciteit van de server, inclusief bestanden buiten Erugo.",
+        "available_badge": "{percent}% beschikbaar",
+        "used_of": "gebruikt van {total}",
+        "used_legend": "{amount} gebruikt",
+        "free_legend": "{amount} vrij",
+        "logical_label": "Logische opslag van gedeelde links",
+        "physical_label": "Fysieke opslag van gedeelde links",
+        "difference": "Verschil",
+        "help_summary": "Wat is het verschil?"
       },
       "users": {
         "active": "Actief",
@@ -684,19 +845,38 @@
         "title": "Gebruikersstatistieken",
         "top_users": "Meest actieve gebruikers",
         "total_users": "Totaal gebruikers",
-        "with_shares": "Gebruikers met aandelen"
+        "with_shares": "Gebruikers met aandelen",
+        "card_title": "Gebruikers en deelname",
+        "card_description": "Wie je installatie gebruikt.",
+        "manage": "Gebruikers beheren",
+        "by_share_count": "Op aantal gedeelde links",
+        "share_count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}",
+        "help_summary": "Over gebruikers en gasten"
+      },
+      "tiles": {
+        "active_shares": "Actieve gedeelde links",
+        "active_shares_sub": "{total} gedeelde links in totaal",
+        "created": "Aangemaakte gedeelde links",
+        "created_sub": "In de afgelopen 7 dagen",
+        "files_sub": "{average} bestanden per gedeelde link",
+        "active_users": "Actieve gebruikers",
+        "active_users_sub": "Van {total} geregistreerde gebruikers"
       }
     },
     "success": {
       "pruneExpiredShares": "Vervallen aandelen zijn gemarkeerd voor verwijdering en worden op de achtergrond verwerkt.",
       "shareExpired": "Aandeel verlopen",
-      "shareExtended": "Aandeel uitgebreid"
+      "shareExtended": "Aandeel uitgebreid",
+      "requestDeletion": "Share deletion requested",
+      "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
       "allow_chunked_uploads": "Opgedeelde bestands upload toestaan",
       "allow_chunked_uploads_description": "De modus Chunked upload breekt bestanden op in kleinere segmenten die opeenvolgend worden overgedragen. Hoewel deze methode iets trager is dan directe upload voor kleinere bestanden, biedt ze meer stabiliteit en betrouwbaarheid bij de overdracht van grote bestanden. Chunked uploads ondersteunen het bijhouden van de voortgang en stellen gebruikers in staat om overdrachten handmatig te pauzeren en te hervatten, waardoor het ideaal is voor bestanden van meer dan 100MB of bij gebruik van onstabiele netwerkverbindingen.",
       "allow_direct_uploads": "Directe uploadmodus toestaan",
       "allow_direct_uploads_description": "De directe uploadmodus verzendt bestanden in één enkele, ononderbroken aanvraag. Hoewel deze methode de snelste overdrachtsnelheden biedt voor de meeste bestanden, kunnen extreem grote bestanden stabiliteitsproblemen of time-outs veroorzaken. Voor optimale prestaties met bestanden die groter zijn dan 100MB, kunnen chunked uploads een betere optie zijn.",
+      "allow_file_replacement": "Bestandsvervanging toestaan",
+      "allow_file_replacement_description": "Indien ingeschakeld kunnen gebruikers het bestand in een eenbestandsdeling vervangen zonder een nieuwe deling te maken. Schakel dit uit voor auditscenario's waarbij bestanden na het delen niet mogen worden gewijzigd.",
       "allow_reverse_shares": "Delen in omgekeerde richting toestaan",
       "allow_reverse_shares_description": "Bepaalt of je geregistreerde gebruikers toestemming moeten hebben om reverse share verzoeken te versturen. Deze verzoeken voorzien externe personen van een eenmalige upload pass, waardoor ze bestanden direct kunnen afleveren bij de geregistreerde gebruiker die het verzoek heeft geïnitieerd.\n\n\n\n\n",
       "application_name": "Naam toepassing",
@@ -746,6 +926,8 @@
       "chunked_uploads_disabled_but_default": "U hebt de standaard uploadmodus ingesteld op gebundeld, maar gebundelde uploads zijn uitgeschakeld!",
       "clean_files_after": "Bestanden opschonen na",
       "clean_files_after_description": "Hoe lang nadat een gedeelde link is verlopen worden de bestanden verwijderd uit het systeem.",
+      "upload_parallel_connections": "Parallelle uploadverbindingen",
+      "upload_parallel_connections_description": "Hoeveel verbindingen de browser tegelijk gebruikt bij het uploaden. Meerdere bestanden worden naast elkaar geüpload, en bestanden van 256 MB of groter worden in delen gesplitst die de server aan het eind samenvoegt. Samenvoegen vraagt vrije schijfruimte ter grootte van het bestand en kost even tijd. Zet op 1 als uploads helemaal aan het eind mislukken achter een proxy met een korte time-out. Tussen 1 en 8.",
       "days": "Dagen",
       "default_expiry_time": "Standaard verlooptijd",
       "default_language": "Standaard Taal",
@@ -835,6 +1017,11 @@
       "show_deleted_shares": "Verwijderde aandelen weergeven",
       "show_language_selector": "Taalkeuze tonen",
       "show_language_selector_description": "Schakel de zichtbaarheid van het taalkeuzemenu in de rechterbovenhoek van de applicatie in. Als deze optie is ingeschakeld, kunnen gebruikers snel schakelen tussen de beschikbare interfacetalen.",
+      "trusted_proxies": "Vertrouwde proxies",
+      "trusted_proxies_placeholder": "bijv. 172.18.0.1, 10.0.0.0/8 of *",
+      "trusted_proxies_description": "Erugo identificeert elke bezoeker aan de hand van het IP-adres om inlogpogingen te beperken en vast te leggen wie een share heeft gedownload. Staat Erugo achter een reverse proxy, dan lijken alle verzoeken van die proxy te komen: de limieten gelden dan voor je hele installatie tegelijk en downloadlogs tonen het adres van de proxy. Door de proxy hier op te geven vertrouwt Erugo de X-Forwarded-*-headers en gebruikt het het echte client-IP. Standaard wordt alleen loopback vertrouwd, zodat andere apparaten op je netwerk hun adres niet kunnen vervalsen. Gebruik je een reverse proxy zoals Nginx Proxy Manager, Traefik of een Cloudflare-tunnel, voeg dan hier het adres toe. Erugo toont hierboven een waarschuwing met een knop om het te vertrouwen wanneer er doorgestuurde headers binnenkomen van een adres dat niet wordt vertrouwd. Voeg alleen een publiek adres toe als je proxy Erugo via internet bereikt, en gebruik nooit * op een installatie die direct bereikbaar is, omdat bezoekers dan elk willekeurig IP kunnen opgeven en de rate limiting volledig kunnen omzeilen.",
+      "trusted_proxies_untrusted_warning": "Erugo ontvangt doorgestuurde IP-headers van {peer}, dat niet in je lijst met vertrouwde proxy's staat. Rate limiting en downloadlogs gebruiken momenteel dat adres in plaats van het echte IP van elke bezoeker.",
+      "trusted_proxies_trust_detected": "{peer} vertrouwen",
       "smtp": "SMTP",
       "smtp_encryption": "SMTP-codering",
       "smtp_encryption_description": "Of je server TLS of SSL of geen encryptie vereist.",
@@ -843,6 +1030,10 @@
       "smtp_host_description": "Het serveradres voor uw uitgaande e-mailservice. Dit wordt gebruikt om meldingen en andere systeem e-mails naar gebruikers te sturen.",
       "smtp_password": "SMTP wachtwoord",
       "smtp_password_description": "Het wachtwoord dat wordt gebruikt om te verifiëren met je SMTP-server. Met dit wachtwoord kan je app e-mails versturen via je e-mailprovider.",
+      "secret_saved_placeholder": "Opgeslagen. Typ een nieuwe waarde om deze te vervangen.",
+      "secret_remove": "Opgeslagen wachtwoord verwijderen",
+      "secret_will_be_removed": "Het opgeslagen wachtwoord wordt verwijderd wanneer je opslaat.",
+      "secret_keep": "Behouden",
       "smtp_port": "SMTP-poort",
       "smtp_port_description": "Het poortnummer dat wordt gebruikt om verbinding te maken met je SMTP-server. Gebruikelijke poorten zijn 25 (standaard), 465 (SSL) en 587 (TLS).",
       "smtp_sender_address": "SMTP Afzender Adres",
@@ -852,7 +1043,18 @@
       "smtp_username": "SMTP Gebruikersnaam",
       "smtp_username_description": "De gebruikersnaam die nodig is om te verifiëren met je SMTP-server. Dit is meestal het e-mailadres of de accountnaam die is gekoppeld aan uw e-mailservice.",
       "upload_modes": "Upload opties",
-      "your_auth_providers": "Uw autorisatoren"
+      "your_auth_providers": "Uw autorisatoren",
+      "two_factor_policy": "Tweestapsverificatie",
+      "two_factor_policy_description": "Vraagt na het wachtwoord om een authenticator-app of passkey. Wie het moet gebruiken maar het nog niet heeft ingesteld, wordt binnen een uur afgemeld en ziet bij de volgende aanmelding het instelscherm. De mobiele app kan het niet instellen en stuurt mensen daarom eerst naar het web.",
+      "two_factor_required_for": "Verplicht voor",
+      "two_factor_required_for_none": "Niet verplicht",
+      "two_factor_required_for_admins": "Beheerders",
+      "two_factor_required_for_everyone": "Iedereen",
+      "two_factor_required_for_help": "Wie zich aanmeldt via een auth provider, krijgt geen code gevraagd.",
+      "passkey_login_enabled": "Inloggen met alleen een passkey toestaan",
+      "passkey_login_enabled_help": "Werkt met passkeys die zijn toegevoegd onder Mijn account → Tweestapsverificatie.",
+      "passkey_login": "Inloggen met passkey",
+      "passkey_login_description": "Voegt een knop \"Inloggen met een passkey\" toe aan de inlogpagina, en browsers die het ondersteunen bieden opgeslagen passkeys aan in het e-mailveld. De passkey wordt ontgrendeld met een pincode, vingerafdruk of gezicht. Hij telt daardoor als wachtwoord én als tweede stap, en voldoet aan de regel voor tweestapsverificatie hierboven. De mobiele app logt nog steeds in met een wachtwoord."
     },
     "system_auth_provider_info_link": "Over {name}",
     "table": {
@@ -860,7 +1062,8 @@
       "dates": "Datums",
       "downloads": "Downloads",
       "files": "Bestanden",
-      "name": "Naam"
+      "name": "Naam",
+      "more_actions": "Meer acties"
     },
     "title": {
       "about": "Over",
@@ -879,11 +1082,15 @@
       "stats": "Systeemgegevens",
       "system": "Systeem Instellingen",
       "users": "Gebruikers",
-      "users.edit": "Bewerk {name}"
+      "users.edit": "Bewerk {name}",
+      "two_factor": "Tweestapsverificatie"
     },
     "users": {
       "account": "Gebruikersrol",
       "actions": "Acties",
+      "activate": "Activeren",
+      "activate_failed": "Het account kon niet worden geactiveerd",
+      "activate_success": "Account geactiveerd",
       "active": "Actief",
       "add": "Toevoegen gebruiker",
       "add_user_description": "We sturen een e-mail naar de gebruiker met een link om het&nbsp;wachtwoord in te stellen.",
@@ -896,6 +1103,7 @@
       "admin_help_text_2": "De gebruiker heeft dezelfde rechten als jij.",
       "cannot_delete_yourself": "Je kunt jezelf niet verwijderen",
       "close": "Annuleren",
+      "confirm_activate": "{name} ({email}) activeren? Diegene kan dan meteen inloggen, zonder het e-mailadres te bevestigen.",
       "confirm_force_reset_password": "Het wachtwoord van een gebruiker echt resetten? Ze moeten een nieuw wachtwoord aanmaken voordat ze het systeem weer kunnen gebruiken.",
       "created": "Aangemaakt",
       "current_password": "Huidig wachtwoord",
@@ -913,8 +1121,10 @@
       "leave_blank_to_keep_same_password": "Laat leeg om hetzelfde wachtwoord te behouden.",
       "link_provider_confirm": "Ben je zeker voor je account te linken aan deze provider?",
       "linked": "Gekoppeld account",
+      "manage": "Beheren",
       "must_change_password": "Gebruiker moet wachtwoord wijzigen",
       "name": "Naam",
+      "not_activated": "Niet geactiveerd",
       "not_linked": "Account niet gekoppeld",
       "password": "Nieuw wachtwoord",
       "password_confirmation": "Nieuw wachtwoord bevestigen",
@@ -928,8 +1138,12 @@
       "profile_updated": "Je profiel is bijgewerkt",
       "provider_unlink_failed": "De provider is niet ontkoppeld van je account",
       "provider_unlinked": "De provider is ontkoppeld van je account",
+      "resend_activation": "Activatie-e-mail opnieuw sturen",
+      "resend_activation_failed": "De activatie-e-mail kon niet worden verstuurd",
+      "resend_activation_success": "Activatiecode verstuurd naar {email}",
       "save_changes": "Wijzigingen opslaan",
       "send_invite": "Aanvraag versturen",
+      "status": "Status",
       "unlink_provider_confirm": "Echt je account loskoppelen van deze provider?",
       "update_password": "Wachtwoord bijwerken",
       "user": "Gebruiker",
@@ -937,7 +1151,115 @@
       "user_deleted_successfully": "Gebruiker is succesvol verwijderd",
       "user_updated_successfully": "Gebruiker succesvol bijgewerkt",
       "view_shares": "Aandelen bekijken",
-      "you": "U"
+      "you": "U",
+      "manage_registration": "Registratie beheren",
+      "self_registration_on": "Zelfregistratie staat aan. Gebruikers kunnen zelf een account aanmaken.",
+      "self_registration_off": "Zelfregistratie staat uit.",
+      "search": "Gebruikers zoeken…",
+      "filter_role": "Filteren op accounttype",
+      "filter_status": "Filteren op status",
+      "all_roles": "Alle accounttypes",
+      "all_statuses": "Alle statussen",
+      "no_matches": "Geen gebruikers gevonden voor je zoekopdracht.",
+      "count": "{count, plural, one {# gebruiker} other {# gebruikers}}",
+      "reset_two_factor": "Tweestaps uitzetten",
+      "confirm_reset_two_factor": "Tweestapsverificatie uitzetten voor {name}? De authenticator-app, passkeys en herstelcodes worden verwijderd en aanmelden gaat dan alleen met het wachtwoord. Doe dit alleen als je zeker weet dat de persoon het zelf vraagt.",
+      "reset_two_factor_success": "Tweestapsverificatie uitgezet voor {name}",
+      "reset_two_factor_failed": "Tweestapsverificatie kon niet worden uitgezet",
+      "two_factor_on": "Tweestapsverificatie staat aan",
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Tweestapsverificatie uitzetten voor {name}? De authenticator-app, passkeys en herstelcodes worden verwijderd. Tweestapsverificatie is voor deze persoon verplicht, dus bij de volgende aanmelding wordt gevraagd het opnieuw in te stellen. Doe dit alleen als je zeker weet dat de persoon het zelf vraagt.",
+      "two_factor_not_set_up": "Geen 2FA",
+      "two_factor_not_set_up_help": "Tweestapsverificatie is verplicht voor dit account maar nog niet ingesteld. Bij de volgende aanmelding wordt erom gevraagd."
+    },
+    "nav": {
+      "settings": "Instellingen",
+      "personal": "Persoonlijk",
+      "administration": "Beheer",
+      "configuration": "Configuratie",
+      "system": "Systeem",
+      "back_to_upload": "Terug naar uploaden",
+      "back": "Terug",
+      "menu": "Menu",
+      "close_menu": "Menu sluiten",
+      "help": "Help"
+    },
+    "myShares": {
+      "search": "Gedeelde links zoeken…",
+      "filter_status": "Filteren op status",
+      "status_all": "Alle statussen",
+      "status_active": "Actief",
+      "status_expired": "Verlopen",
+      "status_deleted": "Verwijderd",
+      "copy_link": "Link kopiëren",
+      "link_copied": "Link gekopieerd",
+      "link_copy_failed": "Kon de link niet kopiëren",
+      "open_share": "Gedeelde link openen",
+      "download_all": "Alle bestanden downloaden",
+      "add_files": "Bestanden toevoegen",
+      "replace_file": "Bestand vervangen",
+      "clone_share": "Gedeelde link klonen",
+      "reverse_share": "Met jou gedeeld",
+      "and_more": "en nog {count}",
+      "no_matches": "Geen gedeelde links gevonden voor je zoekopdracht.",
+      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
+    "sections_label": "Onderdelen",
+    "loading_content": "Laden…",
+    "load_failed": "Deze pagina kon niet worden geladen. Probeer het opnieuw.",
+    "two_factor": {
+      "description": "Bij het aanmelden wordt na je wachtwoord een tweede stap gevraagd, zodat iemand die je wachtwoord kent toch niet binnenkomt. Gebruik een authenticator-app, een passkey of allebei.",
+      "app_note": "Bij aanmelden via een externe provider wordt er niet om gevraagd: de provider controleert zelf. De mobiele app accepteert codes uit een authenticator-app en herstelcodes, maar nog geen passkeys.",
+      "load_failed": "Je tweestapsinstellingen konden niet worden geladen",
+      "not_used": "Nog niet gebruikt",
+      "state_on": "Tweestapsverificatie staat aan.",
+      "state_off": "Tweestapsverificatie staat uit.",
+      "totp_title": "Authenticator-app",
+      "totp_hint": "Codes uit een app zoals 1Password, Google Authenticator of Microsoft Authenticator",
+      "on": "Aan",
+      "set_up": "Instellen",
+      "turn_off": "Uitzetten",
+      "turn_on": "Aanzetten",
+      "passkeys_title": "Passkeys",
+      "passkeys_hint": "Vingerafdruk, gezicht of beveiligingssleutel, bewaard op dit apparaat of in je wachtwoordbeheerder",
+      "passkeys_unsupported": "Deze browser ondersteunt geen passkeys",
+      "add_passkey": "Passkey toevoegen",
+      "column_name": "Naam",
+      "column_added": "Toegevoegd",
+      "column_last_used": "Laatst gebruikt",
+      "remove_passkey": "Deze passkey verwijderen",
+      "recovery_title": "Herstelcodes",
+      "recovery_remaining": "{count, plural, one {# code over} other {# codes over}}",
+      "new_codes": "Nieuwe codes",
+      "confirm_password_title": "Bevestig je wachtwoord",
+      "confirm_password_description": "Voer je huidige wachtwoord in om je tweestapsinstellingen te wijzigen.",
+      "continue": "Doorgaan",
+      "scan_description": "Scan deze QR-code met je authenticator-app en voer daarna de 6-cijferige code in die je ziet.",
+      "cant_scan": "Lukt scannen niet? Voer dan deze sleutel in",
+      "passkey_name_description": "Geef hem een naam zodat je je passkeys uit elkaar kunt houden. Daarna vraagt je browser je hem aan te maken.",
+      "passkey_name": "Naam",
+      "passkey_name_placeholder": "Werklaptop",
+      "create_passkey": "Passkey aanmaken",
+      "codes_description": "Bewaar ze op een veilige plek. Als je je telefoon of passkey kwijtraakt, kom je met elke code één keer binnen. Je ziet ze niet nog een keer.",
+      "copy": "Kopiëren",
+      "download": "Downloaden",
+      "saved_them": "Ik heb ze bewaard",
+      "wrong_password": "Dat wachtwoord klopt niet",
+      "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+      "totp_turned_on": "Authenticator-app aangezet",
+      "totp_turned_off": "Authenticator-app uitgezet",
+      "setup_expired": "Het instellen is verlopen. Begin opnieuw.",
+      "passkey_added": "Passkey toegevoegd",
+      "passkey_removed": "Passkey verwijderd",
+      "passkey_cancelled": "Het aanmaken van de passkey is geannuleerd",
+      "passkey_failed": "De passkey kon niet worden toegevoegd",
+      "codes_copied": "Herstelcodes gekopieerd",
+      "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
+      "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
+      "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
     }
   },
   "setup": {
@@ -964,7 +1286,11 @@
   "share": {
     "button": {
       "expireNow": "Nu verlopen",
-      "extend": "Verleng"
+      "extend": "Verleng",
+      "requestDeletion": "Request Deletion",
+      "undoDeletion": "Undo Deletion",
+      "deleteImmediately": "Delete Immediately",
+      "removeEntry": "Remove Entry"
     },
     "contains": {
       "count": "{value, plural, one {Bevat: # bestand} other {Bevat: {value} bestanden}}"
@@ -975,8 +1301,10 @@
     "deletes": "Verwijderd",
     "download": {
       "invalid_password": "Wachtwoord delen is ongeldig",
+      "too_many_attempts": "Te veel verkeerde wachtwoorden. Probeer het later opnieuw.",
       "password_required": "Je moet het wachtwoord invoeren om deze share te downloaden.",
-      "password_required_short": "Wachtwoord invoeren"
+      "password_required_short": "Wachtwoord invoeren",
+      "unlock": "Ontgrendelen"
     },
     "download_limit_reached": "Download limiet bereikt",
     "download_limit_reached.message": "De share die je probeert te downloaden heeft zijn downloadlimiet bereikt. Vraag de maker van de share om de downloadlimiet te verhogen.",
@@ -990,7 +1318,10 @@
     },
     "not_found": "Het aandeel dat u zoekt is niet gevonden. Mogelijk moet u inloggen om het te zien.",
     "passwordNotProtected": "Open",
-    "passwordProtected": "Wachtwoord beveiligd"
+    "passwordProtected": "Wachtwoord beveiligd",
+    "status": {
+      "pendingDeletion": "Pending Deletion"
+    }
   },
   "total_size": "Totale grootte",
   "upload": {
@@ -998,6 +1329,8 @@
     "upload_mode_not_supported": "Er is geen geldige uploadmodus geselecteerd! We weten niet zeker wat we moeten voorstellen omdat dit niet mogelijk zou moeten zijn."
   },
   "uploader": {
+    "copy_password": "Wachtwoord kopiëren",
+    "copy_password_failed": "Kan het wachtwoord niet kopiëren",
     "current_mode": {
       "chunked": "Modus voor gebundeld laden",
       "direct": "Directe uploadmodus"
@@ -1011,7 +1344,9 @@
       "weeks": "Week(en)",
       "years": "Jaar/jaren"
     },
+    "generate_password": "Wachtwoord genereren",
     "guest_share_created": "Hartelijk dank! Je bestanden zijn succesvol verzonden. Over enkele ogenblikken wordt u uitgelogd.",
+    "hide_password": "Wachtwoord verbergen",
     "interrupted_upload": {
       "description": "Het lijkt erop dat je een upload aan de gang had die werd onderbroken.",
       "files": "Bestanden",
@@ -1028,6 +1363,7 @@
     "password_confirmation_required": "Wachtwoordbevestiging vereist",
     "password_mismatch": "Wachtwoorden komen niet overeen",
     "password_required": "Wachtwoord is nodig om delen te beveiligen",
+    "show_password": "Wachtwoord tonen",
     "time_remaining_suffix": "s",
     "time_remaining_text": "overgebleven",
     "upload_mode_swapped": "Uploadmodus gewijzigd in {value}"
@@ -1039,5 +1375,48 @@
     "how_to_fix": "Hoe repareren",
     "tusd_help_title": "Uploaddienst niet beschikbaar",
     "tusd_unavailable": "Uploaddienst niet beschikbaar. De tusd-service wordt niet uitgevoerd. Het uploaden van bestanden werkt niet totdat dit is opgelost."
+  },
+  "upload_layout": {
+    "title": "Indeling van de uploadpagina",
+    "admin_description": "Waar het uploadpaneel voor iedereen staat. Iedereen kan in Mijn profiel een eigen keuze maken. De downloadpagina van een share gebruikt dezelfde indeling.",
+    "profile_tab": "Uploadpagina",
+    "profile_description": "Kies waar het uploadpaneel staat en of je shares ernaast worden getoond. Dit verandert alleen wat jij ziet.",
+    "profile_note": "Standaard volgt de keuze van je beheerder, nu {layout}.",
+    "use_default": "Standaard",
+    "use_default_hint": "Nu {layout}",
+    "layouts": {
+      "left": "Links",
+      "left_hint": "Zwevend links",
+      "right": "Rechts",
+      "right_hint": "Zwevend rechts",
+      "center": "Gecentreerd",
+      "center_hint": "In het midden van de pagina",
+      "docked_left": "Links vastgezet",
+      "docked_left_hint": "Volledige hoogte links, logo rechts",
+      "docked_right": "Rechts vastgezet",
+      "docked_right_hint": "Volledige hoogte rechts, logo links"
+    },
+    "show_my_shares": "Mijn shares naast het paneel tonen",
+    "show_my_shares_admin_description": "Vult de lege ruimte naast het uploadpaneel met een lijst van iemands shares. Vraagt om een breed scherm en wordt niet getoond in de gecentreerde indeling.",
+    "shares_default": "Standaard ({value})",
+    "shares_on": "Tonen",
+    "shares_off": "Verbergen",
+    "saved": "Indeling opgeslagen",
+    "save_failed": "Indeling kon niet worden opgeslagen",
+    "side_shares": {
+      "title": "Mijn shares",
+      "manage": "Beheren",
+      "active": "Actief",
+      "expired": "Verlopen",
+      "loading": "Je shares worden geladen…",
+      "load_failed": "Je shares konden niet worden geladen.",
+      "none": "Je hebt nog niets gedeeld. Shares die je maakt verschijnen hier.",
+      "no_match": "Geen shares gevonden.",
+      "password": "Beveiligd met wachtwoord",
+      "downloads": "{value, plural, one {# download} other {# downloads}}",
+      "expires_on": "Verloopt op {date}",
+      "expired_on": "Verlopen op {date}",
+      "open": "Sharepagina openen"
+    }
   }
 }

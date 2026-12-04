@@ -27,27 +27,19 @@ echo "================================================"
 export APP_URL=/
 export ASSET_URL=/
 
-# Increment patch version to account for Komodo's pre-increment tagging
-# Handles formats like: 0.0.18, v1.2.3, RC 0.0.18
-if [ -n "$APP_VERSION" ] && [ "$APP_VERSION" != "unknown" ]; then
-    # Extract the version number part (last occurrence of X.Y.Z pattern)
-    VERSION_NUM=$(echo "$APP_VERSION" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | tail -1)
-    
-    if [ -n "$VERSION_NUM" ]; then
-        # Split into major.minor.patch
-        MAJOR=$(echo "$VERSION_NUM" | cut -d. -f1)
-        MINOR=$(echo "$VERSION_NUM" | cut -d. -f2)
-        PATCH=$(echo "$VERSION_NUM" | cut -d. -f3)
-        
-        # Increment patch
-        NEW_PATCH=$((PATCH + 1))
-        NEW_VERSION_NUM="${MAJOR}.${MINOR}.${NEW_PATCH}"
-        
-        # Replace the old version number with the new one in the full string
-        export APP_VERSION=$(echo "$APP_VERSION" | sed "s/${VERSION_NUM}/${NEW_VERSION_NUM}/")
-        echo "Version: $APP_VERSION"
+# Load CORS_ORIGIN: an external env var takes priority; otherwise restore the
+# value that was last saved by the application (stored in storage/cors.origin).
+if [ -z "$CORS_ORIGIN" ]; then
+    if [ -f /var/www/html/storage/cors.origin ]; then
+        export CORS_ORIGIN=$(cat /var/www/html/storage/cors.origin)
+        echo "Loaded CORS_ORIGIN from storage: $CORS_ORIGIN"
     fi
 fi
+
+# APP_VERSION comes from the VERSION build argument and is shown exactly as
+# built. Release builds pass the tag without its leading "v".
+export APP_VERSION="${APP_VERSION:-unknown}"
+echo "Version: $APP_VERSION"
 
 # First time setup check
 if [ ! -f /var/www/html/storage/.setup-lock ]; then
@@ -62,26 +54,36 @@ else
     mkdir -p /var/www/html/storage/app/backgrounds/cache/thumbs
     mkdir -p /var/www/html/storage/app/public/images
     
-    # Copy default logo files if they don't exist (for upgrades)
-    if [ ! -f /var/www/html/storage/app/public/images/_default-logo.png ]; then
-        cp /var/www/html/storage_skell/app/public/images/_default-logo.png /var/www/html/storage/app/public/images/
-    fi
-    if [ ! -f /var/www/html/storage/app/public/images/logo.png ]; then
-        cp /var/www/html/storage_skell/app/public/images/logo.png /var/www/html/storage/app/public/images/
-    fi
-    
-    # Copy default background files if they don't exist (for upgrades)
-    if [ ! -f /var/www/html/storage/app/public/images/_default-background.jpg ]; then
-        cp /var/www/html/storage_skell/app/public/images/_default-background.jpg /var/www/html/storage/app/public/images/
-    fi
-    if [ ! -f /var/www/html/storage/app/public/images/default-background.jpg ]; then
-        cp /var/www/html/storage_skell/app/public/images/default-background.jpg /var/www/html/storage/app/public/images/
-    fi
+    # Copy the stock logo and background files. A missing file is copied in.
+    # A file that still matches an earlier stock version was never replaced
+    # by an admin, so it's updated to the current one. Anything else is left.
+    # sha256 of every earlier stock version of these files:
+    OLD_STOCK_IMAGES="
+        768ff36a5c585ee6a643ccd039c82cb126ab040ed11207d2053b50b4f8bef3ee
+        a5eea5790f02edd55aaf9989afdea350d31096f48fa7607ababfb98827c0e5ee
+        b557c239647b3f0ec79f33b9567f7b3f5c47b7203785fc836b97feb209f002b9
+    "
+    for asset in _default-logo.png logo.png _default-background.jpg default-background.jpg; do
+        src="/var/www/html/storage_skell/app/public/images/$asset"
+        dest="/var/www/html/storage/app/public/images/$asset"
+        if [ ! -f "$dest" ]; then
+            cp "$src" "$dest"
+        elif ! cmp -s "$src" "$dest"; then
+            sum=$(sha256sum "$dest" | cut -d' ' -f1)
+            case "$OLD_STOCK_IMAGES" in
+                *"$sum"*)
+                    echo "Updating stock $asset"
+                    cp "$src" "$dest"
+                    ;;
+            esac
+        fi
+    done
 fi
 
 # Always ensure correct permissions on storage directory
 echo "Setting storage permissions..."
 chown -R erugo:erugo /var/www/html/storage
+chmod -R u=rwX,g=rX,o= /var/www/html/storage
 
 # Make sure php-fpm run directory exists and has correct permissions
 mkdir -p /run/php
@@ -120,9 +122,23 @@ if [ -z "$DB_CONNECTION" ]; then
     export DB_DATABASE=./storage/app/private/database.sqlite
 fi
 
+# tusd must send this key with every hook call to Laravel (see
+# config/services.php). supervisord passes it to tusd as the password in the
+# hook URL, and php-fpm and the queue worker inherit it from this environment.
+# It is not written to the cron .env file below and never printed. Make a new
+# one at every boot unless one was given.
+if [ -z "$TUSD_HOOK_SECRET" ]; then
+    TUSD_HOOK_SECRET=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+elif ! printf '%s' "$TUSD_HOOK_SECRET" | grep -qE '^[A-Za-z0-9._~-]+$'; then
+    echo "TUSD_HOOK_SECRET may only contain letters, numbers and . _ ~ - characters."
+    exit 1
+fi
+export TUSD_HOOK_SECRET
+
 # Create an environment file for cron jobs
 echo "Creating environment file for cron jobs..."
-env | grep -E "^(APP_|DB_|REDIS_|MAIL_|QUEUE_|JWT_|ASSET_)" | sed 's/=\(.*\)/="\1"/' > /var/www/html/.env
+env | grep -E "^(APP_|DB_|REDIS_|MAIL_|QUEUE_|JWT_|ASSET_)" | \
+  awk -F= '{key=$1; val=substr($0, length($1)+2); gsub(/[\\"$]/, "\\\\&", val); printf "%s=\"%s\"\n", key, val}' > /var/www/html/.env
 
 # Create a temporary crontab file
 echo "* * * * * cd /var/www/html && php artisan schedule:run >> /dev/null 2>&1" > /tmp/erugo-crontab

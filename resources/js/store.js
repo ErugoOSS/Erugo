@@ -2,8 +2,13 @@ import { reactive, nextTick } from 'vue'
 import { useToast } from 'vue-toastification'
 import mitt from 'mitt'
 import debounce from './debounce'
+import { domData } from './domData'
 const emitter = mitt()
 const toast = useToast()
+const livesharesAvailable = domData().liveshares_available === true
+// The server found a valid sign-in cookie, so the first refresh will most
+// likely succeed. Until it answers, show a loading state, not the login form.
+const sessionHint = domData().session_hint === true
 
 const uploadController = reactive({
   pause: false,
@@ -19,12 +24,16 @@ const store = reactive({
   userId: null,
   admin: false,
   guest: false,
+  restricted: false,
   jwt: null,
   jwtExpires: null,
   loggedIn: false,
+  authPending: sessionHint,
   settingsOpen: false,
   mode: 'upload',
   shareCode: null,
+  liveshareCode: null,
+  inviteToken: null,
   mustChangePassword: false,
 
   setUserId(userId) {
@@ -59,6 +68,27 @@ const store = reactive({
     this.shareCode = shareCode
   },
 
+  setLiveshareCode(liveshareCode) {
+    this.liveshareCode = liveshareCode
+  },
+
+  setRestricted(restricted) {
+    this.restricted = restricted
+  },
+
+  setInviteToken(inviteToken) {
+    this.inviteToken = inviteToken
+  },
+
+  isRestricted() {
+    return this.restricted
+  },
+
+  // false unless the server was started with ERUGO_LIVESHARES=true
+  livesharesAvailable() {
+    return livesharesAvailable
+  },
+
   setMultiple(data) {
     const keys = Object.keys(data)
     keys.forEach(key => {
@@ -72,6 +102,11 @@ const store = reactive({
 
   isLoggedIn() {
     return this.loggedIn
+  },
+
+  // The startup sign-in check has finished, whichever way it went
+  finishAuthCheck() {
+    this.authPending = false
   },
 
   isGuest() {
@@ -88,6 +123,7 @@ const store = reactive({
     })
     this.mustChangePassword = data.mustChangePassword
     this.guest = data.guest
+    this.restricted = data.restricted || false
     this.logState()
   },
 

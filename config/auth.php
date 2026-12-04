@@ -41,7 +41,8 @@ return [
             'provider' => 'users',
         ],
         'api' => [
-            'driver' => 'jwt',
+            // The JWT guard plus a token_version check (App\Auth\JwtGuard).
+            'driver' => 'erugo-jwt',
             'provider' => 'users',
         ],
     ],
@@ -99,6 +100,17 @@ return [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
+            'throttle' => 60,
+        ],
+
+        // Welcome emails for accounts an admin creates. People don't always
+        // open these straight away, so the link lasts a day. Its own table
+        // keeps forgot-password tokens on the 60 minute expiry above.
+        // See App\Services\PasswordTokens.
+        'account_setup' => [
+            'provider' => 'users',
+            'table' => 'account_setup_tokens',
+            'expire' => 1440,
             'throttle' => 60,
         ],
     ],

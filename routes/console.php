@@ -57,3 +57,17 @@ Artisan::command('clear-settings-cache', function () {
     app(SettingsService::class)->clearCache();
     $this->info('Settings cache cleared.');
 })->purpose('Clear the settings cache');
+
+// For someone who lost their phone and recovery codes, when no admin can
+// sign in to do it from the users list:
+// docker compose exec erugo php artisan reset-two-factor user@example.com
+Artisan::command('reset-two-factor {email}', function (string $email) {
+    $user = \App\Models\User::where('email', \App\Models\User::normalizeEmail($email))->first();
+    if (!$user) {
+        $this->error('No user with that email.');
+        return 1;
+    }
+    app(\App\Services\TwoFactor::class)->disableAll($user);
+    $this->info('Two-factor authentication turned off for ' . $user->email . '.');
+    return 0;
+})->purpose('Turn off two-factor authentication for a user (authenticator app, passkeys and recovery codes)');

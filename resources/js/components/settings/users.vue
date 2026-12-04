@@ -1,7 +1,7 @@
 <script setup>
-import { ref, onMounted, defineEmits } from 'vue'
-import { getUsers, createUser, deleteUser, updateUser, forceResetPassword } from '../../api'
-import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound } from 'lucide-vue-next'
+import { ref, computed, onMounted } from 'vue'
+import { getUsers, createUser, deleteUser, updateUser, forceResetPassword, activateUser, resendActivation, resetUserTwoFactor } from '../../api'
+import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound, BadgeCheck, MailCheck, UserCog, Search, Users as UsersIcon, ShieldCheck, ShieldOff } from 'lucide-vue-next'
 import { store } from '../../store'
 import { useToast } from 'vue-toastification'
 import { niceDate } from '../../utils'
@@ -9,6 +9,9 @@ import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import { useSetting } from '../../composables/useSetting'
 
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
+import BusyButton from '../busyButton.vue'
+import { useBusy } from '../../composables/useBusy'
 
 const { t } = useTranslate()
 
@@ -25,16 +28,64 @@ const { value: selfRegistrationEnabled } = useSetting('self_registration_enabled
 const newUser = ref({})
 const editUser = ref({})
 
+const { busy: savingUser, run: runSaveUser } = useBusy()
+const { busy: resettingPassword, run: runResetPassword } = useBusy()
+
 onMounted(async () => {
   loadUsers()
   newUser.value = getEmptyUser()
 })
 
+const loaded = ref(false)
+const search = ref('')
+const roleFilter = ref('all')
+const statusFilter = ref('all')
+
+const loadingUsers = ref(false)
 const loadUsers = () => {
-  getUsers().then((data) => {
-    users.value = data.users
-  })
+  loadingUsers.value = true
+  return getUsers()
+    .then((data) => {
+      users.value = data.users
+    })
+    .catch((error) => {
+      console.error(error)
+      toast.error(t.value('settings.load_failed'))
+    })
+    .finally(() => {
+      loadingUsers.value = false
+      loaded.value = true
+    })
 }
+
+const userRole = (user) => {
+  if (user.admin) return 'admin'
+  if (user.is_guest) return 'guest'
+  if (user.is_restricted) return 'restricted'
+  return 'user'
+}
+
+const roleLabel = (user) => t.value(`settings.users.${userRole(user)}`)
+
+const initials = (user) =>
+  (user.name || user.email || '?')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+
+const visibleUsers = computed(() => {
+  const query = search.value.trim().toLowerCase()
+  return users.value.filter((user) => {
+    if (roleFilter.value !== 'all' && userRole(user) !== roleFilter.value) return false
+    if (statusFilter.value === 'active' && !user.active) return false
+    if (statusFilter.value === 'inactive' && user.active) return false
+    if (!query) return true
+    return `${user.name || ''} ${user.email || ''}`.toLowerCase().includes(query)
+  })
+})
 
 const handleDeleteUserClick = async (id) => {
   if (id === store.userId) {
@@ -97,6 +148,30 @@ const editUserFormClickOutside = (event) => {
 const resetPasswordFormActive = ref(false)
 const resetPasswordUser = ref(null)
 
+// The Manage sheet lists everything an admin can do to one user. Picking an
+// option closes it and carries on as the old row buttons did.
+const manageUser = ref(null)
+const manageFormActive = ref(false)
+
+const handleManageClick = (user) => {
+  manageUser.value = user
+  manageFormActive.value = true
+}
+
+const manageFormClickOutside = (event) => {
+  if (!event.target.closest('.user-form')) {
+    manageFormActive.value = false
+  }
+}
+
+const fromManage = (action) => {
+  const user = manageUser.value
+  manageFormActive.value = false
+  if (user) {
+    action(user)
+  }
+}
+
 const resetPasswordFormClickOutside = (event) => {
   if (!event.target.closest('.user-form')) {
     resetPasswordFormActive.value = false
@@ -108,7 +183,7 @@ const saveUser = () => {
   errors.value = {}
 
   if (newUserFormActive.value) {
-    createUser(newUser.value).then(
+    return createUser(newUser.value).then(
       (data) => {
         loadUsers()
         newUserFormActive.value = false
@@ -121,7 +196,7 @@ const saveUser = () => {
       }
     )
   } else if (editUserFormActive.value) {
-    updateUser(editUser.value).then(
+    return updateUser(editUser.value).then(
       (data) => {
         loadUsers()
         editUserFormActive.value = false
@@ -147,8 +222,68 @@ const getEmptyUser = () => {
   }
 }
 
+// Self-registered accounts stay inactive until their email is verified.
+// Older versions didn't enforce that, so after an upgrade some people can't
+// log in. An admin can activate them here or send them a new code.
+const handleActivateUser = async (user) => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.users.activate'),
+    message: t.value('settings.users.confirm_activate', { name: user.name, email: user.email }),
+    okText: t.value('settings.users.activate'),
+    cancelText: t.value('settings.close')
+  })
+
+  if (!confirmed) return
+
+  activateUser(user.id).then(
+    () => {
+      loadUsers()
+      toast.success(t.value('settings.users.activate_success'))
+    },
+    () => {
+      toast.error(t.value('settings.users.activate_failed'))
+    }
+  )
+}
+
+const handleResendActivation = (user) => {
+  resendActivation(user.id).then(
+    () => {
+      toast.success(t.value('settings.users.resend_activation_success', { email: user.email }))
+    },
+    () => {
+      toast.error(t.value('settings.users.resend_activation_failed'))
+    }
+  )
+}
+
 const handleViewUserShares = (user) => {
   emit('viewUserShares', user)
+}
+
+// For someone who lost their phone and their recovery codes.
+const handleResetTwoFactor = async (user) => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.users.reset_two_factor'),
+    message: t.value(
+      user.two_factor_required ? 'settings.users.confirm_reset_two_factor_required' : 'settings.users.confirm_reset_two_factor',
+      { name: user.name }
+    ),
+    okText: t.value('settings.users.reset_two_factor'),
+    cancelText: t.value('settings.close')
+  })
+
+  if (!confirmed) return
+
+  resetUserTwoFactor(user.id).then(
+    () => {
+      loadUsers()
+      toast.success(t.value('settings.users.reset_two_factor_success', { name: user.name }))
+    },
+    () => {
+      toast.error(t.value('settings.users.reset_two_factor_failed'))
+    }
+  )
 }
 
 const handleForceResetPassword = (user) => {
@@ -164,7 +299,7 @@ const handleForceResetPassword = (user) => {
 const confirmForceResetPassword = () => {
   if (!resetPasswordUser.value) return
 
-  forceResetPassword(resetPasswordUser.value.id).then(
+  return forceResetPassword(resetPasswordUser.value.id).then(
     (data) => {
       loadUsers()
       toast.success(t.value('settings.users.force_reset_password_success'))
@@ -179,63 +314,111 @@ const confirmForceResetPassword = () => {
 </script>
 
 <template>
-  <div>
-    <table>
-      <thead>
-        <tr>
-          <th>{{ $t('settings.users.id') }}</th>
-          <th>{{ $t('settings.users.email') }}</th>
-          <th>{{ $t('settings.users.name') }}</th>
-          <th>{{ $t('settings.users.account') }}</th>
-          <th>{{ $t('settings.users.created') }}</th>
-          <th>{{ $t('settings.users.actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="user in users" :key="user.id">
-          <td width="1" style="white-space: nowrap">{{ user.id }}</td>
-          <td>
-            {{ user.email }}
-            <div class="tags" v-if="user.id === store.userId || user.admin || user.must_change_password">
-              <span v-if="user.id === store.userId" class="you-tag">{{ $t('settings.users.you') }}</span>
-              <span v-if="user.admin" class="admin-tag">{{ $t('settings.users.admin') }}</span>
-              <span v-if="user.must_change_password" class="must-change-password-tag">
-                {{ $t('settings.users.must_change_password') }}
+  <SettingsLoading :ready="loaded" :loading="loadingUsers" variant="table">
+  <section class="sp-card users-list">
+    <div class="sp-toolbar">
+      <label class="sp-search">
+        <Search />
+        <input
+          v-model="search"
+          type="search"
+          :placeholder="$t('settings.users.search')"
+          :aria-label="$t('settings.users.search')"
+        />
+      </label>
+      <div class="sp-filters">
+        <select v-model="roleFilter" class="sp-select" :aria-label="$t('settings.users.filter_role')">
+          <option value="all">{{ $t('settings.users.all_roles') }}</option>
+          <option value="admin">{{ $t('settings.users.admin') }}</option>
+          <option value="user">{{ $t('settings.users.user') }}</option>
+          <option value="restricted">{{ $t('settings.users.restricted') }}</option>
+          <option value="guest">{{ $t('settings.users.guest') }}</option>
+        </select>
+        <select v-model="statusFilter" class="sp-select" :aria-label="$t('settings.users.filter_status')">
+          <option value="all">{{ $t('settings.users.all_statuses') }}</option>
+          <option value="active">{{ $t('settings.users.active') }}</option>
+          <option value="inactive">{{ $t('settings.users.not_activated') }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div v-if="visibleUsers.length > 0" class="sp-table-scroll">
+      <table class="sp-table">
+        <thead>
+          <tr>
+            <th>{{ $t('settings.users.user') }}</th>
+            <th>{{ $t('settings.users.account') }}</th>
+            <th>{{ $t('settings.users.status') }}</th>
+            <th>{{ $t('settings.users.created') }}</th>
+            <th class="sp-right">{{ $t('settings.users.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="user in visibleUsers" :key="user.id">
+            <td>
+              <div class="sp-identity">
+                <span class="user-avatar" aria-hidden="true">{{ initials(user) }}</span>
+                <div class="user-text">
+                  <div class="sp-name">
+                    {{ user.name }}
+                    <span v-if="user.id === store.userId" class="sp-pill accent small">{{ $t('settings.users.you') }}</span>
+                  </div>
+                  <small>
+                    {{ user.email }}
+                    <span class="user-id" :title="$t('settings.users.id')">#{{ user.id }}</span>
+                  </small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="pills">
+                <span class="sp-pill" :class="{ accent: user.admin }">{{ roleLabel(user) }}</span>
+                <span v-if="user.two_factor_enabled" class="sp-pill" :title="$t('settings.users.two_factor_on')">
+                  <ShieldCheck />
+                  {{ $t('settings.users.two_factor_short') }}
+                </span>
+                <span
+                  v-else-if="user.two_factor_required"
+                  class="sp-pill warning"
+                  :title="$t('settings.users.two_factor_not_set_up_help')"
+                >
+                  <ShieldCheck />
+                  {{ $t('settings.users.two_factor_not_set_up') }}
+                </span>
+                <span v-if="user.must_change_password" class="sp-pill warning">
+                  <KeyRound />
+                  {{ $t('settings.users.must_change_password') }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="sp-pill" :class="user.active ? 'success' : 'warning'">
+                {{ user.active ? $t('settings.users.active') : $t('settings.users.not_activated') }}
               </span>
-            </div>
-          </td>
-          <td>{{ user.name }}</td>
-          <td>
-            <template v-if="user.admin">
-              {{ $t('settings.users.admin') }}
-            </template>
-            <template v-else>
-              {{ $t('settings.users.user') }}
-            </template>
-          </td>
-          <td>{{ niceDate(user.created_at) }}</td>
-          <td width="1" style="white-space: nowrap">
-            <button :disabled="user.id === store.userId" @click="handleEditUserClick(user)">
-              <UserPen />
-              {{ $t('settings.users.edit') }}
-            </button>
-            <button class="secondary" @click="handleViewUserShares(user)">
-              <FolderOpen />
-              {{ $t('settings.users.view_shares') }}
-            </button>
-            <button class="secondary" :disabled="user.id === store.userId" @click="handleForceResetPassword(user)">
-              <KeyRound />
-              {{ $t('settings.users.force_reset_password') }}
-            </button>
-            <button class="secondary" :disabled="user.id === store.userId" @click="handleDeleteUserClick(user.id)">
-              <Trash />
-              {{ $t('settings.users.delete') }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+            </td>
+            <td class="nowrap">{{ niceDate(user.created_at) }}</td>
+            <td class="sp-right">
+              <div class="sp-actions">
+                <button class="secondary" @click="handleManageClick(user)">
+                  <UserCog />
+                  {{ $t('settings.users.manage') }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-else class="sp-empty">
+      <UsersIcon />
+      <p>{{ $t('settings.users.no_matches') }}</p>
+    </div>
+
+    <div v-if="loaded" class="sp-card-footer">
+      <span>{{ $t('settings.users.count', { count: visibleUsers.length }) }}</span>
+    </div>
+  </section>
+  </SettingsLoading>
 
   <div class="user-form-overlay" :class="{ active: newUserFormActive }" @click="newUserFormClickOutside">
     <div class="user-form">
@@ -286,10 +469,10 @@ const confirmForceResetPassword = () => {
       </div>
 
       <div class="button-bar">
-        <button @click="saveUser">
-          <UserPlus />
+        <BusyButton :busy="savingUser" :busy-label="$t('settings.button.saving')" @click="runSaveUser(saveUser)">
+          <template #icon><UserPlus /></template>
           {{ $t('settings.users.add') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="newUserFormActive = false">
           <CircleX />
           {{ $t('settings.close') }}
@@ -344,15 +527,80 @@ const confirmForceResetPassword = () => {
       </div>
 
       <div class="button-bar">
-        <button @click="saveUser">
-          <UserRoundCheck />
+        <BusyButton :busy="savingUser" :busy-label="$t('settings.button.saving')" @click="runSaveUser(saveUser)">
+          <template #icon><UserRoundCheck /></template>
           {{ $t('settings.users.save_changes') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="editUserFormActive = false">
           <CircleX />
           {{ $t('settings.close') }}
         </button>
       </div>
+    </div>
+  </div>
+
+  <div class="user-form-overlay" :class="{ active: manageFormActive }" @click="manageFormClickOutside">
+    <div class="user-form manage-form">
+      <h2>
+        <UserCog />
+        {{ $t('settings.users.manage') }}
+      </h2>
+      <p v-if="manageUser" class="manage-user">
+        <strong>{{ manageUser.name }}</strong>
+        <span>{{ manageUser.email }}</span>
+        <span class="status" :class="manageUser.active ? 'status-active' : 'status-inactive'">
+          {{ manageUser.active ? $t('settings.users.active') : $t('settings.users.not_activated') }}
+        </span>
+      </p>
+      <template v-if="manageUser">
+        <template v-if="!manageUser.active">
+          <button @click="fromManage(handleActivateUser)">
+            <BadgeCheck />
+            {{ $t('settings.users.activate') }}
+          </button>
+          <button class="secondary" @click="fromManage(handleResendActivation)">
+            <MailCheck />
+            {{ $t('settings.users.resend_activation') }}
+          </button>
+        </template>
+        <button
+          :class="{ secondary: !manageUser.active }"
+          :disabled="manageUser.id === store.userId"
+          @click="fromManage(handleEditUserClick)"
+        >
+          <UserPen />
+          {{ $t('settings.users.edit') }}
+        </button>
+        <button
+          class="secondary"
+          :disabled="manageUser.is_guest || manageUser.is_restricted"
+          @click="fromManage(handleViewUserShares)"
+        >
+          <FolderOpen />
+          {{ $t('settings.users.view_shares') }}
+        </button>
+        <button class="secondary" :disabled="manageUser.id === store.userId" @click="fromManage(handleForceResetPassword)">
+          <KeyRound />
+          {{ $t('settings.users.force_reset_password') }}
+        </button>
+        <button
+          v-if="manageUser.two_factor_enabled"
+          class="secondary"
+          :disabled="manageUser.id === store.userId"
+          @click="fromManage(handleResetTwoFactor)"
+        >
+          <ShieldOff />
+          {{ $t('settings.users.reset_two_factor') }}
+        </button>
+        <button class="secondary" :disabled="manageUser.id === store.userId" @click="fromManage((u) => handleDeleteUserClick(u.id))">
+          <Trash />
+          {{ $t('settings.users.delete') }}
+        </button>
+      </template>
+      <button class="secondary close-button" @click="manageFormActive = false">
+        <CircleX />
+        {{ $t('settings.close') }}
+      </button>
     </div>
   </div>
 
@@ -366,10 +614,10 @@ const confirmForceResetPassword = () => {
         {{ $t('settings.users.confirm_force_reset_password', { name: resetPasswordUser.name }) }}
       </p>
       <div class="button-bar">
-        <button @click="confirmForceResetPassword">
-          <KeyRound />
+        <BusyButton :busy="resettingPassword" @click="runResetPassword(confirmForceResetPassword)">
+          <template #icon><KeyRound /></template>
           {{ $t('settings.users.force_reset_password') }}
-        </button>
+        </BusyButton>
         <button class="secondary close-button" @click="resetPasswordFormActive = false; resetPasswordUser = null">
           <CircleX />
           {{ $t('settings.close') }}
@@ -380,29 +628,57 @@ const confirmForceResetPassword = () => {
 </template>
 
 <style lang="scss" scoped>
-.tags {
-  display: flex;
-  gap: 5px;
-  margin-top: 5px;
-}
-.you-tag {
-  display: inline-block;
-  background: var(--primary-button-background-color);
-  color: var(--primary-button-text-color);
-  font-size: 12px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  transform: translateY(-1px);
+.users-list {
+  .user-avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--link-color) 12%, transparent);
+    color: var(--link-color);
+  }
+
+  .user-text {
+    min-width: 0;
+  }
+
+  .user-id {
+    opacity: 0.7;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }
 
-.admin-tag {
+.status {
   display: inline-block;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.status-active {
   background: var(--secondary-button-background-color);
   color: var(--secondary-button-text-color);
-  font-size: 12px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  transform: translateY(-1px);
+}
+.status-inactive {
+  background: var(--color-warning, #b45309);
+  color: #fff;
+}
+
+.manage-user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 5px;
 }
 
 .user-form-overlay {

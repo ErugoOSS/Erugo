@@ -32,14 +32,27 @@ class Haikunator {
         "violet", "voice", "water", "waterfall", "wave", "wildflower", "wind", "wood"
     ];
 
-    public static function setSeed(int $seed): void {
-        mt_srand($seed);
+    // random_int, not mt_rand: share links are made from these words, and
+    // mt_rand's output can be predicted from a few earlier values.
+    public static function haikunate(): string {
+        $adjective = self::$adjectives[random_int(0, count(self::$adjectives) - 1)];
+        $noun = self::$nouns[random_int(0, count(self::$nouns) - 1)];
+        return sprintf("%s-%s", $adjective, $noun);
     }
 
-    public static function haikunate(): string {
-        $adjective = self::$adjectives[mt_rand(0, count(self::$adjectives) - 1)];
-        $noun = self::$nouns[mt_rand(0, count(self::$nouns) - 1)];
-        return sprintf("%s-%s", $adjective, $noun);
+    /**
+     * A share link: two word pairs and a short random ending, such as
+     * dry-haze-soft-shadow-k3x9p. The words alone give about 2^26 links,
+     * few enough to find live shares by guessing. The ending adds 25 bits.
+     * It leaves out 0, 1, l and o, which are easy to misread.
+     */
+    public static function shareId(): string {
+        $chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+        $suffix = '';
+        for ($i = 0; $i < 5; $i++) {
+            $suffix .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+        return self::haikunate() . '-' . self::haikunate() . '-' . $suffix;
     }
 
     public static function size(): int {

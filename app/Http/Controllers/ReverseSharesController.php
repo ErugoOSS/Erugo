@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Models\ReverseShareInvite;
+use App\Support\ReverseShareInviteToken;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Crypt;
 use App\Jobs\sendEmail;
 use App\Mail\reverseShareInviteMail;
 use App\Models\Setting;
@@ -19,6 +19,17 @@ class ReverseSharesController extends Controller
 {
     public function createInvite(Request $request)
     {
+        // Guests (people sent an invite) and restricted accounts can't send
+        // invites of their own, or a guest could have Erugo email anyone a
+        // message they wrote, and a restricted user could invite themselves
+        // to get a normal share.
+        $user = Auth::user();
+        if (!$user || $user->is_guest || $user->isRestricted()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'You cannot send reverse share invites'
+            ], 403);
+        }
 
         $allowReverseShares = Setting::where('key', 'allow_reverse_shares')->first()->value;
         $allowReverseShares = filter_var($allowReverseShares, FILTER_VALIDATE_BOOLEAN);
@@ -29,6 +40,8 @@ class ReverseSharesController extends Controller
                 'message' => 'Reverse shares are not allowed'
             ], 400);
         }
+
+        $request->merge(['recipient_email' => strtolower(trim($request->recipient_email ?? ''))]);
 
         $validator = Validator::make($request->all(), [
             'recipient_name' => ['required', 'string', 'max:255'],
@@ -63,6 +76,7 @@ class ReverseSharesController extends Controller
             ->first();
 
         $encryptedToken = null;
+        $expiresAt = now()->addDays(7);
         $guestUserId = null;
 
         if ($existingUser) {
@@ -71,17 +85,17 @@ class ReverseSharesController extends Controller
             $guestUserId = null;
         } else {
             // Create a guest user for the invite
-            $guestUser = User::create([
+            $guestUser = User::createAccount([
                 'name' => $request->recipient_name,
                 'email' => Str::random(20), //we don't need a real email for the guest user
                 'password' => Hash::make(Str::random(20)), //set a random password so the user can't login
-                'is_guest' => true
+            ], [
+                'is_guest' => true,
             ]);
             $guestUserId = $guestUser->id;
 
             // Generate a token only for guest users
-            $token = auth()->tokenById($guestUser->id);
-            $encryptedToken = Crypt::encryptString($token);
+            $encryptedToken = ReverseShareInviteToken::issue($guestUser, $expiresAt);
         }
 
         $invite = ReverseShareInvite::create([
@@ -90,7 +104,7 @@ class ReverseSharesController extends Controller
             'recipient_name' => $request->recipient_name,
             'recipient_email' => $request->recipient_email,
             'message' => $request->message,
-            'expires_at' => now()->addDays(7)
+            'expires_at' => $expiresAt
         ]);
 
         sendEmail::dispatch($request->recipient_email, reverseShareInviteMail::class, [

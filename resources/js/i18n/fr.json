@@ -30,6 +30,7 @@
     "create_account": "Créer un compte",
     "create_account_description": "Remplissez vos coordonnées pour créer un compte. Vous recevrez un code de vérification par e-mail.",
     "email": "Email",
+    "email_not_verified": "Votre adresse e-mail n'a pas encore été confirmée. Nous vous avons envoyé un nouveau code.",
     "email_verified_successfully": "Email vérifié avec succès ! Vous pouvez maintenant vous connecter.",
     "end_guest_session": "Fin de la session invité",
     "enter_6_digit_code": "Saisir le code à 6 chiffres",
@@ -77,7 +78,46 @@
     "verification_failed": "Échec de la vérification",
     "verify_email": "Vérifier l'e-mail",
     "verifying": "Vérification...",
-    "welcome": "Bienvenue"
+    "welcome": "Bienvenue",
+    "checking_sign_in": "Connexion en cours…",
+    "two_factor": {
+      "title": "Authentification à deux facteurs",
+      "totp_description": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      "recovery_description": "Saisissez l'un des codes de récupération enregistrés lors de l'activation. Chaque code ne sert qu'une fois.",
+      "passkey_description": "Utilisez la clé d'accès ajoutée à votre compte.",
+      "code": "Code",
+      "recovery_code": "Code de récupération",
+      "verify": "Se connecter",
+      "use_passkey": "Utiliser ma clé d'accès",
+      "app_passkey_description": "Utilisez votre clé d'accès pour terminer la connexion à l'application.",
+      "app_passkey_returning": "C'est fait. Retour à l'application…",
+      "app_passkey_expired": "Ce lien de connexion a expiré. Revenez à l'application et reconnectez-vous.",
+      "app_passkey_unsupported": "Ce navigateur ne prend pas en charge les clés d'accès. Revenez à l'application et utilisez plutôt un code.",
+      "use_a_passkey": "Utiliser une clé d'accès",
+      "use_authenticator": "Utiliser mon application d'authentification",
+      "use_recovery_code": "Utiliser un code de récupération",
+      "invalid_code": "Ce code est incorrect. Réessayez.",
+      "expired": "La connexion a expiré. Veuillez vous reconnecter.",
+      "locked": "Trop de codes incorrects. Patientez un moment puis réessayez.",
+      "passkey_failed": "La clé d'accès n'a pas fonctionné. Réessayez ou utilisez une autre méthode."
+    },
+    "passkey_login": {
+      "button": "Se connecter avec une clé d'accès",
+      "failed": "Cette clé d'accès ne permet pas de se connecter.",
+      "not_active": "Ce compte est désactivé.",
+      "app_description": "Utilisez votre clé d'accès pour vous connecter à l'application.",
+      "app_unsupported": "Ce navigateur ne prend pas en charge les clés d'accès. Revenez à l'application et connectez-vous autrement.",
+      "turned_off": "La connexion avec une clé d'accès a été désactivée."
+    },
+    "two_factor_setup": {
+      "title": "Configurer l'authentification à deux facteurs",
+      "description": "Votre administrateur exige une deuxième étape lors de la connexion. Choisissez comment vous voulez la faire.",
+      "use_authenticator": "Utiliser une application d'authentification",
+      "more_later": "Vous pourrez ajouter une autre méthode plus tard dans « Mon profil ».",
+      "another_way": "Choisir une autre méthode",
+      "expired": "La configuration a expiré. Veuillez vous reconnecter.",
+      "signed_out": "Votre administrateur exige désormais l'authentification à deux facteurs. Connectez-vous pour la configurer."
+    }
   },
   "button": {
     "reverse_share_invite": "Créer une demande de partage inversé",
@@ -418,10 +458,53 @@
   },
   "settings": {
     "about": {
+      "built_with": "Construit avec",
+      "created_by": "Créé et entretenu par",
+      "credits": {
+        "laravel": "Framework PHP",
+        "tus": "Chargements de fichiers résumables",
+        "vue": "Framework front-end"
+      },
+      "database": "Base de données",
       "description": "Informations sur votre installation Erugo.",
+      "discord": "Discord",
+      "documentation": "Documentation",
+      "donate": "Soutenir le développement",
+      "intro": "Erugo est une plateforme de partage de fichiers gratuite, open-source et auto-hébergée. Pas de suivi, pas de mesures - juste un partage de fichiers simple et privé qui respecte vos données.",
+      "license": "Licence",
+      "loading": "Chargement des informations système...",
+      "max_upload": "Limite maximale d’upload",
+      "of": "de",
+      "storage": "Stockage",
+      "support_cta": "Si vous trouvez Erugo utile, pensez à",
+      "support_link": "soutenir son développement",
+      "system_info": "Informations sur le système",
       "title": "À propos d'Erugo",
       "version": "Version",
-      "visit_website": "Visitez erugo.app"
+      "visit_github": "GitHub",
+      "visit_website": "Site web",
+      "open_source": "Open source",
+      "resources": "Ressources",
+      "website_desc": "Site du projet et actualités",
+      "documentation_desc": "Guides d'installation et d'utilisation d'Erugo",
+      "github_desc": "Code source, tickets et versions",
+      "discord_desc": "Discuter avec d'autres utilisateurs d'Erugo",
+      "support_title": "Soutenir Erugo",
+      "diagnostics": {
+        "button": "Télécharger le diagnostic",
+        "generating": "Collecte en cours…",
+        "description": "Téléchargez une archive chiffrée des journaux et des paramètres à joindre à une demande d'aide. Elle ne contient aucun nom, aucune adresse e-mail ni aucun mot de passe.",
+        "ready_title": "Diagnostic téléchargé",
+        "ready_intro": "{filename} a été téléchargé. Il est chiffré et vous aurez besoin de ce mot de passe pour l'ouvrir.",
+        "password": "Mot de passe",
+        "copy": "Copier le mot de passe",
+        "copied": "Copié",
+        "warning_title": "Enregistrez ce mot de passe maintenant. Il ne sera plus affiché.",
+        "warning_body": "Envoyez-le séparément de l'archive. Si l'archive ne s'ouvre pas, essayez 7-Zip ou Keka, qui prennent en charge les ZIP chiffrés en AES.",
+        "done": "Terminé",
+        "failed": "Impossible de créer l'archive de diagnostic",
+        "too_many": "Trop d'archives de diagnostic d'affilée. Attendez une minute et réessayez."
+      }
     },
     "account": {
       "change_password": "Modifier mon mot de passe",
@@ -430,7 +513,8 @@
       "linked_accounts_description": "Liez votre compte à un fournisseur externe pour faciliter la connexion. Une fois le lien établi, vous pouvez vous connecter directement en sélectionnant le bouton du fournisseur sur l'écran de connexion.",
       "myProfile_description": "Mettez à jour votre adresse email ou changez votre nom. Vous pouvez modifier votre mot de passe en cliquant sur le bouton « Modifier mon mot de passe » et en suivant les instructions.",
       "name": "Mon nom complet",
-      "unlink": "Délier"
+      "unlink": "Délier",
+      "no_providers": "Aucun fournisseur de connexion externe n'est encore disponible. Un administrateur peut en ajouter dans Paramètres système, Authentification."
     },
     "allShares": {
       "allUsers": "Tous les utilisateurs",
@@ -440,7 +524,7 @@
     },
     "authProvidersSavedSuccessfully": "Les fournisseurs d'authentification ont été sauvegardés avec succès",
     "branding": {
-      "background_images": "Images de fond",
+      "background_images": "Images d’arrière-plan",
       "background_images_description": "Téléchargez des images d'arrière-plan personnalisées pour remplacer les images par défaut d'Unsplash. Les images tournent de manière aléatoire toutes les 3 minutes pour créer une identité visuelle dynamique.",
       "background_slideshow_speed": "Intervalle du changement d'image",
       "background_slideshow_speed_1_day": "Un jour",
@@ -501,9 +585,40 @@
       "upload_background_image": "Télécharger une image de fond",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Utiliser mes arrière-plans",
-      "use_my_backgrounds_description": "Utiliser les arrière-plans que vous avez téléchargés. Si la case n'est pas cochée, les arrière-plans Unsplash seront utilisés."
+      "use_my_backgrounds_description": "Utiliser les arrière-plans que vous avez téléchargés. Si la case n'est pas cochée, les arrière-plans Unsplash seront utilisés.",
+      "tabs": {
+        "backgrounds": "Arrière-plans",
+        "logo": "Logo et favicon",
+        "themes": "Thèmes",
+        "attribution": "Mention",
+        "layout": "Disposition"
+      },
+      "tabs_label": "Sections de personnalisation",
+      "backgrounds_intro": "Choisissez l'arrière-plan des pages d'envoi et de téléchargement.",
+      "background_source": "Source de l'arrière-plan",
+      "source_default": "Arrière-plan par défaut",
+      "source_default_description": "L'arrière-plan fourni avec Erugo",
+      "source_mine_description": "Fait défiler les images et vidéos que vous avez envoyées",
+      "source_mine_empty": "Envoyez un arrière-plan ci-dessous pour utiliser cette option",
+      "your_backgrounds": "Vos arrière-plans",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 ou WebM. Cliquez pour choisir un fichier ou déposez-le ici.",
+      "unsupported_file": "Ce type de fichier n'est pas pris en charge.",
+      "no_backgrounds": "Aucun arrière-plan envoyé pour l'instant.",
+      "delete_background": "Supprimer l'arrière-plan",
+      "interval_presets": "Intervalles courants",
+      "choose_file": "Choisir un fichier",
+      "not_saved_yet": "Pas encore enregistré",
+      "reset_favicon_to_default": "Rétablir le favicon par défaut",
+      "theme_in_use": "Utilisé",
+      "delete_theme_disabled": "Le thème utilisé et les thèmes fournis avec Erugo ne peuvent pas être supprimés.",
+      "theme_name_placeholder": "Mon thème personnalisé",
+      "live_preview": "Aperçu en direct",
+      "preview_upload_page": "Page d'envoi",
+      "preview_note": "L'aperçu se met à jour pendant vos modifications. Cliquez sur Enregistrer pour les appliquer.",
+      "preview_theme": "Thème sélectionné"
     },
     "button": {
+      "saving": "Enregistrement…",
       "branding": {
         "save": "Sauvegarder les paramètres de votre identité visuelle."
       },
@@ -526,7 +641,8 @@
     },
     "close": "Fermer",
     "confirm": {
-      "pruneExpiredShares": "Êtes-vous sûr de vouloir supprimer vos partages expirés ? Cette opération ne peut pas être annulée."
+      "pruneExpiredShares": "Êtes-vous sûr de vouloir supprimer vos partages expirés ? Cette opération ne peut pas être annulée.",
+      "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
     },
     "description": {
       "about": "Informations sur votre installation Erugo",
@@ -567,7 +683,9 @@
     "error": {
       "pruneExpiredShares": "Impossible de planifier la suppression des partages expirés !",
       "shareExpired": "Échec de l'expiration du partage",
-      "shareExtended": "Échec de la prolongation du partage"
+      "shareExtended": "Échec de la prolongation du partage",
+      "requestDeletion": "Failed to request share deletion",
+      "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
       "auth_provider": {
@@ -584,6 +702,18 @@
     },
     "loading": "Chargement des partages...",
     "noShares": "Vous n'avez pas de partages. Pourquoi ne pas en créer un ?",
+    "pendingDeletion": {
+      "title": "Suppression en attente",
+      "description": "Les partages suivants ont été demandés pour suppression. Vous pouvez annuler cela avant qu'ils soient définitivement supprimés.",
+      "requestedOn": "Demandé le",
+      "deleteAll": "Tout supprimer définitivement",
+      "confirmPrompt": "Saisissez DELETE (en majuscules) pour supprimer définitivement tous les partages en attente et leurs fichiers. Cette action est irréversible.",
+      "confirmMismatch": "La confirmation ne correspond pas — vous devez saisir DELETE en majuscules exactement."
+    },
+    "expiredShares": {
+      "title": "{count, plural, one {1 partage expiré} other {# partages expirés}}",
+      "notice": "Ces partages ont expiré et leurs fichiers sont toujours stockés sur le disque. Pour les supprimer, sélectionnez 'Demander la suppression' dans le menu d'actions du partage."
+    },
     "provider": {
       "edit": "Editer",
       "view": "Voir"
@@ -608,7 +738,13 @@
         "time_period": "Période:",
         "title": "Télécharger l'activité",
         "top_shares": "Partages les plus téléchargés",
-        "unique_downloaders": "Téléchargeurs uniques"
+        "unique_downloaders": "Téléchargeur(s) unique(s)",
+        "card_description": "Téléchargements terminés sur tous vos partages.",
+        "period": "Période",
+        "download_count": "{count, plural, one {téléchargement} other {téléchargements}}",
+        "download_total": "{count, plural, one {# téléchargement} other {# téléchargements}}",
+        "in_last_days": "au cours des {days} derniers jours",
+        "help_summary": "À propos de ces chiffres"
       },
       "error_loading": "Échec du chargement des statistiques du système",
       "file_types": {
@@ -635,16 +771,18 @@
         "downloads_title": "Télécharger l'activité",
         "file_types_description": "Répartition des fichiers par catégorie sur l'ensemble des partages.",
         "file_types_title": "Type de fichier Distribution",
-        "guest_users_description": "Utilisateurs créés par le biais d'invitations de partage inversées.",
-        "guest_users_title": "Utilisateurs invités",
+        "guest_users_description": "Utilisateur(s) créé(s) par le biais d'invitations de partage inversées.",
+        "guest_users_title": "Utilisateur(s) invité(s)",
         "shares_description": "Vue d'ensemble de tous les partages dans le système, y compris leur statut actuel.",
         "shares_title": "Statistiques de partage",
         "storage_description": "Surveillez l'utilisation du disque de votre serveur et l'espace consommé par les partages.",
         "storage_title": "Aperçu du stockage",
         "unique_downloaders_description": "Nombre d'adresses IP uniques ayant téléchargé des partages.",
-        "unique_downloaders_title": "Téléchargeurs uniques",
+        "unique_downloaders_title": "Téléchargeur(s) unique(s)",
         "users_description": "Vue d'ensemble des comptes d'utilisateurs et de leurs niveaux d'activité.",
-        "users_title": "Statistiques sur les utilisateurs"
+        "users_title": "Statistiques sur les utilisateurs",
+        "physical_storage_title": "Physical vs Logical Storage",
+        "physical_storage_description": "Physical storage counts each unique file once, even when cloned via hard links. Logical storage is the sum of all share sizes."
       },
       "loading": "Chargement des statistiques...",
       "nav": {
@@ -652,7 +790,7 @@
         "file_types": "Types de fichiers",
         "shares": "Partages",
         "storage": "Stockage",
-        "users": "Utilisateur(s)"
+        "users": "Utilisateurs"
       },
       "refresh": "Rafraîchir",
       "shares": {
@@ -664,7 +802,15 @@
         "protected": "Protégé(s)",
         "title": "Statistiques de partage",
         "total_files": "Total des dossiers",
-        "total_shares": "Total des partages"
+        "total_shares": "Total des partages",
+        "lifecycle_title": "Cycle de vie des partages",
+        "lifecycle_description": "Tous les partages, par statut actuel.",
+        "total_label": "au total",
+        "active": "Actifs",
+        "lifecycle_summary": "{active} actifs, {expired} expirés, {deleted} supprimés",
+        "protected_count": "{count, plural, one {# partage protégé par mot de passe} other {# partages protégés par mot de passe}}",
+        "protected_note": "La protection est indépendante du statut.",
+        "help_summary": "Qu'est-ce que cela signifie ?"
       },
       "storage": {
         "available_space": "Espace disponible",
@@ -674,29 +820,63 @@
         "of_disk": "de disque",
         "share_storage": "Stockage utilisé par les partages\n",
         "title": "Aperçu du stockage",
-        "used": "utilisé(s)"
+        "used": "utilisé(s)",
+        "logical_storage": "Logical Storage",
+        "physical_storage": "Physical Storage",
+        "dedup_savings": "Saves {amount} vs logical",
+        "dedup_savings_label": "Hard-link Deduplication",
+        "deduplicated": "deduplicated",
+        "card_title": "Stockage disque",
+        "card_description": "Capacité du serveur, y compris les fichiers hors d'Erugo.",
+        "available_badge": "{percent} % disponible",
+        "used_of": "utilisés sur {total}",
+        "used_legend": "{amount} utilisés",
+        "free_legend": "{amount} libres",
+        "logical_label": "Stockage logique des partages",
+        "physical_label": "Stockage physique des partages",
+        "difference": "Différence",
+        "help_summary": "Quelle est la différence ?"
       },
       "users": {
-        "active": "Actif",
-        "admins": "Administrateurs",
-        "guests": "Invités",
+        "active": "Actif(s)",
+        "admins": "Administrateur(s)",
+        "guests": "Invité(s)",
         "shares": "partages",
         "title": "Statistiques sur les utilisateurs",
         "top_users": "Utilisateurs les plus actifs",
         "total_users": "Total des utilisateurs",
-        "with_shares": "Utilisateur(s) disposant de partage(s)"
+        "with_shares": "Utilisateur(s) disposant de partage(s)",
+        "card_title": "Utilisateurs et participation",
+        "card_description": "Qui utilise votre instance.",
+        "manage": "Gérer les utilisateurs",
+        "by_share_count": "Par nombre de partages",
+        "share_count": "{count, plural, one {# partage} other {# partages}}",
+        "help_summary": "À propos des utilisateurs et invités"
+      },
+      "tiles": {
+        "active_shares": "Partages actifs",
+        "active_shares_sub": "{total} partages au total",
+        "created": "Partages créés",
+        "created_sub": "Au cours des 7 derniers jours",
+        "files_sub": "{average} fichiers par partage",
+        "active_users": "Utilisateurs actifs",
+        "active_users_sub": "Sur {total} utilisateurs inscrits"
       }
     },
     "success": {
       "pruneExpiredShares": "Les partages expirés ont été programmées pour être supprimées et seront traités en arrière-plan.",
       "shareExpired": "Partage expiré",
-      "shareExtended": "Partage étendu"
+      "shareExtended": "Partage étendu",
+      "requestDeletion": "Share deletion requested",
+      "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
       "allow_chunked_uploads": "Autoriser le mode de téléchargement en morceaux",
       "allow_chunked_uploads_description": "Le mode de téléchargement fragmenté, ou encore \"en morceaux\", divise les fichiers en segments plus petits, transférés séquentiellement. Bien que légèrement plus lente que le téléchargement direct pour les fichiers plus petits, cette méthode offre une stabilité et une fiabilité accrues lors du transfert de fichiers volumineux. Le téléchargement fragmenté prend en charge le suivi de la progression et permet aux utilisateurs de suspendre et de reprendre manuellement les transferts, ce qui est idéal pour les fichiers de plus de 100 Mo ou en cas de connexions réseau instables.",
       "allow_direct_uploads": "Autoriser le mode téléchargement direct",
       "allow_direct_uploads_description": "Le mode de téléchargement direct transmet les fichiers en une seule demande ininterrompue. Bien que cette méthode offre les vitesses de transfert les plus rapides pour la plupart des fichiers, les fichiers très volumineux peuvent entraîner des problèmes de stabilité ou des dépassements de délai. Pour des performances optimales avec des fichiers de plus de 100 Mo, il est préférable d'opter pour des téléchargements par morceaux.",
+      "allow_file_replacement": "Autoriser le remplacement de fichier",
+      "allow_file_replacement_description": "Lorsqu'activé, les utilisateurs peuvent remplacer le fichier dans un partage à fichier unique sans créer un nouveau partage. Désactiver pour les scénarios d'audit où les fichiers ne doivent pas changer après le partage.",
       "allow_reverse_shares": "Autoriser les partages inversés",
       "allow_reverse_shares_description": "Détermine si vos utilisateurs enregistrés doivent être autorisés à envoyer des demandes de partage inversé. Ces demandes permettent à des personnes externes d'obtenir une autorisation de téléchargement unique, ce qui leur permet de livrer des fichiers directement à l'utilisateur enregistré qui a initié la demande.",
       "application_name": "Nom de l'application",
@@ -728,7 +908,7 @@
         "delete_confirmation": "Êtes-vous sûr de vouloir supprimer cette sauvegarde ? Cette action ne peut pas être annulée.",
         "delete_failed": "Échec de la suppression de la sauvegarde",
         "delete_success": "Sauvegarde supprimée avec succès",
-        "description": "Visualiser et gérer les sauvegardes de la base de données. Les sauvegardes sont créées automatiquement et stockées pendant 7 jours avant d'être élaguées.",
+        "description": "Visualiser et gérer les sauvegardes de la base de données. Les sauvegardes sont créées automatiquement et stockées pendant 7 jours avant d'être supprimés.",
         "download": "Télécharger",
         "download_failed": "Échec du téléchargement de la sauvegarde",
         "download_success": "Le téléchargement de la sauvegarde a commencé",
@@ -746,6 +926,8 @@
       "chunked_uploads_disabled_but_default": "Vous avez défini le mode de téléchargement par défaut sur « morceaux », mais les téléchargements en mode « morceaux » sont désactivés !",
       "clean_files_after": "Nettoyer les fichiers après",
       "clean_files_after_description": "Combien de temps après l'expiration d'un partage avant que les fichiers ne soient supprimés du système.",
+      "upload_parallel_connections": "Connexions d'envoi parallèles",
+      "upload_parallel_connections_description": "Nombre de connexions que le navigateur utilise en même temps pour envoyer des fichiers. Plusieurs fichiers sont envoyés en parallèle, et les fichiers de 256 Mo ou plus sont découpés en parties que le serveur réassemble à la fin. Le réassemblage demande un espace disque libre égal à la taille du fichier et prend un peu de temps. Mettez 1 si les envois échouent tout à la fin derrière un proxy avec un délai court. Entre 1 et 8.",
       "days": "Jours",
       "default_expiry_time": "Délai d'expiration par défaut",
       "default_language": "Langue par défaut",
@@ -835,6 +1017,11 @@
       "show_deleted_shares": "Afficher les partages supprimés",
       "show_language_selector": "Afficher le sélecteur de langue",
       "show_language_selector_description": "Permet d'activer la visibilité de la liste déroulante de sélection de la langue dans le coin supérieur droit de l'application. Lorsque cette option est activée, les utilisateurs peuvent rapidement passer d'une langue à l'autre.",
+      "trusted_proxies": "Proxys de confiance",
+      "trusted_proxies_placeholder": "ex. 172.18.0.1, 10.0.0.0/8 ou *",
+      "trusted_proxies_description": "Erugo identifie chaque visiteur par son adresse IP afin de limiter les tentatives de connexion et d'enregistrer qui a téléchargé un partage. Si Erugo se trouve derrière un reverse proxy, toutes les requêtes semblent venir du proxy : ces limites s'appliquent alors à l'ensemble de votre instance et les journaux de téléchargement affichent l'adresse du proxy. Indiquer le proxy ici demande à Erugo de faire confiance à ses en-têtes X-Forwarded-* et d'utiliser l'IP réelle du client. Par défaut, seule la boucle locale est approuvée, afin que les autres appareils de votre réseau ne puissent pas usurper leur adresse. Si vous utilisez un reverse proxy comme Nginx Proxy Manager, Traefik ou un tunnel Cloudflare, ajoutez son adresse ici. Erugo affiche un avertissement ci-dessus, avec un bouton pour l'approuver, lorsqu'il reçoit des en-têtes transférés depuis une adresse non approuvée. N'ajoutez une adresse publique que si votre proxy joint Erugo via Internet, et n'utilisez jamais * sur une instance exposée directement, car les visiteurs pourraient alors déclarer n'importe quelle IP et contourner totalement la limitation de débit.",
+      "trusted_proxies_untrusted_warning": "Erugo reçoit des en-têtes d'IP transmise depuis {peer}, qui ne figure pas dans votre liste de proxys de confiance. La limitation de débit et les journaux de téléchargement utilisent actuellement cette adresse au lieu de l'IP réelle de chaque visiteur.",
+      "trusted_proxies_trust_detected": "Faire confiance à {peer}",
       "smtp": "SMTP",
       "smtp_encryption": "Chiffrement SMTP",
       "smtp_encryption_description": "Indique si votre serveur nécessite TLS, SSL ou aucune forme de chiffrement.",
@@ -843,6 +1030,10 @@
       "smtp_host_description": "L'adresse du serveur mail sortant. Elle est utilisée pour envoyer des notifications et d'autres mails du système aux utilisateurs.",
       "smtp_password": "Mot de passe SMTP",
       "smtp_password_description": "Le mot de passe utilisé pour s'authentifier auprès de votre serveur SMTP. Cet identifiant permet à votre application d'envoyer des mails par l'intermédiaire de votre fournisseur de services de messagerie.",
+      "secret_saved_placeholder": "Enregistré. Saisissez une nouvelle valeur pour le remplacer.",
+      "secret_remove": "Supprimer le mot de passe enregistré",
+      "secret_will_be_removed": "Le mot de passe enregistré sera supprimé à l'enregistrement.",
+      "secret_keep": "Le conserver",
       "smtp_port": "Port SMTP",
       "smtp_port_description": "Le numéro de port utilisé pour se connecter à votre serveur SMTP. Les ports courants sont 25 (standard), 465 (SSL) et 587 (TLS).",
       "smtp_sender_address": "Adresse de l'expéditeur SMTP",
@@ -852,7 +1043,18 @@
       "smtp_username": "Nom d'utilisateur SMTP",
       "smtp_username_description": "Le nom d'utilisateur requis pour s'authentifier auprès de votre serveur SMTP. Il s'agit généralement de l'adresse mail ou du nom de compte associé à votre service de messagerie.",
       "upload_modes": "Modes de téléchargement",
-      "your_auth_providers": "Vos fournisseurs d'authentification"
+      "your_auth_providers": "Vos fournisseurs d'authentification",
+      "two_factor_policy": "Authentification à deux facteurs",
+      "two_factor_policy_description": "Demande une application d'authentification ou une clé d'accès après le mot de passe. Les personnes qui doivent l'utiliser mais ne l'ont pas encore configurée sont déconnectées dans l'heure et voient l'écran de configuration à leur prochaine connexion. L'application mobile ne peut pas la configurer et les renvoie d'abord vers le web.",
+      "two_factor_required_for": "Obligatoire pour",
+      "two_factor_required_for_none": "Non requise",
+      "two_factor_required_for_admins": "Les administrateurs",
+      "two_factor_required_for_everyone": "Tout le monde",
+      "two_factor_required_for_help": "Les personnes qui se connectent via un fournisseur d'authentification n'ont pas de code à saisir.",
+      "passkey_login_enabled": "Autoriser la connexion avec une clé d'accès seule",
+      "passkey_login_enabled_help": "Fonctionne avec les clés d'accès ajoutées dans Mon compte → Authentification à deux facteurs.",
+      "passkey_login": "Connexion par clé d'accès",
+      "passkey_login_description": "Ajoute un bouton « Se connecter avec une clé d'accès » sur la page de connexion, et les navigateurs compatibles proposent les clés d'accès enregistrées dans le champ e-mail. La clé d'accès se déverrouille avec un code PIN, une empreinte ou le visage : elle compte donc à la fois comme mot de passe et comme deuxième étape, et respecte la règle de double authentification ci-dessus. L'application mobile se connecte toujours avec un mot de passe."
     },
     "system_auth_provider_info_link": "À propos",
     "table": {
@@ -860,11 +1062,12 @@
       "dates": "Dates",
       "downloads": "Téléchargements",
       "files": "Fichiers",
-      "name": "Nom"
+      "name": "Nom",
+      "more_actions": "Plus d'actions"
     },
     "title": {
       "about": "A propos de",
-      "allShares": "Toutes les partages",
+      "allShares": "Tous les partages",
       "branding": "Identité visuelle et interface utilisateur",
       "cloudConnect": "Erugo Connect",
       "emailTemplates": "Modèles de mails",
@@ -879,11 +1082,15 @@
       "stats": "Statistiques du système",
       "system": "Paramètres du système",
       "users": "Utilisateurs",
-      "users.edit": "Modifier {name}"
+      "users.edit": "Modifier {name}",
+      "two_factor": "Authentification à deux facteurs"
     },
     "users": {
       "account": "Type de compte",
       "actions": "Actions",
+      "activate": "Activer",
+      "activate_failed": "Impossible d'activer le compte",
+      "activate_success": "Compte activé",
       "active": "Actif",
       "add": "Ajouter un utilisateur",
       "add_user_description": "Nous enverrons un mail à l'utilisateur avec un lien pour définir son mot de passe.",
@@ -896,6 +1103,7 @@
       "admin_help_text_2": "L'utilisateur aura les mêmes privilèges que vous.\n",
       "cannot_delete_yourself": "Vous ne pouvez pas vous supprimer vous-même",
       "close": "Fermer",
+      "confirm_activate": "Activer {name} ({email}) ? La personne pourra se connecter tout de suite, sans confirmer son adresse e-mail.",
       "confirm_force_reset_password": "Vous avez vraiment réinitialisé le mot de passe d'un utilisateur ? Il devra créer un nouveau mot de passe avant de pouvoir utiliser à nouveau le système.",
       "created": "Créé",
       "current_password": "Mot de passe actuel",
@@ -913,8 +1121,10 @@
       "leave_blank_to_keep_same_password": "Ne rien indiquer pour conserver le même mot de passe.",
       "link_provider_confirm": "Voulez-vous vraiment lier votre compte à ce fournisseur ?",
       "linked": "Compte lié",
+      "manage": "Gérer",
       "must_change_password": "L'utilisateur doit changer de mot de passe",
       "name": "Nom",
+      "not_activated": "Non activé",
       "not_linked": "Compte non lié",
       "password": "Nouveau mot de passe",
       "password_confirmation": "Confirmer le nouveau mot de passe",
@@ -928,8 +1138,12 @@
       "profile_updated": "Votre profil a été mis à jour",
       "provider_unlink_failed": "Impossible de dissocier le fournisseur de votre compte",
       "provider_unlinked": "Le fournisseur a été dissocié de votre compte",
+      "resend_activation": "Renvoyer l'e-mail d'activation",
+      "resend_activation_failed": "Impossible d'envoyer l'e-mail d'activation",
+      "resend_activation_success": "Code d'activation envoyé à {email}",
       "save_changes": "Enregistrer",
       "send_invite": "Envoyer une demande",
+      "status": "Statut",
       "unlink_provider_confirm": "Voulez-vous vraiment dissocier votre compte de ce fournisseur ?",
       "update_password": "Mise à jour du mot de passe",
       "user": "Utilisateur",
@@ -937,7 +1151,115 @@
       "user_deleted_successfully": "L'utilisateur a été supprimé avec succès",
       "user_updated_successfully": "Mise à jour de l'utilisateur réussie",
       "view_shares": "Voir les partages",
-      "you": "Vous"
+      "you": "Vous",
+      "manage_registration": "Gérer l'inscription",
+      "self_registration_on": "L'inscription libre est activée. Chacun peut créer son propre compte.",
+      "self_registration_off": "L'inscription libre est désactivée.",
+      "search": "Rechercher des utilisateurs…",
+      "filter_role": "Filtrer par type de compte",
+      "filter_status": "Filtrer par statut",
+      "all_roles": "Tous les types de compte",
+      "all_statuses": "Tous les statuts",
+      "no_matches": "Aucun utilisateur ne correspond à votre recherche.",
+      "count": "{count, plural, one {# utilisateur} other {# utilisateurs}}",
+      "reset_two_factor": "Désactiver le double facteur",
+      "confirm_reset_two_factor": "Désactiver l'authentification à deux facteurs pour {name} ? Son application d'authentification, ses clés d'accès et ses codes de récupération seront supprimés et la connexion se fera avec le mot de passe seul. Ne le faites que si vous êtes sûr que c'est bien cette personne qui le demande.",
+      "reset_two_factor_success": "Authentification à deux facteurs désactivée pour {name}",
+      "reset_two_factor_failed": "Impossible de désactiver l'authentification à deux facteurs",
+      "two_factor_on": "L'authentification à deux facteurs est activée",
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Désactiver l'authentification à deux facteurs pour {name} ? Son application d'authentification, ses clés d'accès et ses codes de récupération seront supprimés. L'authentification à deux facteurs est obligatoire pour cette personne, elle devra donc la configurer à nouveau à sa prochaine connexion. Ne le faites que si vous êtes sûr que c'est bien cette personne qui le demande.",
+      "two_factor_not_set_up": "Pas de 2FA",
+      "two_factor_not_set_up_help": "L'authentification à deux facteurs est obligatoire pour ce compte mais n'a pas été configurée. La configuration sera demandée à la prochaine connexion."
+    },
+    "nav": {
+      "settings": "Paramètres",
+      "personal": "Personnel",
+      "administration": "Administration",
+      "configuration": "Configuration",
+      "system": "Système",
+      "back_to_upload": "Retour à l'envoi",
+      "back": "Retour",
+      "menu": "Menu",
+      "close_menu": "Fermer le menu",
+      "help": "Aide"
+    },
+    "myShares": {
+      "search": "Rechercher des partages…",
+      "filter_status": "Filtrer par statut",
+      "status_all": "Tous les statuts",
+      "status_active": "Actif",
+      "status_expired": "Expiré",
+      "status_deleted": "Supprimé",
+      "copy_link": "Copier le lien",
+      "link_copied": "Lien copié",
+      "link_copy_failed": "Impossible de copier le lien",
+      "open_share": "Ouvrir le partage",
+      "download_all": "Télécharger tous les fichiers",
+      "add_files": "Ajouter des fichiers",
+      "replace_file": "Remplacer le fichier",
+      "clone_share": "Dupliquer le partage",
+      "reverse_share": "Partagé avec vous",
+      "and_more": "et {count} de plus",
+      "no_matches": "Aucun partage ne correspond à votre recherche.",
+      "count": "{count, plural, one {# partage} other {# partages}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
+    "sections_label": "Sections",
+    "loading_content": "Chargement…",
+    "load_failed": "Impossible de charger cette page. Veuillez réessayer.",
+    "two_factor": {
+      "description": "Une deuxième étape est demandée après le mot de passe à la connexion : quelqu'un qui connaît votre mot de passe ne peut toujours pas entrer. Utilisez une application d'authentification, une clé d'accès, ou les deux.",
+      "app_note": "La connexion via un fournisseur externe ne la demande pas : le fournisseur fait ses propres vérifications. L'application mobile accepte les codes d'une application d'authentification et les codes de récupération, mais pas encore les clés d'accès.",
+      "load_failed": "Impossible de charger vos réglages à deux facteurs",
+      "not_used": "Pas encore utilisée",
+      "state_on": "L'authentification à deux facteurs est activée.",
+      "state_off": "L'authentification à deux facteurs est désactivée.",
+      "totp_title": "Application d'authentification",
+      "totp_hint": "Codes d'une application comme 1Password, Google Authenticator ou Microsoft Authenticator",
+      "on": "Activée",
+      "set_up": "Configurer",
+      "turn_off": "Désactiver",
+      "turn_on": "Activer",
+      "passkeys_title": "Clés d'accès",
+      "passkeys_hint": "Empreinte, visage ou clé de sécurité, enregistrés sur cet appareil ou dans votre gestionnaire de mots de passe",
+      "passkeys_unsupported": "Ce navigateur ne prend pas en charge les clés d'accès",
+      "add_passkey": "Ajouter une clé d'accès",
+      "column_name": "Nom",
+      "column_added": "Ajoutée",
+      "column_last_used": "Dernière utilisation",
+      "remove_passkey": "Supprimer cette clé d'accès",
+      "recovery_title": "Codes de récupération",
+      "recovery_remaining": "{count, plural, one {# code restant} other {# codes restants}}",
+      "new_codes": "Nouveaux codes",
+      "confirm_password_title": "Confirmez votre mot de passe",
+      "confirm_password_description": "Saisissez votre mot de passe actuel pour modifier vos réglages à deux facteurs.",
+      "continue": "Continuer",
+      "scan_description": "Scannez ce QR code avec votre application d'authentification, puis saisissez le code à 6 chiffres affiché.",
+      "cant_scan": "Impossible de scanner ? Saisissez plutôt cette clé",
+      "passkey_name_description": "Donnez-lui un nom pour distinguer vos clés d'accès. Votre navigateur vous demandera ensuite de la créer.",
+      "passkey_name": "Nom",
+      "passkey_name_placeholder": "Ordinateur du bureau",
+      "create_passkey": "Créer la clé d'accès",
+      "codes_description": "Conservez-les en lieu sûr. Si vous perdez votre téléphone ou votre clé d'accès, chacun vous permet d'entrer une fois. Vous ne les reverrez plus.",
+      "copy": "Copier",
+      "download": "Télécharger",
+      "saved_them": "Je les ai enregistrés",
+      "wrong_password": "Ce mot de passe est incorrect",
+      "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+      "totp_turned_on": "Application d'authentification activée",
+      "totp_turned_off": "Application d'authentification désactivée",
+      "setup_expired": "La configuration a expiré. Veuillez recommencer.",
+      "passkey_added": "Clé d'accès ajoutée",
+      "passkey_removed": "Clé d'accès supprimée",
+      "passkey_cancelled": "La création de la clé d'accès a été annulée",
+      "passkey_failed": "La clé d'accès n'a pas pu être ajoutée",
+      "codes_copied": "Codes de récupération copiés",
+      "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
+      "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
+      "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
     }
   },
   "setup": {
@@ -964,7 +1286,11 @@
   "share": {
     "button": {
       "expireNow": "Expirer maintenant",
-      "extend": "Prolonger"
+      "extend": "Prolonger",
+      "requestDeletion": "Request Deletion",
+      "undoDeletion": "Undo Deletion",
+      "deleteImmediately": "Delete Immediately",
+      "removeEntry": "Remove Entry"
     },
     "contains": {
       "count": "{value, plural, one {Contient : fichier} other {Contient : fichiers {value}}}"
@@ -975,8 +1301,10 @@
     "deletes": "Suppression",
     "download": {
       "invalid_password": "Le mot de passe du partage est invalide",
+      "too_many_attempts": "Trop de mots de passe incorrects. Veuillez réessayer plus tard.",
       "password_required": "Vous devez saisir le mot de passe pour télécharger ce partage.",
-      "password_required_short": "Entrez le mot de passe"
+      "password_required_short": "Entrez le mot de passe",
+      "unlock": "Déverrouiller"
     },
     "download_limit_reached": "Limite de téléchargement atteinte",
     "download_limit_reached.message": "Le partage que vous essayez de télécharger a atteint sa limite de téléchargement. Veuillez demander au créateur du partage d'augmenter la limite de téléchargement.",
@@ -990,7 +1318,10 @@
     },
     "not_found": "Le partage que vous recherchez n'a pas été trouvé. Il se peut que vous deviez vous connecter pour le voir.",
     "passwordNotProtected": "Ouvert",
-    "passwordProtected": "Protégé par un mot de passe"
+    "passwordProtected": "Protégé par un mot de passe",
+    "status": {
+      "pendingDeletion": "Pending Deletion"
+    }
   },
   "total_size": "Taille totale",
   "upload": {
@@ -998,6 +1329,8 @@
     "upload_mode_not_supported": "Aucun mode de téléchargement valide n'est sélectionné ! Nous ne savons pas trop quoi suggérer car cela ne devrait pas être possible."
   },
   "uploader": {
+    "copy_password": "Copier le mot de passe",
+    "copy_password_failed": "Impossible de copier le mot de passe",
     "current_mode": {
       "chunked": "Mode de téléchargement par morceaux",
       "direct": "Mode de téléchargement direct"
@@ -1011,7 +1344,9 @@
       "weeks": "Semaine(s)",
       "years": "An(s)"
     },
+    "generate_password": "Générer un mot de passe",
     "guest_share_created": "Merci ! Vos fichiers ont bien été envoyés. Vous serez déconnecté dans quelques instants.",
+    "hide_password": "Masquer le mot de passe",
     "interrupted_upload": {
       "description": "Il semble qu'un téléchargement en cours ait été interrompu.",
       "files": "Fichiers",
@@ -1028,8 +1363,9 @@
     "password_confirmation_required": "Confirmation du mot de passe requise",
     "password_mismatch": "Les mots de passe ne correspondent pas",
     "password_required": "Un mot de passe est nécessaire pour protéger le partage",
+    "show_password": "Afficher le mot de passe",
     "time_remaining_suffix": "s",
-    "time_remaining_text": "restant(es)",
+    "time_remaining_text": "restante(s)",
     "upload_mode_swapped": "Le mode de téléchargement est passé à {value}\n"
   },
   "uploading": {
@@ -1039,5 +1375,48 @@
     "how_to_fix": "Comment réparer",
     "tusd_help_title": "Service de téléchargement indisponible",
     "tusd_unavailable": "Service d’envoi de fichiers indisponible. Le service tusd n’est pas en cours d’exécution. Les téléversements de fichiers ne fonctionneront pas tant que ce problème ne sera pas résolu. »"
+  },
+  "upload_layout": {
+    "title": "Disposition de la page d'envoi",
+    "admin_description": "Où se place le panneau d'envoi pour tout le monde. Chacun peut choisir le sien dans Mon profil. La page de téléchargement d'un partage suit la même disposition.",
+    "profile_tab": "Page d'envoi",
+    "profile_description": "Choisissez où se place le panneau d'envoi et si vos partages s'affichent à côté. Cela ne change que votre affichage.",
+    "profile_note": "Par défaut suit le choix de votre administrateur, actuellement {layout}.",
+    "use_default": "Par défaut",
+    "use_default_hint": "Actuellement {layout}",
+    "layouts": {
+      "left": "À gauche",
+      "left_hint": "Flottant à gauche",
+      "right": "À droite",
+      "right_hint": "Flottant à droite",
+      "center": "Centré",
+      "center_hint": "Au milieu de la page",
+      "docked_left": "Ancré à gauche",
+      "docked_left_hint": "Pleine hauteur à gauche, logo à droite",
+      "docked_right": "Ancré à droite",
+      "docked_right_hint": "Pleine hauteur à droite, logo à gauche"
+    },
+    "show_my_shares": "Afficher mes partages à côté du panneau",
+    "show_my_shares_admin_description": "Remplit l'espace libre à côté du panneau d'envoi avec la liste des partages de la personne. Il faut un écran large, et ce n'est pas affiché dans la disposition centrée.",
+    "shares_default": "Par défaut ({value})",
+    "shares_on": "Afficher",
+    "shares_off": "Masquer",
+    "saved": "Disposition enregistrée",
+    "save_failed": "Impossible d'enregistrer la disposition",
+    "side_shares": {
+      "title": "Mes partages",
+      "manage": "Gérer",
+      "active": "Actifs",
+      "expired": "Expirés",
+      "loading": "Chargement de vos partages…",
+      "load_failed": "Impossible de charger vos partages.",
+      "none": "Vous n'avez encore rien partagé. Vos partages apparaîtront ici.",
+      "no_match": "Aucun partage ne correspond.",
+      "password": "Protégé par mot de passe",
+      "downloads": "{value, plural, one {# téléchargement} other {# téléchargements}}",
+      "expires_on": "Expire le {date}",
+      "expired_on": "Expiré le {date}",
+      "open": "Ouvrir la page du partage"
+    }
   }
 }

@@ -37,7 +37,8 @@ class EmailConfigService
 
     // Only add authentication credentials if they are actually provided
     // This allows SMTP relays that don't require authentication to work
-    // Note: We also check for the string "null" because the frontend converts null values to "null" strings
+    // Note: We also check for the string "null", which older versions of the
+    // settings screen saved for empty fields
     $hasUsername = !empty($settings['username']) && $settings['username'] !== 'null';
     $hasPassword = !empty($settings['password']) && $settings['password'] !== 'null';
     if ($hasUsername && $hasPassword) {

@@ -17,7 +17,9 @@ import {
   ExternalLink,
   Database,
   Download,
-  Loader2
+  Loader2,
+  Key,
+  AlertTriangle
 } from 'lucide-vue-next'
 import {
   getSettingsByGroup,
@@ -30,16 +32,22 @@ import {
   getBackups,
   createBackup,
   downloadBackup,
-  deleteBackup
+  deleteBackup,
+  getProxyStatus
 } from '../../api'
 import HelpTip from '../helpTip.vue'
 
 import { useToast } from 'vue-toastification'
+import { sanitizeSvg } from '../../lib/sanitize'
 import { mapSettings } from '../../utils'
 import { notifySettingsChanged } from '../../composables/useSetting'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
+import SettingsLoading from './SettingsLoading.vue'
+import SectionTabs from './SectionTabs.vue'
+import { vPanelShow } from './panelShow'
+import { useSectionTabs } from '../../composables/useSectionTabs'
 
 const { t } = useTranslate()
 
@@ -50,6 +58,7 @@ const availableProviderTypes = ref([])
 const toast = useToast()
 const confirmDialog = useConfirmDialog()
 const onLocalhost = ref(false)
+const proxyStatus = ref(null)
 
 const settings = ref({
   application_name: '',
@@ -59,6 +68,8 @@ const settings = ref({
   max_expiry_time: '',
   max_share_size: '',
   max_share_size_unit: '',
+  allow_file_replacement: '1',
+  upload_parallel_connections: '4',
   clean_files_after_days: '',
   share_url_mode: 'haiku',
   share_url_pattern: '******',
@@ -72,7 +83,11 @@ const settings = ref({
   smtp_sender_address: '',
   self_registration_enabled: false,
   self_registration_allow_any_domain: true,
-  self_registration_allowed_domains: ''
+  self_registration_allowed_domains: '',
+  mfa_required_for: 'none',
+  passkey_login_enabled: false,
+  trusted_proxies: '',
+  licence: ''
 })
 
 // Pattern presets for share URL generation
@@ -243,24 +258,86 @@ const backupDeleting = ref(null)
 
 const emit = defineEmits(['navItemClicked'])
 
+const sectionTabs = computed(() => [
+  { key: 'general', icon: Settings, label: t.value('settings.system.general') },
+  { key: 'shares', icon: Share2, label: t.value('settings.system.shares') },
+  { key: 'emails', icon: Send, label: t.value('settings.system.emails') },
+  { key: 'smtp', icon: AtSign, label: t.value('settings.system.smtp') },
+  { key: 'auth', icon: Fingerprint, label: t.value('settings.system.auth') },
+  { key: 'backups', icon: Database, label: t.value('settings.system.backups.title') },
+  { key: 'licence', icon: Key, label: t.value('settings.system.licence.title') }
+])
+const { activeSection, selectSection } = useSectionTabs('system', sectionTabs)
+
 onMounted(async () => {
   await loadSettings()
   await loadAuthProviders()
   await loadBackups()
+  await loadProxyStatus()
   onLocalhost.value = window.location.hostname === 'localhost'
 })
 
-const loadSettings = async () => {
+const loadProxyStatus = async () => {
   try {
+    proxyStatus.value = await getProxyStatus()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+const trustDetectedProxy = () => {
+  const peer = proxyStatus.value?.observed_peer
+  if (!peer) {
+    return
+  }
+
+  const existing = (settings.value.trusted_proxies || '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length)
+
+  if (!existing.includes(peer)) {
+    existing.push(peer)
+  }
+
+  settings.value.trusted_proxies = existing.join(',')
+}
+
+// Secret settings (the server marks them with is_set) never come down with a
+// value. We only send one back if the admin typed a new value or asked to
+// clear it. Shape: { smtp_password: { isSet: true, clear: false } }
+const secretSettings = ref({})
+
+const loadingSettings = ref(false)
+const loadSettings = async () => {
+  loadingSettings.value = true
+  try {
+    // Two independent requests, so a slow server only makes us wait once
+    const [systemSettings, uiSettings] = await Promise.all([
+      getSettingsByGroup('system.*'),
+      getSettingsByGroup('ui.*')
+    ])
+
+    secretSettings.value = {}
+    for (const setting of [...systemSettings, ...uiSettings]) {
+      if ('is_set' in setting) {
+        secretSettings.value[setting.key] = { isSet: !!setting.is_set, clear: false }
+      }
+    }
+
     settings.value = {
-      ...mapSettings(await getSettingsByGroup('system.*')),
-      ...mapSettings(await getSettingsByGroup('ui.*'))
+      ...mapSettings(systemSettings),
+      ...mapSettings(uiSettings)
     }
 
     settingsLoaded.value = true
   } catch (error) {
     toast.error(t.value('settings.failedToLoadSettings'))
     console.error(error)
+  } finally {
+    // If loading failed, settingsLoaded stays false and the outline stays up,
+    // so nobody can save a form of blank values over the real settings
+    loadingSettings.value = false
   }
 }
 
@@ -357,14 +434,15 @@ const saveAuthProviders = async () => {
   try {
     await bulkUpdateAuthProviders(authProviders.value)
     saving.value = false
-    toast.success(t.value('settings.authProvidersSavedSuccessfully'))
     if (!onLocalhost.value) {
       await loadAuthProviders()
     }
+    return true
   } catch (error) {
     saving.value = false
     toast.error(t.value('settings.failedToSaveAuthProviders'))
     console.error(error)
+    return false
   }
 }
 
@@ -380,16 +458,29 @@ const saveSettings = async () => {
     settings.value.application_url = settings.value.application_url.slice(0, -1)
   }
 
+  // Leave secrets out unless the admin typed a new value or asked to clear one.
+  const toSave = { ...settings.value }
+  const secretUpdates = []
+  for (const [key, state] of Object.entries(secretSettings.value)) {
+    const typed = toSave[key]
+    delete toSave[key]
+    if (typed !== undefined && typed !== null && typed !== '') {
+      secretUpdates.push({ key, value: typed + '' })
+    } else if (state.clear) {
+      secretUpdates.push({ key, value: '', clear: true })
+    }
+  }
+
   saving.value = true
   try {
-    await saveSettingsById({
-      ...settings.value
-    })
+    await saveSettingsById(toSave, secretUpdates)
 
-    await saveAuthProviders()
+    const providersSaved = await saveAuthProviders()
 
     saving.value = false
-    toast.success(t.value('settings.settingsSavedSuccessfully'))
+    if (providersSaved) {
+      toast.success(t.value('settings.settingsSavedSuccessfully'))
+    }
     await loadSettings()
     
     // Notify other components that settings have changed
@@ -416,6 +507,20 @@ defineExpose({
 
 const mightBeSecret = (key) => {
   return /secret|token|password|key/.test(key)
+}
+
+// Placeholder for a secret field that has a value saved on the server.
+const secretPlaceholder = (isSet) => {
+  return isSet ? t.value('settings.system.secret_saved_placeholder') : ''
+}
+
+const toggleClearSecret = (key) => {
+  const state = secretSettings.value[key]
+  if (!state) return
+  state.clear = !state.clear
+  if (state.clear) {
+    settings.value[key] = ''
+  }
 }
 
 const hideSecrets = ref({})
@@ -495,58 +600,12 @@ const handleDeleteAuthProvider = async (id) => {
 </script>
 <template>
   <div class="container-fluid">
-    <div class="row mb-5">
-      <div class="col-2 d-none d-md-block">
-        <ul class="settings-nav pt-5">
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('general')">
-              <Settings />
-              {{ $t('settings.system.general') }}
-            </a>
-          </li>
-          <li>
-            <a href="" @click.prevent="handleNavItemClicked('shares')">
-              <Share2 />
-              {{ $t('settings.system.shares') }}
-            </a>
-          </li>
-          <li>
-            <a href="" @click.prevent="handleNavItemClicked('emails')">
-              <Send />
-              {{ $t('settings.system.emails') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('smtp')">
-              <AtSign />
-              {{ $t('settings.system.smtp') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('auth')">
-              <Fingerprint />
-              {{ $t('settings.system.auth') }}
-            </a>
-          </li>
-          <li>
-            <a href="#" @click.prevent="handleNavItemClicked('backups')">
-              <Database />
-              {{ $t('settings.system.backups.title') }}
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div class="col-12 col-md-8 pt-5">
-        <div class="row mb-5">
+    <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
+    <SettingsLoading :ready="settingsLoaded" :loading="loadingSettings" variant="form" :rows="6">
+    <div class="sp-sections">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'general'" data-section="general" role="tabpanel" id="sp-panel-general" aria-labelledby="sp-tab-general">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="general">
-              <div class="setting-group-header">
-                <h3>
-                  <Settings />
-                  {{ $t('settings.system.general') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="application_name">{{ $t('settings.system.application_name') }}</label>
@@ -592,6 +651,35 @@ const handleDeleteAuthProvider = async (id) => {
                     <label for="show_language_selector">{{ $t('settings.system.show_language_selector') }}</label>
                   </div>
                 </div>
+
+                <div class="setting-group-body-item">
+                  <label for="trusted_proxies">{{ $t('settings.system.trusted_proxies') }}</label>
+                  <input
+                    type="text"
+                    id="trusted_proxies"
+                    v-model="settings.trusted_proxies"
+                    :placeholder="$t('settings.system.trusted_proxies_placeholder')"
+                  />
+                  <div class="proxy-warning" v-if="proxyStatus?.untrusted_forwarded_headers">
+                    <AlertTriangle />
+                    <div>
+                      <p>
+                        {{
+                          t('settings.system.trusted_proxies_untrusted_warning', {
+                            peer: proxyStatus.observed_peer
+                          })
+                        }}
+                      </p>
+                      <button type="button" @click="trustDetectedProxy">
+                        {{
+                          t('settings.system.trusted_proxies_trust_detected', {
+                            peer: proxyStatus.observed_peer
+                          })
+                        }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -611,20 +699,16 @@ const handleDeleteAuthProvider = async (id) => {
 
               <h6>{{ $t('settings.system.show_language_selector') }}</h6>
               <p>{{ $t('settings.system.show_language_selector_description') }}</p>
+
+              <h6>{{ $t('settings.system.trusted_proxies') }}</h6>
+              <p>{{ $t('settings.system.trusted_proxies_description') }}</p>
             </div>
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'shares'" data-section="shares" role="tabpanel" id="sp-panel-shares" aria-labelledby="sp-tab-shares">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="shares">
-              <div class="setting-group-header">
-                <h3>
-                  <Share2 />
-                  {{ $t('settings.system.shares') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <label for="default_expiry_time">
@@ -670,6 +754,24 @@ const handleDeleteAuthProvider = async (id) => {
                     v-model="settings.clean_files_after_days"
                     placeholder="30"
                   />
+                </div>
+                <div class="setting-group-body-item">
+                  <label for="upload_parallel_connections">{{ $t('settings.system.upload_parallel_connections') }}</label>
+                  <input
+                    type="number"
+                    id="upload_parallel_connections"
+                    v-model="settings.upload_parallel_connections"
+                    min="1"
+                    max="8"
+                    placeholder="4"
+                  />
+                </div>
+                <h6 id="file_replacement" class="mt-3 mb-3">{{ $t('settings.system.file_replacement') }}</h6>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input type="checkbox" id="allow_file_replacement_checkbox" :checked="settings.allow_file_replacement == '1'" @change="settings.allow_file_replacement = $event.target.checked ? '1' : '0'" />
+                    <label for="allow_file_replacement_checkbox">{{ $t('settings.system.allow_file_replacement') }}</label>
+                  </div>
                 </div>
                 <h6 id="reverse_shares" class="mt-3 mb-3">{{ $t('settings.system.reverse_shares') }}</h6>
                 <div class="setting-group-body-item">
@@ -728,6 +830,10 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.max_share_size_description') }}</p>
               <h6>{{ $t('settings.system.clean_files_after') }}</h6>
               <p>{{ $t('settings.system.clean_files_after_description') }}</p>
+              <h6>{{ $t('settings.system.upload_parallel_connections') }}</h6>
+              <p>{{ $t('settings.system.upload_parallel_connections_description') }}</p>
+              <h6>{{ $t('settings.system.allow_file_replacement') }}</h6>
+              <p>{{ $t('settings.system.allow_file_replacement_description') }}</p>
               <h6>{{ $t('settings.system.allow_reverse_shares') }}</h6>
               <p>{{ $t('settings.system.allow_reverse_shares_description') }}</p>
               <h6>{{ $t('settings.system.share_url_mode') }}</h6>
@@ -752,16 +858,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'emails'" data-section="emails" role="tabpanel" id="sp-panel-emails" aria-labelledby="sp-tab-emails">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="emails">
-              <div class="setting-group-header">
-                <h3>
-                  <Send />
-                  {{ $t('settings.system.emails') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <div class="checkbox-container">
@@ -850,16 +949,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'smtp'" data-section="smtp" role="tabpanel" id="sp-panel-smtp" aria-labelledby="sp-tab-smtp">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="smtp">
-              <div class="setting-group-header">
-                <h3>
-                  <AtSign />
-                  {{ $t('settings.system.smtp') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <!-- Hidden decoy fields to prevent browser password save prompts -->
                 <input type="text" name="prevent_autofill_1" style="display:none" tabindex="-1" autocomplete="off" />
@@ -887,7 +979,21 @@ const handleDeleteAuthProvider = async (id) => {
                 </div>
                 <div class="setting-group-body-item">
                   <label for="smtp_password">{{ $t('settings.system.smtp_password') }}</label>
-                  <input type="password" id="smtp_password" v-model="settings.smtp_password" autocomplete="new-password" />
+                  <input
+                    type="password"
+                    id="smtp_password"
+                    v-model="settings.smtp_password"
+                    autocomplete="new-password"
+                    :placeholder="secretPlaceholder(secretSettings.smtp_password?.isSet && !secretSettings.smtp_password?.clear)"
+                    :disabled="secretSettings.smtp_password?.clear"
+                  />
+                  <p class="help-text" v-if="secretSettings.smtp_password?.isSet">
+                    <template v-if="secretSettings.smtp_password.clear">
+                      {{ $t('settings.system.secret_will_be_removed') }}
+                      <a href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_keep') }}</a>
+                    </template>
+                    <a v-else href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_remove') }}</a>
+                  </p>
                 </div>
                 <div class="setting-group-body-item">
                   <label for="smtp_sender_name">{{ $t('settings.system.smtp_sender_name') }}</label>
@@ -926,16 +1032,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="auth">
-              <div class="setting-group-header">
-                <h3>
-                  <Fingerprint />
-                  {{ $t('settings.system.auth') }}
-                </h3>
-              </div>
-
               <svg id="gradientDefs">
                 <linearGradient id="icon-gradient">
                   <stop offset="0%" style="stop-color: var(--link-color); stop-opacity: 1" />
@@ -989,6 +1088,28 @@ const handleDeleteAuthProvider = async (id) => {
 
                 <hr class="my-4" />
 
+                <h5 id="two_factor_policy" class="mb-3">{{ $t('settings.system.two_factor_policy') }}</h5>
+                <div class="setting-group-body-item">
+                  <label for="mfa_required_for">{{ $t('settings.system.two_factor_required_for') }}</label>
+                  <select id="mfa_required_for" v-model="settings.mfa_required_for">
+                    <option value="none">{{ $t('settings.system.two_factor_required_for_none') }}</option>
+                    <option value="admins">{{ $t('settings.system.two_factor_required_for_admins') }}</option>
+                    <option value="everyone">{{ $t('settings.system.two_factor_required_for_everyone') }}</option>
+                  </select>
+                  <p class="help-text">{{ $t('settings.system.two_factor_required_for_help') }}</p>
+                </div>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input type="checkbox" id="passkey_login_enabled" v-model="settings.passkey_login_enabled" />
+                    <label for="passkey_login_enabled">
+                      {{ $t('settings.system.passkey_login_enabled') }}
+                    </label>
+                  </div>
+                  <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
+                </div>
+
+                <hr class="my-4" />
+
                 <h5 id="auth_providers" class="mb-4">{{ $t('settings.system.your_auth_providers') }}</h5>
                 <div
                   class="setting-group-body-item auth-provider"
@@ -1007,7 +1128,7 @@ const handleDeleteAuthProvider = async (id) => {
                       <div class="col-auto">
                         <div class="icon">
                           <Fingerprint v-if="!authProvider.icon" />
-                          <svg v-else v-html="authProvider.icon" class="custom"></svg>
+                          <svg v-else v-html="sanitizeSvg(authProvider.icon)" class="custom"></svg>
                         </div>
                       </div>
                       <div class="col">
@@ -1093,6 +1214,7 @@ const handleDeleteAuthProvider = async (id) => {
                             :type="hideSecrets[`${authProvider.id}_${configKey}`] ? 'password' : 'text'"
                             :id="`auth_provider_config_${authProvider.id}_${configKey}`"
                             v-model="authProvider.provider_config[configKey]"
+                            :placeholder="secretPlaceholder(authProvider.secrets_set?.[configKey])"
                             :readonly="onLocalhost"
                           />
 
@@ -1163,6 +1285,10 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.self_registration_description') }}</p>
               <h6>{{ $t('settings.system.self_registration_allowed_domains') }}</h6>
               <p>{{ $t('settings.system.self_registration_allowed_domains_description') }}</p>
+              <h6>{{ $t('settings.system.two_factor_policy') }}</h6>
+              <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
+              <h6>{{ $t('settings.system.passkey_login') }}</h6>
+              <p>{{ $t('settings.system.passkey_login_description') }}</p>
               <h6>{{ $t('settings.system.auth_providers') }}</h6>
               <p>{{ $t('settings.system.auth_providers_description') }}</p>
               <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>
@@ -1173,16 +1299,9 @@ const handleDeleteAuthProvider = async (id) => {
           </div>
         </div>
 
-        <div class="row mb-5">
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'backups'" data-section="backups" role="tabpanel" id="sp-panel-backups" aria-labelledby="sp-tab-backups">
           <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group" id="backups">
-              <div class="setting-group-header">
-                <h3>
-                  <Database />
-                  {{ $t('settings.system.backups.title') }}
-                </h3>
-              </div>
-
               <div class="setting-group-body">
                 <div class="setting-group-body-item">
                   <div class="backup-actions mb-3">
@@ -1268,12 +1387,66 @@ const handleDeleteAuthProvider = async (id) => {
             </div>
           </div>
         </div>
-      </div>
+
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'licence'" data-section="licence" role="tabpanel" id="sp-panel-licence" aria-labelledby="sp-tab-licence">
+          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
+            <div class="setting-group" id="licence">
+              <div class="setting-group-body">
+                <div class="setting-group-body-item">
+                  <label for="licence">{{ $t('settings.system.licence.label') }}</label>
+                  <textarea
+                    id="licence"
+                    v-model="settings.licence"
+                    :placeholder="$t('settings.system.licence.placeholder')"
+                    rows="4"
+                    class="licence-textarea"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
+              <h6>{{ $t('settings.system.licence.title') }}</h6>
+              <p>{{ $t('settings.system.licence.description') }}</p>
+              <p><a href="https://erugo.app/erugo-mobile-app/pro-app-licence" target="_blank" rel="noopener noreferrer">{{ $t('settings.system.licence.learn_more') }}</a></p>
+            </div>
+          </div>
+        </div>
     </div>
+    </SettingsLoading>
   </div>
 </template>
 
 <style scoped lang="scss">
+.proxy-warning {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--panel-border-radius);
+  background: var(--panel-section-background-color-alt);
+  border-left: 3px solid #e0a300;
+
+  svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    stroke: #e0a300;
+  }
+
+  p {
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+    color: var(--panel-text-color-alt);
+  }
+
+  button {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+  }
+}
+
 .auth-provider {
   margin-bottom: 8px;
   .icon {
@@ -1594,5 +1767,13 @@ const handleDeleteAuthProvider = async (id) => {
   to {
     transform: rotate(360deg);
   }
+}
+
+.licence-textarea {
+  width: 100%;
+  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+  font-size: 0.85rem;
+  resize: vertical;
+  min-height: 100px;
 }
 </style>

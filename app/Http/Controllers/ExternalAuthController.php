@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Auth;
 use App\Services\SettingsService;
 use App\Models\AuthProvider;
 use App\Models\UserAuthProvider;
+use App\Models\AppAuthState;
+use App\Support\AppCallbackScheme;
 use Jumbojett\OpenIDConnectClient;
 
 /**
@@ -106,10 +109,24 @@ class ExternalAuthController extends Controller
      */
     public function providerCallback($providerUuid)
     {
-        // Retrieve the authentication provider by UUID
-        $provider = AuthProvider::where('uuid', $providerUuid)->first();
+        // Retrieve the authentication provider by UUID. A provider the admin
+        // has switched off can't be used to sign in.
+        $provider = AuthProvider::where('uuid', $providerUuid)->where('enabled', true)->first();
         if (!$provider) {
             return redirect('/')->with('error', 'Provider not found');
+        }
+
+        // Check if this is an app flow by looking up the state in AppAuthState
+        $state = request()->input('state');
+        $code = request()->input('code');
+        
+        if ($state && $code) {
+            $authState = AppAuthState::where('state', $state)->first();
+            
+            if ($authState && !$authState->isExpired() && $authState->provider_id === $provider->id) {
+                // This is an app flow - redirect to the native app with the code
+                return $this->redirectToApp($authState, $code, $state);
+            }
         }
 
         // Get user information from the provider
@@ -135,7 +152,7 @@ class ExternalAuthController extends Controller
      */
     private function getProviderById($providerId)
     {
-        return AuthProvider::where('id', $providerId)->first();
+        return AuthProvider::where('id', $providerId)->where('enabled', true)->first();
     }
 
     /**
@@ -162,7 +179,7 @@ class ExternalAuthController extends Controller
             return null;
         }
 
-        return Auth::setToken(urldecode($refreshToken))->user();
+        return AuthTokens::userFromRefreshToken(urldecode($refreshToken));
     }
 
     /**
@@ -269,15 +286,22 @@ class ExternalAuthController extends Controller
     {
         $user = null;
 
-        // If trust_email is enabled, try to find a user with the same email
-        if ($provider->trust_email) {
-            $user = User::where('email', $authProviderUser->email)->first();
+        $providerEmail = strtolower(trim($authProviderUser->email));
+
+        // If trust_email is enabled, try to find a user with the same email.
+        // Only when the provider says it verified the email, or anyone who can
+        // set their own address at the provider could sign in as that user.
+        if ($provider->trust_email && $authProviderUser->hasVerifiedEmail()) {
+            // Skip accounts whose owner changed the email themselves and
+            // hasn't proven it yet, or anyone could claim a colleague's
+            // address in their profile and catch the colleague's first SSO login.
+            $user = User::where('email', $providerEmail)->where('email_unconfirmed', false)->first();
         }
 
         // If no user found and allow_registration is enabled, create a new user
         if (!$user && $provider->allow_registration) {
             // Check if email is already taken (even if trust_email is off)
-            $existingUser = User::where('email', $authProviderUser->email)->first();
+            $existingUser = User::where('email', $providerEmail)->first();
             if ($existingUser) {
                 return redirect('/')->with('error', 'An account with this email already exists. Please link your account to this provider from your profile settings.');
             }
@@ -313,14 +337,15 @@ class ExternalAuthController extends Controller
      */
     private function createUserFromProvider($authProviderUser)
     {
-        return User::create([
+        return User::createAccount([
             'name' => $authProviderUser->name,
-            'email' => $authProviderUser->email,
+            'email' => strtolower(trim($authProviderUser->email)),
             'password' => bcrypt(bin2hex(random_bytes(32))), // Random password since they'll use SSO
+        ], [
             'admin' => false,
             'active' => true,
             'must_change_password' => false,
-            'is_guest' => false
+            'is_guest' => false,
         ]);
     }
 
@@ -375,14 +400,108 @@ class ExternalAuthController extends Controller
      */
     private function createAuthCookieAndRedirect($user)
     {
-        // Set refresh token with 24 hour expiry
-        $twentyFourHours = 60 * 60 * 24;
-        $refreshToken = Auth::setTTL($twentyFourHours)->tokenById($user->id);
+        if (!$user->active) {
+            return redirect('/')->with('error', 'Account is not active');
+        }
+
+        $refreshMinutes = config('jwt.refresh_token_ttl.web');
+        // Marked as SSO, so a two-factor policy doesn't end it at the next refresh.
+        $refreshToken = AuthTokens::issueRefreshToken($user, $refreshMinutes, true);
 
         // Create HTTP-only secure cookie with refresh token
-        $cookie = cookie('refresh_token', urlencode($refreshToken), $twentyFourHours, null, null, true, true);
+        $cookie = cookie('refresh_token', urlencode($refreshToken), $refreshMinutes, null, null, true, true);
 
         // Redirect to home with the cookie
         return redirect('/')->withCookie($cookie);
+    }
+
+    /**
+     * Handle OAuth callback for native apps
+     * 
+     * This receives the OAuth callback from the provider, looks up the state,
+     * and redirects to the native app using the custom URL scheme.
+     *
+     * @param string $providerUuid The UUID of the authentication provider
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\Http\Response
+     */
+    public function appCallback($providerUuid)
+    {
+        $state = request()->input('state');
+        $code = request()->input('code');
+        $error = request()->input('error');
+        $errorDescription = request()->input('error_description');
+
+        // If there's an error from the OAuth provider
+        if ($error) {
+            return $this->appCallbackError('OAuth error: ' . ($errorDescription ?: $error));
+        }
+
+        if (!$state) {
+            return $this->appCallbackError('Missing state parameter');
+        }
+
+        if (!$code) {
+            return $this->appCallbackError('Missing authorization code');
+        }
+
+        // Look up the state
+        $authState = AppAuthState::where('state', $state)->first();
+
+        if (!$authState) {
+            return $this->appCallbackError('Invalid or expired state token');
+        }
+
+        if ($authState->isExpired()) {
+            $authState->delete();
+            return $this->appCallbackError('State token has expired');
+        }
+
+        // Verify the provider matches
+        $provider = AuthProvider::where('uuid', $providerUuid)->where('enabled', true)->first();
+        if (!$provider || $provider->id !== $authState->provider_id) {
+            return $this->appCallbackError('Provider mismatch');
+        }
+
+        return $this->redirectToApp($authState, $code, $state);
+    }
+
+    /**
+     * Send the sign-in code back to the native app at
+     * <callback_scheme>://auth-callback.
+     *
+     * The scheme is checked again here, not only when the flow starts, so a
+     * state saved before the allowlist existed can't send the code to a
+     * website.
+     */
+    private function redirectToApp(AppAuthState $authState, string $code, string $state)
+    {
+        if (!AppCallbackScheme::isAllowed($authState->callback_scheme)) {
+            $authState->delete();
+            return $this->appCallbackError('This app sign-in link is not valid');
+        }
+
+        $redirectUrl = strtolower($authState->callback_scheme) . '://auth-callback?' . http_build_query([
+            'code' => $code,
+            'state' => $state,
+        ]);
+
+        return redirect()->away($redirectUrl);
+    }
+
+    /**
+     * Return an error for app callback errors
+     *
+     * We can't redirect to the app, so the message is shown as plain text in
+     * the sign-in browser. This used to render the shares.failed view, which
+     * needs the theme settings and so failed with a 500 every time.
+     *
+     * @param string $message The error message
+     * @return \Illuminate\Http\Response
+     */
+    private function appCallbackError($message)
+    {
+        return response($message, 400)
+            ->header('Content-Type', 'text/plain; charset=UTF-8')
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 }

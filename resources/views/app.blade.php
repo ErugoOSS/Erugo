@@ -133,6 +133,9 @@
       --checkbox-background-color: {{ $theme->theme->checkbox->background ?? 'rgb(236, 236, 236)' }};
       --checkbox-checked-background-color: {{ $theme->theme->checkbox->checked->background ?? 'rgb(80, 175, 223)' }};
       --checkbox-checked-check-color: {{ $theme->theme->checkbox->checked->check ?? 'rgb(255, 255, 255)' }};
+      @if(isset($theme->theme->checkbox->border))
+      --checkbox-border-color: {{ $theme->theme->checkbox->border }};
+      @endif
       @endif
 
       /* Label Colors */

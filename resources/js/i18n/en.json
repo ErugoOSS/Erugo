@@ -30,6 +30,7 @@
     "create_account": "Create Account",
     "create_account_description": "Fill in your details to create an account. You'll receive a verification code via email.",
     "email": "Email",
+    "email_not_verified": "Your email address hasn't been verified yet. We've sent you a new code.",
     "email_verified_successfully": "Email verified successfully! You can now log in.",
     "end_guest_session": "End guest session",
     "enter_6_digit_code": "Enter 6-digit code",
@@ -77,7 +78,46 @@
     "verification_failed": "Verification failed",
     "verify_email": "Verify Email",
     "verifying": "Verifying...",
-    "welcome": "Welcome"
+    "welcome": "Welcome",
+    "checking_sign_in": "Signing you in…",
+    "two_factor": {
+      "title": "Two-factor authentication",
+      "totp_description": "Enter the 6-digit code from your authenticator app.",
+      "recovery_description": "Enter one of the recovery codes you saved when you turned on two-factor authentication. Each code works once.",
+      "passkey_description": "Use the passkey you added to your account.",
+      "code": "Code",
+      "recovery_code": "Recovery code",
+      "verify": "Sign in",
+      "use_passkey": "Use my passkey",
+      "app_passkey_description": "Use your passkey to finish signing in to the app.",
+      "app_passkey_returning": "Done. Taking you back to the app…",
+      "app_passkey_expired": "This sign-in link has expired. Go back to the app and sign in again.",
+      "app_passkey_unsupported": "This browser can't use passkeys. Go back to the app and use a code instead.",
+      "use_a_passkey": "Use a passkey",
+      "use_authenticator": "Use my authenticator app",
+      "use_recovery_code": "Use a recovery code",
+      "invalid_code": "That code isn't right. Try again.",
+      "expired": "Sign-in timed out. Please sign in again.",
+      "locked": "Too many wrong codes. Wait a while and try again.",
+      "passkey_failed": "The passkey didn't work. Try again or use another method."
+    },
+    "passkey_login": {
+      "button": "Sign in with a passkey",
+      "failed": "That passkey couldn't be used to sign in.",
+      "not_active": "This account has been turned off.",
+      "app_description": "Use your passkey to sign in to the app.",
+      "app_unsupported": "This browser can't use passkeys. Go back to the app and sign in another way.",
+      "turned_off": "Signing in with a passkey has been turned off."
+    },
+    "two_factor_setup": {
+      "title": "Set up two-factor authentication",
+      "description": "Your administrator requires a second step when you sign in. Choose how you want to do it.",
+      "use_authenticator": "Use an authenticator app",
+      "more_later": "You can add another method later in My Account.",
+      "another_way": "Choose another way",
+      "expired": "Setup timed out. Please sign in again.",
+      "signed_out": "Your administrator now requires two-factor authentication. Sign in to set it up."
+    }
   },
   "button": {
     "reverse_share_invite": "Create a reverse share request",
@@ -431,6 +471,26 @@
       "documentation": "Documentation",
       "donate": "Support Development",
       "intro": "Erugo is a free, open-source, self-hosted file sharing platform. No tracking, no metrics — just simple, private file sharing that respects your data.",
+      "ios_app": {
+        "app_name": "Get the Erugo Companion App on iOS",
+        "description": "Take Erugo with you. The official iOS app lets you upload files, manage shares, and administer your server from your iPhone or iPad.",
+        "feature_1": "Upload files from any app via Share Extension",
+        "feature_1_desc": "Supports iOS share functionality, upload to Erugo from any app.",
+        "feature_1_title": "Share from anywhere",
+        "feature_2": "Track uploads in Dynamic Island with Live Activities",
+        "feature_2_desc": "Live notifications and dynamic island support.",
+        "feature_2_title": "Keep track of your uploads",
+        "feature_3": "Background uploads that continue while you work",
+        "feature_3_desc": "Full background upload support so you can get on with other things.",
+        "feature_3_title": "Uploads keep running in the background",
+        "feature_4": "Full admin dashboard on mobile",
+        "feature_4_desc": "Manage users, settings, and view your stats while you walk on the beach!",
+        "feature_4_title": "Admin-ing on the go!",
+        "more_info": "More Information",
+        "testflight": "Download the beta from TestFlight",
+        "tagline": "The same Erugo, but now it's in your pocket.",
+        "title": "iOS App"
+      },
       "license": "License",
       "loading": "Loading system info...",
       "max_upload": "Max Upload",
@@ -442,7 +502,29 @@
       "title": "About Erugo",
       "version": "Version",
       "visit_github": "GitHub",
-      "visit_website": "Website"
+      "visit_website": "Website",
+      "open_source": "Open source",
+      "resources": "Resources",
+      "website_desc": "Project website and news",
+      "documentation_desc": "Guides for setting up and using Erugo",
+      "github_desc": "Source code, issues and releases",
+      "discord_desc": "Chat with other Erugo users",
+      "support_title": "Support Erugo",
+      "diagnostics": {
+        "button": "Download diagnostics",
+        "generating": "Collecting…",
+        "description": "Download an encrypted bundle of logs and settings to send when asking for help. It contains no names, email addresses or passwords.",
+        "ready_title": "Diagnostics downloaded",
+        "ready_intro": "{filename} has been downloaded. It's encrypted, and you'll need this password to open it.",
+        "password": "Password",
+        "copy": "Copy password",
+        "copied": "Copied",
+        "warning_title": "Save this password now. It won't be shown again.",
+        "warning_body": "Send it separately from the zip. If the zip won't open, try 7-Zip or Keka, which handle AES-encrypted zips.",
+        "done": "Done",
+        "failed": "Couldn't create the diagnostics bundle",
+        "too_many": "Too many diagnostics bundles in a row. Wait a minute and try again."
+      }
     },
     "account": {
       "change_password": "Change my password",
@@ -451,7 +533,8 @@
       "linked_accounts_description": "Link your account with an external provider for easier sign-in. After linking, you can log in directly by selecting the provider's button on the login screen.",
       "myProfile_description": "Update your email address or change your name. You can change you password by clicking the \"Change my password\" button and following the prompts.",
       "name": "My Full Name",
-      "unlink": "Unlink"
+      "unlink": "Unlink",
+      "no_providers": "There are no external sign-in providers to link to yet. An admin can add them under System settings, Auth."
     },
     "allShares": {
       "allUsers": "All users",
@@ -522,9 +605,40 @@
       "upload_background_image": "Upload Background Image",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Use My Backgrounds",
-      "use_my_backgrounds_description": "Use the backgrounds you have uploaded. If not checked, Unsplash backgrounds will be used."
+      "use_my_backgrounds_description": "Use the backgrounds you have uploaded. If not checked, Unsplash backgrounds will be used.",
+      "tabs": {
+        "backgrounds": "Backgrounds",
+        "logo": "Logo & favicon",
+        "themes": "Themes",
+        "attribution": "Attribution",
+        "layout": "Layout"
+      },
+      "tabs_label": "Branding sections",
+      "backgrounds_intro": "Choose the background for the upload and download pages.",
+      "background_source": "Background source",
+      "source_default": "Default background",
+      "source_default_description": "The background that comes with Erugo",
+      "source_mine_description": "Rotate through the images and videos you upload",
+      "source_mine_empty": "Upload a background below to use this",
+      "your_backgrounds": "Your backgrounds",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 or WebM. Click to choose a file, or drop one here.",
+      "unsupported_file": "That file type isn't supported.",
+      "no_backgrounds": "No backgrounds uploaded yet.",
+      "delete_background": "Delete background",
+      "interval_presets": "Common intervals",
+      "choose_file": "Choose file",
+      "not_saved_yet": "Not saved yet",
+      "reset_favicon_to_default": "Reset favicon to default",
+      "theme_in_use": "In use",
+      "delete_theme_disabled": "The theme in use and the themes that come with Erugo can't be deleted.",
+      "theme_name_placeholder": "My custom theme",
+      "live_preview": "Live preview",
+      "preview_upload_page": "Upload page",
+      "preview_note": "The preview updates as you make changes. Press Save to apply them.",
+      "preview_theme": "Selected theme"
     },
     "button": {
+      "saving": "Saving…",
       "branding": {
         "save": "Save Branding Settings"
       },
@@ -533,6 +647,9 @@
       },
       "myProfile": {
         "save": "Save profile changes"
+      },
+      "myLiveshares": {
+        "create": "Create Liveshare"
       },
       "myShares": {
         "create": "Create Share",
@@ -547,14 +664,17 @@
     },
     "close": "Close",
     "confirm": {
-      "pruneExpiredShares": "Are you sure you want to delete your expired shares? This cannot be undone."
+      "pruneExpiredShares": "Are you sure you want to delete your expired shares? This cannot be undone.",
+      "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
     },
     "description": {
       "about": "Information about your Erugo installation",
+      "allLiveshares": "Manage all liveshares across the system",
       "allShares": "View and manage shares by all users",
       "branding": "Customise the UI of your Erugo instance and add your own branding.",
       "cloudConnect": "Connect your instance to Erugo Cloud for easy domain routing",
       "emailTemplates": "Manage email templates",
+      "myLiveshares": "Persistent shared spaces for collaboration",
       "myProfile": "Manage your account.",
       "myShares": "Manage Your Shares.",
       "stats": "Your Erugo system at a glance",
@@ -588,7 +708,9 @@
     "error": {
       "pruneExpiredShares": "Failed to schedule expired shares for deletion!",
       "shareExpired": "Failed to expire share",
-      "shareExtended": "Failed to extend share"
+      "shareExtended": "Failed to extend share",
+      "requestDeletion": "Failed to request share deletion",
+      "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
       "auth_provider": {
@@ -603,8 +725,59 @@
     "invite": {
       "message": "Message (optional)"
     },
+    "liveshares": {
+      "allUsers": "All owners",
+      "confirmDelete": "Are you sure you want to delete \"{name}\"? This will permanently remove all files.",
+      "create": {
+        "description": "Liveshares are persistent spaces you can share with others to collaborate on files.",
+        "descriptionLabel": "Description (optional)",
+        "descriptionPlaceholder": "A short description of this liveshare...",
+        "nameLabel": "Name",
+        "namePlaceholder": "My Liveshare",
+        "submit": "Create Liveshare",
+        "title": "Create a new Liveshare"
+      },
+      "delete": "Delete liveshare",
+      "error": {
+        "create": "Failed to create liveshare",
+        "delete": "Failed to delete liveshare",
+        "load": "Failed to load liveshares",
+        "nameRequired": "Name is required"
+      },
+      "fileCount": "{count, plural, one {# file} other {# files}}",
+      "loading": "Liveshares loading...",
+      "noneAll": "No liveshares exist yet",
+      "noneMine": "No liveshares yet",
+      "open": "Open",
+      "openWorkspace": "Open workspace",
+      "success": {
+        "created": "Liveshare created",
+        "deleted": "Liveshare deleted"
+      },
+      "table": {
+        "actions": "Actions",
+        "created": "Created",
+        "files": "Files",
+        "name": "Name",
+        "owner": "Owner",
+        "role": "Role"
+      },
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
     "loading": "Shares loading...",
     "noShares": "You have no shares. Why not create one?",
+    "pendingDeletion": {
+      "title": "Pending Deletion",
+      "description": "The following shares have been requested for deletion. You can undo this before they are permanently removed.",
+      "requestedOn": "Requested On",
+      "deleteAll": "Delete all permanently",
+      "confirmPrompt": "Type DELETE (uppercase) to permanently remove all pending shares and their files. This cannot be undone.",
+      "confirmMismatch": "Confirmation did not match — you must type DELETE in uppercase exactly."
+    },
+    "expiredShares": {
+      "title": "{count, plural, one {1 expired share} other {# expired shares}}",
+      "notice": "These shares have expired and their files are still stored on disk. To remove them, select 'Request Deletion' from the share's action menu."
+    },
     "provider": {
       "edit": "Edit",
       "view": "View"
@@ -629,7 +802,13 @@
         "time_period": "Time Period:",
         "title": "Download Activity",
         "top_shares": "Most Downloaded Shares",
-        "unique_downloaders": "Unique Downloaders"
+        "unique_downloaders": "Unique Downloaders",
+        "card_description": "Completed downloads across your shares.",
+        "period": "Period",
+        "download_count": "{count, plural, one {download} other {downloads}}",
+        "download_total": "{count, plural, one {# download} other {# downloads}}",
+        "in_last_days": "in the last {days} days",
+        "help_summary": "About these numbers"
       },
       "error_loading": "Failed to load system stats",
       "file_types": {
@@ -665,7 +844,9 @@
         "unique_downloaders_description": "Count of unique IP addresses that have downloaded shares.",
         "unique_downloaders_title": "Unique Downloaders",
         "users_description": "Overview of user accounts and their activity levels.",
-        "users_title": "User Statistics"
+        "users_title": "User Statistics",
+        "physical_storage_title": "Physical vs Logical Storage",
+        "physical_storage_description": "Physical storage counts each unique file once, even when cloned via hard links. Logical storage is the sum of all share sizes."
       },
       "loading": "Loading statistics...",
       "nav": {
@@ -685,7 +866,15 @@
         "protected": "Protected",
         "title": "Share Statistics",
         "total_files": "Total Files",
-        "total_shares": "Total Shares"
+        "total_shares": "Total Shares",
+        "lifecycle_title": "Share lifecycle",
+        "lifecycle_description": "All shares, by current status.",
+        "total_label": "total",
+        "active": "Active",
+        "lifecycle_summary": "{active} active, {expired} expired, {deleted} deleted",
+        "protected_count": "{count, plural, one {# password-protected share} other {# password-protected shares}}",
+        "protected_note": "Protection is separate from lifecycle status.",
+        "help_summary": "What do these mean?"
       },
       "storage": {
         "available_space": "Available Space",
@@ -695,7 +884,22 @@
         "of_disk": "of disk",
         "share_storage": "Share Storage",
         "title": "Storage Overview",
-        "used": "used"
+        "used": "used",
+        "logical_storage": "Logical Storage",
+        "physical_storage": "Physical Storage",
+        "dedup_savings": "Saves {amount} vs logical",
+        "dedup_savings_label": "Hard-link Deduplication",
+        "deduplicated": "deduplicated",
+        "card_title": "Disk storage",
+        "card_description": "Server capacity, including files outside Erugo.",
+        "available_badge": "{percent}% available",
+        "used_of": "used of {total}",
+        "used_legend": "{amount} used",
+        "free_legend": "{amount} free",
+        "logical_label": "Logical share storage",
+        "physical_label": "Physical share storage",
+        "difference": "Difference",
+        "help_summary": "What's the difference?"
       },
       "users": {
         "active": "Active",
@@ -705,19 +909,38 @@
         "title": "User Statistics",
         "top_users": "Most Active Users",
         "total_users": "Total Users",
-        "with_shares": "Users with Shares"
+        "with_shares": "Users with Shares",
+        "card_title": "Users & participation",
+        "card_description": "Who's using your instance.",
+        "manage": "Manage users",
+        "by_share_count": "By share count",
+        "share_count": "{count, plural, one {# share} other {# shares}}",
+        "help_summary": "About users and guests"
+      },
+      "tiles": {
+        "active_shares": "Active shares",
+        "active_shares_sub": "{total} shares in total",
+        "created": "Shares created",
+        "created_sub": "In the last 7 days",
+        "files_sub": "{average} files per share",
+        "active_users": "Active users",
+        "active_users_sub": "Of {total} registered users"
       }
     },
     "success": {
       "pruneExpiredShares": "Expired shares have been scheduled for deletion and will be processed in the background.",
       "shareExpired": "Share expired",
-      "shareExtended": "Share extended"
+      "shareExtended": "Share extended",
+      "requestDeletion": "Share deletion requested",
+      "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
       "allow_chunked_uploads": "Allow chunked upload mode",
       "allow_chunked_uploads_description": "Chunked upload mode breaks files into smaller segments that are transferred sequentially. While slightly slower than direct upload for smaller files, this method provides greater stability and reliability when transferring large files. Chunked uploads support progress tracking and allow users to manually pause and resume transfers, making it ideal for files over 100MB or when using unstable network connections.",
       "allow_direct_uploads": "Allow direct upload mode",
       "allow_direct_uploads_description": "Direct upload mode transmits files in a single, uninterrupted request. While this method offers the fastest transfer speeds for most files, extremely large files may cause stability issues or timeouts. For optimal performance with files exceeding 100MB, chunked uploads may be a better option.",
+      "allow_file_replacement": "Allow file replacement",
+      "allow_file_replacement_description": "When enabled, users can replace the file in a single-file share without creating a new share. Disable for audit scenarios where files must not change after sharing.",
       "allow_reverse_shares": "Allow reverse shares",
       "allow_reverse_shares_description": "Determines whether your registered users should have permission to send reverse share requests. These requests provide external individuals with a one-time upload pass, allowing them to deliver files directly to the registered user who initiated the request.\n\n\n\n\n",
       "application_name": "Application Name",
@@ -767,6 +990,8 @@
       "chunked_uploads_disabled_but_default": "You have set the default upload mode to chunked, but chunked uploads are disabled!",
       "clean_files_after": "Clean Files After",
       "clean_files_after_description": "How long after a share expires before files are deleted from the system.",
+      "upload_parallel_connections": "Parallel Upload Connections",
+      "upload_parallel_connections_description": "How many connections the browser uses at once when uploading. Several files upload side by side, and files of 256 MB or more are split into parts that the server joins when the upload finishes. Joining needs free disk space equal to the file size and takes a little time. Set to 1 if uploads fail at the very end behind a proxy with a short timeout. Between 1 and 8.",
       "days": "Days",
       "default_expiry_time": "Default Expiry Time",
       "default_language": "Default Language",
@@ -792,6 +1017,13 @@
         "german": "German",
         "italian": "Italian",
         "portuguese": "Portuguese"
+      },
+      "licence": {
+        "description": "The Pro App Licence allows all users of your Erugo instance to access every feature of the Erugo mobile apps without purchasing or unlocking Pro mode within the app. When a user connects to a licensed server, all pro features are automatically unlocked for that server.",
+        "label": "Licence Key",
+        "learn_more": "Learn more and purchase",
+        "placeholder": "Paste your licence key here...",
+        "title": "Pro App Licence"
       },
       "login_message": "Login Message",
       "login_message_description": "Add a custom message or announcement that will be displayed on the login screen. This can be used for welcome messages, important notifications, or temporary announcements.",
@@ -856,6 +1088,11 @@
       "show_deleted_shares": "Show deleted shares",
       "show_language_selector": "Show Language Selector",
       "show_language_selector_description": "Toggle the visibility of the language selection dropdown in the top right corner of the application. When enabled, users can quickly switch between available interface languages.",
+      "trusted_proxies": "Trusted Proxies",
+      "trusted_proxies_placeholder": "e.g. 172.18.0.1, 10.0.0.0/8 or *",
+      "trusted_proxies_description": "Erugo identifies each visitor by their IP address to rate limit login attempts and to record who downloaded a share. If Erugo sits behind a reverse proxy, every request appears to come from the proxy instead, so those limits apply to your whole instance at once and download logs show the proxy's address. Listing the proxy here tells Erugo to trust its X-Forwarded-* headers and use the real client IP. By default only loopback is trusted, so other devices on your network can't fake their address. If you use a reverse proxy such as Nginx Proxy Manager, Traefik or a Cloudflare tunnel, add its address here. Erugo shows a warning above, with a button to trust it, when it sees forwarded headers from an address it doesn't trust. Only add a public address if your proxy reaches Erugo across the internet, and never use * on an instance that is exposed directly, because visitors could then claim any IP they like and bypass rate limiting entirely.",
+      "trusted_proxies_untrusted_warning": "Erugo is receiving forwarded-IP headers from {peer}, which is not in your trusted proxies list. Rate limiting and download logs are currently using that address instead of each visitor's real IP.",
+      "trusted_proxies_trust_detected": "Trust {peer}",
       "smtp": "SMTP",
       "smtp_encryption": "SMTP Encryption",
       "smtp_encryption_description": "Whether your server requires TLS or SSL or no encryption.",
@@ -864,6 +1101,10 @@
       "smtp_host_description": "The server address for your outgoing email service. This is used to send notifications and other system emails to users.",
       "smtp_password": "SMTP Password",
       "smtp_password_description": "The password used to authenticate with your SMTP server. This credential allows your app to send emails through your email service provider.",
+      "secret_saved_placeholder": "Saved. Type a new value to replace it.",
+      "secret_remove": "Remove saved password",
+      "secret_will_be_removed": "The saved password will be removed when you save.",
+      "secret_keep": "Keep it",
       "smtp_port": "SMTP Port",
       "smtp_port_description": "The port number used to connect to your SMTP server. Common ports include 25 (standard), 465 (SSL), and 587 (TLS).",
       "smtp_sender_address": "SMTP Sender Address",
@@ -873,7 +1114,19 @@
       "smtp_username": "SMTP Username",
       "smtp_username_description": "The username required to authenticate with your SMTP server. This is typically the email address or account name associated with your email service.",
       "upload_modes": "Upload modes",
-      "your_auth_providers": "Your Auth Providers"
+      "your_auth_providers": "Your Auth Providers",
+      "file_replacement": "File Replacement",
+      "two_factor_policy": "Two-factor authentication",
+      "two_factor_policy_description": "Ask for an authenticator app or passkey after the password. People who must use it but haven't set it up are signed out within the hour, and see the setup screen when they sign in again. The mobile app can't set it up, so it sends them to the web first.",
+      "two_factor_required_for": "Required for",
+      "two_factor_required_for_none": "Not required",
+      "two_factor_required_for_admins": "Admins",
+      "two_factor_required_for_everyone": "Everyone",
+      "two_factor_required_for_help": "People who sign in through an auth provider aren't asked for a code.",
+      "passkey_login_enabled": "Let people sign in with just a passkey",
+      "passkey_login_enabled_help": "Works with passkeys added under My Account → Two-factor authentication.",
+      "passkey_login": "Passkey sign-in",
+      "passkey_login_description": "Adds a \"Sign in with a passkey\" button to the sign-in page, and browsers that support it offer saved passkeys in the email field. The passkey is unlocked with a PIN, fingerprint or face, so it counts as both the password and the second step, and it meets the two-factor rule above. The mobile app still signs in with a password."
     },
     "system_auth_provider_info_link": "About {name}",
     "table": {
@@ -881,16 +1134,19 @@
       "dates": "Dates",
       "downloads": "Downloads",
       "files": "Files",
-      "name": "Name"
+      "name": "Name",
+      "more_actions": "More actions"
     },
     "title": {
       "about": "About",
+      "allLiveshares": "All Liveshares",
       "allShares": "All Shares",
       "branding": "Branding & UI",
       "cloudConnect": "Erugo Connect",
       "emailTemplates": "Email templates",
       "linked_accounts": "Linked Accounts",
       "manage": "Manage",
+      "myLiveshares": "My Liveshares",
       "myProfile": "My Account",
       "myShares": "My Shares",
       "reverse_invite": "Create reverse share request",
@@ -900,11 +1156,15 @@
       "stats": "System Stats",
       "system": "System settings",
       "users": "Users",
-      "users.edit": "Edit {name}"
+      "users.edit": "Edit {name}",
+      "two_factor": "Two-factor authentication"
     },
     "users": {
       "account": "Account Type",
       "actions": "Actions",
+      "activate": "Activate",
+      "activate_failed": "Could not activate the account",
+      "activate_success": "Account activated",
       "active": "Active",
       "add": "Add User",
       "add_user_description": "We'll send an email to the user with a link to set their&nbsp;password.",
@@ -917,6 +1177,7 @@
       "admin_help_text_2": "User will have the same privileges as you.",
       "cannot_delete_yourself": "You cannot delete yourself",
       "close": "Cancel",
+      "confirm_activate": "Activate {name} ({email})? They will be able to log in straight away, without verifying their email address.",
       "confirm_force_reset_password": "Really reset user's password? They will need to create a new password before they can use the system again.",
       "created": "Created",
       "current_password": "Current Password",
@@ -934,8 +1195,10 @@
       "leave_blank_to_keep_same_password": "Leave blank to keep same password.",
       "link_provider_confirm": "Really link your account to this provider?",
       "linked": "Account Linked",
+      "manage": "Manage",
       "must_change_password": "User must change password",
       "name": "Name",
+      "not_activated": "Not activated",
       "not_linked": "Account Not Linked",
       "password": "New Password",
       "password_confirmation": "Confirm New Password",
@@ -949,8 +1212,12 @@
       "profile_updated": "Your profile was updated",
       "provider_unlink_failed": "Failed to unlink the provider from your account",
       "provider_unlinked": "The provider has been unlinked from your account",
+      "resend_activation": "Resend activation email",
+      "resend_activation_failed": "Could not send the activation email",
+      "resend_activation_success": "Activation code sent to {email}",
       "save_changes": "Save Changes",
       "send_invite": "Send Request",
+      "status": "Status",
       "unlink_provider_confirm": "Really unlink your account from this provider?",
       "update_password": "Update Password",
       "user": "User",
@@ -958,7 +1225,112 @@
       "user_deleted_successfully": "User was deleted successfully",
       "user_updated_successfully": "User updated successfully",
       "view_shares": "View shares",
-      "you": "You"
+      "you": "You",
+      "manage_registration": "Manage registration",
+      "self_registration_on": "Self-registration is on. People can create their own accounts.",
+      "self_registration_off": "Self-registration is off.",
+      "search": "Search users…",
+      "filter_role": "Filter by account type",
+      "filter_status": "Filter by status",
+      "all_roles": "All account types",
+      "all_statuses": "All statuses",
+      "no_matches": "No users match your search.",
+      "count": "{count, plural, one {# user} other {# users}}",
+      "reset_two_factor": "Turn off two-factor",
+      "confirm_reset_two_factor": "Turn off two-factor authentication for {name}? Their authenticator app, passkeys and recovery codes will be removed and they'll sign in with just their password. Only do this if you're sure it's them asking.",
+      "reset_two_factor_success": "Two-factor authentication turned off for {name}",
+      "reset_two_factor_failed": "Couldn't turn off two-factor authentication",
+      "two_factor_on": "Two-factor authentication is on",
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Turn off two-factor authentication for {name}? Their authenticator app, passkeys and recovery codes will be removed. Two-factor is required for them, so they'll be asked to set it up again the next time they sign in. Only do this if you're sure it's them asking.",
+      "two_factor_not_set_up": "No 2FA",
+      "two_factor_not_set_up_help": "Two-factor authentication is required for this account but hasn't been set up. They'll be asked to at their next sign-in."
+    },
+    "nav": {
+      "settings": "Settings",
+      "personal": "Personal",
+      "administration": "Administration",
+      "configuration": "Configuration",
+      "system": "System",
+      "back_to_upload": "Back to upload",
+      "back": "Back",
+      "menu": "Menu",
+      "close_menu": "Close menu",
+      "help": "Help"
+    },
+    "myShares": {
+      "search": "Search shares…",
+      "filter_status": "Filter by status",
+      "status_all": "All statuses",
+      "status_active": "Active",
+      "status_expired": "Expired",
+      "status_deleted": "Deleted",
+      "copy_link": "Copy link",
+      "link_copied": "Link copied",
+      "link_copy_failed": "Couldn't copy the link",
+      "open_share": "Open share",
+      "download_all": "Download all files",
+      "add_files": "Add files",
+      "replace_file": "Replace file",
+      "clone_share": "Clone share",
+      "reverse_share": "Shared with you",
+      "and_more": "and {count} more",
+      "no_matches": "No shares match your search.",
+      "count": "{count, plural, one {# share} other {# shares}}"
+    },
+    "sections_label": "Sections",
+    "loading_content": "Loading…",
+    "load_failed": "Couldn't load this page. Please try again.",
+    "two_factor": {
+      "description": "Ask for a second step after your password when you sign in, so someone who learns your password still can't get in. Use an authenticator app, a passkey, or both.",
+      "app_note": "Signing in with an external provider doesn't ask for it: the provider does its own checks. The mobile app takes codes from an authenticator app and recovery codes, but not passkeys yet.",
+      "load_failed": "Couldn't load your two-factor settings",
+      "not_used": "Not used yet",
+      "state_on": "Two-factor authentication is on.",
+      "state_off": "Two-factor authentication is off.",
+      "totp_title": "Authenticator app",
+      "totp_hint": "Codes from an app like 1Password, Google Authenticator or Microsoft Authenticator",
+      "on": "On",
+      "set_up": "Set up",
+      "turn_off": "Turn off",
+      "turn_on": "Turn on",
+      "passkeys_title": "Passkeys",
+      "passkeys_hint": "Fingerprint, face or security key, saved on this device or in your password manager",
+      "passkeys_unsupported": "This browser can't use passkeys",
+      "add_passkey": "Add a passkey",
+      "column_name": "Name",
+      "column_added": "Added",
+      "column_last_used": "Last used",
+      "remove_passkey": "Remove this passkey",
+      "recovery_title": "Recovery codes",
+      "recovery_remaining": "{count, plural, one {# code left} other {# codes left}}",
+      "new_codes": "New codes",
+      "confirm_password_title": "Confirm your password",
+      "confirm_password_description": "Enter your current password to change your two-factor settings.",
+      "continue": "Continue",
+      "scan_description": "Scan this QR code with your authenticator app, then type the 6-digit code it shows.",
+      "cant_scan": "Can't scan it? Enter this key instead",
+      "passkey_name_description": "Give it a name so you can tell your passkeys apart. Your browser will then ask you to create it.",
+      "passkey_name": "Name",
+      "passkey_name_placeholder": "Work laptop",
+      "create_passkey": "Create passkey",
+      "codes_description": "Keep these somewhere safe. If you lose your phone or passkey, each one gets you in once. You won't see them again.",
+      "copy": "Copy",
+      "download": "Download",
+      "saved_them": "I've saved them",
+      "wrong_password": "That password isn't right",
+      "failed": "That didn't work. Please try again.",
+      "totp_turned_on": "Authenticator app turned on",
+      "totp_turned_off": "Authenticator app turned off",
+      "setup_expired": "Setup timed out. Please start again.",
+      "passkey_added": "Passkey added",
+      "passkey_removed": "Passkey removed",
+      "passkey_cancelled": "Passkey setup was cancelled",
+      "passkey_failed": "The passkey couldn't be added",
+      "codes_copied": "Recovery codes copied",
+      "copy_failed": "Couldn't copy. Use Download instead.",
+      "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
+      "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
     }
   },
   "setup": {
@@ -985,7 +1357,14 @@
   "share": {
     "button": {
       "expireNow": "Expire Now",
-      "extend": "Extend"
+      "extend": "Extend",
+      "requestDeletion": "Request Deletion",
+      "undoDeletion": "Undo Deletion",
+      "deleteImmediately": "Delete Immediately",
+      "removeEntry": "Remove Entry"
+    },
+    "status": {
+      "pendingDeletion": "Pending Deletion"
     },
     "contains": {
       "count": "{value, plural, one {# file} other {{value} files}}"
@@ -996,8 +1375,10 @@
     "deletes": "Deletes",
     "download": {
       "invalid_password": "Share password is invalid",
+      "too_many_attempts": "Too many wrong passwords. Please try again later.",
       "password_required": "You must enter the password to download this share.",
-      "password_required_short": "Enter password"
+      "password_required_short": "Enter password",
+      "unlock": "Unlock"
     },
     "download_limit_reached": "Download Limit Reached",
     "download_limit_reached.message": "The share you are trying to download has reached its download limit. Please ask the share creator to increase the download limit.",
@@ -1010,8 +1391,18 @@
       "including": "including:"
     },
     "not_found": "The share you are looking for was not found. You may need to log in to see it.",
+    "processing": {
+      "title": "Files are being prepared for download",
+      "eta": "Ready in approximately {seconds} {seconds, plural, one {second} other {seconds}}",
+      "overdue": "Almost there, taking a little longer than expected…",
+      "ready_toast": "Your files are ready to download!",
+      "failed_title": "Something went wrong preparing your files",
+      "failed_message": "The files could not be packaged for download. Please contact the share owner."
+    },
     "passwordNotProtected": "Open",
-    "passwordProtected": "Password protected"
+    "passwordProtected": "Password protected",
+    "never": "Never",
+    "never_expires": "Never expires"
   },
   "total_size": "Total Size",
   "upload": {
@@ -1019,6 +1410,8 @@
     "upload_mode_not_supported": "No valid upload mode is selected! We're not sure what to suggest because this shouldn't be possible."
   },
   "uploader": {
+    "copy_password": "Copy password",
+    "copy_password_failed": "Couldn't copy the password",
     "current_mode": {
       "chunked": "Chunked upload mode",
       "direct": "Direct upload mode"
@@ -1032,7 +1425,9 @@
       "weeks": "Week(s)",
       "years": "Year(s)"
     },
+    "generate_password": "Generate password",
     "guest_share_created": "Thank you! Your files have been sent successfully. In a few moments you will be logged out.",
+    "hide_password": "Hide password",
     "interrupted_upload": {
       "description": "It looks like you had an upload in progress that was interrupted.",
       "files": "Files",
@@ -1049,6 +1444,7 @@
     "password_confirmation_required": "Password confirmation required",
     "password_mismatch": "Passwords don't match",
     "password_required": "Password is required to protect share",
+    "show_password": "Show password",
     "time_remaining_suffix": "s",
     "time_remaining_text": "remaining",
     "upload_mode_swapped": "Upload mode changed to {value}"
@@ -1060,5 +1456,48 @@
     "how_to_fix": "How to fix",
     "tusd_help_title": "Upload Service Unavailable",
     "tusd_unavailable": "Upload service unavailable. The tusd service is not running. File uploads will not work until this is resolved."
+  },
+  "upload_layout": {
+    "title": "Upload page layout",
+    "admin_description": "Where the upload panel sits for everyone. People can pick their own in My Profile. A share's download page uses the same layout.",
+    "profile_tab": "Upload page",
+    "profile_description": "Choose where the upload panel sits and whether your shares show beside it. This only changes what you see.",
+    "profile_note": "Default follows your administrator's choice, which is currently {layout}.",
+    "use_default": "Default",
+    "use_default_hint": "Currently {layout}",
+    "layouts": {
+      "left": "Left",
+      "left_hint": "Floating on the left",
+      "right": "Right",
+      "right_hint": "Floating on the right",
+      "center": "Centred",
+      "center_hint": "In the middle of the page",
+      "docked_left": "Docked left",
+      "docked_left_hint": "Full height on the left, logo on the right",
+      "docked_right": "Docked right",
+      "docked_right_hint": "Full height on the right, logo on the left"
+    },
+    "show_my_shares": "Show my shares beside the panel",
+    "show_my_shares_admin_description": "Fills the empty space beside the upload panel with a list of the person's shares. It needs a wide screen, and isn't shown in the centred layout.",
+    "shares_default": "Default ({value})",
+    "shares_on": "Show",
+    "shares_off": "Hide",
+    "saved": "Layout saved",
+    "save_failed": "Couldn't save your layout",
+    "side_shares": {
+      "title": "My shares",
+      "manage": "Manage",
+      "active": "Active",
+      "expired": "Expired",
+      "loading": "Loading your shares…",
+      "load_failed": "Couldn't load your shares.",
+      "none": "You haven't shared anything yet. Shares you create show up here.",
+      "no_match": "No shares match.",
+      "password": "Password protected",
+      "downloads": "{value, plural, one {# download} other {# downloads}}",
+      "expires_on": "Expires {date}",
+      "expired_on": "Expired {date}",
+      "open": "Open share page"
+    }
   }
 }

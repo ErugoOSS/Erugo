@@ -29,6 +29,8 @@ class SelfRegistrationController extends Controller
             ], 403);
         }
 
+        $request->merge(['email' => strtolower(trim($request->email))]);
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'email', 'unique:users,email'],
             'name' => ['required', 'string', 'max:255'],
@@ -72,10 +74,11 @@ class SelfRegistrationController extends Controller
         $expiresAt = Carbon::now()->addMinutes(15);
 
         try {
-            $user = User::create([
+            $user = User::createAccount([
                 'email' => $request->email,
                 'name' => $request->name,
                 'password' => Hash::make($request->password),
+            ], [
                 'admin' => false,
                 'active' => false, // Account is inactive until verified
                 'must_change_password' => false,
@@ -83,23 +86,8 @@ class SelfRegistrationController extends Controller
                 'email_verification_code_expires_at' => $expiresAt,
             ]);
 
-            // Migrate any existing reverse share invites to the new user
-            // This is in its own try-catch so it doesn't prevent the verification email from being sent
-            try {
-                $existingInvites = ReverseShareInvite::where('recipient_email', $user->email)->get();
-                foreach ($existingInvites as $invite) {
-                    // Delete the old guest user if it exists
-                    if ($invite->guestUser && $invite->guestUser->is_guest) {
-                        $invite->guestUser->delete();
-                    }
-                    // Point the invite to the new real user
-                    $invite->guest_user_id = $user->id;
-                    $invite->save();
-                }
-            } catch (\Exception $e) {
-                \Log::warning('Failed to migrate reverse share invites for user ' . $user->email . ': ' . $e->getMessage());
-                // Continue anyway - user creation and verification email are more important
-            }
+            // Pending reverse-share invites for this address move to the
+            // account once the email is verified, not before.
 
             // Send verification email
             sendEmail::dispatch($user->email, emailVerificationMail::class, ['code' => $code, 'user' => $user]);
@@ -139,7 +127,7 @@ class SelfRegistrationController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('email', strtolower(trim($request->email)))->first();
 
         if (!$user) {
             return response()->json([
@@ -179,6 +167,8 @@ class SelfRegistrationController extends Controller
         $user->email_verified_at = Carbon::now();
         $user->save();
 
+        \App\Services\InviteTransfer::toUser($user);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Email verified successfully. You can now log in.'
@@ -204,7 +194,7 @@ class SelfRegistrationController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('email', strtolower(trim($request->email)))->first();
 
         // Always return success to prevent email enumeration
         if (!$user || $user->active) {

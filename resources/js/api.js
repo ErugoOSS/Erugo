@@ -6,6 +6,7 @@ import debounce from './debounce'
 import * as tus from 'tus-js-client'
 import { watch } from 'vue'
 import JSZip from 'jszip'
+import { settingsToEntries } from './lib/settingsPayload'
 
 // Bundling configuration for small files
 const BUNDLE_CONFIG = {
@@ -337,7 +338,12 @@ export const resetPassword = async (token, email, password, password_confirmatio
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    // TWO_FACTOR_REQUIRED: the password was changed, but signing in still
+    // needs the second factor. error.data has the challenge.
+    const error = new Error(data.message)
+    error.code = data.code
+    error.data = data.data
+    throw error
   }
   return data
 }
@@ -445,9 +451,153 @@ export const login = async (email, password) => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    // TWO_FACTOR_REQUIRED carries the challenge in error.data.
+    const error = new Error(data.message)
+    error.code = data.code
+    error.data = data.data
+    throw error
   }
   return buildAuthSuccessData(data)
+}
+
+// ----- two-factor authentication -----
+
+const jsonOrThrow = async (response) => {
+  const data = await response.json()
+  if (!response.ok) {
+    const error = new Error(data.message)
+    error.code = data.code
+    error.data = data.data
+    throw error
+  }
+  return data
+}
+
+// Second step of sign-in. method is 'totp' or 'recovery'.
+export const twoFactorLogin = async (twoFactorToken, method, code) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ two_factor_token: twoFactorToken, method, code })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
+export const twoFactorPasskeyOptions = async (twoFactorToken) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ two_factor_token: twoFactorToken })
+  })
+  return (await jsonOrThrow(response)).data.options
+}
+
+export const twoFactorPasskeyLogin = async (twoFactorToken, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/passkey`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ two_factor_token: twoFactorToken, credential })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
+// The mobile app's passkey page (/auth/app-passkey). `state` comes from the
+// page's address and stands in for the app's sign-in challenge.
+export const appPasskeyOptions = async (state) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/app-passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ state })
+  })
+  return (await jsonOrThrow(response)).data.options
+}
+
+// Returns the link that takes the browser back to the app.
+export const appPasskeyAnswer = async (state, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/app-passkey`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ state, credential })
+  })
+  return (await jsonOrThrow(response)).data.redirect_url
+}
+
+// Signing in with just a passkey, when an admin has turned it on. The options
+// come with a token that ties them to the sign-in that follows.
+export const passkeyLoginOptions = async () => {
+  const response = await fetch(`${apiUrl}/api/auth/passkey/options`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() }
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const passkeyLogin = async (token, credential) => {
+  const response = await fetch(`${apiUrl}/api/auth/passkey/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ token, credential })
+  })
+  return buildAuthSuccessData(await jsonOrThrow(response))
+}
+
+// First-time setup after the password, for someone the admin requires to use
+// two-factor. Only the setup token from the sign-in response works here, and
+// adding the first method finishes the sign-in.
+const twoFactorSetupRequest = async (path, body) => {
+  const response = await fetch(`${apiUrl}/api/auth/two-factor/setup${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify(body)
+  })
+  return jsonOrThrow(response)
+}
+
+// The session to sign in with, and the recovery codes to show once first.
+const setupFinished = (data) => ({
+  session: buildAuthSuccessData(data),
+  recoveryCodes: data.data.recovery_codes || []
+})
+
+export const setupStartTotp = async (setupToken) =>
+  (await twoFactorSetupRequest('/totp', { setup_token: setupToken })).data
+export const setupConfirmTotp = async (setupToken, code) =>
+  setupFinished(await twoFactorSetupRequest('/totp/confirm', { setup_token: setupToken, code }))
+export const setupPasskeyOptions = async (setupToken) =>
+  (await twoFactorSetupRequest('/passkey/options', { setup_token: setupToken })).data.options
+export const setupAddPasskey = async (setupToken, name, credential) =>
+  setupFinished(await twoFactorSetupRequest('/passkey', { setup_token: setupToken, name, credential }))
+
+// Managing your own second factors. Every change needs the current password.
+const twoFactorRequest = async (path, method = 'GET', body = null) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/me/two-factor${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getTwoFactorStatus = () => twoFactorRequest('')
+export const startTotpSetup = (password) => twoFactorRequest('/totp/setup', 'POST', { password })
+export const confirmTotpSetup = (code) => twoFactorRequest('/totp/confirm', 'POST', { code })
+export const disableTotp = (password) => twoFactorRequest('/totp', 'DELETE', { password })
+export const regenerateRecoveryCodes = (password) => twoFactorRequest('/recovery-codes', 'POST', { password })
+export const getPasskeyRegistrationOptions = async (password) =>
+  (await twoFactorRequest('/passkeys/options', 'POST', { password })).options
+export const registerPasskey = (name, credential) => twoFactorRequest('/passkeys', 'POST', { name, credential })
+export const deletePasskey = (id, password) => twoFactorRequest(`/passkeys/${id}`, 'DELETE', { password })
+
+export const resetUserTwoFactor = async (userId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${userId}/two-factor`, {
+    method: 'DELETE',
+    headers: { ...addJsonHeader() }
+  })
+  return jsonOrThrow(response)
 }
 
 export const sendReverseShareInvite = async (email, name, message) => {
@@ -470,9 +620,11 @@ export const sendReverseShareInvite = async (email, name, message) => {
 }
 
 export const acceptReverseShareInvite = async (token) => {
-  const response = await fetch(`${apiUrl}/api/reverse-shares/accept?token=${token}`, {
-    method: 'GET',
-    credentials: 'include'
+  const response = await fetch(`${apiUrl}/api/reverse-shares/accept`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token })
   })
   const data = await response.json()
   if (!response.ok) {
@@ -505,7 +657,11 @@ export const refresh = async () => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    // TWO_FACTOR_SETUP_REQUIRED: the admin now requires two-factor and this
+    // session started without it, so the sign-in page says why.
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return buildAuthSuccessData(data)
 }
@@ -611,6 +767,34 @@ export const deleteUser = async (id) => {
   return data.data
 }
 
+export const activateUser = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/activate`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    return Promise.reject(data)
+  }
+  return data.data.user
+}
+
+export const resendActivation = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/resend-activation`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    return Promise.reject(data)
+  }
+  return data
+}
+
 export const forceResetPassword = async (id) => {
   const response = await fetchWithAuth(`${apiUrl}/api/users/${id}/force-reset-password`, {
     method: 'POST',
@@ -654,38 +838,16 @@ export const getSettingById = async (id) => {
   return data.data.setting
 }
 
-export const saveSettingsById = async (settings) => {
-  console.log('save settings', settings)
-  const settingsArray = []
-  const keys = Object.keys(settings)
-  for (const key of keys) {
-    //if the value is a file, convert it to a string
-    if (settings[key] instanceof File) {
-      settings[key] = settings[key].name
-    }
-
-    //if it's an array, convert it to a string
-    if (Array.isArray(settings[key])) {
-      settings[key] = settings[key].join(',')
-    }
-
-    //if it's an object, convert it to a string
-    if (typeof settings[key] === 'object') {
-      settings[key] = JSON.stringify(settings[key])
-    }
-
-    settingsArray.push({
-      key: key,
-      value: settings[key] + ''
-    })
-  }
+// extraEntries are sent as-is, for secret settings that need { key, value, clear }.
+export const saveSettingsById = async (settings, extraEntries = []) => {
+  const settingsArray = settingsToEntries(settings)
 
   const response = await fetchWithAuth(`${apiUrl}/api/settings`, {
     method: 'PUT',
     headers: {
       ...addJsonHeader()
     },
-    body: JSON.stringify({ settings: settingsArray })
+    body: JSON.stringify({ settings: [...settingsArray, ...extraEntries] })
   })
   const data = await response.json()
   if (!response.ok) {
@@ -800,6 +962,20 @@ export const getFaviconStatus = async () => {
   return data.data
 }
 
+export const getProxyStatus = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/settings/proxy-status`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
 export const installCustomTheme = async (name, file) => {
   const formData = new FormData()
   formData.append('name', name)
@@ -842,6 +1018,37 @@ export const getSystemInfo = async () => {
     throw new Error(data.message)
   }
   return data.data
+}
+
+// Makes a diagnostics bundle and saves it in the browser. Returns the zip's
+// password, which the server doesn't keep.
+export const downloadDiagnosticsBundle = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/stats/diagnostics`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.message || 'Failed to create the diagnostics bundle')
+    error.status = response.status
+    throw error
+  }
+
+  const { filename, key, zip } = data.data
+  const bytes = Uint8Array.from(atob(zip), (c) => c.charCodeAt(0))
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  // Some browsers cancel the download if the link goes away straight after the click
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+
+  return { filename, key }
 }
 
 export const saveBackgroundImage = async (backgroundImage) => {
@@ -917,17 +1124,42 @@ export const expireShare = async (id) => {
   return data.data.share
 }
 
-export const extendShare = async (id) => {
+export const extendShare = async (id, payload = {}) => {
   const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}/extend`, {
     method: 'POST',
     headers: {
       ...addJsonHeader()
-    }
+    },
+    body: JSON.stringify(payload)
   })
   const data = await response.json()
   if (!response.ok) {
     throw new Error(data.message)
   }
+  return data.data.share
+}
+
+export const addFilesToShare = async (shareId, uploadIds, filePaths) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/add-files`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ uploadIds, filePaths })
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message)
+  return data.data.share
+}
+
+export const replaceShareFile = async (shareId, uploadId, filePath, name = null) => {
+  const payload = { uploadIds: [uploadId], filePaths: { [uploadId]: filePath } }
+  if (name) payload.name = name
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/replace-file`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify(payload)
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message)
   return data.data.share
 }
 
@@ -962,12 +1194,87 @@ export const pruneExpiredShares = async () => {
   return data.data.shares
 }
 
-export const getShare = async (id) => {
-  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}`, {
-    method: 'GET',
+export const requestShareDeletion = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}/request-deletion`, {
+    method: 'POST',
     headers: {
       ...addJsonHeader()
     }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.share
+}
+
+export const deleteShareImmediately = async (id, confirmation) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}/delete-immediately`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ confirmation })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.share
+}
+
+export const undoShareDeletion = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}/undo-deletion`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.share
+}
+
+export const purgeShare = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data
+}
+
+export const cloneShare = async (shareId, name = null) => {
+  const body = {}
+  if (name) body.name = name
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/clone`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify(body)
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message)
+  return data.data.share
+}
+
+// Plain fetch rather than fetchWithAuth: a wrong share password comes back
+// as 401, and fetchWithAuth would treat that as an expired login. The share
+// page only needs the refresh cookie, which the browser sends anyway.
+export const getShare = async (id, password = null) => {
+  const headers = { ...addJsonHeader() }
+  if (password) {
+    headers['X-Share-Password'] = password
+  }
+  const response = await fetch(`${apiUrl}/api/shares/${id}`, {
+    method: 'GET',
+    headers
   })
   const data = await response.json()
   if (!response.ok) {
@@ -1173,6 +1480,53 @@ export const getHealth = async () => {
   if (!response.ok) {
     throw new Error(data.message)
   }
+  setUploadParallelConnections(data.data.upload_parallel_connections)
+  return data.data
+}
+
+// How many connections an upload may use at once, from the admin setting
+// "upload_parallel_connections". It stays at 1 until the setting has loaded.
+const MAX_UPLOAD_CONNECTIONS = 8
+let uploadParallelConnections = 1
+let uploadSettingsLoaded = false
+
+const setUploadParallelConnections = (value) => {
+  const parsed = parseInt(value, 10)
+  if (Number.isNaN(parsed)) {
+    return
+  }
+  uploadParallelConnections = Math.max(1, Math.min(MAX_UPLOAD_CONNECTIONS, parsed))
+  uploadSettingsLoaded = true
+}
+
+/**
+ * Make sure the upload settings have loaded. Call before starting uploads.
+ * @returns {Promise<number>} The number of connections uploads may use
+ */
+export const loadUploadSettings = async () => {
+  if (!uploadSettingsLoaded) {
+    try {
+      await getHealth()
+    } catch (e) {
+      // Upload one connection at a time if the setting can't be read
+    }
+  }
+  return uploadParallelConnections
+}
+
+// The user's own display choices. null goes back to the admin's default.
+export const saveMyPreferences = async (preferences) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/me/preferences`, {
+    method: 'PUT',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify(preferences)
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
   return data.data
 }
 
@@ -1313,6 +1667,462 @@ export const deleteBackup = async (filename) => {
   return data
 }
 
+// Liveshare Methods
+
+export const getLiveshares = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.liveshares
+}
+
+export const createLiveshare = async (name, description) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ name, description })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.liveshare
+}
+
+export const getLiveshare = async (longId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.liveshare
+}
+
+export const updateLiveshare = async (longId, updates) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}`, {
+    method: 'PUT',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify(updates)
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.liveshare
+}
+
+export const deleteLiveshare = async (longId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data
+}
+
+export const getLiveshareMembers = async (longId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/members`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+export const addLiveshareMember = async (longId, email, role) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/members`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ email, role })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.member
+}
+
+export const updateLiveshareMember = async (longId, memberId, role) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/members/${memberId}`, {
+    method: 'PUT',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ role })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.member
+}
+
+export const removeLiveshareMember = async (longId, memberId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/members/${memberId}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data
+}
+
+export const getLiveshareFiles = async (longId, { search, tags, type } = {}) => {
+  const params = new URLSearchParams()
+  if (search) params.set('search', search)
+  if (tags && tags.length) params.set('tags', tags.join(','))
+  if (type) params.set('type', type)
+  const qs = params.toString()
+  const url = `${apiUrl}/api/liveshares/${longId}/files${qs ? '?' + qs : ''}`
+  const response = await fetchWithAuth(url, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.files
+}
+
+export const addLiveshareFiles = async (longId, uploadIds) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/files`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ uploadIds })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.files
+}
+
+export const removeLiveshareFile = async (longId, fileId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/files/${fileId}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data
+}
+
+export const downloadLiveshareFile = (longId, fileId) => {
+  return `${apiUrl}/api/liveshares/${longId}/files/${fileId}/download`
+}
+
+export const liveshareFileThumbnailUrl = (longId, fileId) => {
+  return `${apiUrl}/api/liveshares/${longId}/files/${fileId}/thumb`
+}
+
+export const getLiveshareAvatarUrl = (longId, inviteToken = null) => {
+  let url = `${apiUrl}/api/liveshares/${longId}/avatar`
+  const params = []
+  if (store.jwt) {
+    params.push(`token=${store.jwt}`)
+  }
+  if (inviteToken) {
+    params.push(`invite_token=${inviteToken}`)
+  }
+  if (params.length) {
+    url += '?' + params.join('&')
+  }
+  return url
+}
+
+export const getAllLiveshares = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/admin/all`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.liveshares
+}
+
+export const setLiveshareLimits = async (id, limits) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/admin/${id}/limits`, {
+    method: 'PUT',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify(limits)
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.liveshare
+}
+
+// Liveshare Invite Methods
+
+export const createLiveshareEmailInvite = async (longId, email, role) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/invites/email`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ email, role })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+export const createLiveshareLinkInvite = async (longId, role, maxUses = null, expiresAt = null) => {
+  const body = { role }
+  if (maxUses !== null) body.max_uses = maxUses
+  if (expiresAt !== null) body.expires_at = expiresAt
+
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/invites/link`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify(body)
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+export const getLiveshareInvites = async (longId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/invites`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.invites
+}
+
+export const revokeLiveshareInvite = async (longId, inviteId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/invites/${inviteId}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data
+}
+
+export const getLiveshareInviteInfo = async (token) => {
+  const response = await fetch(`${apiUrl}/api/liveshares/invite/${token}`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    const error = new Error(data.message)
+    error.status = response.status
+    throw error
+  }
+  return data.data
+}
+
+export const acceptLiveshareInvite = async (token) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/invite/${token}/accept`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+export const registerViaLiveshareInvite = async (token, name, email, password, password_confirmation) => {
+  const response = await fetch(`${apiUrl}/api/liveshares/invite/${token}/register`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({
+      name,
+      email,
+      password,
+      password_confirmation
+    })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    const error = new Error(data.message)
+    error.errors = data.data?.errors
+    throw error
+  }
+  const authData = buildAuthSuccessData(data)
+  authData.liveshareLongId = data.data.liveshare_long_id
+  return authData
+}
+
+// -------------------------------------------------------
+// Liveshare Tags
+// -------------------------------------------------------
+
+export const getLiveshareTags = async (longId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/tags`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.tags
+}
+
+export const createLiveshareTag = async (longId, name, color = null) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/tags`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ name, color })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.tag
+}
+
+export const updateLiveshareTag = async (longId, tagId, updates) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/tags/${tagId}`, {
+    method: 'PUT',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify(updates)
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.tag
+}
+
+export const deleteLiveshareTag = async (longId, tagId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/tags/${tagId}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data
+}
+
+export const addLiveshareFileTags = async (longId, fileId, tagIds) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/files/${fileId}/tags`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify({ tagIds })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.tags
+}
+
+export const removeLiveshareFileTag = async (longId, fileId, tagId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/liveshares/${longId}/files/${fileId}/tags/${tagId}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data.tags
+}
+
+// -------------------------------------------------------
+// Liveshare Bulk Download
+// -------------------------------------------------------
+
+/**
+ * Download multiple liveshare files as a zip.
+ * Pass EITHER { fileIds: [...] } OR filter params { search, tags, type }.
+ * Returns the URL to POST to (caller must submit as a form/fetch+blob to trigger download).
+ */
+export const downloadLiveshareFiles = (longId) => {
+  return `${apiUrl}/api/liveshares/${longId}/files/download`
+}
+
 // Private functions
 const buildAuthSuccessData = (data) => {
   const decoded = jwtDecode(data.data.access_token)
@@ -1323,7 +2133,8 @@ const buildAuthSuccessData = (data) => {
     jwtExpires: decoded.exp,
     jwt: data.data.access_token,
     mustChangePassword: decoded.must_change_password,
-    guest: decoded.guest == 1 ? true : false
+    guest: decoded.guest == 1 ? true : false,
+    restricted: decoded.restricted ? true : false
   }
 }
 
@@ -1334,6 +2145,9 @@ const passwordChangeRequired = () => {
 
 const debouncedPasswordChangeRequired = debounce(passwordChangeRequired, 100)
 
+// Files at least this big are split into parts that upload at the same time.
+const PARALLEL_UPLOAD_MIN_FILE_SIZE = 256 * 1024 * 1024
+
 /**
  * Upload a single file using tus protocol
  * @param {File} file - The file to upload
@@ -1341,9 +2155,20 @@ const debouncedPasswordChangeRequired = debounce(passwordChangeRequired, 100)
  * @param {Function} onComplete - Complete callback function (receives upload URL)
  * @param {Function} onError - Error callback function
  * @param {Object} extraMetadata - Optional additional metadata to include
+ * @param {Object} options - Optional settings
+ * @param {number} options.parallelParts - How many parts a large file is split
+ *   into and uploaded at once. Defaults to the admin setting.
  * @returns {tus.Upload} - The tus upload instance (can be used for pause/resume/abort)
  */
-export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMetadata = {}) => {
+export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMetadata = {}, options = {}) => {
+  // Large files are split into parts that upload over separate connections,
+  // which tusd joins back together at the end. Small files aren't worth it:
+  // each part costs extra requests and the join copies the whole file.
+  const parallelParts =
+    file.size >= PARALLEL_UPLOAD_MIN_FILE_SIZE
+      ? Math.max(1, Math.min(MAX_UPLOAD_CONNECTIONS, options.parallelParts ?? uploadParallelConnections))
+      : 1
+
   const startUpload = (skipResume = false) => {
     const tusdEndpoint = getTusdUrl()
 
@@ -1374,6 +2199,7 @@ export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMe
       httpStack: urlRewritingHttpStack,
       retryDelays: [0, 1000, 3000, 5000],
       chunkSize: 20 * 1024 * 1024, // 20MB chunks
+      parallelUploads: parallelParts,
       removeFingerprintOnSuccess: true, // Clean up fingerprint after successful upload
       metadata: {
         filename: file.name,
@@ -1441,43 +2267,57 @@ export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMe
         // This prevents resume attempts when the site is accessed from a different URL
         const currentProtocol = window.location.protocol
         const currentHost = window.location.host
+        // A parallel upload is stored with the URLs of its parts instead of
+        // a single upload URL.
+        const previousUploadUrls = (u) => (u.uploadUrl ? [u.uploadUrl] : (u.parallelUploadUrls || []).filter(Boolean))
         const validPreviousUploads = previousUploads.filter((u) => {
-          const uploadUrl = new URL(u.uploadUrl)
-          if (uploadUrl.protocol !== currentProtocol) {
+          const urls = previousUploadUrls(u)
+          if (urls.length === 0) {
             return false
           }
-          if (uploadUrl.host !== currentHost) {
-            return false
-          }
-          return true
+          return urls.every((url) => {
+            try {
+              const uploadUrl = new URL(url)
+              return uploadUrl.protocol === currentProtocol && uploadUrl.host === currentHost
+            } catch (e) {
+              return false
+            }
+          })
         })
 
         if (validPreviousUploads.length > 0) {
           const previousUpload = validPreviousUploads[0]
-          // Extract upload ID from the previous upload URL
-          const previousUploadId = previousUpload.uploadUrl.split('/').pop()
+          const urls = previousUploadUrls(previousUpload)
 
-          // Verify with our backend that this upload session still exists
+          // Verify with our backend that every upload session still exists
           // If the file was already used to create a share, the session will be gone
           try {
-            const response = await fetch(`${apiUrl}/api/uploads/verify/${previousUploadId}`, {
-              method: 'GET',
-              headers: {
-                Authorization: `Bearer ${store.jwt}`
+            let allFound = true
+            for (const url of urls) {
+              const previousUploadId = url.split('/').pop()
+              const response = await fetch(`${apiUrl}/api/uploads/verify/${previousUploadId}`, {
+                method: 'GET',
+                headers: {
+                  Authorization: `Bearer ${store.jwt}`
+                }
+              })
+              if (!response.ok) {
+                allFound = false
+                break
               }
-            })
+            }
 
-            if (response.ok) {
+            if (allFound) {
               // Upload session exists in our backend, safe to resume
               upload.resumeFromPreviousUpload(previousUpload)
             } else {
               // Upload session doesn't exist (file was already shared), start fresh
               // Clear the stale fingerprint from localStorage
-              clearTusFingerprint(previousUpload.uploadUrl)
+              clearTusFingerprint(urls[0])
             }
           } catch (e) {
             // If verification fails, be safe and start fresh
-            clearTusFingerprint(previousUpload.uploadUrl)
+            clearTusFingerprint(urls[0])
           }
         }
         upload.start()
@@ -1536,6 +2376,8 @@ export const uploadFilesInChunks = async (
   onComplete,
   onError
 ) => {
+  const connections = await loadUploadSettings()
+
   // Check if we should bundle the files (many small files)
   const useBundle = shouldBundleFiles(files)
 
@@ -1555,27 +2397,37 @@ export const uploadFilesInChunks = async (
     )
   }
 
-  // Standard upload flow for normal file counts/sizes
-  const totalSize = files.reduce((total, file) => total + file.size, 0)
-  let uploadedSize = 0
-  const results = []
+  // Standard upload flow for normal file counts/sizes.
+  // Spread the connections over the files: upload several files at once, and
+  // split large files into parts when there are connections left over. A
+  // single file gets all of them. Four or more files get one each.
+  const concurrentFiles = Math.max(1, Math.min(connections, files.length))
+  const partsPerFile = Math.max(1, Math.floor(connections / concurrentFiles))
 
-  // Track the currently active upload for pause/resume
-  let currentUpload = null
+  const totalSize = files.reduce((total, file) => total + file.size, 0)
+  const uploadedBytesByFile = new Array(files.length).fill(0)
+  const results = new Array(files.length)
+  const completedFilePaths = []
+  // Index of each file uploading right now, mapped to its percentage
+  const activeFiles = new Map()
+
+  // Every upload in progress, for pause/resume
+  const activeUploads = new Set()
   let stopWatcher = null
+  let failed = false
 
   // Set up a watcher on uploadController.pause to handle pause/resume
   const setupPauseWatcher = () => {
     stopWatcher = watch(
       () => uploadController.pause,
       (isPaused) => {
-        if (currentUpload) {
+        activeUploads.forEach((upload) => {
           if (isPaused) {
-            currentUpload.abort()
+            upload.abort()
           } else {
-            currentUpload.start()
+            upload.start()
           }
-        }
+        })
       }
     )
   }
@@ -1588,68 +2440,105 @@ export const uploadFilesInChunks = async (
     }
   }
 
+  const filePath = (file) => file.fullPath || file.name
+
+  const reportProgress = () => {
+    const uploadedBytes = uploadedBytesByFile.reduce((total, bytes) => total + bytes, 0)
+    // The "current" file is the earliest one still uploading, so the name
+    // shown doesn't flick between files uploading side by side.
+    const currentIndex = activeFiles.size > 0 ? Math.min(...activeFiles.keys()) : null
+    const currentFile = currentIndex !== null ? files[currentIndex] : null
+    const activeUploadProgress = {}
+    activeFiles.forEach((percentage, index) => {
+      activeUploadProgress[filePath(files[index])] = percentage
+    })
+
+    onProgress({
+      percentage: totalSize > 0 ? Math.round((uploadedBytes / totalSize) * 100) : 100,
+      uploadedBytes,
+      totalBytes: totalSize,
+      currentFile: Math.min(completedFilePaths.length + 1, files.length),
+      totalFiles: files.length,
+      currentFileName: currentFile ? currentFile.name : undefined,
+      currentFilePath: currentFile ? filePath(currentFile) : undefined,
+      currentFileProgress: currentFile ? activeFiles.get(currentIndex) : undefined,
+      currentFileUploadedBytes: currentFile ? uploadedBytesByFile[currentIndex] : undefined,
+      currentFileTotalBytes: currentFile ? currentFile.size : undefined,
+      activeUploads: activeUploadProgress,
+      completedFilePaths: [...completedFilePaths]
+    })
+  }
+
+  const uploadOne = (index) =>
+    new Promise((resolve, reject) => {
+      const file = files[index]
+
+      // Wait for unpause before starting if currently paused
+      const waitForUnpauseAndStart = () => {
+        if (failed) {
+          return
+        }
+        if (uploadController.pause) {
+          // Check again in a bit
+          setTimeout(waitForUnpauseAndStart, 500)
+          return
+        }
+        startUpload()
+      }
+
+      const startUpload = () => {
+        activeFiles.set(index, 0)
+        const upload = uploadFileWithTus(
+          file,
+          (progress) => {
+            uploadedBytesByFile[index] = progress.uploadedBytes
+            activeFiles.set(index, progress.percentage)
+            reportProgress()
+          },
+          (uploadResult) => {
+            uploadResult.fullPath = file.fullPath
+            activeUploads.delete(upload)
+            activeFiles.delete(index)
+            uploadedBytesByFile[index] = file.size
+            completedFilePaths.push(filePath(file))
+            reportProgress()
+            resolve(uploadResult)
+          },
+          (error) => {
+            activeUploads.delete(upload)
+            activeFiles.delete(index)
+            reject(error)
+          },
+          {},
+          { parallelParts: partsPerFile }
+        )
+        activeUploads.add(upload)
+      }
+
+      waitForUnpauseAndStart()
+    })
+
   setupPauseWatcher()
 
-  // Process each file sequentially
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i]
-
-    try {
-      const result = await new Promise((resolve, reject) => {
-        // Wait for unpause before starting if currently paused
-        const waitForUnpauseAndStart = () => {
-          if (uploadController.pause) {
-            // Check again in a bit
-            setTimeout(waitForUnpauseAndStart, 500)
-            return
-          }
-          startUpload()
-        }
-
-        const startUpload = () => {
-          const upload = uploadFileWithTus(
-            file,
-            (progress) => {
-              // Calculate overall progress
-              const fileTotalUploaded = (progress.percentage / 100) * file.size
-              const overallPercentage = Math.round(((uploadedSize + fileTotalUploaded) / totalSize) * 100)
-
-              onProgress({
-                percentage: overallPercentage,
-                uploadedBytes: uploadedSize + progress.uploadedBytes,
-                totalBytes: totalSize,
-                currentFile: i + 1,
-                totalFiles: files.length,
-                currentFileName: file.name,
-                currentFilePath: file.fullPath || file.name,
-                currentFileProgress: progress.percentage,
-                currentFileUploadedBytes: progress.uploadedBytes,
-                currentFileTotalBytes: progress.totalBytes
-              })
-            },
-            (uploadResult) => {
-              uploadResult.fullPath = file.fullPath
-              currentUpload = null
-              resolve(uploadResult)
-            },
-            (error) => {
-              currentUpload = null
-              reject(error)
-            }
-          )
-          currentUpload = upload
-        }
-
-        waitForUnpauseAndStart()
-      })
-
-      results.push(result)
-      uploadedSize += file.size
-    } catch (error) {
-      cleanupWatcher()
-      onError(error)
-      return // Stop on first error
+  // Each worker takes the next file off the list until none are left
+  let nextIndex = 0
+  const worker = async () => {
+    while (!failed && nextIndex < files.length) {
+      const index = nextIndex++
+      results[index] = await uploadOne(index)
     }
+  }
+
+  try {
+    await Promise.all(Array.from({ length: concurrentFiles }, worker))
+  } catch (error) {
+    // Stop on first error, and stop the other files uploading alongside it
+    failed = true
+    activeUploads.forEach((upload) => upload.abort())
+    activeUploads.clear()
+    cleanupWatcher()
+    onError(error)
+    return
   }
 
   cleanupWatcher()
