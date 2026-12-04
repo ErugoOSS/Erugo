@@ -12,7 +12,8 @@ import {
   Clock8,
   RotateCcw,
   Upload,
-  Info
+  Info,
+  LayoutPanelLeft
 } from 'lucide-vue-next'
 import injectThemeVariables from '../../lib/injectThemeVariables'
 import ButtonWithMenu from '../buttonWithMenu.vue'
@@ -42,6 +43,8 @@ import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
+import LayoutPicker from './LayoutPicker.vue'
+import { useUploadLayout } from '../../composables/useUploadLayout'
 import SectionTabs from './SectionTabs.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
@@ -62,8 +65,12 @@ const settings = ref({
   use_my_backgrounds: false,
   show_powered_by: true,
   application_name: '',
-  background_slideshow_speed: ''
+  background_slideshow_speed: '',
+  upload_layout: 'left',
+  upload_show_my_shares: false
 })
+
+const { setAdminDefaults } = useUploadLayout()
 
 const faviconStatus = ref({
   has_custom_favicon: false,
@@ -97,6 +104,12 @@ const tabs = computed(() => [
     aliases: ['install-custom-theme'],
     icon: Pipette,
     label: t.value('settings.branding.tabs.themes')
+  },
+  {
+    key: 'layout',
+    panel: 'upload-layout',
+    icon: LayoutPanelLeft,
+    label: t.value('settings.branding.tabs.layout')
   },
   {
     key: 'attribution',
@@ -276,6 +289,7 @@ const saveSettings = async () => {
     await setActiveTheme(activeTheme.value.name)
 
     applySettingsWithoutRefresh()
+    setAdminDefaults(settings.value)
     loadThemes()
 
     saving.value = false
@@ -1005,6 +1019,45 @@ defineExpose({
           </div>
         </section>
 
+        <!-- Where the upload panel sits -->
+        <section
+          v-panel-show="activeTab === 'layout'"
+          id="upload-layout"
+          role="tabpanel"
+          aria-labelledby="sp-tab-layout"
+        >
+          <div class="sp-card">
+            <div class="sp-card-body">
+              <h3 class="br-card-title">{{ $t('upload_layout.title') }}</h3>
+              <p class="br-help">{{ $t('upload_layout.admin_description') }}</p>
+              <LayoutPicker
+                v-model="settings.upload_layout"
+                :show-shares="settings.upload_show_my_shares"
+                name="admin-upload-layout"
+              />
+            </div>
+          </div>
+          <div class="sp-card">
+            <div class="sp-card-body">
+              <label class="br-toggle-row" for="uploadShowMyShares">
+                <span class="br-toggle-text">
+                  <span class="br-card-title">{{ $t('upload_layout.show_my_shares') }}</span>
+                  <span class="br-help">{{ $t('upload_layout.show_my_shares_admin_description') }}</span>
+                </span>
+                <span class="br-switch">
+                  <input
+                    type="checkbox"
+                    id="uploadShowMyShares"
+                    role="switch"
+                    v-model="settings.upload_show_my_shares"
+                  />
+                  <span aria-hidden="true"></span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </section>
+
         <!-- Attribution -->
         <section
           v-panel-show="activeTab === 'attribution'"
@@ -1048,6 +1101,7 @@ defineExpose({
           </div>
           <div
             class="br-stage"
+            :class="[`br-stage--${settings.upload_layout || 'left'}`, { 'br-stage--shares': settings.upload_show_my_shares }]"
             :style="previewBackground.video ? null : { backgroundImage: `url('${previewBackground.url}')` }"
           >
             <video
@@ -1071,6 +1125,15 @@ defineExpose({
               <span class="br-mini-line"></span>
               <span class="br-mini-line short"></span>
               <span class="br-mini-button">{{ $t('Add Files') }}</span>
+              <span class="br-mini-row"></span>
+              <span class="br-mini-row"></span>
+            </div>
+            <div
+              class="br-mini-shares"
+              v-if="settings.upload_show_my_shares && settings.upload_layout !== 'center'"
+            >
+              <span class="br-mini-line"></span>
+              <span class="br-mini-row"></span>
               <span class="br-mini-row"></span>
               <span class="br-mini-row"></span>
             </div>
@@ -1831,6 +1894,107 @@ input.br-number {
   height: 16px;
   border-radius: 4px;
   background: var(--uploader-item-background-color);
+}
+
+// The preview follows the layout picked in the Layout tab
+.br-stage--left .br-mini-uploader {
+  margin: 10px auto auto 0;
+}
+
+.br-stage--right {
+  .br-stage-logo {
+    align-self: flex-end;
+  }
+
+  .br-mini-uploader {
+    margin: 10px 0 auto auto;
+  }
+
+  .br-stage-powered {
+    align-self: flex-start;
+  }
+}
+
+.br-stage--center .br-stage-logo {
+  align-self: center;
+}
+
+.br-stage--docked_left,
+.br-stage--docked_right {
+  .br-mini-uploader {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 36%;
+    margin: 0;
+    border-radius: 0;
+    justify-content: flex-start;
+    padding-top: 22px;
+  }
+
+  // The panel is out of the flow now, so keep the badge at the bottom
+  .br-stage-powered {
+    margin-top: auto;
+  }
+}
+
+.br-stage--docked_left {
+  .br-stage-logo {
+    align-self: flex-end;
+  }
+
+  .br-mini-uploader {
+    left: 0;
+  }
+}
+
+.br-stage--docked_right {
+  .br-mini-uploader {
+    right: 0;
+  }
+
+  .br-stage-powered {
+    align-self: flex-start;
+  }
+}
+
+// My Shares, in the space the panel leaves
+.br-mini-shares {
+  position: absolute;
+  top: 26%;
+  width: 46%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--uploader-background-color);
+  color: var(--uploader-text-color);
+  backdrop-filter: blur(8px);
+
+  .br-mini-line {
+    width: 40%;
+    margin-bottom: 2px;
+  }
+
+  .br-mini-row {
+    height: 12px;
+  }
+}
+
+.br-stage--left .br-mini-shares,
+.br-stage--docked_left .br-mini-shares {
+  right: 14px;
+}
+
+.br-stage--right .br-mini-shares,
+.br-stage--docked_right .br-mini-shares {
+  left: 14px;
+}
+
+.br-stage--left.br-stage--shares .br-mini-uploader,
+.br-stage--right.br-stage--shares .br-mini-uploader {
+  width: 40%;
 }
 
 .br-stage-powered {

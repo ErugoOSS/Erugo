@@ -1514,6 +1514,22 @@ export const loadUploadSettings = async () => {
   return uploadParallelConnections
 }
 
+// The user's own display choices. null goes back to the admin's default.
+export const saveMyPreferences = async (preferences) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/me/preferences`, {
+    method: 'PUT',
+    headers: {
+      ...addJsonHeader()
+    },
+    body: JSON.stringify(preferences)
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
 export const getMyProfile = async () => {
   const response = await fetchWithAuth(`${apiUrl}/api/users/me`, {
     method: 'GET',

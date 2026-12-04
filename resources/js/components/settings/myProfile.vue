@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, defineExpose, nextTick, computed } from 'vue'
 import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider } from '../../api'
-import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck } from 'lucide-vue-next'
+import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck, LayoutPanelLeft } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
 import { store } from '../../store'
@@ -12,6 +12,7 @@ import BusyButton from '../busyButton.vue'
 import { useBusy } from '../../composables/useBusy'
 import SectionTabs from './SectionTabs.vue'
 import TwoFactorSettings from './TwoFactorSettings.vue'
+import UploadLayoutPreferences from './UploadLayoutPreferences.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
@@ -165,7 +166,11 @@ defineEmits(['navItemClicked'])
 const sectionTabs = computed(() => [
   { key: 'my_account', icon: User, label: t.value('settings.title.myProfile') },
   { key: 'two_factor', icon: ShieldCheck, label: t.value('settings.title.two_factor') },
-  { key: 'linked_accounts', icon: Link, label: t.value('settings.title.linked_accounts') }
+  { key: 'linked_accounts', icon: Link, label: t.value('settings.title.linked_accounts') },
+  // Restricted users never see the upload page
+  ...(store.isRestricted()
+    ? []
+    : [{ key: 'upload_layout', icon: LayoutPanelLeft, label: t.value('upload_layout.profile_tab') }])
 ])
 const { activeSection, selectSection } = useSectionTabs('myProfile', sectionTabs)
 
@@ -320,6 +325,20 @@ const handleUnlinkProvider = async (provider) => {
             <div class="section-help">
               <h6>{{ $t('settings.title.linked_accounts') }}</h6>
               <p>{{ $t('settings.account.linked_accounts_description') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-5 sp-section" v-if="!store.isRestricted()" v-panel-show="activeSection === 'upload_layout'" data-section="upload_layout" role="tabpanel" id="sp-panel-upload_layout" aria-labelledby="sp-tab-upload_layout">
+          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
+            <div class="setting-group" id="upload_layout">
+              <UploadLayoutPreferences />
+            </div>
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
+              <h6>{{ $t('upload_layout.profile_tab') }}</h6>
+              <p>{{ $t('upload_layout.profile_description') }}</p>
             </div>
           </div>
         </div>

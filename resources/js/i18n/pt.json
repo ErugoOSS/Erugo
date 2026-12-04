@@ -531,7 +531,8 @@
         "backgrounds": "Fundos",
         "logo": "Logótipo e favicon",
         "themes": "Temas",
-        "attribution": "Atribuição"
+        "attribution": "Atribuição",
+        "layout": "Disposição"
       },
       "tabs_label": "Secções da identidade visual",
       "backgrounds_intro": "Escolha o fundo das páginas de envio e de transferência.",
@@ -1230,5 +1231,48 @@
     "how_to_fix": "Como corrigir",
     "tusd_help_title": "Serviço de carregamento indisponível",
     "tusd_unavailable": "Serviço de carregamento indisponível. O serviço tusd não está a funcionar. Os carregamentos de ficheiros não funcionarão até que isto seja resolvido."
+  },
+  "upload_layout": {
+    "title": "Disposição da página de envio",
+    "admin_description": "Onde fica o painel de envio para todos. Cada pessoa pode escolher a sua em O meu perfil. A página de transferência de uma partilha usa a mesma disposição.",
+    "profile_tab": "Página de envio",
+    "profile_description": "Escolha onde fica o painel de envio e se as suas partilhas aparecem ao lado. Isto só muda o que vê.",
+    "profile_note": "Predefinido segue a escolha do administrador, atualmente {layout}.",
+    "use_default": "Predefinido",
+    "use_default_hint": "Atualmente {layout}",
+    "layouts": {
+      "left": "Esquerda",
+      "left_hint": "Flutuante à esquerda",
+      "right": "Direita",
+      "right_hint": "Flutuante à direita",
+      "center": "Centrado",
+      "center_hint": "No meio da página",
+      "docked_left": "Fixo à esquerda",
+      "docked_left_hint": "Altura total à esquerda, logótipo à direita",
+      "docked_right": "Fixo à direita",
+      "docked_right_hint": "Altura total à direita, logótipo à esquerda"
+    },
+    "show_my_shares": "Mostrar as minhas partilhas ao lado do painel",
+    "show_my_shares_admin_description": "Preenche o espaço livre ao lado do painel de envio com a lista de partilhas da pessoa. Precisa de um ecrã largo e não aparece na disposição centrada.",
+    "shares_default": "Predefinido ({value})",
+    "shares_on": "Mostrar",
+    "shares_off": "Ocultar",
+    "saved": "Disposição guardada",
+    "save_failed": "Não foi possível guardar a disposição",
+    "side_shares": {
+      "title": "As minhas partilhas",
+      "manage": "Gerir",
+      "active": "Ativas",
+      "expired": "Expiradas",
+      "loading": "A carregar as suas partilhas…",
+      "load_failed": "Não foi possível carregar as suas partilhas.",
+      "none": "Ainda não partilhou nada. As partilhas que criar aparecem aqui.",
+      "no_match": "Nenhuma partilha corresponde.",
+      "password": "Protegida por palavra-passe",
+      "downloads": "{value, plural, one {# transferência} other {# transferências}}",
+      "expires_on": "Expira a {date}",
+      "expired_on": "Expirou a {date}",
+      "open": "Abrir a página da partilha"
+    }
   }
 }

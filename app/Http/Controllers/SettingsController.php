@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\TwoFactor;
+use App\Support\UploadLayout;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
 use App\Models\Setting;
@@ -61,6 +62,16 @@ class SettingsController extends Controller
                 'status' => 'error',
                 'message' => $message,
                 'errors' => [['key' => TwoFactor::SETTING_REQUIRED_FOR, 'error' => $message]],
+            ], 422);
+        }
+
+        if (array_key_exists(UploadLayout::SETTING_LAYOUT, $changes)
+            && !in_array($changes[UploadLayout::SETTING_LAYOUT], UploadLayout::LAYOUTS, true)) {
+            $message = 'Upload layout must be one of: ' . implode(', ', UploadLayout::LAYOUTS);
+            return response()->json([
+                'status' => 'error',
+                'message' => $message,
+                'errors' => [['key' => UploadLayout::SETTING_LAYOUT, 'error' => $message]],
             ], 422);
         }
 

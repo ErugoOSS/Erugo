@@ -590,7 +590,8 @@
         "backgrounds": "Arrière-plans",
         "logo": "Logo et favicon",
         "themes": "Thèmes",
-        "attribution": "Mention"
+        "attribution": "Mention",
+        "layout": "Disposition"
       },
       "tabs_label": "Sections de personnalisation",
       "backgrounds_intro": "Choisissez l'arrière-plan des pages d'envoi et de téléchargement.",
@@ -1374,5 +1375,48 @@
     "how_to_fix": "Comment réparer",
     "tusd_help_title": "Service de téléchargement indisponible",
     "tusd_unavailable": "Service d’envoi de fichiers indisponible. Le service tusd n’est pas en cours d’exécution. Les téléversements de fichiers ne fonctionneront pas tant que ce problème ne sera pas résolu. »"
+  },
+  "upload_layout": {
+    "title": "Disposition de la page d'envoi",
+    "admin_description": "Où se place le panneau d'envoi pour tout le monde. Chacun peut choisir le sien dans Mon profil. La page de téléchargement d'un partage suit la même disposition.",
+    "profile_tab": "Page d'envoi",
+    "profile_description": "Choisissez où se place le panneau d'envoi et si vos partages s'affichent à côté. Cela ne change que votre affichage.",
+    "profile_note": "Par défaut suit le choix de votre administrateur, actuellement {layout}.",
+    "use_default": "Par défaut",
+    "use_default_hint": "Actuellement {layout}",
+    "layouts": {
+      "left": "À gauche",
+      "left_hint": "Flottant à gauche",
+      "right": "À droite",
+      "right_hint": "Flottant à droite",
+      "center": "Centré",
+      "center_hint": "Au milieu de la page",
+      "docked_left": "Ancré à gauche",
+      "docked_left_hint": "Pleine hauteur à gauche, logo à droite",
+      "docked_right": "Ancré à droite",
+      "docked_right_hint": "Pleine hauteur à droite, logo à gauche"
+    },
+    "show_my_shares": "Afficher mes partages à côté du panneau",
+    "show_my_shares_admin_description": "Remplit l'espace libre à côté du panneau d'envoi avec la liste des partages de la personne. Il faut un écran large, et ce n'est pas affiché dans la disposition centrée.",
+    "shares_default": "Par défaut ({value})",
+    "shares_on": "Afficher",
+    "shares_off": "Masquer",
+    "saved": "Disposition enregistrée",
+    "save_failed": "Impossible d'enregistrer la disposition",
+    "side_shares": {
+      "title": "Mes partages",
+      "manage": "Gérer",
+      "active": "Actifs",
+      "expired": "Expirés",
+      "loading": "Chargement de vos partages…",
+      "load_failed": "Impossible de charger vos partages.",
+      "none": "Vous n'avez encore rien partagé. Vos partages apparaîtront ici.",
+      "no_match": "Aucun partage ne correspond.",
+      "password": "Protégé par mot de passe",
+      "downloads": "{value, plural, one {# téléchargement} other {# téléchargements}}",
+      "expires_on": "Expire le {date}",
+      "expired_on": "Expiré le {date}",
+      "open": "Ouvrir la page du partage"
+    }
   }
 }

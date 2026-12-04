@@ -590,7 +590,8 @@
         "backgrounds": "Achtergronden",
         "logo": "Logo & favicon",
         "themes": "Thema's",
-        "attribution": "Vermelding"
+        "attribution": "Vermelding",
+        "layout": "Indeling"
       },
       "tabs_label": "Onderdelen van de huisstijl",
       "backgrounds_intro": "Kies de achtergrond voor de upload- en downloadpagina's.",
@@ -1374,5 +1375,48 @@
     "how_to_fix": "Hoe repareren",
     "tusd_help_title": "Uploaddienst niet beschikbaar",
     "tusd_unavailable": "Uploaddienst niet beschikbaar. De tusd-service wordt niet uitgevoerd. Het uploaden van bestanden werkt niet totdat dit is opgelost."
+  },
+  "upload_layout": {
+    "title": "Indeling van de uploadpagina",
+    "admin_description": "Waar het uploadpaneel voor iedereen staat. Iedereen kan in Mijn profiel een eigen keuze maken. De downloadpagina van een share gebruikt dezelfde indeling.",
+    "profile_tab": "Uploadpagina",
+    "profile_description": "Kies waar het uploadpaneel staat en of je shares ernaast worden getoond. Dit verandert alleen wat jij ziet.",
+    "profile_note": "Standaard volgt de keuze van je beheerder, nu {layout}.",
+    "use_default": "Standaard",
+    "use_default_hint": "Nu {layout}",
+    "layouts": {
+      "left": "Links",
+      "left_hint": "Zwevend links",
+      "right": "Rechts",
+      "right_hint": "Zwevend rechts",
+      "center": "Gecentreerd",
+      "center_hint": "In het midden van de pagina",
+      "docked_left": "Links vastgezet",
+      "docked_left_hint": "Volledige hoogte links, logo rechts",
+      "docked_right": "Rechts vastgezet",
+      "docked_right_hint": "Volledige hoogte rechts, logo links"
+    },
+    "show_my_shares": "Mijn shares naast het paneel tonen",
+    "show_my_shares_admin_description": "Vult de lege ruimte naast het uploadpaneel met een lijst van iemands shares. Vraagt om een breed scherm en wordt niet getoond in de gecentreerde indeling.",
+    "shares_default": "Standaard ({value})",
+    "shares_on": "Tonen",
+    "shares_off": "Verbergen",
+    "saved": "Indeling opgeslagen",
+    "save_failed": "Indeling kon niet worden opgeslagen",
+    "side_shares": {
+      "title": "Mijn shares",
+      "manage": "Beheren",
+      "active": "Actief",
+      "expired": "Verlopen",
+      "loading": "Je shares worden geladen…",
+      "load_failed": "Je shares konden niet worden geladen.",
+      "none": "Je hebt nog niets gedeeld. Shares die je maakt verschijnen hier.",
+      "no_match": "Geen shares gevonden.",
+      "password": "Beveiligd met wachtwoord",
+      "downloads": "{value, plural, one {# download} other {# downloads}}",
+      "expires_on": "Verloopt op {date}",
+      "expired_on": "Verlopen op {date}",
+      "open": "Sharepagina openen"
+    }
   }
 }

@@ -610,7 +610,8 @@
         "backgrounds": "Backgrounds",
         "logo": "Logo & favicon",
         "themes": "Themes",
-        "attribution": "Attribution"
+        "attribution": "Attribution",
+        "layout": "Layout"
       },
       "tabs_label": "Branding sections",
       "backgrounds_intro": "Choose the background for the upload and download pages.",
@@ -1455,5 +1456,48 @@
     "how_to_fix": "How to fix",
     "tusd_help_title": "Upload Service Unavailable",
     "tusd_unavailable": "Upload service unavailable. The tusd service is not running. File uploads will not work until this is resolved."
+  },
+  "upload_layout": {
+    "title": "Upload page layout",
+    "admin_description": "Where the upload panel sits for everyone. People can pick their own in My Profile. A share's download page uses the same layout.",
+    "profile_tab": "Upload page",
+    "profile_description": "Choose where the upload panel sits and whether your shares show beside it. This only changes what you see.",
+    "profile_note": "Default follows your administrator's choice, which is currently {layout}.",
+    "use_default": "Default",
+    "use_default_hint": "Currently {layout}",
+    "layouts": {
+      "left": "Left",
+      "left_hint": "Floating on the left",
+      "right": "Right",
+      "right_hint": "Floating on the right",
+      "center": "Centred",
+      "center_hint": "In the middle of the page",
+      "docked_left": "Docked left",
+      "docked_left_hint": "Full height on the left, logo on the right",
+      "docked_right": "Docked right",
+      "docked_right_hint": "Full height on the right, logo on the left"
+    },
+    "show_my_shares": "Show my shares beside the panel",
+    "show_my_shares_admin_description": "Fills the empty space beside the upload panel with a list of the person's shares. It needs a wide screen, and isn't shown in the centred layout.",
+    "shares_default": "Default ({value})",
+    "shares_on": "Show",
+    "shares_off": "Hide",
+    "saved": "Layout saved",
+    "save_failed": "Couldn't save your layout",
+    "side_shares": {
+      "title": "My shares",
+      "manage": "Manage",
+      "active": "Active",
+      "expired": "Expired",
+      "loading": "Loading your shares…",
+      "load_failed": "Couldn't load your shares.",
+      "none": "You haven't shared anything yet. Shares you create show up here.",
+      "no_match": "No shares match.",
+      "password": "Password protected",
+      "downloads": "{value, plural, one {# download} other {# downloads}}",
+      "expires_on": "Expires {date}",
+      "expired_on": "Expired {date}",
+      "open": "Open share page"
+    }
   }
 }

@@ -590,7 +590,8 @@
         "backgrounds": "Sfondi",
         "logo": "Logo e favicon",
         "themes": "Temi",
-        "attribution": "Attribuzione"
+        "attribution": "Attribuzione",
+        "layout": "Layout"
       },
       "tabs_label": "Sezioni del branding",
       "backgrounds_intro": "Scegli lo sfondo delle pagine di caricamento e di download.",
@@ -1374,5 +1375,48 @@
     "how_to_fix": "Come risolvere",
     "tusd_help_title": "Servizio di caricamento non disponibile",
     "tusd_unavailable": "Servizio di caricamento non disponibile. Il servizio tusd non è in esecuzione. Il caricamento dei file non funzionerà finché non sarà risolto."
+  },
+  "upload_layout": {
+    "title": "Layout della pagina di caricamento",
+    "admin_description": "Dove si trova il pannello di caricamento per tutti. Ognuno può scegliere il proprio in Il mio profilo. La pagina di download di una condivisione usa lo stesso layout.",
+    "profile_tab": "Pagina di caricamento",
+    "profile_description": "Scegli dove si trova il pannello di caricamento e se mostrare le tue condivisioni accanto. Cambia solo ciò che vedi tu.",
+    "profile_note": "Predefinito segue la scelta dell'amministratore, attualmente {layout}.",
+    "use_default": "Predefinito",
+    "use_default_hint": "Attualmente {layout}",
+    "layouts": {
+      "left": "Sinistra",
+      "left_hint": "Flottante a sinistra",
+      "right": "Destra",
+      "right_hint": "Flottante a destra",
+      "center": "Centrato",
+      "center_hint": "Al centro della pagina",
+      "docked_left": "Ancorato a sinistra",
+      "docked_left_hint": "Altezza piena a sinistra, logo a destra",
+      "docked_right": "Ancorato a destra",
+      "docked_right_hint": "Altezza piena a destra, logo a sinistra"
+    },
+    "show_my_shares": "Mostra le mie condivisioni accanto al pannello",
+    "show_my_shares_admin_description": "Riempie lo spazio libero accanto al pannello di caricamento con l'elenco delle condivisioni della persona. Serve uno schermo largo e non compare nel layout centrato.",
+    "shares_default": "Predefinito ({value})",
+    "shares_on": "Mostra",
+    "shares_off": "Nascondi",
+    "saved": "Layout salvato",
+    "save_failed": "Impossibile salvare il layout",
+    "side_shares": {
+      "title": "Le mie condivisioni",
+      "manage": "Gestisci",
+      "active": "Attive",
+      "expired": "Scadute",
+      "loading": "Caricamento delle condivisioni…",
+      "load_failed": "Impossibile caricare le condivisioni.",
+      "none": "Non hai ancora condiviso nulla. Le condivisioni che crei appariranno qui.",
+      "no_match": "Nessuna condivisione corrisponde.",
+      "password": "Protetta da password",
+      "downloads": "{value, plural, one {# download} other {# download}}",
+      "expires_on": "Scade il {date}",
+      "expired_on": "Scaduta il {date}",
+      "open": "Apri la pagina della condivisione"
+    }
   }
 }
