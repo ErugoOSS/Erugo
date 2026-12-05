@@ -21,9 +21,11 @@ class EmailConfigService
   {
     $settings = $this->settings;
 
-    // Laravel's SMTP transport expects null for no encryption, not an empty string
+    // Laravel's SMTP transport expects null for no encryption, not an empty
+    // string. The settings screen saves "None" as '' and the API accepts 'none'.
     $encryption = $settings['encryption'];
-    if ($encryption === '' || $encryption === null) {
+    $noEncryption = $encryption === '' || $encryption === null || strtolower((string) $encryption) === 'none';
+    if ($noEncryption) {
       $encryption = null;
     }
 
@@ -50,6 +52,14 @@ class EmailConfigService
     // with some SMTP relays (e.g., Gmail SMTP relay)
     if (!empty($settings['from_address']) && strpos($settings['from_address'], '@') !== false) {
       $config['local_domain'] = explode('@', $settings['from_address'])[1];
+    }
+
+    // Symfony Mailer switches to STARTTLS whenever the server offers it, so
+    // "None" still tried TLS and failed against relays whose certificate PHP
+    // can't verify, such as an internal Exchange or Postfix on port 25
+    // (issue #129). With "None", send plain SMTP as asked.
+    if ($noEncryption) {
+      $config['auto_tls'] = false;
     }
 
     $mailer = Mail::build($config);
