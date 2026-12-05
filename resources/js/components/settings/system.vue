@@ -445,9 +445,6 @@ const licenceDetails = computed(() => {
   if (status.has_licence && status.paid_until) {
     rows.push({ label: say('row_paid_until'), value: licenceDate(status.paid_until) })
   }
-  if (status.has_licence) {
-    rows.push({ label: say('row_renewal'), value: say('renewal_automatic') })
-  }
   if (status.checked_at) {
     rows.push({ label: say('row_checked'), value: licenceDateTime(status.checked_at) })
   }
