@@ -440,7 +440,7 @@ const licenceDetails = computed(() => {
     rows.push({ label: say('row_domain'), value: status.domain })
   }
   if (status.has_licence && status.expires_at) {
-    rows.push({ label: say('row_expires'), value: licenceDate(status.expires_at) })
+    rows.push({ label: say('row_expires'), value: licenceDate(status.expires_at), note: say('expires_note') })
   }
   if (status.has_licence && status.paid_until) {
     rows.push({ label: say('row_paid_until'), value: licenceDate(status.paid_until) })
@@ -1636,6 +1636,7 @@ const handleDeleteAuthProvider = async (id) => {
                   <div v-for="row in licenceDetails" :key="row.label">
                     <dt>{{ row.label }}</dt>
                     <dd>{{ row.value }}</dd>
+                    <dd class="lc-detail-note" v-if="row.note">{{ row.note }}</dd>
                   </div>
                 </dl>
               </div>
@@ -2263,6 +2264,12 @@ const handleDeleteAuthProvider = async (id) => {
       font-size: 0.95rem;
       font-weight: 600;
       overflow-wrap: anywhere;
+    }
+
+    .lc-detail-note {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--lc-muted);
     }
   }
 

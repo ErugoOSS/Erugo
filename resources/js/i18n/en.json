@@ -1034,6 +1034,7 @@
         "description": "The Pro App Licence allows all users of your Erugo instance to access every feature of the Erugo mobile apps without purchasing or unlocking Pro mode within the app. When a user connects to a licensed server, all pro features are automatically unlocked for that server.",
         "description_key": "Paste the licence key from your erugo.app account. This server uses it to fetch the licence from erugo.app and renew it about once a day, so it needs to be able to reach erugo.app. Treat the key like a password.",
         "details": "Licence details",
+        "expires_note": "Licence will refresh automatically",
         "heading": "Pro app licence",
         "key_none": "No key saved",
         "key_saved": "Key saved securely · hidden for your protection",
