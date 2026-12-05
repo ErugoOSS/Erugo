@@ -1579,6 +1579,18 @@ const handleDeleteAuthProvider = async (id) => {
                   <span class="lc-badge" :class="licenceView.tone">{{ licenceView.badge }}</span>
                 </div>
 
+                <div class="lc-actions" v-if="licenceStatus.mode === 'none'">
+                  <a
+                    class="lc-button primary"
+                    href="https://erugo.app/erugo-mobile-app/pro-app-licence"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {{ $t('settings.system.licence.learn_more') }}
+                    <ArrowUpRight />
+                  </a>
+                </div>
+
                 <div class="lc-alert" :class="licenceView.tone" v-if="licenceView.alert" role="status">
                   <CircleAlert class="lc-alert-icon" />
                   <div class="lc-alert-body">
