@@ -67,5 +67,26 @@ for (const [error, key] of [
   if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
+// 8. Pages load no styles, fonts or scripts from other servers (issue #233):
+// every visitor's IP would otherwise go to Google or the CDN.
+{
+  const external = /<link[^>]+href=["']https?:\/\/|<script[^>]+src=["']https?:\/\/|@import\s+url\(["']?https?:\/\//i
+  const scan = (dir, exts) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) { scan(path, exts); continue }
+      if (!exts.some((e) => name.endsWith(e))) continue
+      if (external.test(readFileSync(path, 'utf8'))) fail(`${path} loads an asset from another server`)
+    }
+  }
+  scan(new URL('../../resources/views', import.meta.url).pathname, ['.blade.php'])
+  scan(new URL('../../resources/js', import.meta.url).pathname, ['.scss', '.css', '.vue'])
+  // The checkbox tick is a Material Icons ligature, so the font has to come
+  // with the app now that it no longer comes from Google.
+  if (!/import '@fontsource\/material-icons'/.test(readFileSync('resources/js/app.js', 'utf8'))) {
+    fail('app.js does not bundle Material Icons, which the checkbox tick (styles/_inputs.scss) needs')
+  }
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
