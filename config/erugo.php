@@ -32,4 +32,17 @@ return [
         explode(',', (string) env('ERUGO_APP_CALLBACK_SCHEMES', 'erugo'))
     ))),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Licence server
+    |--------------------------------------------------------------------------
+    |
+    | Where the Pro app licence is fetched from when a licence key is saved in
+    | the settings. Only worth changing to test against another copy of the
+    | erugo.app website.
+    |
+    */
+
+    'licence_url' => env('ERUGO_LICENCE_URL', 'https://erugo.app'),
+
 ];
