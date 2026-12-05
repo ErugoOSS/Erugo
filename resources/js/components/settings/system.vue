@@ -19,7 +19,9 @@ import {
   Download,
   Loader2,
   Key,
-  AlertTriangle
+  AlertTriangle,
+  CircleAlert,
+  ArrowUpRight
 } from 'lucide-vue-next'
 import {
   getSettingsByGroup,
@@ -33,7 +35,9 @@ import {
   createBackup,
   downloadBackup,
   deleteBackup,
-  getProxyStatus
+  getProxyStatus,
+  getLicenceStatus,
+  refreshLicence
 } from '../../api'
 import HelpTip from '../helpTip.vue'
 
@@ -274,7 +278,181 @@ onMounted(async () => {
   await loadAuthProviders()
   await loadBackups()
   await loadProxyStatus()
+  await loadLicenceStatus()
   onLocalhost.value = window.location.hostname === 'localhost'
+})
+
+// How the last licence fetch from erugo.app went. The key itself never comes
+// down: it is a secret setting, handled like the SMTP password.
+const licenceStatus = ref(null)
+const checkingLicence = ref(false)
+
+const loadLicenceStatus = async () => {
+  try {
+    licenceStatus.value = await getLicenceStatus()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+const checkLicenceNow = async () => {
+  checkingLicence.value = true
+  try {
+    licenceStatus.value = await refreshLicence()
+  } catch (error) {
+    toast.error(t.value('settings.system.licence.check_failed'))
+    console.error(error)
+  } finally {
+    checkingLicence.value = false
+  }
+}
+
+const licenceDate = (value) => {
+  return value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'long' }) : ''
+}
+
+const licenceDateTime = (value) => {
+  return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : ''
+}
+
+const licenceKeyInput = ref('')
+const editingLicenceKey = ref(false)
+const savingLicence = ref(false)
+
+const cancelLicenceKey = () => {
+  editingLicenceKey.value = false
+  licenceKeyInput.value = ''
+}
+
+// The licence card saves by itself, apart from the page's Save button: the
+// server tries a new key against erugo.app straight away and the card then
+// shows how that went.
+const saveLicenceKey = async () => {
+  const value = licenceKeyInput.value.trim()
+  if (!value) return
+
+  savingLicence.value = true
+  try {
+    await saveSettingsById({}, [{ key: 'licence_key', value }])
+    await loadLicenceStatus()
+    cancelLicenceKey()
+  } catch (error) {
+    toast.error(t.value('settings.failedToSaveSettings'))
+    console.error(error)
+  } finally {
+    savingLicence.value = false
+  }
+}
+
+const removeLicence = async () => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.system.licence.remove'),
+    message: t.value('settings.system.licence.remove_confirmation'),
+    okText: t.value('settings.system.licence.remove'),
+    cancelText: t.value('settings.system.licence.cancel')
+  })
+  if (!confirmed) return
+
+  try {
+    await saveSettingsById({}, [{ key: 'licence_key', value: '', clear: true }])
+    await loadLicenceStatus()
+    cancelLicenceKey()
+  } catch (error) {
+    toast.error(t.value('settings.failedToSaveSettings'))
+    console.error(error)
+  }
+}
+
+// The badge at the top of the licence card and, when something needs the
+// admin's attention, the box under it.
+const licenceView = computed(() => {
+  const status = licenceStatus.value
+  if (!status) return null
+
+  const say = (key) => t.value('settings.system.licence.' + key)
+
+  if (status.mode === 'none') {
+    return { tone: 'neutral', badge: say('badge_none'), alert: null }
+  }
+
+  if (status.mode === 'manual') {
+    return {
+      tone: 'neutral',
+      badge: say('badge_manual'),
+      alert: { kind: 'manual', title: say('manual_title'), text: say('manual') }
+    }
+  }
+
+  // erugo.app turned the key down, as opposed to not being reachable.
+  if (['invalid_key', 'revoked', 'lapsed'].includes(status.error)) {
+    return {
+      tone: 'error',
+      badge: say('badge_action'),
+      alert: {
+        kind: status.error,
+        title: say('title_' + status.error),
+        text: status.message || say('refused'),
+        account: say('open_account')
+      }
+    }
+  }
+
+  if (status.has_licence && status.domain_matches === false) {
+    return {
+      tone: 'error',
+      badge: say('badge_action'),
+      alert: {
+        kind: 'wrong_domain',
+        title: say('wrong_domain_title'),
+        text: say('wrong_domain'),
+        hint: say('wrong_domain_hint'),
+        account: say('update_domain')
+      }
+    }
+  }
+
+  if (status.error) {
+    return {
+      tone: 'warning',
+      badge: say('badge_check_failed'),
+      alert: {
+        kind: status.error,
+        title: say(status.error === 'unreachable' ? 'title_unreachable' : 'title_unavailable'),
+        text: say(status.has_licence ? 'retrying_kept' : 'retrying')
+      }
+    }
+  }
+
+  return status.has_licence
+    ? { tone: 'ok', badge: say('badge_active'), alert: null }
+    : { tone: 'neutral', badge: say('badge_none'), alert: null }
+})
+
+const licenceDetails = computed(() => {
+  const status = licenceStatus.value
+  if (!status || status.mode !== 'key') return []
+
+  const say = (key) => t.value('settings.system.licence.' + key)
+  const rows = []
+
+  // A wrong domain is shown in the box above, next to this server's own.
+  if (status.domain && status.domain_matches !== false) {
+    rows.push({ label: say('row_domain'), value: status.domain })
+  }
+  if (status.has_licence && status.expires_at) {
+    rows.push({ label: say('row_expires'), value: licenceDate(status.expires_at) })
+  }
+  if (status.has_licence && status.paid_until) {
+    rows.push({ label: say('row_paid_until'), value: licenceDate(status.paid_until) })
+  }
+  if (status.has_licence) {
+    rows.push({ label: say('row_renewal'), value: say('renewal_automatic') })
+  }
+  if (status.checked_at) {
+    rows.push({ label: say('row_checked'), value: licenceDateTime(status.checked_at) })
+  }
+
+  return rows
 })
 
 const loadProxyStatus = async () => {
@@ -482,6 +660,7 @@ const saveSettings = async () => {
       toast.success(t.value('settings.settingsSavedSuccessfully'))
     }
     await loadSettings()
+    await loadLicenceStatus()
     
     // Notify other components that settings have changed
     notifySettingsChanged()
@@ -1389,19 +1568,119 @@ const handleDeleteAuthProvider = async (id) => {
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'licence'" data-section="licence" role="tabpanel" id="sp-panel-licence" aria-labelledby="sp-tab-licence">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="licence">
-              <div class="setting-group-body">
-                <div class="setting-group-body-item">
-                  <label for="licence">{{ $t('settings.system.licence.label') }}</label>
-                  <textarea
-                    id="licence"
-                    v-model="settings.licence"
-                    :placeholder="$t('settings.system.licence.placeholder')"
-                    rows="4"
-                    class="licence-textarea"
-                  ></textarea>
+          <div class="col-12 col-md-7 pe-0 ps-0 ps-md-3">
+            <div class="setting-group licence-card" id="licence" v-if="licenceStatus && licenceView">
+              <div class="lc-section">
+                <div class="lc-head">
+                  <div>
+                    <h5>{{ $t('settings.system.licence.heading') }}</h5>
+                    <p>{{ $t('settings.system.licence.subtitle') }}</p>
+                  </div>
+                  <span class="lc-badge" :class="licenceView.tone">{{ licenceView.badge }}</span>
                 </div>
+
+                <div class="lc-alert" :class="licenceView.tone" v-if="licenceView.alert" role="status">
+                  <CircleAlert class="lc-alert-icon" />
+                  <div class="lc-alert-body">
+                    <h6>{{ licenceView.alert.title }}</h6>
+                    <p>{{ licenceView.alert.text }}</p>
+
+                    <div class="lc-domains" v-if="licenceView.alert.kind === 'wrong_domain'">
+                      <div>
+                        <span>{{ $t('settings.system.licence.row_domain') }}</span>
+                        <code>{{ licenceStatus.domain }}</code>
+                      </div>
+                      <span class="lc-not-equal" aria-hidden="true">≠</span>
+                      <div>
+                        <span>{{ $t('settings.system.licence.row_server') }}</span>
+                        <code>{{ licenceStatus.host }}</code>
+                      </div>
+                    </div>
+
+                    <div class="lc-actions" v-if="licenceStatus.mode === 'key'">
+                      <a
+                        v-if="licenceView.alert.account"
+                        class="lc-button primary"
+                        :href="licenceStatus.account_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {{ licenceView.alert.account }}
+                        <ArrowUpRight />
+                      </a>
+                      <button type="button" class="lc-button" :disabled="checkingLicence" @click="checkLicenceNow">
+                        {{ checkingLicence ? $t('settings.system.licence.checking') : $t('settings.system.licence.check_again') }}
+                      </button>
+                    </div>
+
+                    <p class="lc-hint" v-if="licenceView.alert.hint">{{ licenceView.alert.hint }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lc-section" v-if="licenceDetails.length">
+                <h6>{{ $t('settings.system.licence.details') }}</h6>
+                <dl class="lc-details">
+                  <div v-for="row in licenceDetails" :key="row.label">
+                    <dt>{{ row.label }}</dt>
+                    <dd>{{ row.value }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="lc-section">
+                <div class="lc-key">
+                  <div>
+                    <h6>{{ $t('settings.system.licence.label') }}</h6>
+                    <p class="lc-key-state" :class="{ saved: licenceStatus.mode === 'key' }">
+                      {{ licenceStatus.mode === 'key' ? $t('settings.system.licence.key_saved') : $t('settings.system.licence.key_none') }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="lc-button"
+                    v-if="licenceStatus.mode !== 'none' && !editingLicenceKey"
+                    @click="editingLicenceKey = true"
+                  >
+                    {{ licenceStatus.mode === 'key' ? $t('settings.system.licence.replace_key') : $t('settings.system.licence.add_key') }}
+                  </button>
+                </div>
+
+                <form
+                  class="lc-key-form"
+                  v-if="licenceStatus.mode === 'none' || editingLicenceKey"
+                  @submit.prevent="saveLicenceKey"
+                >
+                  <input
+                    type="text"
+                    id="licence_key"
+                    v-model="licenceKeyInput"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :aria-label="$t('settings.system.licence.label')"
+                    :placeholder="$t('settings.system.licence.placeholder')"
+                  />
+                  <div class="lc-actions">
+                    <button type="submit" class="lc-button primary" :disabled="savingLicence || !licenceKeyInput.trim()">
+                      {{ savingLicence ? $t('settings.system.licence.saving') : $t('settings.system.licence.save_key') }}
+                    </button>
+                    <button type="button" class="lc-button" v-if="editingLicenceKey" @click="cancelLicenceKey">
+                      {{ $t('settings.system.licence.cancel') }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="lc-footer" v-if="licenceStatus.mode !== 'none'">
+                <span>
+                  <template v-if="licenceStatus.mode === 'key'">
+                    {{ $t('settings.system.licence.auto_check') }}
+                    <a href="#" v-if="!licenceView.alert" @click.prevent="checkLicenceNow">
+                      {{ checkingLicence ? $t('settings.system.licence.checking') : $t('settings.system.licence.check_now') }}
+                    </a>
+                  </template>
+                </span>
+                <a href="#" class="lc-remove" @click.prevent="removeLicence">{{ $t('settings.system.licence.remove') }}</a>
               </div>
             </div>
           </div>
@@ -1409,6 +1688,7 @@ const handleDeleteAuthProvider = async (id) => {
             <div class="section-help">
               <h6>{{ $t('settings.system.licence.title') }}</h6>
               <p>{{ $t('settings.system.licence.description') }}</p>
+              <p>{{ $t('settings.system.licence.description_key') }}</p>
               <p><a href="https://erugo.app/erugo-mobile-app/pro-app-licence" target="_blank" rel="noopener noreferrer">{{ $t('settings.system.licence.learn_more') }}</a></p>
             </div>
           </div>
@@ -1769,11 +2049,277 @@ const handleDeleteAuthProvider = async (id) => {
   }
 }
 
-.licence-textarea {
-  width: 100%;
-  font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
-  font-size: 0.85rem;
-  resize: vertical;
-  min-height: 100px;
+.licence-card {
+  --lc-line: color-mix(in srgb, currentColor 12%, transparent);
+  --lc-muted: var(--panel-text-color-alt);
+  --lc-ok: #2e9e5b;
+  --lc-warning: #b97a00;
+  --lc-error: #b3363c;
+  --lc-neutral: #7d778a;
+  // The other setting groups are flex columns that shrink to their content.
+  display: block;
+  padding: 0;
+  overflow: hidden;
+
+  .ok {
+    --lc-tone: var(--lc-ok);
+  }
+
+  .warning {
+    --lc-tone: var(--lc-warning);
+  }
+
+  .error {
+    --lc-tone: var(--lc-error);
+  }
+
+  .neutral {
+    --lc-tone: var(--lc-neutral);
+  }
+
+  h5 {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  h6 {
+    margin: 0 0 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--lc-muted);
+  }
+
+  .lc-section {
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--lc-line);
+  }
+
+  .lc-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .lc-badge {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--lc-tone);
+    background: color-mix(in srgb, var(--lc-tone) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--lc-tone) 25%, transparent);
+  }
+
+  .lc-alert {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--lc-tone) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--lc-tone) 25%, transparent);
+
+    h6 {
+      margin-bottom: 4px;
+      color: var(--lc-tone);
+    }
+  }
+
+  .lc-alert-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    stroke: var(--lc-tone);
+  }
+
+  .lc-alert-body {
+    min-width: 0;
+  }
+
+  .lc-domains {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin-top: 16px;
+
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    span {
+      font-size: 0.78rem;
+      color: var(--lc-muted);
+    }
+
+    code {
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+      font-size: 0.9rem;
+      color: inherit;
+      overflow-wrap: anywhere;
+    }
+
+    .lc-not-equal {
+      font-size: 1rem;
+      padding-bottom: 1px;
+    }
+  }
+
+  .lc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .lc-hint {
+    margin-top: 12px;
+    font-size: 0.8rem;
+  }
+
+  // Sized here because the app's own buttons are much taller.
+  .lc-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: auto;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    color: var(--secondary-button-text-color);
+    background: var(--secondary-button-background-color);
+    border: 1px solid var(--lc-line);
+
+    &:hover:not(:disabled) {
+      color: var(--secondary-button-text-color-hover);
+      background: var(--secondary-button-background-color-hover);
+    }
+
+    &.primary {
+      color: var(--primary-button-text-color);
+      background: var(--primary-button-background-color);
+      border-color: transparent;
+
+      &:hover:not(:disabled) {
+        color: var(--primary-button-text-color-hover);
+        background: var(--primary-button-background-color-hover);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  .lc-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+    margin: 0;
+
+    dt {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--lc-muted);
+    }
+
+    dd {
+      margin: 2px 0 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .lc-key {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    h6 {
+      margin-bottom: 4px;
+    }
+  }
+
+  .lc-key-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &::before {
+      content: '';
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lc-neutral);
+    }
+
+    &.saved::before {
+      background: var(--lc-ok);
+    }
+  }
+
+  .lc-key-form {
+    margin-top: 14px;
+
+    input {
+      width: 100%;
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace;
+      font-size: 0.85rem;
+    }
+
+    .lc-actions {
+      margin-top: 10px;
+    }
+  }
+
+  .lc-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 24px;
+    font-size: 0.8rem;
+    color: var(--lc-muted);
+    background: color-mix(in srgb, currentColor 3%, transparent);
+
+    a {
+      font-weight: 600;
+    }
+
+    .lc-remove {
+      color: var(--lc-error);
+    }
+  }
+
+  // The last section sits against the card's own edge.
+  .lc-section:last-child {
+    border-bottom: 0;
+  }
 }
 </style>

@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\UpdateBrandingSettingsRequest;
 use App\Http\Requests\Settings\UpdateGeneralSettingsRequest;
 use App\Http\Requests\Settings\UpdateSharesSettingsRequest;
 use App\Http\Requests\Settings\UpdateSmtpSettingsRequest;
+use App\Services\LicenceService;
 use App\Services\SettingsRepository;
 use App\Settings\SettingAccess;
 use Illuminate\Http\JsonResponse;
@@ -195,25 +196,45 @@ class AppSettingsController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $this->group('system.licence')
+            'data' => $this->licenceData()
         ]);
     }
 
     /**
-     * Update licence settings.
+     * Update licence settings. "licence" takes a licence key (the server then
+     * fetches the licence from erugo.app and keeps it fresh), a licence string,
+     * or nothing to remove the licence.
      */
     public function updateLicence(\Illuminate\Http\Request $request): JsonResponse
     {
         $data = $request->validate([
-            'licence' => 'nullable|string'
+            'licence' => 'nullable|string|max:65535'
         ]);
-        
-        $this->settingsRepository->updateGroup('system.licence', $data);
-        
+
+        if (array_key_exists('licence', $data)) {
+            app(LicenceService::class)->submit($data['licence']);
+        }
+
         return response()->json([
             'status' => 'success',
-            'data' => $this->group('system.licence')
+            'data' => $this->licenceData()
         ]);
+    }
+
+    /**
+     * The licence as the app's admin screen is sent it: the licence string as
+     * before, whether a key is saved (never the key), and how the last fetch
+     * from erugo.app went.
+     */
+    private function licenceData(): array
+    {
+        $licence = app(LicenceService::class);
+
+        return [
+            'licence' => (string) \App\Models\Setting::where('key', 'licence')->value('value'),
+            'licence_key_set' => $licence->hasKey(),
+            'licence_status' => $licence->status(),
+        ];
     }
 
     /**

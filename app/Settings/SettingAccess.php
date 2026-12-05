@@ -104,10 +104,16 @@ final class SettingAccess
         // The sign-in screen shows the passkey button when this is on.
         'passkey_login_enabled' => SettingVisibility::Public,
 
-        // system.licence. Admin rather than Secret: /api/app/v1/config hands the
-        // licence to every signed-in mobile app, so hiding it from admins here
-        // would protect nothing.
+        // system.licence. Admin rather than Secret: the licence isn't a secret.
+        // /api/app/v1/config returns it to anyone, signed in or not, because the
+        // mobile app reads it before sign-in. The app checks the signature and
+        // that the licence's domain matches the server the user connected to,
+        // so a copied licence does nothing on any other domain.
         'licence' => SettingVisibility::Admin,
+        // The licence key is a secret, like an API token: the server uses it to
+        // fetch the licence from erugo.app. See LicenceService.
+        'licence_key' => SettingVisibility::Secret,
+        'licence_status' => SettingVisibility::Admin,
 
         // system.liveshares
         'liveshares_enabled' => SettingVisibility::Public,
