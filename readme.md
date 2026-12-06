@@ -84,11 +84,11 @@ Check out a sample share on our demo site at [demo.erugo.app/shares/tight-silenc
 
 ### Sponsored by BoxToPlay
 
-<a href="https://www.boxtoplay.com/en/vps-hosting/vps-server?ref=erugo-readme">
+<a href="https://www.boxtoplay.com/go/erugogithub">
   <img src="https://github.com/user-attachments/assets/4101b54c-df05-46db-8939-9ad4acb4f26f" alt="Box to Play" width="240">
 </a>
 
-BoxToPlay offers premium VPS and game servers at competitive prices. They have generously contributed server resources to support Erugo's infrastructure, for which I am deeply grateful. Explore their services at [boxtoplay.com](https://www.boxtoplay.com/en/vps-hosting/vps-server?ref=erugo-readme).
+BoxToPlay offers premium VPS and game servers at competitive prices. They have generously contributed server resources to support Erugo's infrastructure, for which I am deeply grateful. Explore their services at [boxtoplay.com](https://www.boxtoplay.com/go/erugogithub).
 
 
 ## Videos Featuring Erugo
