@@ -10,6 +10,18 @@
 @use "./styles/settings";
 @use "./styles/layout";
 
+// The checkbox tick is the "check" ligature of Material Icons
+// (styles/_inputs.scss). Served with the app instead of from Google (#233).
+// Declared here rather than imported from @fontsource/material-icons, whose CSS
+// uses font-display: swap: a ticked checkbox would show the word "check" until
+// the font arrives. Google's stylesheet used block, and so does this one.
+@font-face {
+  font-family: "Material Icons";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/material-icons/files/material-icons-latin-400-normal.woff2") format("woff2");
+}
 
 :root {
   /* link colors */

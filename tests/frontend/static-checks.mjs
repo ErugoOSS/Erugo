@@ -79,12 +79,18 @@ for (const [error, key] of [
       if (external.test(readFileSync(path, 'utf8'))) fail(`${path} loads an asset from another server`)
     }
   }
-  scan(new URL('../../resources/views', import.meta.url).pathname, ['.blade.php'])
-  scan(new URL('../../resources/js', import.meta.url).pathname, ['.scss', '.css', '.vue'])
+  scan('resources/views', ['.blade.php'])
+  scan('resources/js', ['.scss', '.css', '.vue'])
   // The checkbox tick is a Material Icons ligature, so the font has to come
-  // with the app now that it no longer comes from Google.
-  if (!/import '@fontsource\/material-icons'/.test(readFileSync('resources/js/app.js', 'utf8'))) {
-    fail('app.js does not bundle Material Icons, which the checkbox tick (styles/_inputs.scss) needs')
+  // with the app now that it no longer comes from Google, and with
+  // font-display: block like Google's, or a ticked box shows the word "check"
+  // until the font has loaded.
+  const iconFace = readFileSync('resources/js/style.scss', 'utf8')
+    .match(/@font-face\s*\{[^}]*font-family:\s*["']Material Icons["'][^}]*\}/)
+  if (!iconFace || !/url\(["']?@fontsource\/material-icons\//.test(iconFace[0])) {
+    fail('style.scss does not bundle Material Icons, which the checkbox tick (styles/_inputs.scss) needs')
+  } else if (!/font-display:\s*block/.test(iconFace[0])) {
+    fail('Material Icons is not loaded with font-display: block (a ticked checkbox shows "check" while it loads)')
   }
 }
 

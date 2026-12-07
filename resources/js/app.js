@@ -5,8 +5,6 @@ import { FormatIcu } from '@tolgee/format-icu'
 // Served with the app instead of from Google Fonts and cdnjs (issue #233)
 import 'bootstrap/dist/css/bootstrap.min.css'
 import '@fontsource-variable/outfit'
-// The checkbox tick is the "check" ligature of Material Icons (styles/_inputs.scss)
-import '@fontsource/material-icons'
 import './style.scss'
 import 'vue-color-kit/dist/vue-color-kit.css'
 import App from './App.vue'
