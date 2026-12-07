@@ -467,22 +467,19 @@
     "none": "No channels yet.",
     "limit_reached": "You have {count} channels, which is the most you can have.",
     "add": "Add channel",
-    "edit": "Edit channel",
     "save": "Save channel",
     "delete": "Delete channel",
     "send_test": "Send test",
-    "turn_on": "Turn on",
-    "turn_off": "Turn off",
-    "column_name": "Name",
-    "column_events": "Sends when",
-    "column_status": "Status",
-    "type_label": "Type",
     "name_label": "Name",
     "name_placeholder": "For example: My phone",
     "events_label": "Send a notification when",
     "enabled_label": "Turned on",
     "secret_saved": "Saved. Leave blank to keep it.",
     "secret_remove": "Remove the saved value",
+    "new_channel": "New channel",
+    "unsaved": "Unsaved changes",
+    "choose_type": "Choose a type to add",
+    "test_needs_save": "Save your changes before sending a test.",
     "private_not_allowed": "Addresses on a private network, such as localhost or 192.168.x.x, aren't allowed.",
     "saved": "Channel saved",
     "deleted": "Channel deleted",
@@ -513,6 +510,13 @@
       "never": "Nothing sent yet",
       "off": "Turned off"
     },
+    "auth": {
+      "label": "Sign in",
+      "none": "None",
+      "token": "Access token",
+      "password": "Username and password",
+      "hint": "Only needed if the topic is protected."
+    },
     "field": {
       "webhook": {
         "url": "Address to send to",
@@ -522,9 +526,9 @@
       "ntfy": {
         "url": "Server address",
         "topic": "Topic",
-        "token": "Access token (optional)",
-        "username": "Username (optional)",
-        "password": "Password (optional)",
+        "token": "Access token",
+        "username": "Username",
+        "password": "Password",
         "priority": "Priority, 1 to 5 (optional)"
       },
       "gotify": {
@@ -545,8 +549,7 @@
         "authorization": "Sent exactly as typed, for example: Bearer abc123"
       },
       "ntfy": {
-        "url": "For example https://ntfy.sh, or the address of your own server.",
-        "token": "Only needed if the topic is protected. Use a token, or a username and password."
+        "url": "For example https://ntfy.sh, or the address of your own server."
       },
       "gotify": {
         "token": "In Gotify, go to Apps, create an application and copy its token."

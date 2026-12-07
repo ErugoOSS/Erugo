@@ -466,22 +466,19 @@
     "none": "Noch keine Kanäle.",
     "limit_reached": "Du hast {count} Kanäle. Mehr sind nicht möglich.",
     "add": "Kanal hinzufügen",
-    "edit": "Kanal bearbeiten",
     "save": "Kanal speichern",
     "delete": "Kanal löschen",
     "send_test": "Test senden",
-    "turn_on": "Einschalten",
-    "turn_off": "Ausschalten",
-    "column_name": "Name",
-    "column_events": "Sendet bei",
-    "column_status": "Status",
-    "type_label": "Typ",
     "name_label": "Name",
     "name_placeholder": "Zum Beispiel: Mein Handy",
     "events_label": "Benachrichtigung senden, wenn",
     "enabled_label": "Eingeschaltet",
     "secret_saved": "Gespeichert. Leer lassen, um den Wert zu behalten.",
     "secret_remove": "Gespeicherten Wert entfernen",
+    "new_channel": "Neuer Kanal",
+    "unsaved": "Nicht gespeicherte Änderungen",
+    "choose_type": "Typ zum Hinzufügen wählen",
+    "test_needs_save": "Speichere deine Änderungen, bevor du einen Test sendest.",
     "private_not_allowed": "Adressen in einem privaten Netzwerk, etwa localhost oder 192.168.x.x, sind nicht erlaubt.",
     "saved": "Kanal gespeichert",
     "deleted": "Kanal gelöscht",
@@ -512,6 +509,13 @@
       "never": "Noch nichts gesendet",
       "off": "Ausgeschaltet"
     },
+    "auth": {
+      "label": "Anmeldung",
+      "none": "Keine",
+      "token": "Zugriffstoken",
+      "password": "Benutzername und Passwort",
+      "hint": "Nur nötig, wenn das Thema geschützt ist."
+    },
     "field": {
       "webhook": {
         "url": "Zieladresse",
@@ -521,9 +525,9 @@
       "ntfy": {
         "url": "Serveradresse",
         "topic": "Thema",
-        "token": "Zugriffstoken (optional)",
-        "username": "Benutzername (optional)",
-        "password": "Passwort (optional)",
+        "token": "Zugriffstoken",
+        "username": "Benutzername",
+        "password": "Passwort",
         "priority": "Priorität, 1 bis 5 (optional)"
       },
       "gotify": {
@@ -544,8 +548,7 @@
         "authorization": "Wird genau so gesendet, wie du es eingibst, zum Beispiel: Bearer abc123"
       },
       "ntfy": {
-        "url": "Zum Beispiel https://ntfy.sh oder die Adresse deines eigenen Servers.",
-        "token": "Nur nötig, wenn das Thema geschützt ist. Verwende ein Token oder Benutzername und Passwort."
+        "url": "Zum Beispiel https://ntfy.sh oder die Adresse deines eigenen Servers."
       },
       "gotify": {
         "token": "In Gotify unter Apps eine Anwendung anlegen und ihr Token kopieren."

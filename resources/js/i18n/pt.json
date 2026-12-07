@@ -405,22 +405,19 @@
     "none": "Ainda não há canais.",
     "limit_reached": "Tem {count} canais, que é o máximo.",
     "add": "Adicionar canal",
-    "edit": "Editar canal",
     "save": "Guardar canal",
     "delete": "Eliminar canal",
     "send_test": "Enviar teste",
-    "turn_on": "Ativar",
-    "turn_off": "Desativar",
-    "column_name": "Nome",
-    "column_events": "Envia quando",
-    "column_status": "Estado",
-    "type_label": "Tipo",
     "name_label": "Nome",
     "name_placeholder": "Por exemplo: O meu telemóvel",
     "events_label": "Enviar uma notificação quando",
     "enabled_label": "Ativo",
     "secret_saved": "Guardado. Deixe em branco para o manter.",
     "secret_remove": "Remover o valor guardado",
+    "new_channel": "Novo canal",
+    "unsaved": "Alterações por guardar",
+    "choose_type": "Escolha um tipo para adicionar",
+    "test_needs_save": "Guarde as alterações antes de enviar um teste.",
     "private_not_allowed": "Não são permitidos endereços de uma rede privada, como localhost ou 192.168.x.x.",
     "saved": "Canal guardado",
     "deleted": "Canal eliminado",
@@ -451,6 +448,13 @@
       "never": "Ainda nada enviado",
       "off": "Desativado"
     },
+    "auth": {
+      "label": "Início de sessão",
+      "none": "Nenhum",
+      "token": "Token de acesso",
+      "password": "Nome de utilizador e palavra-passe",
+      "hint": "Só é preciso se o tópico estiver protegido."
+    },
     "field": {
       "webhook": {
         "url": "Endereço de destino",
@@ -460,9 +464,9 @@
       "ntfy": {
         "url": "Endereço do servidor",
         "topic": "Tópico",
-        "token": "Token de acesso (opcional)",
-        "username": "Nome de utilizador (opcional)",
-        "password": "Palavra-passe (opcional)",
+        "token": "Token de acesso",
+        "username": "Nome de utilizador",
+        "password": "Palavra-passe",
         "priority": "Prioridade, de 1 a 5 (opcional)"
       },
       "gotify": {
@@ -483,8 +487,7 @@
         "authorization": "Enviado tal como o escrever, por exemplo: Bearer abc123"
       },
       "ntfy": {
-        "url": "Por exemplo https://ntfy.sh, ou o endereço do seu próprio servidor.",
-        "token": "Só é preciso se o tópico estiver protegido. Use um token, ou um nome de utilizador e uma palavra-passe."
+        "url": "Por exemplo https://ntfy.sh, ou o endereço do seu próprio servidor."
       },
       "gotify": {
         "token": "No Gotify, vá a Apps, crie uma aplicação e copie o token."

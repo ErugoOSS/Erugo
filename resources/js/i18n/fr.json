@@ -466,22 +466,19 @@
     "none": "Aucun canal pour l'instant.",
     "limit_reached": "Vous avez {count} canaux, c'est le maximum.",
     "add": "Ajouter un canal",
-    "edit": "Modifier le canal",
     "save": "Enregistrer le canal",
     "delete": "Supprimer le canal",
     "send_test": "Envoyer un test",
-    "turn_on": "Activer",
-    "turn_off": "Désactiver",
-    "column_name": "Nom",
-    "column_events": "Envoie quand",
-    "column_status": "État",
-    "type_label": "Type",
     "name_label": "Nom",
     "name_placeholder": "Par exemple : Mon téléphone",
     "events_label": "Envoyer une notification quand",
     "enabled_label": "Activé",
     "secret_saved": "Enregistré. Laissez vide pour le conserver.",
     "secret_remove": "Supprimer la valeur enregistrée",
+    "new_channel": "Nouveau canal",
+    "unsaved": "Modifications non enregistrées",
+    "choose_type": "Choisissez un type à ajouter",
+    "test_needs_save": "Enregistrez vos modifications avant d'envoyer un test.",
     "private_not_allowed": "Les adresses d'un réseau privé, comme localhost ou 192.168.x.x, ne sont pas autorisées.",
     "saved": "Canal enregistré",
     "deleted": "Canal supprimé",
@@ -512,6 +509,13 @@
       "never": "Rien envoyé pour l'instant",
       "off": "Désactivé"
     },
+    "auth": {
+      "label": "Connexion",
+      "none": "Aucune",
+      "token": "Jeton d'accès",
+      "password": "Nom d'utilisateur et mot de passe",
+      "hint": "Nécessaire seulement si le sujet est protégé."
+    },
     "field": {
       "webhook": {
         "url": "Adresse de destination",
@@ -521,9 +525,9 @@
       "ntfy": {
         "url": "Adresse du serveur",
         "topic": "Sujet",
-        "token": "Jeton d'accès (facultatif)",
-        "username": "Nom d'utilisateur (facultatif)",
-        "password": "Mot de passe (facultatif)",
+        "token": "Jeton d'accès",
+        "username": "Nom d'utilisateur",
+        "password": "Mot de passe",
         "priority": "Priorité, de 1 à 5 (facultatif)"
       },
       "gotify": {
@@ -544,8 +548,7 @@
         "authorization": "Envoyé tel que vous le saisissez, par exemple : Bearer abc123"
       },
       "ntfy": {
-        "url": "Par exemple https://ntfy.sh, ou l'adresse de votre propre serveur.",
-        "token": "Nécessaire seulement si le sujet est protégé. Utilisez un jeton, ou un nom d'utilisateur et un mot de passe."
+        "url": "Par exemple https://ntfy.sh, ou l'adresse de votre propre serveur."
       },
       "gotify": {
         "token": "Dans Gotify, allez dans Apps, créez une application et copiez son jeton."
