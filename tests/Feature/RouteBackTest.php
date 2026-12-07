@@ -276,7 +276,20 @@ class RouteBackTest extends TestCase
         return $entries;
     }
 
-    public function test_zipping_a_multi_file_share_removes_its_folder(): void
+    /** What a download response's zip holds, as entry name => content. */
+    private function zipEntriesOf($response): array
+    {
+        $response->assertOk();
+        $tmp = tempnam(sys_get_temp_dir(), 'erugo-zip-test');
+        file_put_contents($tmp, $response->streamedContent());
+        try {
+            return $this->zipEntries($tmp);
+        } finally {
+            unlink($tmp);
+        }
+    }
+
+    public function test_a_queued_zip_job_from_before_the_upgrade_only_marks_the_share_ready(): void
     {
         $owner = $this->makeUser('owner@example.com');
         $share = $this->makeShare($owner, ['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'], ['status' => 'pending']);
@@ -284,37 +297,30 @@ class RouteBackTest extends TestCase
         (new CreateShareZip($share))->handle();
 
         $this->assertSame('ready', $share->fresh()->status);
-        $this->assertDirectoryDoesNotExist($this->sharePath($share));
-        $this->assertSame(['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'], $this->zipEntries($this->sharePath($share) . '.zip'));
-    }
-
-    public function test_zipping_leaves_a_single_file_share_alone(): void
-    {
-        $owner = $this->makeUser('owner@example.com');
-        $share = $this->makeShare($owner, ['only.txt' => 'one'], ['status' => 'pending']);
-
-        (new CreateShareZip($share))->handle();
-
-        $this->assertSame('ready', $share->fresh()->status);
-        $this->assertFileExists($this->sharePath($share, 'only.txt'));
+        $this->assertFileExists($this->sharePath($share, 'a.txt'));
+        $this->assertFileExists($this->sharePath($share, 'sub/b.txt'));
         $this->assertFileDoesNotExist($this->sharePath($share) . '.zip');
     }
 
-    public function test_removing_the_folder_after_zipping_does_not_follow_symlinks(): void
+    public function test_a_zip_download_does_not_follow_symlinks(): void
     {
         $owner = $this->makeUser('owner@example.com');
         $outside = storage_path('app/routeback-outside-' . Str::random(6));
         mkdir($outside);
-        file_put_contents($outside . '/keep.txt', 'keep');
+        file_put_contents($outside . '/secret.txt', 'secret');
         $this->createdDirs[] = $outside;
 
-        $share = $this->makeShare($owner, ['a.txt' => 'a', 'b.txt' => 'b'], ['status' => 'pending']);
-        symlink($outside, $this->sharePath($share, 'link'));
+        $this->withoutVite();
+        $share = $this->makeShare($owner, ['a.txt' => 'a', 'b.txt' => 'b']);
+        // A file row whose file on disk is a link to somewhere else.
+        unlink($this->sharePath($share, 'b.txt'));
+        symlink($outside . '/secret.txt', $this->sharePath($share, 'b.txt'));
 
-        (new CreateShareZip($share))->handle();
+        $response = $this->get("/api/shares/{$share->long_id}/download");
 
-        $this->assertDirectoryDoesNotExist($this->sharePath($share));
-        $this->assertFileExists($outside . '/keep.txt');
+        // The share is treated as having a file missing: no zip is sent.
+        $this->assertStringNotContainsString('zip', (string) $response->headers->get('Content-Type'));
+        $this->assertStringNotContainsString('secret', (string) $response->getContent());
     }
 
     public function test_single_file_downloads_from_a_zip_only_share(): void
@@ -328,10 +334,10 @@ class RouteBackTest extends TestCase
         $this->assertSame('bbb', $response->streamedContent());
     }
 
-    public function test_clone_of_zipped_share_hard_links_the_zip(): void
+    public function test_clone_of_zipped_share_unpacks_it_and_hard_links_the_files(): void
     {
         $owner = $this->makeUser('owner@example.com');
-        // A multi-file share as 0.3.0 leaves it: the zip, but no folder.
+        // A multi-file share as older versions left it: the zip, but no folder.
         $original = $this->makeShare($owner, ['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'], zip: true);
         $this->removeTree($this->sharePath($original));
 
@@ -342,13 +348,17 @@ class RouteBackTest extends TestCase
 
         $this->assertSame('ready', $clone->status);
         $this->assertSame(2, $clone->files()->count());
-        $this->assertDirectoryDoesNotExist($this->sharePath($original));
-        $this->assertDirectoryDoesNotExist($this->sharePath($clone));
-        $this->assertSame(fileinode($this->sharePath($original) . '.zip'), fileinode($this->sharePath($clone) . '.zip'));
-        $this->assertSame(['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'], $this->zipEntries($this->sharePath($clone) . '.zip'));
+        $this->assertFileDoesNotExist($this->sharePath($original) . '.zip');
+        $this->assertFileDoesNotExist($this->sharePath($clone) . '.zip');
+        $this->assertSame('bbb', file_get_contents($this->sharePath($clone, 'sub/b.txt')));
+        $this->assertSame(fileinode($this->sharePath($original, 'a.txt')), fileinode($this->sharePath($clone, 'a.txt')));
+        $this->assertSame(
+            ['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'],
+            $this->zipEntriesOf($this->get("/api/shares/{$clone->long_id}/download"))
+        );
     }
 
-    public function test_adding_files_to_a_clone_leaves_the_original_zip_alone(): void
+    public function test_adding_files_to_a_clone_leaves_the_original_alone(): void
     {
         $owner = $this->makeUser('owner@example.com');
         $original = $this->makeShare($owner, ['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'], zip: true);
@@ -374,11 +384,15 @@ class RouteBackTest extends TestCase
         $this->withToken($token)->postJson("/api/shares/{$clone->id}/add-files", [
             'uploadIds' => [$uploadId],
         ])->assertOk();
-        (new CreateShareZip($clone->fresh()))->handle();
 
-        $this->assertDirectoryDoesNotExist($this->sharePath($clone));
-        $this->assertSame(['a.txt' => 'aaa', 'c.txt' => 'ccc', 'sub/b.txt' => 'bbb'], $this->zipEntries($this->sharePath($clone) . '.zip'));
-        $this->assertSame(['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'], $this->zipEntries($this->sharePath($original) . '.zip'));
+        $this->assertSame(
+            ['a.txt' => 'aaa', 'c.txt' => 'ccc', 'sub/b.txt' => 'bbb'],
+            $this->zipEntriesOf($this->get("/api/shares/{$clone->long_id}/download"))
+        );
+        $this->assertSame(
+            ['a.txt' => 'aaa', 'sub/b.txt' => 'bbb'],
+            $this->zipEntriesOf($this->get("/api/shares/{$original->long_id}/download"))
+        );
     }
 
     public function test_clean_files_does_not_follow_symlinks(): void

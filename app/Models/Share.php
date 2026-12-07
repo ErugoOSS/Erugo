@@ -193,80 +193,203 @@ class Share extends Model
     return $relative;
   }
 
-  /**
-   * Before 0.3.0, CreateShareZip removed a multi-file share's folder once the
-   * zip was built, so older shares only have the zip. Adding files and
-   * cloning both work from the loose files, so this unpacks any file the
-   * folder is missing from the zip. Paths come from the files table, not
-   * from the zip entries. Returns false when the zip exists but a missing
-   * file could not be restored from it, since rebuilding the zip then would
-   * drop that file.
-   */
-  public function restoreFolderFromZip(): bool
+  /** The folder this share's files are kept in. */
+  public function folderPath(): string
   {
-    $folder = storage_path('app/shares/' . trim((string) $this->path, '/'));
-    $missing = [];
-    foreach ($this->files()->get() as $file) {
-      $relative = $this->relativeFilePath($file);
-      if ($relative === null) {
-        return false;
-      }
-      if (!is_file($folder . '/' . $relative)) {
-        $missing[] = $relative;
-      }
-    }
+    return storage_path('app/shares/' . trim((string) $this->path, '/'));
+  }
 
-    if (count($missing) === 0) {
+  /**
+   * The zip this share was packed into, if it still has one. Shares used to
+   * be zipped when they were uploaded and the loose files thrown away. Now
+   * the files stay loose and a zip is written as it's downloaded, so only
+   * shares made before that change, and not unpacked yet, have one.
+   */
+  public function zipPath(): ?string
+  {
+    if (trim((string) $this->path, '/') === '') {
+      return null;
+    }
+    $zipPath = $this->folderPath() . '.zip';
+
+    return is_file($zipPath) && !is_link($zipPath) ? $zipPath : null;
+  }
+
+  /**
+   * Put a zipped share's files back in its folder and remove the zip.
+   *
+   * Paths come from the files table, not from the zip's own entries. Each
+   * file is checked against the size and CRC32 the zip recorded for it, and
+   * the CRC32 is kept on the file row, which is what lets the share's
+   * downloads resume. A clone's files are hard-linked from a share that has
+   * them already where possible, as they were before.
+   *
+   * The zip is only removed once every file is in the folder. Returns false,
+   * leaving the zip alone, if a file couldn't be put back. A share with no
+   * zip has nothing to unpack and returns true.
+   */
+  public function unpackZip(): bool
+  {
+    $zipPath = $this->zipPath();
+    if ($zipPath === null) {
       return true;
     }
 
-    // No zip means there is nothing to restore from. Rebuilding the zip can't
-    // lose anything that isn't already gone, so let the caller carry on.
-    $zipPath = $folder . '.zip';
-    if (!is_file($zipPath)) {
-      Log::warning('Share files missing on disk and no zip to restore from', ['share_id' => $this->id, 'missing' => count($missing)]);
-      return true;
-    }
-
-    if (!is_dir($folder)) {
-      mkdir($folder, 0750, true);
-    }
+    $folder = $this->folderPath();
+    $files = $this->files()->get();
 
     $zip = new \ZipArchive();
     if ($zip->open($zipPath) !== true) {
+      Log::error('Could not open share zip to unpack it', ['share_id' => $this->id]);
       return false;
     }
 
-    $restored = 0;
     try {
-      foreach ($missing as $relative) {
-        $index = $zip->locateName($relative);
-        if ($index === false) {
-          continue;
+      // Work out what needs doing first, so a share that won't fit is left
+      // untouched instead of half unpacked.
+      $todo = [];
+      $needed = 0;
+      foreach ($files as $file) {
+        $relative = $this->relativeFilePath($file);
+        if ($relative === null) {
+          return false;
         }
         $dest = $folder . '/' . $relative;
+        if (is_link($dest)) {
+          return false;
+        }
+
+        $index = $zip->locateName($relative);
+        if ($index === false) {
+          $index = $zip->locateName($file->name);
+        }
+        $stat = $index === false ? null : $zip->statIndex($index);
+
+        if (is_file($dest)) {
+          continue;
+        }
+        if ($stat === null || $stat === false) {
+          Log::error('Share file is in neither its folder nor its zip', ['share_id' => $this->id, 'file_id' => $file->id]);
+          return false;
+        }
+
+        $todo[] = [$file, $dest, $index, $stat];
+        $needed += (int) $stat['size'];
+      }
+
+      $free = @disk_free_space(dirname($folder));
+      if ($free !== false && $free < $needed + 64 * 1024 * 1024) {
+        Log::warning('Not enough free space to unpack share zip', ['share_id' => $this->id, 'needed' => $needed, 'free' => $free]);
+        return false;
+      }
+
+      if (!is_dir($folder)) {
+        mkdir($folder, 0750, true);
+      }
+
+      foreach ($todo as [$file, $dest, $index, $stat]) {
         if (!is_dir(dirname($dest))) {
           mkdir(dirname($dest), 0750, true);
         }
-        if (!PathGuard::isWithin(dirname($dest), $folder) || file_exists($dest) || is_link($dest)) {
-          continue;
+        if (!PathGuard::isWithin(dirname($dest), $folder)) {
+          return false;
         }
-        $in = $zip->getStream($zip->getNameIndex($index));
-        $out = $in ? fopen($dest, 'xb') : false;
-        if ($in && $out) {
-          stream_copy_to_stream($in, $out);
-          $restored++;
+
+        if (!$this->linkFromSibling($file, $dest, (int) $stat['size'])
+          && !$this->extractZipEntry($zip, $index, $stat, $dest)) {
+          Log::error('Could not unpack a file from share zip', ['share_id' => $this->id, 'file_id' => $file->id]);
+          return false;
         }
-        if ($in) fclose($in);
-        if ($out) fclose($out);
+
+        $file->crc32 = (int) $stat['crc'];
+        $file->save();
       }
     } finally {
       $zip->close();
     }
 
-    Log::info('Restored share folder from its zip', ['share_id' => $this->id, 'files' => $restored]);
+    unlink($zipPath);
+    Log::info('Unpacked share zip', ['share_id' => $this->id, 'files' => count($todo)]);
 
-    return $restored === count($missing);
+    return true;
+  }
+
+  /**
+   * Hard-link $dest to the same file in another share, if one has it. Clones
+   * share a storage_id with the file they were cloned from, so this keeps a
+   * clone from taking up space of its own.
+   */
+  private function linkFromSibling(File $file, string $dest, int $size): bool
+  {
+    if (!$file->storage_id) {
+      return false;
+    }
+
+    $siblings = File::where('storage_id', $file->storage_id)
+      ->where('id', '!=', $file->id)
+      ->whereNotNull('share_id')
+      ->with('share')
+      ->get();
+
+    foreach ($siblings as $sibling) {
+      if (!$sibling->share || $sibling->share->isGone()) {
+        continue;
+      }
+      $source = PathGuard::singleShareFile($sibling->share->folderPath(), $sibling->full_path, $sibling->name);
+      if ($source && filesize($source) === $size && @link($source, $dest)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * Write one zip entry to $dest. It's written under a temporary name and
+   * only moved into place once its size and CRC32 match what the zip says.
+   */
+  private function extractZipEntry(\ZipArchive $zip, int $index, array $stat, string $dest): bool
+  {
+    $in = $zip->getStream($zip->getNameIndex($index));
+    if (!$in) {
+      return false;
+    }
+
+    $part = $dest . '.part-' . bin2hex(random_bytes(4));
+    $out = @fopen($part, 'xb');
+    if (!$out) {
+      fclose($in);
+      return false;
+    }
+
+    $hash = hash_init('crc32b');
+    $written = 0;
+    $ok = true;
+    while (!feof($in)) {
+      $bytes = fread($in, 262144);
+      if ($bytes === false) {
+        $ok = false;
+        break;
+      }
+      if ($bytes === '') {
+        continue;
+      }
+      hash_update($hash, $bytes);
+      if (fwrite($out, $bytes) !== strlen($bytes)) {
+        $ok = false;
+        break;
+      }
+      $written += strlen($bytes);
+    }
+    fclose($in);
+    fclose($out);
+
+    if (!$ok || $written !== (int) $stat['size'] || hexdec(hash_final($hash)) !== (int) $stat['crc'] || !rename($part, $dest)) {
+      @unlink($part);
+      return false;
+    }
+
+    return true;
   }
 
   public function cleanFiles($disableEmail = false)

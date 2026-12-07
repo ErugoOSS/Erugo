@@ -660,48 +660,62 @@ const goHome = () => {
 // Bulk download of the selection, or of everything matching the active filters
 const downloading = ref(false)
 
-const handleBulkDownload = async () => {
-  downloading.value = true
-  try {
-    const body = {}
-    if (selectedFileIds.value.length > 0) {
-      body.fileIds = [...selectedFileIds.value]
-    } else {
-      if (searchQuery.value.trim()) body.search = searchQuery.value.trim()
-      if (activeTagFilters.value.length) body.tags = activeTagFilters.value.join(',')
-      if (activeTypeFilter.value) body.type = activeTypeFilter.value
-    }
-
-    const url = downloadLiveshareFiles(props.liveshareCode)
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${store.jwt}`
-      },
-      body: JSON.stringify(body)
+// The request goes out as a form into a hidden frame, so the browser saves
+// the zip straight to disk as it arrives instead of holding it all in memory.
+// If the server answers with an error instead of a file, the frame loads it
+// and the message is shown.
+const handleBulkDownload = () => {
+  const fields = {}
+  if (selectedFileIds.value.length > 0) {
+    selectedFileIds.value.forEach((id, index) => {
+      fields[`fileIds[${index}]`] = id
     })
-
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.message || 'Download failed')
-    }
-
-    const blob = await response.blob()
-    const downloadUrl = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = downloadUrl
-    const datePart = new Date().toISOString().slice(0, 10)
-    const safeName = (liveshare.value?.name || 'liveshare').replace(/[^a-zA-Z0-9_-]/g, '_')
-    a.download = `${safeName}_${datePart}.zip`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(downloadUrl)
-  } catch (err) {
-    toast.error(err.message || 'Failed to download files')
+  } else {
+    if (searchQuery.value.trim()) fields.search = searchQuery.value.trim()
+    if (activeTagFilters.value.length) fields.tags = activeTagFilters.value.join(',')
+    if (activeTypeFilter.value) fields.type = activeTypeFilter.value
   }
-  downloading.value = false
+
+  downloading.value = true
+
+  const frame = document.createElement('iframe')
+  frame.name = `liveshare-download-${Date.now()}`
+  frame.style.display = 'none'
+  document.body.appendChild(frame)
+
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.target = frame.name
+  form.action = `${downloadLiveshareFiles(props.liveshareCode)}?token=${encodeURIComponent(store.jwt)}`
+  for (const [name, value] of Object.entries(fields)) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = name
+    input.value = value
+    form.appendChild(input)
+  }
+  document.body.appendChild(form)
+
+  // A file download doesn't load anything into the frame. An error does.
+  frame.addEventListener('load', () => {
+    let message = ''
+    try {
+      // Some browsers also fire this for the empty page a new frame starts with.
+      if (frame.contentWindow.location.href === 'about:blank') return
+      message = JSON.parse(frame.contentDocument?.body?.innerText || '{}').message || ''
+    } catch {
+      // not ours to read, or not JSON
+    }
+    toast.error(message || 'Failed to download files')
+  })
+
+  form.submit()
+  document.body.removeChild(form)
+  setTimeout(() => {
+    downloading.value = false
+  }, 1500)
+  // Leave the frame long enough for a slow start, then tidy up.
+  setTimeout(() => frame.remove(), 10 * 60 * 1000)
 }
 </script>
 

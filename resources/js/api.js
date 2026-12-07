@@ -2117,7 +2117,7 @@ export const removeLiveshareFileTag = async (longId, fileId, tagId) => {
 /**
  * Download multiple liveshare files as a zip.
  * Pass EITHER { fileIds: [...] } OR filter params { search, tags, type }.
- * Returns the URL to POST to (caller must submit as a form/fetch+blob to trigger download).
+ * Returns the URL to POST to. Submit it as a form so the browser streams the zip to disk.
  */
 export const downloadLiveshareFiles = (longId) => {
   return `${apiUrl}/api/liveshares/${longId}/files/download`

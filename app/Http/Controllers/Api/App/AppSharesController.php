@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\App;
 
 use App\Support\SharePasswords;
+use App\Http\Controllers\Concerns\SendsShareFiles;
 use App\Http\Controllers\Controller;
 use App\Models\Share;
 use App\Models\File;
@@ -21,24 +22,13 @@ use Carbon\Carbon;
 
 class AppSharesController extends Controller
 {
+    use SendsShareFiles;
+
     private ThumbnailService $thumbnailService;
 
     public function __construct(ThumbnailService $thumbnailService)
     {
         $this->thumbnailService = $thumbnailService;
-    }
-
-    /**
-     * Symfony's Content-Disposition filename cannot contain "/" or "\".
-     * Also strip basic header-breaking characters.
-     */
-    private function sanitizeDownloadFilename(string $filename, string $fallback = 'download'): string
-    {
-        $sanitized = str_replace(['/', '\\'], '-', $filename);
-        $sanitized = str_replace(["\r", "\n"], '', $sanitized);
-        $sanitized = trim($sanitized);
-
-        return $sanitized !== '' ? $sanitized : $fallback;
     }
 
     /**
@@ -218,8 +208,9 @@ class AppSharesController extends Controller
     }
 
     /**
-     * Download entire share (zip for multi-file, direct for single file)
-     * 
+     * Download a share, or the files of it named in "files" (a zip for
+     * several files, the file itself for one)
+     *
      * The password goes in the X-Share-Password header. A password
      * parameter still works for older app builds.
      */
@@ -268,14 +259,6 @@ class AppSharesController extends Controller
             ], 410);
         }
 
-        if ($share->download_limit != null && $share->download_count >= $share->download_limit) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
-                'message' => 'Download limit reached'
-            ], 410);
-        }
-
         if (!$this->checkShareAccess($share)) {
             return response()->json([
                 'status' => 'error',
@@ -284,70 +267,40 @@ class AppSharesController extends Controller
             ], 403);
         }
 
-        $sharePath = storage_path('app/shares/' . $share->path);
-
-        // Single file share - download directly
-        if ($share->file_count == 1) {
-            $file = $share->files[0];
-            $diskFilePath = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
-            if ($diskFilePath) {
-                if (!$this->createDownloadRecord($share)) {
-                    return response()->json([
-                        'status' => 'error',
-                        'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
-                        'message' => 'Download limit reached'
-                    ], 410);
-                }
-                return response()->download(
-                    $diskFilePath,
-                    $this->sanitizeDownloadFilename($file->display_name)
-                );
-            } else {
-                return response()->json([
-                    'status' => 'error',
-                    'code' => 'SHARE_FILE_NOT_FOUND',
-                    'message' => 'File not found'
-                ], 404);
-            }
-        }
-
-        // Multi-file share - check status
-        if ($share->status == 'pending') {
+        // Every file, or the ones named in "files" (ids, comma-separated or
+        // an array). One file is sent as itself and several as a zip that is
+        // written as it goes out.
+        $files = $this->requestedShareFiles($request, $share);
+        if ($files->isEmpty()) {
             return response()->json([
                 'status' => 'error',
-                'code' => 'SHARE_PENDING',
-                'message' => 'Share is being prepared for download'
-            ], 202);
+                'code' => 'FILE_NOT_FOUND',
+                'message' => 'None of those files are in this share'
+            ], 404);
         }
 
-        if ($share->status == 'ready') {
-            $filename = $sharePath . '.zip';
-            if (file_exists($filename)) {
-                if (!$this->createDownloadRecord($share)) {
-                    return response()->json([
-                        'status' => 'error',
-                        'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
-                        'message' => 'Download limit reached'
-                    ], 410);
-                }
-                return response()->download(
-                    $filename,
-                    $this->sanitizeDownloadFilename($share->name ?? '', 'share') . '.zip'
-                );
-            } else {
-                return response()->json([
-                    'status' => 'error',
-                    'code' => 'SHARE_FILE_NOT_FOUND',
-                    'message' => 'Archive not found'
-                ], 404);
-            }
+        // The download limit is checked when the download is counted, so
+        // that the rest of a broken download can still be fetched after the
+        // last allowed one has started.
+        $response = $this->sendShareFiles($request, $share, $files);
+
+        if ($response === 'limit') {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
+                'message' => 'Download limit reached'
+            ], 410);
         }
 
-        return response()->json([
-            'status' => 'error',
-            'code' => 'SHARE_FAILED',
-            'message' => 'Share preparation failed'
-        ], 500);
+        if ($response === 'missing') {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'SHARE_FILE_NOT_FOUND',
+                'message' => 'File not found'
+            ], 404);
+        }
+
+        return $response;
     }
 
     /**
@@ -398,14 +351,6 @@ class AppSharesController extends Controller
             ], 410);
         }
 
-        if ($share->download_limit != null && $share->download_count >= $share->download_limit) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
-                'message' => 'Download limit reached'
-            ], 410);
-        }
-
         if (!$this->checkShareAccess($share)) {
             return response()->json([
                 'status' => 'error',
@@ -417,57 +362,6 @@ class AppSharesController extends Controller
         // Decode the filepath
         $filePath = urldecode($filePath);
 
-        // For single file shares
-        if ($share->file_count == 1) {
-            $file = $share->files[0];
-            $expectedPath = $file->full_path ? $file->full_path . '/' . $file->display_name : $file->display_name;
-
-            if ($filePath === $expectedPath || $filePath === $file->display_name) {
-                $sharePath = storage_path('app/shares/' . $share->path);
-                $diskFilePath = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
-
-                if ($diskFilePath) {
-                    if (!$this->createDownloadRecord($share)) {
-                        return response()->json([
-                            'status' => 'error',
-                            'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
-                            'message' => 'Download limit reached'
-                        ], 410);
-                    }
-                    return response()->download(
-                        $diskFilePath,
-                        $this->sanitizeDownloadFilename($file->display_name)
-                    );
-                }
-            }
-            return response()->json([
-                'status' => 'error',
-                'code' => 'FILE_NOT_FOUND',
-                'message' => 'File not found'
-            ], 404);
-        }
-
-        // Multi-file share - extract from zip
-        if ($share->status !== 'ready') {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'SHARE_NOT_READY',
-                'message' => 'Share is not ready'
-            ], 400);
-        }
-
-        $sharePath = storage_path('app/shares/' . $share->path);
-        $zipPath = $sharePath . '.zip';
-
-        if (!file_exists($zipPath)) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'ARCHIVE_NOT_FOUND',
-                'message' => 'Archive not found'
-            ], 404);
-        }
-
-        // Find the file in the share's file list
         $foundFile = null;
         foreach ($share->files as $file) {
             $expectedPath = $file->full_path ? $file->full_path . '/' . $file->display_name : $file->display_name;
@@ -481,53 +375,13 @@ class AppSharesController extends Controller
             return response()->json([
                 'status' => 'error',
                 'code' => 'FILE_NOT_FOUND',
-                'message' => 'File not found in share'
+                'message' => 'File not found'
             ], 404);
         }
 
-        // Build the path as it exists in the zip
-        $zipFilePath = $foundFile->full_path ? $foundFile->full_path . '/' . $foundFile->name : $foundFile->name;
+        $response = $this->sendShareFiles($request, $share, collect([$foundFile]));
 
-        $zip = new \ZipArchive();
-        if ($zip->open($zipPath) !== true) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'ARCHIVE_ERROR',
-                'message' => 'Failed to open archive'
-            ], 500);
-        }
-
-        // Try to find the file in the zip
-        $fileIndex = $zip->locateName($zipFilePath);
-        if ($fileIndex === false) {
-            $fileIndex = $zip->locateName($foundFile->name);
-        }
-
-        if ($fileIndex === false) {
-            $zip->close();
-            return response()->json([
-                'status' => 'error',
-                'code' => 'FILE_NOT_FOUND_IN_ARCHIVE',
-                'message' => 'File not found in archive'
-            ], 404);
-        }
-
-        $stat = $zip->statIndex($fileIndex);
-        $fileSize = $stat['size'];
-
-        $stream = $zip->getStream($zip->getNameIndex($fileIndex));
-        if (!$stream) {
-            $zip->close();
-            return response()->json([
-                'status' => 'error',
-                'code' => 'STREAM_ERROR',
-                'message' => 'Failed to read file from archive'
-            ], 500);
-        }
-
-        if (!$this->createDownloadRecord($share)) {
-            fclose($stream);
-            $zip->close();
+        if ($response === 'limit') {
             return response()->json([
                 'status' => 'error',
                 'code' => 'SHARE_DOWNLOAD_LIMIT_REACHED',
@@ -535,21 +389,15 @@ class AppSharesController extends Controller
             ], 410);
         }
 
-        $mimeType = $foundFile->type ?? 'application/octet-stream';
+        if ($response === 'missing') {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'FILE_NOT_FOUND',
+                'message' => 'File not found'
+            ], 404);
+        }
 
-        return response()->stream(function () use ($stream, $zip) {
-            while (!feof($stream)) {
-                echo fread($stream, 65536);
-                flush();
-            }
-            fclose($stream);
-            $zip->close();
-        }, 200, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'attachment; filename="' . $this->sanitizeDownloadFilename($foundFile->display_name) . '"',
-            'Content-Length' => $fileSize,
-            'X-Accel-Buffering' => 'no',
-        ]);
+        return $response;
     }
 
     /**

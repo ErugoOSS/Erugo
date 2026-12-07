@@ -172,9 +172,9 @@ class ShareFileManagementTest extends TestCase
     // addFilesToShare — success path
     // ──────────────────────────────────────────────────────────────────────────
 
-    public function test_add_files_creates_file_record_and_sets_share_pending(): void
+    public function test_add_files_creates_file_record_and_leaves_share_ready(): void
     {
-        Queue::fake(); // Prevent CreateShareZip from running synchronously and overwriting 'pending'
+        Queue::fake();
 
         $owner  = $this->makeUser();
         $share  = $this->makeShare($owner, 2);
@@ -189,7 +189,8 @@ class ShareFileManagementTest extends TestCase
             ->assertJsonPath('status', 'success');
 
         $share->refresh();
-        $this->assertEquals('pending', $share->status);
+        // Nothing is zipped ahead of time, so there is nothing to wait for.
+        $this->assertEquals('ready', $share->status);
         $this->assertEquals(3, $share->file_count);
         $this->assertNotNull(File::where('share_id', $share->id)->where('name', 'third.txt')->first());
     }

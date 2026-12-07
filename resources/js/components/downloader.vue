@@ -6,7 +6,6 @@ import {
   TrendingDown,
   FileX,
   Loader2,
-  AlertTriangle,
   Lock,
   Folder,
   Download,
@@ -19,7 +18,9 @@ import {
   Files,
   HardDrive,
   Clock,
-  User
+  User,
+  Check,
+  Minus
 } from 'lucide-vue-next'
 import { getFileIcon } from './liveshare/fileHelpers'
 import { getShare } from '../api'
@@ -35,66 +36,6 @@ const share = ref(null)
 const shareExpired = ref(false)
 const downloadLimitReached = ref(false)
 const shareNotFound = ref(false)
-
-// ── Pending-state polling & ETA ──────────────────────────────────────────
-const BYTES_PER_SECOND = 10 * 1024 * 1024 // conservative 10 MB/s estimate
-
-const shareIsPending = computed(() => share.value?.status === 'pending')
-const shareIsFailed  = computed(() => share.value?.status === 'failed')
-
-// Reactive "now" ticked every second so countdown re-computes automatically
-const now = ref(Date.now())
-let tickInterval  = null
-let pollInterval  = null
-
-const pendingSince = computed(() => {
-  if (!share.value?.updated_at) return now.value
-  return new Date(share.value.updated_at).getTime()
-})
-
-const estimatedMs = computed(() =>
-  Math.max(5000, ((share.value?.size ?? 0) / BYTES_PER_SECOND) * 1000)
-)
-
-const elapsedMs = computed(() => Math.max(0, now.value - pendingSince.value))
-
-const remainingSeconds = computed(() =>
-  Math.ceil(Math.max(0, estimatedMs.value - elapsedMs.value) / 1000)
-)
-
-const progressPercent = computed(() =>
-  Math.min(100, (elapsedMs.value / estimatedMs.value) * 100)
-)
-
-const isOverdue = computed(() => elapsedMs.value >= estimatedMs.value)
-
-const startPendingMode = () => {
-  now.value = Date.now()
-  tickInterval = setInterval(() => { now.value = Date.now() }, 1000)
-  pollInterval = setInterval(pollStatus, 3000)
-}
-
-const stopPendingMode = () => {
-  clearInterval(tickInterval)
-  clearInterval(pollInterval)
-  tickInterval = null
-  pollInterval = null
-}
-
-const pollStatus = async () => {
-  try {
-    const updated = await getShare(props.downloadShareCode, password.value || null)
-    if (updated.status !== 'pending') {
-      share.value = updated
-      stopPendingMode()
-      if (updated.status === 'ready') {
-        toast.success(t.value('share.processing.ready_toast'))
-      }
-    }
-  } catch (_) {
-    // ignore transient poll errors
-  }
-}
 
 //define props
 const props = defineProps({
@@ -122,16 +63,9 @@ onMounted(() => {
   }, 100)
 })
 
-onUnmounted(() => {
-  stopPendingMode()
-})
-
 const showShare = (loaded) => {
   share.value = loaded
   document.title = loaded.locked ? t.value('share.passwordProtected') : loaded.name
-  if (loaded.status === 'pending') {
-    startPendingMode()
-  }
 }
 
 const fetchShare = async () => {
@@ -147,11 +81,6 @@ const fetchShare = async () => {
       shareNotFound.value = true
     }
   }
-}
-
-const downloadFiles = () => {
-  const downloadUrl = `${apiUrl}/api/shares/${props.downloadShareCode}/download`
-  window.location.href = downloadUrl
 }
 
 const splitFullName = (fullName) => {
@@ -197,37 +126,40 @@ const unlockShare = async () => {
   }
 }
 
-const downloadPasswordProtectedFiles = () => {
-  //is the password filled in?
-  if (!password.value) {
-    toast.error(t.value('share.download.password_required'))
-    error.value = t.value('share.download.password_required_short')
-    return
+// ── Downloading ──────────────────────────────────────────────────────────
+
+// Hand a download to the browser. An open share uses a plain link, which the
+// browser can pick up again if the connection drops. A protected share POSTs
+// its password in a form so it stays out of the URL.
+const startDownload = (url, fields = {}) => {
+  if (!share.value.password_protected) {
+    const query = new URLSearchParams(fields).toString()
+    // A very long list of files wouldn't fit in a URL, so that goes in a form too.
+    if (query.length < 1500) {
+      window.location.href = query ? `${url}?${query}` : url
+      return
+    }
   }
 
-  //create a form and submit it
   const form = document.createElement('form')
-  form.action = `${apiUrl}/api/shares/${props.downloadShareCode}/download`
+  form.action = url
   form.method = 'POST'
-
-  //add the password input
-  const passwordInput = document.createElement('input')
-  passwordInput.type = 'password'
-  passwordInput.name = 'password'
-  passwordInput.value = password.value
-  form.appendChild(passwordInput)
-
-  // Add the form to the document body - THIS LINE IS CRUCIAL
+  const values = share.value.password_protected ? { ...fields, password: password.value } : fields
+  for (const [name, value] of Object.entries(values)) {
+    const input = document.createElement('input')
+    input.type = 'hidden'
+    input.name = name
+    input.value = value
+    form.appendChild(input)
+  }
   document.body.appendChild(form)
-
-  // Submit the form
   form.submit()
   setTimeout(() => document.body.removeChild(form), 0)
 }
 
-// ── Browsing the files ───────────────────────────────────────────────────
+const downloadUrl = computed(() => `${apiUrl}/api/shares/${props.downloadShareCode}/download`)
 
-const downloadsDisabled = computed(() => shareIsPending.value || shareIsFailed.value)
+// ── Browsing the files ───────────────────────────────────────────────────
 
 // Folder being looked at, as the path files carry in full_path ('' is the top)
 const currentPath = ref('')
@@ -241,7 +173,7 @@ const openFolder = (path) => {
 const filesUnder = (path) =>
   (share.value?.files || []).filter((file) => {
     const dir = file.full_path || ''
-    return dir === path || dir.startsWith(path + '/')
+    return !path || dir === path || dir.startsWith(path + '/')
   })
 
 // Folders directly inside the current one, with how much is in each
@@ -311,36 +243,65 @@ const setView = (value) => {
   }
 }
 
-// One file. A protected share POSTs its password in a form so it stays out
-// of the URL.
 const downloadFile = (file) => {
-  if (downloadsDisabled.value) return
   const filePath = file.full_path ? `${file.full_path}/${file.name}` : file.name
-  const url = `${apiUrl}/api/shares/${props.downloadShareCode}/download/file/${encodeURIComponent(filePath)}`
-
-  if (!share.value.password_protected) {
-    window.location.href = url
-    return
-  }
-
-  const form = document.createElement('form')
-  form.action = url
-  form.method = 'POST'
-  const passwordInput = document.createElement('input')
-  passwordInput.type = 'hidden'
-  passwordInput.name = 'password'
-  passwordInput.value = password.value
-  form.appendChild(passwordInput)
-  document.body.appendChild(form)
-  form.submit()
-  setTimeout(() => document.body.removeChild(form), 0)
+  startDownload(`${downloadUrl.value}/file/${encodeURIComponent(filePath)}`)
 }
 
-const downloadAll = () => {
-  if (share.value.password_protected) {
-    downloadPasswordProtectedFiles()
+const downloadAll = () => startDownload(downloadUrl.value)
+
+// ── Picking files ────────────────────────────────────────────────────────
+
+// Ids of the files ticked. Ticking a folder ticks everything inside it.
+const selectedIds = ref(new Set())
+
+const isSelected = (file) => selectedIds.value.has(file.id)
+
+const setSelected = (list, on) => {
+  const next = new Set(selectedIds.value)
+  for (const file of list) {
+    if (on) next.add(file.id)
+    else next.delete(file.id)
+  }
+  selectedIds.value = next
+}
+
+// 'all', 'some' or 'none' of these files are ticked
+const selectionState = (list) => {
+  const picked = list.filter(isSelected).length
+  if (picked === 0) return 'none'
+  return picked === list.length ? 'all' : 'some'
+}
+
+const ariaChecked = (state) => (state === 'all' ? 'true' : state === 'some' ? 'mixed' : 'false')
+
+const toggleFile = (file) => setSelected([file], !isSelected(file))
+
+const toggleFolder = (folder) => {
+  const inside = filesUnder(folder.path)
+  setSelected(inside, selectionState(inside) !== 'all')
+}
+
+// Everything in the folder being looked at, subfolders included
+const filesHere = computed(() => filesUnder(currentPath.value))
+const hereState = computed(() => selectionState(filesHere.value))
+
+const toggleAllHere = () => setSelected(filesHere.value, hereState.value !== 'all')
+
+const clearSelection = () => {
+  selectedIds.value = new Set()
+}
+
+const selectedFiles = computed(() => (share.value?.files || []).filter(isSelected))
+const selectedSize = computed(() => selectedFiles.value.reduce((total, file) => total + (file.size || 0), 0))
+
+// One file comes down as itself, several as a zip of just those.
+const downloadSelected = () => {
+  const picked = selectedFiles.value
+  if (picked.length === (share.value?.files || []).length) {
+    downloadAll()
   } else {
-    downloadFiles()
+    startDownload(downloadUrl.value, { files: picked.map((file) => file.id).join(',') })
   }
 }
 
@@ -448,38 +409,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
       </header>
 
-      <!-- Pending: zip is being built -->
-      <div class="processing-banner" v-if="shareIsPending">
-        <div class="processing-banner-header">
-          <Loader2 class="processing-spinner" />
-          <span>{{ $t('share.processing.title') }}</span>
-        </div>
-        <p class="processing-eta" v-if="!isOverdue">
-          {{ $t('share.processing.eta', { seconds: remainingSeconds }) }}
-        </p>
-        <p class="processing-eta overdue" v-else>
-          {{ $t('share.processing.overdue') }}
-        </p>
-        <div class="processing-progress-track">
-          <div class="processing-progress-fill" :style="{ width: progressPercent + '%' }"></div>
-        </div>
-      </div>
-
-      <!-- Failed: zip creation failed -->
-      <div class="processing-banner failed" v-if="shareIsFailed">
-        <div class="processing-banner-header">
-          <AlertTriangle class="processing-failed-icon" />
-          <span>{{ $t('share.processing.failed_title') }}</span>
-        </div>
-        <p class="processing-eta">{{ $t('share.processing.failed_message') }}</p>
-      </div>
-
       <div class="share-message" v-if="share.description">
         <h6>{{ $t('message.from', { name: splitFullName(share.user.name) }) }}</h6>
         <div class="message">{{ share.description }}</div>
       </div>
 
       <div class="browser-bar">
+        <button
+          class="pick pick-all"
+          :class="'is-' + hereState"
+          role="checkbox"
+          :aria-checked="ariaChecked(hereState)"
+          :title="hereState === 'all' ? $t('share.browse.select_none', 'Deselect all') : $t('share.browse.select_all', 'Select all')"
+          :aria-label="hereState === 'all' ? $t('share.browse.select_none', 'Deselect all') : $t('share.browse.select_all', 'Select all')"
+          @click="toggleAllHere"
+        >
+          <Check v-if="hereState === 'all'" />
+          <Minus v-else-if="hereState === 'some'" />
+        </button>
         <nav class="crumbs" :aria-label="$t('share.browse.path', 'Folder path')">
           <button class="crumb" :class="{ current: !pathParts.length }" @click="openFolder('')">
             {{ $t('share.browse.all_files', 'All files') }}
@@ -515,11 +462,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
       </div>
 
-      <div class="browser" :class="{ 'is-disabled': downloadsDisabled }">
+      <div class="browser" :class="{ 'is-picking': selectedIds.size > 0 }">
         <!-- Grid -->
         <div class="file-grid" v-if="view === 'grid'">
-          <button class="tile tile-folder" v-for="folder in folders" :key="'d:' + folder.path" @click="openFolder(folder.path)">
-            <div class="tile-preview">
+          <div
+            class="tile tile-folder"
+            :class="'is-' + selectionState(filesUnder(folder.path))"
+            v-for="folder in folders"
+            :key="'d:' + folder.path"
+          >
+            <button class="tile-preview" :title="folder.name" @click="openFolder(folder.path)">
               <img
                 v-if="folder.cover && hasThumb(folder.cover)"
                 :src="thumbSrc(folder.cover, 'medium')"
@@ -528,14 +480,26 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 @error="onThumbError(folder.cover)"
               />
               <div class="folder-badge"><Folder /></div>
-            </div>
+            </button>
+            <button
+              class="pick tile-pick"
+              :class="'is-' + selectionState(filesUnder(folder.path))"
+              role="checkbox"
+              :aria-checked="ariaChecked(selectionState(filesUnder(folder.path)))"
+              :title="$t('share.browse.select_item', 'Select {name}', { name: folder.name })"
+              :aria-label="$t('share.browse.select_item', 'Select {name}', { name: folder.name })"
+              @click="toggleFolder(folder)"
+            >
+              <Check v-if="selectionState(filesUnder(folder.path)) === 'all'" />
+              <Minus v-else-if="selectionState(filesUnder(folder.path)) === 'some'" />
+            </button>
             <div class="tile-name" :title="folder.name">{{ folder.name }}</div>
             <div class="tile-sub">
               {{ $t('share.contains.count', '{value} files', { value: folder.count }) }}
             </div>
-          </button>
+          </div>
 
-          <div class="tile" v-for="file in files" :key="file.id">
+          <div class="tile" :class="{ 'is-all': isSelected(file) }" v-for="file in files" :key="file.id">
             <button class="tile-preview" :title="file.name" @click="openFile(file)">
               <img
                 v-if="hasThumb(file)"
@@ -551,8 +515,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
               <div class="play-badge" v-if="isVideo(file) && hasThumb(file)"><Play /></div>
             </button>
             <button
+              class="pick tile-pick"
+              :class="{ 'is-all': isSelected(file) }"
+              role="checkbox"
+              :aria-checked="isSelected(file) ? 'true' : 'false'"
+              :title="$t('share.browse.select_item', 'Select {name}', { name: file.name })"
+              :aria-label="$t('share.browse.select_item', 'Select {name}', { name: file.name })"
+              @click="toggleFile(file)"
+            >
+              <Check v-if="isSelected(file)" />
+            </button>
+            <button
               class="tile-download"
-              v-if="!downloadsDisabled"
               :title="$t('share.browse.download_file', 'Download {name}', { name: file.name })"
               :aria-label="$t('share.browse.download_file', 'Download {name}', { name: file.name })"
               @click="downloadFile(file)"
@@ -566,18 +540,43 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
         <!-- List -->
         <div class="file-list" v-else>
-          <button class="file-row file-row-folder" v-for="folder in folders" :key="'d:' + folder.path" @click="openFolder(folder.path)">
-            <div class="row-thumb"><Folder /></div>
-            <div class="row-text">
-              <div class="row-name">{{ folder.name }}</div>
-              <div class="row-sub">
-                {{ $t('share.contains.count', '{value} files', { value: folder.count }) }} · {{ niceFileSize(folder.size) }}
+          <div class="file-row" v-for="folder in folders" :key="'d:' + folder.path">
+            <button
+              class="pick row-pick"
+              :class="'is-' + selectionState(filesUnder(folder.path))"
+              role="checkbox"
+              :aria-checked="ariaChecked(selectionState(filesUnder(folder.path)))"
+              :title="$t('share.browse.select_item', 'Select {name}', { name: folder.name })"
+              :aria-label="$t('share.browse.select_item', 'Select {name}', { name: folder.name })"
+              @click="toggleFolder(folder)"
+            >
+              <Check v-if="selectionState(filesUnder(folder.path)) === 'all'" />
+              <Minus v-else-if="selectionState(filesUnder(folder.path)) === 'some'" />
+            </button>
+            <button class="row-main" :title="folder.name" @click="openFolder(folder.path)">
+              <div class="row-thumb"><Folder /></div>
+              <div class="row-text">
+                <div class="row-name">{{ folder.name }}</div>
+                <div class="row-sub">
+                  {{ $t('share.contains.count', '{value} files', { value: folder.count }) }} · {{ niceFileSize(folder.size) }}
+                </div>
               </div>
-            </div>
-            <ChevronRight class="row-chevron" />
-          </button>
+              <ChevronRight class="row-chevron" />
+            </button>
+          </div>
 
           <div class="file-row" v-for="file in files" :key="file.id">
+            <button
+              class="pick row-pick"
+              :class="{ 'is-all': isSelected(file) }"
+              role="checkbox"
+              :aria-checked="isSelected(file) ? 'true' : 'false'"
+              :title="$t('share.browse.select_item', 'Select {name}', { name: file.name })"
+              :aria-label="$t('share.browse.select_item', 'Select {name}', { name: file.name })"
+              @click="toggleFile(file)"
+            >
+              <Check v-if="isSelected(file)" />
+            </button>
             <button class="row-main" :title="file.name" @click="openFile(file)">
               <div class="row-thumb">
                 <img
@@ -598,7 +597,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             </button>
             <button
               class="row-download"
-              v-if="!downloadsDisabled"
               :title="$t('share.browse.download_file', 'Download {name}', { name: file.name })"
               :aria-label="$t('share.browse.download_file', 'Download {name}', { name: file.name })"
               @click="downloadFile(file)"
@@ -610,12 +608,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </div>
 
       <div class="download-button-container">
-        <button
-          class="download-button"
-          :class="{ 'download-button-disabled': downloadsDisabled }"
-          :disabled="downloadsDisabled"
-          @click="downloadAll"
-        >
+        <template v-if="selectedFiles.length">
+          <button class="download-button" @click="downloadSelected">
+            <Download />
+            {{ $t('download.selected', 'Download {value} selected', { value: selectedFiles.length }) }}
+            <span class="download-size">{{ niceFileSize(selectedSize) }}</span>
+          </button>
+          <button class="clear-selection" @click="clearSelection">
+            {{ $t('share.browse.clear_selection', 'Clear') }}
+          </button>
+        </template>
+        <button class="download-button" v-else @click="downloadAll">
           <Download />
           {{ $t('download.files', 'Download {value} files', { value: share.file_count }) }}
         </button>
@@ -632,7 +635,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 <template v-if="previewable.length > 1"> · {{ previewIndex + 1 }} / {{ previewable.length }}</template>
               </div>
             </div>
-            <button class="preview-download" v-if="!downloadsDisabled" @click="downloadFile(previewFile)">
+            <button class="preview-download" @click="downloadFile(previewFile)">
               <Download />
               {{ $t('share.browse.download', 'Download') }}
             </button>
@@ -937,12 +940,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   min-width: 0;
 }
 
-button.tile {
-  @include plain-button;
-  display: block;
-  cursor: pointer;
-}
-
 .tile-preview {
   @include plain-button;
   position: relative;
@@ -1092,6 +1089,95 @@ button.tile {
   }
 }
 
+// ── Tick boxes ─────────────────────────────────────────────────────────────
+
+.pick {
+  @include plain-button;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--panel-text-color) 40%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    stroke-width: 3;
+  }
+
+  &:hover {
+    border-color: var(--dl-accent);
+  }
+
+  &.is-all,
+  &.is-some,
+  &.is-all:hover,
+  &.is-some:hover {
+    background: var(--dl-accent);
+    border-color: var(--dl-accent);
+    color: #fff;
+  }
+}
+
+// On a picture the box needs its own backing to stay readable
+.tile-pick {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  opacity: 0;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.7);
+    border-color: #fff;
+    color: #fff;
+  }
+
+  &.is-all,
+  &.is-some,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &.is-all,
+  &.is-some,
+  &.is-all:hover,
+  &.is-some:hover {
+    color: #fff;
+  }
+}
+
+.tile:hover .tile-pick,
+.is-picking .tile-pick {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tile-pick {
+    opacity: 1;
+  }
+}
+
+.tile.is-all .tile-preview {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+.row-pick {
+  margin-left: 14px;
+}
+
 .tile-name {
   margin-top: 8px;
   font-size: 13px;
@@ -1129,24 +1215,15 @@ button.tile {
   }
 }
 
-.row-main,
-button.file-row {
+.row-main {
   @include plain-button;
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 14px;
+  padding: 10px 14px 10px 10px;
   cursor: pointer;
-}
-
-button.file-row {
-  width: 100%;
-
-  &:hover {
-    background: var(--dl-hover);
-  }
 }
 
 .row-thumb {
@@ -1230,6 +1307,7 @@ button.file-row {
   width: 100%;
   flex-shrink: 0;
   display: flex;
+  align-items: center;
   justify-content: center;
   padding: 16px 28px 0;
   border-top: 1px solid var(--dl-line);
@@ -1246,10 +1324,30 @@ button.file-row {
   }
 }
 
-.download-button-disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
+.download-size {
+  font-weight: 400;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+// No room for the size beside the label on a phone
+@media (max-width: 480px) {
+  .download-size {
+    display: none;
+  }
+}
+
+.clear-selection {
+  @include plain-button;
+  margin-left: 16px;
+  font-size: 14px;
+  color: var(--dl-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--panel-text-color);
+    text-decoration: underline;
+  }
 }
 
 // ── Password ───────────────────────────────────────────────────────────────
@@ -1300,78 +1398,6 @@ button.file-row {
 
 .error-message {
   margin-top: -24px;
-}
-
-// ── Pending / failed processing banner ─────────────────────────────────────
-
-.processing-banner {
-  align-self: stretch;
-  flex-shrink: 0;
-  margin: 0 28px 16px;
-  padding: 14px 18px;
-  border: 1px solid var(--dl-accent-line);
-  border-radius: 10px;
-  background: var(--dl-accent-soft);
-
-  .processing-spinner {
-    color: var(--dl-accent);
-  }
-
-  &.failed {
-    border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
-    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
-
-    .processing-failed-icon {
-      color: var(--color-danger);
-    }
-  }
-}
-
-.processing-banner-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  margin-bottom: 6px;
-}
-
-.processing-spinner {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  animation: spin 1.2s linear infinite;
-}
-
-.processing-failed-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.processing-eta {
-  font-size: 0.85rem;
-  opacity: 0.8;
-  margin: 0 0 10px 28px;
-
-  &.overdue {
-    font-style: italic;
-  }
-}
-
-.processing-progress-track {
-  height: 4px;
-  background: var(--dl-accent-line);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-left: 28px;
-}
-
-.processing-progress-fill {
-  height: 100%;
-  background: var(--dl-accent);
-  border-radius: 2px;
-  transition: width 0.8s ease;
 }
 
 // ── Preview ────────────────────────────────────────────────────────────────

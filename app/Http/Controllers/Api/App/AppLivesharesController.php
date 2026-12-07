@@ -1248,57 +1248,26 @@ class AppLivesharesController extends Controller
             );
         }
 
-        // Multiple files -- create a temporary zip
-        $tempDir = storage_path('app/liveshares/tmp');
-        if (!is_dir($tempDir)) {
-            mkdir($tempDir, 0755, true);
-        }
-
-        $zipFilename = $liveshare->long_id . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.zip';
-        $zipPath = $tempDir . '/' . $zipFilename;
-
-        $zip = new \ZipArchive();
-        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'LIVESHARE_FILE_NOT_FOUND',
-                'message' => 'Failed to create zip archive'
-            ], 500);
-        }
-
+        // Multiple files -- a zip written as it is sent, nothing built on disk
         $basePath = storage_path('app/liveshares/' . $liveshare->id);
         $realBase = realpath($basePath);
-        $usedNames = [];
-        $addedCount = 0;
+        $items = [];
 
         foreach ($files as $file) {
-            $filePath = $basePath . '/' . $file->full_path;
-            $realFile = realpath($filePath);
+            $realFile = realpath($basePath . '/' . $file->full_path);
 
-            if (!$realBase || !$realFile || !str_starts_with($realFile, $realBase . '/') || !file_exists($realFile)) {
+            if (!$realBase || !$realFile || !str_starts_with($realFile, $realBase . '/') || !is_file($realFile)) {
                 continue;
             }
 
-            // Deduplicate names within the zip
-            $entryName = $file->original_name ?? $file->name;
-            if (isset($usedNames[$entryName])) {
-                $ext = pathinfo($entryName, PATHINFO_EXTENSION);
-                $nameWithout = pathinfo($entryName, PATHINFO_FILENAME);
-                $counter = $usedNames[$entryName] + 1;
-                $usedNames[$entryName] = $counter;
-                $entryName = $nameWithout . '_' . $counter . ($ext ? '.' . $ext : '');
-            } else {
-                $usedNames[$entryName] = 1;
-            }
-
-            $zip->addFile($realFile, $entryName);
-            $addedCount++;
+            $items[] = [
+                'path' => $realFile,
+                'name' => $file->original_name ?? $file->name,
+                'mtime' => $file->created_at ? $file->created_at->getTimestamp() : 0,
+            ];
         }
 
-        $zip->close();
-
-        if ($addedCount === 0) {
-            @unlink($zipPath);
+        if (count($items) === 0) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'LIVESHARE_FILE_NOT_FOUND',
@@ -1308,9 +1277,7 @@ class AppLivesharesController extends Controller
 
         $downloadName = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $liveshare->name) . '.zip';
 
-        return response()->download($zipPath, $downloadName, [
-            'Content-Type' => 'application/zip',
-        ])->deleteFileAfterSend(true);
+        return app(\App\Services\ShareDownloads::class)->looseZipResponse($request, $items, $downloadName);
     }
 
     /**

@@ -9,7 +9,6 @@ use App\Models\Share;
 use App\Models\File;
 use App\Models\Setting;
 use App\Models\UploadSession;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 use ZipArchive;
@@ -17,24 +16,13 @@ use ZipArchive;
 /**
  * End-to-end test suite for the add-files-to-share feature.
  *
- * Tests use QUEUE_CONNECTION=sync (set in phpunit.xml) so CreateShareZip
- * runs inline, giving us accurate 'ready'/'failed' state without fakes.
- * Queue::fake() is used only in the tests that deliberately need 'pending'.
+ * Shares are not zipped on disk. Added files stay loose in the share folder,
+ * a single file downloads as itself, and "download all" is a zip written as
+ * it is sent. The tests read that zip back out of the response.
  *
- * Download responses fall into two categories:
- *   - response()->download()   → BinaryFileResponse  (zip download-all)
- *   - response()->stream()     → StreamedResponse    (single file from zip)
- *
- * BinaryFileResponse::getContent() returns false in tests.  We verify zip
- * integrity by inspecting the file on disk rather than through the HTTP layer.
- *
- * StreamedResponse requires ->streamedContent() to capture bytes in tests.
- *
- * Known bugs exposed by this suite (marked CURRENT BEHAVIOUR):
- *   - test_individual_file_download_while_pending_returns_400_not_ready
- *     → downloadFile() returns raw JSON 400 while zip rebuilds; no UX signal
- *   - test_download_all_while_pending_returns_pending_view
- *     → the pending.blade.php view requires UI settings to be seeded
+ * A share made before that change may still be packed in a zip; adding files
+ * to one unpacks it first. makeShareWithDiskFiles() builds multi-file shares
+ * that way round (folder and zip both present) to cover it.
  */
 class AddFilesEndToEndTest extends TestCase
 {
@@ -54,8 +42,7 @@ class AddFilesEndToEndTest extends TestCase
             ['value' => '0', 'group' => 'emails']
         );
 
-        // Seed the UI settings required by shares/pending.blade.php and
-        // shares/failed.blade.php (getSettings() reads group LIKE 'ui%').
+        // Seed the UI settings required by shares/failed.blade.php (getSettings() reads group LIKE 'ui%').
         $uiDefaults = [
             'application_name'    => 'Erugo Test',
             'css_primary_color'   => '#000000',
@@ -133,7 +120,7 @@ class AddFilesEndToEndTest extends TestCase
             ]);
         }
 
-        // Multi-file shares start with a pre-built zip (status='ready').
+        // Multi-file shares start with the zip an older version left behind.
         if (count($files) > 1) {
             $zipPath = storage_path('app/shares/' . $owner->id . '/' . $longId . '.zip');
             $this->buildZip($shareDir, $zipPath);
@@ -200,10 +187,39 @@ class AddFilesEndToEndTest extends TestCase
         $zip->close();
     }
 
-    /** Path to the zip that CreateShareZip produces for a given share. */
+    /** Path of the zip an older version kept for a multi-file share. */
     private function zipPath(Share $share): string
     {
         return storage_path('app/shares/' . $share->user_id . '/' . $share->long_id . '.zip');
+    }
+
+    /**
+     * Download the whole share and return what is in the zip that comes
+     * back, as entry name => content.
+     */
+    private function downloadedZip(Share $share): array
+    {
+        $response = $this->get("/api/shares/{$share->long_id}/download");
+        $response->assertStatus(200);
+        $this->assertStringContainsString('zip', $response->headers->get('Content-Type', ''),
+            'Download-all must serve a zip content type');
+
+        $body = $response->streamedContent();
+        $this->assertEquals((int) $response->headers->get('Content-Length'), strlen($body),
+            'Content-Length must match the bytes sent');
+
+        $tmp = tempnam(sys_get_temp_dir(), 'erugo-zip-test');
+        file_put_contents($tmp, $body);
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($tmp, ZipArchive::CHECKCONS) === true, 'Downloaded zip must be openable');
+        $entries = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $entries[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+        }
+        $zip->close();
+        unlink($tmp);
+
+        return $entries;
     }
 
     private function recursiveDelete(string $path): void
@@ -222,20 +238,15 @@ class AddFilesEndToEndTest extends TestCase
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // Download behaviour during zip rebuild (status = 'pending')
+    // Nothing to wait for after adding files
     // ──────────────────────────────────────────────────────────────────────────
 
     /**
-     * While status = 'pending' (zip is rebuilding), downloading an individual
-     * file from a multi-file share returns a raw JSON 400 error.
-     *
-     * CURRENT BEHAVIOUR — documented here so that a UX improvement (e.g. 202
-     * Accepted with a "processing" body) will require an explicit test update.
+     * There is no zip to rebuild, so the share stays 'ready' and its files
+     * download straight after more are added.
      */
-    public function test_individual_file_download_while_pending_returns_400_not_ready(): void
+    public function test_individual_file_downloads_straight_after_adding_files(): void
     {
-        Queue::fake(); // Keep status at 'pending'
-
         $owner  = $this->makeUser();
         $share  = $this->makeShareWithDiskFiles($owner, [
             ['name' => 'alpha.txt', 'content' => 'alpha'],
@@ -247,28 +258,15 @@ class AddFilesEndToEndTest extends TestCase
             ->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$upload]]);
 
         $share->refresh();
-        $this->assertEquals('pending', $share->status, 'Precondition: share must be pending');
+        $this->assertEquals('ready', $share->status);
 
         $response = $this->get("/api/shares/{$share->long_id}/download/file/alpha.txt");
-
-        // CURRENT BEHAVIOUR: raw JSON 400 — no UX signal to the end user
-        $this->assertEquals(400, $response->getStatusCode(),
-            'downloadFile() returns 400 JSON while status=pending (current behaviour)');
-        $response->assertJson(['error' => 'Share is not ready']);
+        $response->assertStatus(200);
+        $this->assertEquals('alpha', $response->streamedContent());
     }
 
-    /**
-     * While status = 'pending', download-all must render the pending view (200
-     * HTML), not an error page.
-     *
-     * withoutVite() suppresses the @vite() directive so the view renders in
-     * the test environment without a pre-built asset manifest.
-     */
-    public function test_download_all_while_pending_returns_pending_view(): void
+    public function test_download_all_works_straight_after_adding_files(): void
     {
-        Queue::fake();
-        $this->withoutVite();
-
         $owner  = $this->makeUser();
         $share  = $this->makeShareWithDiskFiles($owner, [
             ['name' => 'one.txt', 'content' => 'one'],
@@ -280,13 +278,11 @@ class AddFilesEndToEndTest extends TestCase
             ->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$upload]]);
 
         $share->refresh();
-        $this->assertEquals('pending', $share->status, 'Precondition: share must be pending');
+        $this->assertEquals('ready', $share->status);
 
-        $response = $this->get("/api/shares/{$share->long_id}/download");
-
-        $response->assertStatus(200);
-        $this->assertStringNotContainsString('"error"', $response->getContent(),
-            'Pending download-all must render HTML pending view, not a JSON error');
+        $entries = $this->downloadedZip($share);
+        ksort($entries);
+        $this->assertSame(['one.txt' => 'one', 'three.txt' => 'three', 'two.txt' => 'two'], $entries);
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -294,8 +290,8 @@ class AddFilesEndToEndTest extends TestCase
     // ──────────────────────────────────────────────────────────────────────────
 
     /**
-     * After adding a file to a single-file share, the zip job must complete
-     * and the share must be 'ready'.
+     * After adding a file to a single-file share, the share must still be
+     * 'ready'.
      */
     public function test_add_file_to_single_file_share_transitions_to_ready(): void
     {
@@ -312,7 +308,7 @@ class AddFilesEndToEndTest extends TestCase
 
         $share->refresh();
         $this->assertEquals('ready', $share->status,
-            'Share must be ready after zip job runs synchronously');
+            'Share must stay ready: nothing is zipped ahead of time');
         $this->assertEquals(2, $share->file_count);
     }
 
@@ -405,10 +401,7 @@ class AddFilesEndToEndTest extends TestCase
 
     /**
      * Download-all must return 200 with Content-Type application/zip and
-     * produce a valid zip that contains every file.
-     *
-     * We verify the zip on disk rather than through the HTTP response because
-     * BinaryFileResponse::getContent() returns false in Laravel's test client.
+     * a valid zip that contains every file.
      */
     public function test_download_all_zip_is_valid_and_contains_all_files(): void
     {
@@ -424,33 +417,15 @@ class AddFilesEndToEndTest extends TestCase
         $share->refresh();
         $this->assertEquals('ready', $share->status);
 
-        // Assert the download route returns 200 with a zip content type.
-        $response = $this->get("/api/shares/{$share->long_id}/download");
-        $response->assertStatus(200);
-        $this->assertStringContainsString('zip', $response->headers->get('Content-Type', ''),
-            'Download-all must serve a zip content type');
-
-        // Verify the zip on disk directly — more reliable than capturing binary
-        // content via BinaryFileResponse in the test HTTP client.
-        $zipPath = $this->zipPath($share);
-        $this->assertFileExists($zipPath, 'Zip file must exist on disk after rebuild');
-        $this->assertGreaterThan(0, filesize($zipPath), 'Zip file must not be empty');
-
-        $zip = new ZipArchive();
-        $this->assertTrue($zip->open($zipPath) === true, 'Zip archive must be openable');
-
-        $entries = [];
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $entries[] = $zip->getNameIndex($i);
-        }
-        $zip->close();
+        $entries = array_keys($this->downloadedZip($share));
 
         $this->assertContains('first.txt', $entries,  'Zip must contain the original file');
         $this->assertContains('second.txt', $entries, 'Zip must contain the newly added file');
+        $this->assertFileDoesNotExist($this->zipPath($share), 'No zip is kept on disk');
     }
 
     /**
-     * The zip on disk must contain files with the exact content that was uploaded.
+     * The downloaded zip must contain files with the exact content that was uploaded.
      */
     public function test_zip_content_integrity_after_add_files(): void
     {
@@ -469,15 +444,12 @@ class AddFilesEndToEndTest extends TestCase
         $share->refresh();
         $this->assertEquals('ready', $share->status);
 
-        $zip = new ZipArchive();
-        $zip->open($this->zipPath($share));
+        $entries = $this->downloadedZip($share);
 
-        $this->assertEquals($originalContent, $zip->getFromName('orig.txt'),
+        $this->assertEquals($originalContent, $entries['orig.txt'] ?? null,
             'Original file content inside zip must be intact');
-        $this->assertEquals($addedContent, $zip->getFromName('added.txt'),
+        $this->assertEquals($addedContent, $entries['added.txt'] ?? null,
             'Added file content inside zip must be intact');
-
-        $zip->close();
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -485,10 +457,10 @@ class AddFilesEndToEndTest extends TestCase
     // ──────────────────────────────────────────────────────────────────────────
 
     /**
-     * Adding a file to a share that already has 2+ files must rebuild the zip
-     * and all files (old + new) must be individually downloadable.
+     * Adding a file to a share that already has 2+ files must leave all
+     * files (old + new) must be individually downloadable.
      */
-    public function test_add_file_to_multi_file_share_rebuilds_zip_with_all_files(): void
+    public function test_add_file_to_multi_file_share_keeps_all_files_downloadable(): void
     {
         $owner  = $this->makeUser();
         $share  = $this->makeShareWithDiskFiles($owner, [
@@ -508,17 +480,18 @@ class AddFilesEndToEndTest extends TestCase
         foreach (['one.txt' => 'one', 'two.txt' => 'two', 'three.txt' => 'three'] as $name => $expectedContent) {
             $response = $this->get("/api/shares/{$share->long_id}/download/file/{$name}");
             $this->assertEquals(200, $response->getStatusCode(),
-                "File {$name} must return 200 after rebuild");
+                "File {$name} must return 200 after adding a file");
             $this->assertEquals($expectedContent, $response->streamedContent(),
                 "File {$name} content must be correct");
         }
     }
 
     /**
-     * The old zip must be replaced (new mtime) when files are added — reusing
-     * the stale zip would serve data that's missing the new file.
+     * A share still packed in a zip from an older version is unpacked when
+     * files are added, and the old zip is removed: it would be missing the
+     * new file.
      */
-    public function test_old_zip_is_replaced_after_adding_file(): void
+    public function test_old_zip_is_unpacked_and_removed_when_adding_a_file(): void
     {
         $owner  = $this->makeUser();
         $share  = $this->makeShareWithDiskFiles($owner, [
@@ -528,16 +501,20 @@ class AddFilesEndToEndTest extends TestCase
 
         $zipPath = $this->zipPath($share);
         $this->assertFileExists($zipPath, 'Precondition: initial zip must exist');
-        $oldMtime = filemtime($zipPath);
-        sleep(1); // Guarantee mtime differs
+        // As an older version left it: the zip and no folder.
+        $this->recursiveDelete(storage_path('app/shares/' . $share->path));
 
         $upload = $this->makeUploadSession($owner, 'c.txt', 'ccc');
         $this->actingAs($owner, 'sanctum')
-            ->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$upload]]);
+            ->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$upload]])
+            ->assertStatus(200);
 
         clearstatcache();
-        $this->assertGreaterThan($oldMtime, filemtime($zipPath),
-            'Zip must be recreated (new mtime) — stale zip would be missing the new file');
+        $this->assertFileDoesNotExist($zipPath, 'The old zip must go once its files are unpacked');
+
+        $entries = $this->downloadedZip($share);
+        ksort($entries);
+        $this->assertSame(['a.txt' => 'aaa', 'b.txt' => 'bbb', 'c.txt' => 'ccc'], $entries);
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -545,17 +522,12 @@ class AddFilesEndToEndTest extends TestCase
     // ──────────────────────────────────────────────────────────────────────────
 
     /**
-     * If the zip job fails (source dir missing), the File DB records must
-     * survive.  Data loss is worse than an error state.
+     * Adding a file must never lose the File record of one that was there.
      */
-    public function test_if_zip_creation_fails_file_records_are_preserved(): void
+    public function test_file_records_are_preserved_after_add_files(): void
     {
         $owner = $this->makeUser();
 
-        // Share whose directory will NOT be pre-created — addFilesToShare
-        // creates it with mkdir, then the job will run and process what's there.
-        // To force a failure we'll instead use a share that transitions to
-        // 'pending' and verify file records remain regardless of job outcome.
         $share  = $this->makeShareWithDiskFiles($owner, [
             ['name' => 'existing.txt', 'content' => 'keep me'],
         ]);
@@ -565,18 +537,16 @@ class AddFilesEndToEndTest extends TestCase
             ->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$upload]])
             ->assertStatus(200);
 
-        // Regardless of whether the zip job succeeded or failed, both File
-        // records must exist in the database.
         $fileCount = File::where('share_id', $share->id)->count();
         $this->assertEquals(2, $fileCount,
             'Both File records must exist after add-files — file records must never be lost');
     }
 
     /**
-     * After adding a file, both files must end up in the rebuilt zip with the
-     * right contents. The loose copies are removed once the zip is built.
+     * After adding a file, both files stay loose in the share folder and no
+     * zip is built on disk.
      */
-    public function test_added_files_end_up_in_the_zip_and_loose_copies_are_removed(): void
+    public function test_added_files_stay_loose_and_no_zip_is_built(): void
     {
         $owner  = $this->makeUser();
         $share  = $this->makeShareWithDiskFiles($owner, [
@@ -588,13 +558,10 @@ class AddFilesEndToEndTest extends TestCase
             ->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$upload]])
             ->assertStatus(200);
 
-        $this->assertDirectoryDoesNotExist(storage_path('app/shares/' . $share->path));
-
-        $zip = new ZipArchive();
-        $this->assertTrue($zip->open($this->zipPath($share)) === true, 'Zip archive must be openable');
-        $this->assertEquals('do not lose this', $zip->getFromName('keep-me.txt'));
-        $this->assertEquals('also important', $zip->getFromName('also-keep.txt'));
-        $zip->close();
+        $folder = storage_path('app/shares/' . $share->path);
+        $this->assertStringEqualsFile($folder . '/keep-me.txt', 'do not lose this');
+        $this->assertStringEqualsFile($folder . '/also-keep.txt', 'also important');
+        $this->assertFileDoesNotExist($this->zipPath($share));
     }
 
     /**
@@ -643,10 +610,10 @@ class AddFilesEndToEndTest extends TestCase
     // ──────────────────────────────────────────────────────────────────────────
 
     /**
-     * The zip produced by CreateShareZip must pass ZipArchive's own integrity
-     * check: every File DB record must resolve via locateName in the archive.
+     * The downloaded zip must pass ZipArchive's consistency check (done in
+     * downloadedZip) and hold an entry for every File record.
      */
-    public function test_zip_created_by_add_files_passes_integrity_check(): void
+    public function test_downloaded_zip_has_an_entry_for_every_file(): void
     {
         $owner  = $this->makeUser();
         $share  = $this->makeShareWithDiskFiles($owner, [
@@ -661,22 +628,14 @@ class AddFilesEndToEndTest extends TestCase
         $this->assertEquals('ready', $share->status,
             'Precondition: share must be ready');
 
-        $zipPath = $this->zipPath($share);
-        $this->assertFileExists($zipPath, 'Zip file must exist on disk');
-        $this->assertGreaterThan(0, filesize($zipPath), 'Zip file must not be empty');
-
-        $zip = new ZipArchive();
-        $this->assertTrue($zip->open($zipPath) === true, 'Zip archive must be openable');
+        $entries = $this->downloadedZip($share);
 
         $share->load('files');
         foreach ($share->files as $file) {
             $entry = $file->full_path ? $file->full_path . '/' . $file->name : $file->name;
-            $this->assertNotFalse(
-                $zip->locateName($entry),
-                "File '{$entry}' (id={$file->id}) must be present in the zip archive"
-            );
+            $this->assertArrayHasKey($entry, $entries,
+                "File '{$entry}' (id={$file->id}) must be present in the zip archive");
         }
-        $zip->close();
     }
 
     // ──────────────────────────────────────────────────────────────────────────
