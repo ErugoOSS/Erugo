@@ -466,6 +466,24 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+
+            // Notification channels (webhooks, ntfy and so on). See the migration.
+            [
+                'key' => 'notification_channels_user_enabled',
+                'value' => 'true',
+                'previous_value' => null,
+                'group' => 'system.notifications',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'notification_channels_allow_private',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.notifications',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Self-registration settings
             [
                 'key' => 'self_registration_enabled',

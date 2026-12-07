@@ -294,6 +294,26 @@ Route::group([], function ($router) {
     Route::get('/favicon', [SettingsController::class, 'getFavicon'])->name('settings.getFavicon');
 });
 
+// ---- Notification channels (webhooks, ntfy, Gotify, Discord, Slack) ----
+// Server-wide channels come first so "instance" isn't read as a channel id.
+Route::group(['prefix' => 'notification-channels/instance', 'middleware' => ['auth', Admin::class]], function ($router) {
+    Route::get('/', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceIndex'])->name('notification-channels.instance.index');
+    Route::post('/', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceStore'])->name('notification-channels.instance.store');
+    Route::put('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceUpdate'])->whereNumber('id')->name('notification-channels.instance.update');
+    Route::delete('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceDestroy'])->whereNumber('id')->name('notification-channels.instance.destroy');
+    Route::post('/{id}/test', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceTest'])->whereNumber('id')->middleware('throttle:10,1')->name('notification-channels.instance.test');
+});
+
+// The signed-in user's own channels
+Route::group(['prefix' => 'notification-channels', 'middleware' => ['auth']], function ($router) {
+    Route::get('/', [\App\Http\Controllers\NotificationChannelsController::class, 'index'])->name('notification-channels.index');
+    Route::post('/', [\App\Http\Controllers\NotificationChannelsController::class, 'store'])->name('notification-channels.store');
+    Route::put('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'update'])->whereNumber('id')->name('notification-channels.update');
+    Route::delete('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'destroy'])->whereNumber('id')->name('notification-channels.destroy');
+    Route::post('/{id}/test', [\App\Http\Controllers\NotificationChannelsController::class, 'test'])->whereNumber('id')->middleware('throttle:10,1')->name('notification-channels.test');
+});
+// ---- end of notification channels ----
+
 // Live-share routes 404 unless ERUGO_LIVESHARES is on.
 Route::middleware(LivesharesAvailable::class)->group(function () {
 
