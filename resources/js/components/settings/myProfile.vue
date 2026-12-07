@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, defineExpose, nextTick, computed } from 'vue'
 import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider } from '../../api'
-import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck, LayoutPanelLeft } from 'lucide-vue-next'
+import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck, LayoutPanelLeft, Bell } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
 import { store } from '../../store'
@@ -13,6 +13,8 @@ import { useBusy } from '../../composables/useBusy'
 import SectionTabs from './SectionTabs.vue'
 import TwoFactorSettings from './TwoFactorSettings.vue'
 import UploadLayoutPreferences from './UploadLayoutPreferences.vue'
+import NotificationChannels from './NotificationChannels.vue'
+import { useSetting } from '../../composables/useSetting'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
@@ -36,6 +38,13 @@ const emailChanging = computed(
   () => !!profile.value && (profile.value.email || '').trim().toLowerCase() !== savedEmail.value
 )
 const firstError = (e) => (Array.isArray(e) ? e[0] : e)
+
+// Notification channels are for admins, and for everyone else unless an admin
+// has turned them off. Restricted users have no shares to be told about.
+const { value: userChannelsEnabled } = useSetting('notification_channels_user_enabled', 'system.notifications', true)
+const showNotifications = computed(
+  () => !store.isRestricted() && (store.isAdmin() || userChannelsEnabled.value !== false)
+)
 
 onMounted(async () => {
   await loadEverything()
@@ -170,7 +179,10 @@ const sectionTabs = computed(() => [
   // Restricted users never see the upload page
   ...(store.isRestricted()
     ? []
-    : [{ key: 'upload_layout', icon: LayoutPanelLeft, label: t.value('upload_layout.profile_tab') }])
+    : [{ key: 'upload_layout', icon: LayoutPanelLeft, label: t.value('upload_layout.profile_tab') }]),
+  ...(showNotifications.value
+    ? [{ key: 'notifications', icon: Bell, label: t.value('notification_channels.title') }]
+    : [])
 ])
 const { activeSection, selectSection } = useSectionTabs('myProfile', sectionTabs)
 
@@ -343,6 +355,21 @@ const handleUnlinkProvider = async (provider) => {
             <div class="section-help">
               <h6>{{ $t('upload_layout.profile_tab') }}</h6>
               <p>{{ $t('upload_layout.profile_description') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-5 sp-section" v-if="showNotifications" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
+          <div class="col-12 col-md-7 pe-0 ps-0 ps-md-3">
+            <div class="setting-group" id="notifications">
+              <NotificationChannels scope="user" />
+            </div>
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
+              <h6>{{ $t('notification_channels.title') }}</h6>
+              <p>{{ $t('notification_channels.description') }}</p>
+              <p>{{ $t('notification_channels.webhook_help') }}</p>
             </div>
           </div>
         </div>
