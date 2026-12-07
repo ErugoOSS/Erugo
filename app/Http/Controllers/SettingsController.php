@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use App\Utils\FileHelper;
 use App\Services\SettingsService;
+use App\Services\LicenceService;
 class SettingsController extends Controller
 {
     /**
@@ -93,6 +94,12 @@ class SettingsController extends Controller
 
                 $value = $settingData['value'] ?? null;
 
+                if (in_array($setting->key, ['licence', 'licence_key', 'licence_status'], true)) {
+                    $this->writeLicenceSetting($setting->key, $value, !empty($settingData['clear']));
+                    $savedSettings[] = $setting->fresh();
+                    continue;
+                }
+
                 // Older versions of the settings screen sent empty values as
                 // the text "null". A browser tab still running that code can
                 // keep doing so, so store it as a real null.
@@ -156,6 +163,55 @@ class SettingsController extends Controller
             'data' => [
                 'settings' => SettingAccess::forResponse($savedSettings),
             ]
+        ]);
+    }
+
+    /**
+     * The licence settings go through LicenceService, which works out whether
+     * the admin pasted a licence key or a licence string and stores the key
+     * encrypted.
+     */
+    private function writeLicenceSetting(string $key, ?string $value, bool $clear): void
+    {
+        $licence = app(LicenceService::class);
+        $value = trim((string) $value);
+
+        // The licence box on the settings screen.
+        if ($key === 'licence_key') {
+            if ($clear) {
+                $licence->submit('');
+            } elseif ($value !== '') {
+                $licence->submit($value);
+            }
+            return;
+        }
+
+        // The settings screen sends "licence" back with every save. Once a key
+        // is in charge of it that copy may be out of date, so it is ignored.
+        // A screen from before licence keys can still paste one here.
+        if ($key === 'licence' && (!$licence->hasKey() || LicenceService::looksLikeKey($value))) {
+            $licence->submit($value);
+        }
+
+        // licence_status is only ever written by the server.
+    }
+
+    public function licenceStatus()
+    {
+        return response()->json([
+            'status' => 'success',
+            'data' => app(LicenceService::class)->status(),
+        ]);
+    }
+
+    public function refreshLicence()
+    {
+        $licence = app(LicenceService::class);
+        $licence->refresh();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $licence->status(),
         ]);
     }
 
