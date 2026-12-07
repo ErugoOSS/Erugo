@@ -21,6 +21,9 @@ class UploadNameCollisionTest extends TestCase
 
     private User $user;
 
+    /** Temp files and share folders this test created, removed in tearDown. */
+    private array $createdPaths = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,9 +38,12 @@ class UploadNameCollisionTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['app/shares/' . $this->user->id, 'app/uploads'] as $dir) {
-            $path = storage_path($dir);
-            \Illuminate\Support\Facades\File::deleteDirectory($path);
+        foreach ($this->createdPaths as $path) {
+            if (is_dir($path)) {
+                \Illuminate\Support\Facades\File::deleteDirectory($path);
+            } elseif (is_file($path)) {
+                unlink($path);
+            }
         }
         parent::tearDown();
     }
@@ -54,6 +60,7 @@ class UploadNameCollisionTest extends TestCase
             mkdir(storage_path('app/uploads'), 0755, true);
         }
         file_put_contents(storage_path('app/' . $tempPath), $content);
+        $this->createdPaths[] = storage_path('app/' . $tempPath);
 
         $file = File::create([
             'name' => \App\Utils\FileHelper::sanitizeFilename($originalName),
@@ -97,7 +104,10 @@ class UploadNameCollisionTest extends TestCase
             'expiry_date' => now()->addDays(7)->toIso8601String(),
         ])->assertOk();
 
-        return Share::where('long_id', $response->json('data.share.long_id'))->firstOrFail();
+        $share = Share::where('long_id', $response->json('data.share.long_id'))->firstOrFail();
+        $this->createdPaths[] = storage_path('app/shares/' . $share->path);
+
+        return $share;
     }
 
     private function onDisk(Share $share, string $relative): ?string
@@ -132,5 +142,24 @@ class UploadNameCollisionTest extends TestCase
         $this->assertSame(['a_.txt', 'a_-1.txt'], $names);
         $this->assertSame('first', $this->onDisk($share, 'a_.txt'));
         $this->assertSame('second', $this->onDisk($share, 'a_-1.txt'));
+    }
+
+    public function test_long_names_that_collide_stay_within_the_filename_limit(): void
+    {
+        // Both are cut to the same 255-byte name when sanitised.
+        $share = $this->createShare([
+            str_repeat('x', 260) . 'A.txt' => 'first',
+            str_repeat('x', 260) . 'B.txt' => 'second',
+        ]);
+
+        $names = $share->files()->orderBy('id')->pluck('name')->all();
+        $this->assertCount(2, $names);
+        $this->assertNotSame($names[0], $names[1]);
+        foreach ($names as $name) {
+            $this->assertLessThanOrEqual(255, strlen($name));
+            $this->assertStringEndsWith('.txt', $name);
+        }
+        $this->assertSame('first', $this->onDisk($share, $names[0]));
+        $this->assertSame('second', $this->onDisk($share, $names[1]));
     }
 }

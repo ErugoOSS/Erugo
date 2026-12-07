@@ -741,7 +741,12 @@ class UploadsController extends Controller
     })->values();
   }
 
-  /** $name if nothing exists at $dir/$name yet, otherwise "name-1.ext", "name-2.ext", … */
+  /**
+   * $name if nothing exists at $dir/$name yet, otherwise "name-1.ext",
+   * "name-2.ext", … Sanitised names can already be 255 bytes long (the usual
+   * filesystem limit, and a common reason for two names to collide), so the
+   * base is shortened to keep the suffixed name within it.
+   */
   private function freeFilename(string $dir, string $name): string
   {
     if (!file_exists($dir . '/' . $name) && !is_link($dir . '/' . $name)) {
@@ -750,7 +755,8 @@ class UploadsController extends Controller
     $ext  = pathinfo($name, PATHINFO_EXTENSION);
     $base = $ext === '' ? $name : substr($name, 0, -strlen($ext) - 1);
     for ($i = 1; ; $i++) {
-      $candidate = $base . '-' . $i . ($ext === '' ? '' : '.' . $ext);
+      $suffix    = '-' . $i . ($ext === '' ? '' : '.' . $ext);
+      $candidate = substr($base, 0, max(1, 255 - strlen($suffix))) . $suffix;
       if (!file_exists($dir . '/' . $candidate) && !is_link($dir . '/' . $candidate)) {
         return $candidate;
       }
