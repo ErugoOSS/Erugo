@@ -223,6 +223,35 @@ class NotificationChannelsApiTest extends TestCase
         $this->assertSame('new-token', NotificationChannel::find($id)->config['token']);
     }
 
+    public function test_ntfy_can_switch_from_a_token_to_a_username_and_password(): void
+    {
+        $user = $this->user();
+        $id = $this->actingAs($user, 'api')->postJson('/api/notification-channels', $this->ntfy())->json('data.channel.id');
+
+        // The form is told which fields belong to which way of signing in.
+        $ntfy = collect($this->getJson('/api/notification-channels')->json('data.types'))->firstWhere('type', 'ntfy');
+        $auth = array_column($ntfy['fields'], 'auth', 'name');
+        $this->assertSame(['url' => null, 'topic' => null, 'token' => 'token', 'username' => 'password', 'password' => 'password', 'priority' => null], $auth);
+
+        // What the form sends when the choice changes: the old token is
+        // cleared, so it isn't left behind and used in place of the password.
+        $this->putJson("/api/notification-channels/{$id}", [
+            'config' => ['url' => 'https://ntfy.example.com', 'topic' => 'erugo', 'username' => 'dean', 'password' => 'pw'],
+            'clear_secrets' => ['token'],
+        ])->assertOk()
+            ->assertJsonPath('data.channel.secrets.token', false)
+            ->assertJsonPath('data.channel.secrets.password', true)
+            ->assertJsonPath('data.channel.config.username', 'dean');
+        $this->assertSame(['url', 'topic', 'username', 'password'], array_keys(NotificationChannel::find($id)->config));
+
+        // And back to no sign-in at all.
+        $this->putJson("/api/notification-channels/{$id}", [
+            'config' => ['url' => 'https://ntfy.example.com', 'topic' => 'erugo', 'username' => ''],
+            'clear_secrets' => ['token', 'password'],
+        ])->assertOk();
+        $this->assertSame(['url', 'topic'], array_keys(NotificationChannel::find($id)->config));
+    }
+
     public function test_a_user_cannot_read_or_change_someone_elses_channel(): void
     {
         $owner = $this->user();

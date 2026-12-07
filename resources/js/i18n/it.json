@@ -466,22 +466,19 @@
     "none": "Ancora nessun canale.",
     "limit_reached": "Hai {count} canali, che è il massimo.",
     "add": "Aggiungi canale",
-    "edit": "Modifica canale",
     "save": "Salva canale",
     "delete": "Elimina canale",
     "send_test": "Invia prova",
-    "turn_on": "Attiva",
-    "turn_off": "Disattiva",
-    "column_name": "Nome",
-    "column_events": "Invia quando",
-    "column_status": "Stato",
-    "type_label": "Tipo",
     "name_label": "Nome",
     "name_placeholder": "Per esempio: Il mio telefono",
     "events_label": "Invia una notifica quando",
     "enabled_label": "Attivo",
     "secret_saved": "Salvato. Lascia vuoto per mantenerlo.",
     "secret_remove": "Rimuovi il valore salvato",
+    "new_channel": "Nuovo canale",
+    "unsaved": "Modifiche non salvate",
+    "choose_type": "Scegli un tipo da aggiungere",
+    "test_needs_save": "Salva le modifiche prima di inviare una prova.",
     "private_not_allowed": "Gli indirizzi di una rete privata, come localhost o 192.168.x.x, non sono consentiti.",
     "saved": "Canale salvato",
     "deleted": "Canale eliminato",
@@ -512,6 +509,13 @@
       "never": "Ancora nessun invio",
       "off": "Disattivato"
     },
+    "auth": {
+      "label": "Accesso",
+      "none": "Nessuno",
+      "token": "Token di accesso",
+      "password": "Nome utente e password",
+      "hint": "Serve solo se l'argomento è protetto."
+    },
     "field": {
       "webhook": {
         "url": "Indirizzo di destinazione",
@@ -521,9 +525,9 @@
       "ntfy": {
         "url": "Indirizzo del server",
         "topic": "Argomento",
-        "token": "Token di accesso (facoltativo)",
-        "username": "Nome utente (facoltativo)",
-        "password": "Password (facoltativa)",
+        "token": "Token di accesso",
+        "username": "Nome utente",
+        "password": "Password",
         "priority": "Priorità, da 1 a 5 (facoltativa)"
       },
       "gotify": {
@@ -544,8 +548,7 @@
         "authorization": "Inviata esattamente come la scrivi, per esempio: Bearer abc123"
       },
       "ntfy": {
-        "url": "Per esempio https://ntfy.sh, oppure l'indirizzo del tuo server.",
-        "token": "Serve solo se l'argomento è protetto. Usa un token, oppure nome utente e password."
+        "url": "Per esempio https://ntfy.sh, oppure l'indirizzo del tuo server."
       },
       "gotify": {
         "token": "In Gotify vai su Apps, crea un'applicazione e copia il suo token."

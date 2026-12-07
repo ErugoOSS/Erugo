@@ -14,6 +14,9 @@ namespace App\Services\Notifications;
  *             the channel's address changes, it has to be typed in again.
  *   min, max  bounds for a number
  *   pattern   what a text value must match
+ *   auth      which way of signing in the field belongs to, for a type that
+ *             has more than one. The form asks which way to use and only
+ *             shows that way's fields.
  */
 class ChannelTypes
 {
@@ -30,9 +33,9 @@ class ChannelTypes
         'ntfy' => [
             'url' => ['kind' => 'url', 'required' => true],
             'topic' => ['kind' => 'text', 'required' => true, 'pattern' => '/^[A-Za-z0-9_-]{1,64}$/'],
-            'token' => ['kind' => 'text', 'secret' => true, 'sent' => true],
-            'username' => ['kind' => 'text'],
-            'password' => ['kind' => 'text', 'secret' => true, 'sent' => true],
+            'token' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'auth' => 'token'],
+            'username' => ['kind' => 'text', 'auth' => 'password'],
+            'password' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'auth' => 'password'],
             'priority' => ['kind' => 'number', 'min' => 1, 'max' => 5],
         ],
         'gotify' => [
@@ -53,7 +56,7 @@ class ChannelTypes
     /**
      * The fields of a type, each with every key filled in.
      *
-     * @return array<string, array{kind:string,required:bool,secret:bool,sent:bool,min:?int,max:?int,pattern:?string}>
+     * @return array<string, array{kind:string,required:bool,secret:bool,sent:bool,min:?int,max:?int,pattern:?string,auth:?string}>
      */
     public static function fields(string $type): array
     {
@@ -66,6 +69,7 @@ class ChannelTypes
                 'min' => null,
                 'max' => null,
                 'pattern' => null,
+                'auth' => null,
             ];
         }
 
@@ -90,6 +94,7 @@ class ChannelTypes
                     'secret' => $field['secret'],
                     'min' => $field['min'],
                     'max' => $field['max'],
+                    'auth' => $field['auth'],
                 ];
             }
             $out[] = ['type' => $type, 'fields' => $fields];

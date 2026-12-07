@@ -466,22 +466,19 @@
     "none": "Nog geen kanalen.",
     "limit_reached": "Je hebt {count} kanalen. Meer kan niet.",
     "add": "Kanaal toevoegen",
-    "edit": "Kanaal bewerken",
     "save": "Kanaal opslaan",
     "delete": "Kanaal verwijderen",
     "send_test": "Test versturen",
-    "turn_on": "Aanzetten",
-    "turn_off": "Uitzetten",
-    "column_name": "Naam",
-    "column_events": "Stuurt bij",
-    "column_status": "Status",
-    "type_label": "Type",
     "name_label": "Naam",
     "name_placeholder": "Bijvoorbeeld: Mijn telefoon",
     "events_label": "Stuur een melding wanneer",
     "enabled_label": "Aan",
     "secret_saved": "Opgeslagen. Laat leeg om het te behouden.",
     "secret_remove": "Opgeslagen waarde verwijderen",
+    "new_channel": "Nieuw kanaal",
+    "unsaved": "Niet-opgeslagen wijzigingen",
+    "choose_type": "Kies een type om toe te voegen",
+    "test_needs_save": "Sla je wijzigingen op voordat je een test verstuurt.",
     "private_not_allowed": "Adressen in een privénetwerk, zoals localhost of 192.168.x.x, zijn niet toegestaan.",
     "saved": "Kanaal opgeslagen",
     "deleted": "Kanaal verwijderd",
@@ -512,6 +509,13 @@
       "never": "Nog niets verstuurd",
       "off": "Uit"
     },
+    "auth": {
+      "label": "Inloggen",
+      "none": "Geen",
+      "token": "Toegangstoken",
+      "password": "Gebruikersnaam en wachtwoord",
+      "hint": "Alleen nodig als het onderwerp beveiligd is."
+    },
     "field": {
       "webhook": {
         "url": "Adres om naar te sturen",
@@ -521,9 +525,9 @@
       "ntfy": {
         "url": "Serveradres",
         "topic": "Onderwerp",
-        "token": "Toegangstoken (optioneel)",
-        "username": "Gebruikersnaam (optioneel)",
-        "password": "Wachtwoord (optioneel)",
+        "token": "Toegangstoken",
+        "username": "Gebruikersnaam",
+        "password": "Wachtwoord",
         "priority": "Prioriteit, 1 tot 5 (optioneel)"
       },
       "gotify": {
@@ -544,8 +548,7 @@
         "authorization": "Wordt precies zo verstuurd als je het typt, bijvoorbeeld: Bearer abc123"
       },
       "ntfy": {
-        "url": "Bijvoorbeeld https://ntfy.sh, of het adres van je eigen server.",
-        "token": "Alleen nodig als het onderwerp beveiligd is. Gebruik een token, of een gebruikersnaam en wachtwoord."
+        "url": "Bijvoorbeeld https://ntfy.sh, of het adres van je eigen server."
       },
       "gotify": {
         "token": "Ga in Gotify naar Apps, maak een applicatie aan en kopieer het token."
