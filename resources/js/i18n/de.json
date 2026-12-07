@@ -466,7 +466,6 @@
     "none": "Noch keine Benachrichtigungskanäle",
     "limit_reached": "Sie haben das Maximum von {count} Kanälen erreicht.",
     "add": "Kanal hinzufügen",
-    "save": "Kanal speichern",
     "delete": "Diesen Kanal löschen",
     "send_test": "Testbenachrichtigung senden",
     "name_label": "Name",
@@ -476,9 +475,7 @@
     "secret_saved": "Gespeichert. Geben Sie einen neuen Wert ein, um ihn zu ersetzen.",
     "secret_remove": "Gespeicherten Wert entfernen",
     "new_channel": "Neuer Kanal",
-    "unsaved": "Nicht gespeicherte Änderungen",
     "choose_type": "Wählen Sie einen Kanaltyp",
-    "test_needs_save": "Speichern Sie Ihre Änderungen, bevor Sie eine Testbenachrichtigung senden.",
     "private_not_allowed": "Adressen in privaten Netzwerken (z. B. localhost oder 192.168.x.x) sind nicht erlaubt.",
     "saved": "Kanal erfolgreich gespeichert",
     "deleted": "Kanal erfolgreich gelöscht",
@@ -490,12 +487,43 @@
     "delete_failed": "Kanal konnte nicht gelöscht werden",
     "check_fields": "Bitte überprüfen Sie die markierten Felder",
     "confirm_delete": "Sind Sie sicher, dass Sie \"{name}\" löschen möchten? Dies kann nicht rückgängig gemacht werden.",
+    "my_title": "Meine Kanäle",
+    "none_help": "Fügen Sie einen Kanal hinzu, um Benachrichtigungen zu erhalten.",
+    "column_channel": "Kanal",
+    "column_status": "Status",
+    "column_last_sent": "Zuletzt gesendet",
+    "events_count": "{count, plural, one {# Ereignis} other {# Ereignisse}}",
+    "last_error": "Letzter Fehler",
+    "choose_type_help": "Wählen Sie den Dienst, der die Benachrichtigungen erhalten soll.",
+    "set_up": "{type} einrichten",
+    "add_title": "Benachrichtigungskanal hinzufügen",
+    "edit_title": "Benachrichtigungskanal bearbeiten",
+    "add_description": "Geben Sie die Verbindungsdaten ein und wählen Sie die Ereignisse, über die Sie benachrichtigt werden möchten.",
+    "edit_description": "Aktualisieren Sie die Verbindungsdaten und Ereignisse dieses Kanals.",
+    "scope_instance": "Instanzweit",
+    "connection": "Verbindung",
+    "select_all": "Alle auswählen",
+    "deselect_all": "Auswahl aufheben",
+    "optional": "Fakultativ",
+    "change_type": "Typ ändern",
+    "priority_default": "Standard",
+    "discard_title": "Nicht gespeicherte Änderungen verwerfen?",
+    "discard_message": "Ihre Änderungen an diesem Kanal wurden nicht gespeichert.",
+    "discard": "Änderungen verwerfen",
+    "keep_editing": "Weiter bearbeiten",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
       "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Sendet jedes Ereignis als JSON an Ihren eigenen Dienst oder Ihr Automatisierungstool.",
+      "ntfy": "Push-Benachrichtigungen auf Ihr Telefon oder Ihren Desktop.",
+      "gotify": "Push-Benachrichtigungen über Ihren eigenen Gotify-Server.",
+      "discord": "Sendet Benachrichtigungen in einen Discord-Kanal.",
+      "slack": "Sendet Benachrichtigungen in einen Slack- oder Mattermost-Kanal."
     },
     "event": {
       "share_created": "Freigabe erstellt",
@@ -516,11 +544,27 @@
       "password": "Benutzername und Passwort",
       "hint": "Nur für geschützte Themen erforderlich."
     },
+    "advanced": {
+      "webhook": "Sicherheitseinstellungen",
+      "ntfy": "Authentifizierung und Priorität",
+      "gotify": "Priorität"
+    },
+    "priority_level": {
+      "1": "Minimal",
+      "2": "Niedrig",
+      "3": "Normal",
+      "4": "Hoch",
+      "5": "Maximal"
+    },
+    "events_help": {
+      "user": "Benachrichtigungen werden für Ihre eigenen Freigaben gesendet.",
+      "instance": "Benachrichtigungen werden für die Freigaben aller Benutzer gesendet."
+    },
     "field": {
       "webhook": {
         "url": "Webhook-URL",
-        "secret": "Signaturschlüssel (fakultativ)",
-        "authorization": "Authorization-Header (fakultativ)"
+        "secret": "Signaturschlüssel",
+        "authorization": "Authorization-Header"
       },
       "ntfy": {
         "url": "Server-URL",
@@ -528,12 +572,12 @@
         "token": "Zugriffstoken",
         "username": "Benutzername",
         "password": "Passwort",
-        "priority": "Priorität, 1-5 (fakultativ)"
+        "priority": "Priorität"
       },
       "gotify": {
         "url": "Server-URL",
         "token": "App-Token",
-        "priority": "Priorität, 0-10 (fakultativ)"
+        "priority": "Priorität"
       },
       "discord": {
         "url": "Webhook-URL"

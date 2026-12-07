@@ -466,7 +466,6 @@
     "none": "Nog geen meldingskanalen",
     "limit_reached": "Je hebt het maximum van {count} kanalen bereikt.",
     "add": "Kanaal toevoegen",
-    "save": "Kanaal opslaan",
     "delete": "Dit kanaal verwijderen",
     "send_test": "Testmelding versturen",
     "name_label": "Naam",
@@ -476,9 +475,7 @@
     "secret_saved": "Opgeslagen. Typ een nieuwe waarde om deze te vervangen.",
     "secret_remove": "Opgeslagen waarde verwijderen",
     "new_channel": "Nieuw kanaal",
-    "unsaved": "Niet-opgeslagen wijzigingen",
     "choose_type": "Selecteer een kanaaltype",
-    "test_needs_save": "Sla je wijzigingen op voordat je een testmelding verstuurt.",
     "private_not_allowed": "Adressen in een privénetwerk (bijv. localhost of 192.168.x.x) zijn niet toegestaan.",
     "saved": "Kanaal succesvol opgeslagen",
     "deleted": "Kanaal succesvol verwijderd",
@@ -490,12 +487,43 @@
     "delete_failed": "Kanaal kon niet worden verwijderd",
     "check_fields": "Controleer de gemarkeerde velden",
     "confirm_delete": "Weet je zeker dat je \"{name}\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "my_title": "Mijn kanalen",
+    "none_help": "Voeg een kanaal toe om meldingen te ontvangen.",
+    "column_channel": "Kanaal",
+    "column_status": "Status",
+    "column_last_sent": "Laatst verstuurd",
+    "events_count": "{count, plural, one {# gebeurtenis} other {# gebeurtenissen}}",
+    "last_error": "Laatste fout",
+    "choose_type_help": "Selecteer de dienst die de meldingen ontvangt.",
+    "set_up": "{type} instellen",
+    "add_title": "Meldingskanaal toevoegen",
+    "edit_title": "Meldingskanaal bewerken",
+    "add_description": "Vul de verbindingsgegevens in en selecteer de gebeurtenissen waarover je een melding wilt.",
+    "edit_description": "Werk de verbindingsgegevens en gebeurtenissen van dit kanaal bij.",
+    "scope_instance": "Hele instantie",
+    "connection": "Verbinding",
+    "select_all": "Alles selecteren",
+    "deselect_all": "Alles deselecteren",
+    "optional": "Optioneel",
+    "change_type": "Type wijzigen",
+    "priority_default": "Standaard",
+    "discard_title": "Niet-opgeslagen wijzigingen verwerpen?",
+    "discard_message": "Je wijzigingen aan dit kanaal zijn niet opgeslagen.",
+    "discard": "Wijzigingen verwerpen",
+    "keep_editing": "Verder bewerken",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
       "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Verstuurt elke gebeurtenis als JSON naar je eigen dienst of automatiseringstool.",
+      "ntfy": "Pushmeldingen op je telefoon of computer.",
+      "gotify": "Pushmeldingen via je eigen Gotify-server.",
+      "discord": "Plaatst meldingen in een Discord-kanaal.",
+      "slack": "Plaatst meldingen in een Slack- of Mattermost-kanaal."
     },
     "event": {
       "share_created": "Gedeelde link aangemaakt",
@@ -516,11 +544,27 @@
       "password": "Gebruikersnaam en wachtwoord",
       "hint": "Alleen nodig voor beveiligde onderwerpen."
     },
+    "advanced": {
+      "webhook": "Beveiligingsinstellingen",
+      "ntfy": "Authenticatie en prioriteit",
+      "gotify": "Prioriteit"
+    },
+    "priority_level": {
+      "1": "Minimaal",
+      "2": "Laag",
+      "3": "Normaal",
+      "4": "Hoog",
+      "5": "Maximaal"
+    },
+    "events_help": {
+      "user": "Meldingen worden verstuurd voor je eigen gedeelde links.",
+      "instance": "Meldingen worden verstuurd voor de gedeelde links van alle gebruikers."
+    },
     "field": {
       "webhook": {
         "url": "Webhook-URL",
-        "secret": "Ondertekeningsgeheim (optioneel)",
-        "authorization": "Authorization-header (optioneel)"
+        "secret": "Ondertekeningsgeheim",
+        "authorization": "Authorization-header"
       },
       "ntfy": {
         "url": "Server-URL",
@@ -528,12 +572,12 @@
         "token": "Toegangstoken",
         "username": "Gebruikersnaam",
         "password": "Wachtwoord",
-        "priority": "Prioriteit, 1-5 (optioneel)"
+        "priority": "Prioriteit"
       },
       "gotify": {
         "url": "Server-URL",
         "token": "App-token",
-        "priority": "Prioriteit, 0-10 (optioneel)"
+        "priority": "Prioriteit"
       },
       "discord": {
         "url": "Webhook-URL"

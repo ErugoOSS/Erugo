@@ -467,7 +467,6 @@
     "none": "No notification channels yet",
     "limit_reached": "You have reached the maximum of {count} channels.",
     "add": "Add channel",
-    "save": "Save channel",
     "delete": "Delete this channel",
     "send_test": "Send test notification",
     "name_label": "Name",
@@ -477,9 +476,7 @@
     "secret_saved": "Saved. Type a new value to replace it.",
     "secret_remove": "Remove saved value",
     "new_channel": "New channel",
-    "unsaved": "Unsaved changes",
     "choose_type": "Select a channel type",
-    "test_needs_save": "Save your changes before sending a test notification.",
     "private_not_allowed": "Private network addresses (e.g. localhost or 192.168.x.x) are not allowed.",
     "saved": "Channel saved successfully",
     "deleted": "Channel deleted successfully",
@@ -491,12 +488,43 @@
     "delete_failed": "Failed to delete channel",
     "check_fields": "Please check the highlighted fields",
     "confirm_delete": "Are you sure you want to delete \"{name}\"? This cannot be undone.",
+    "my_title": "My channels",
+    "none_help": "Add a channel to start receiving notifications.",
+    "column_channel": "Channel",
+    "column_status": "Status",
+    "column_last_sent": "Last sent",
+    "events_count": "{count, plural, one {# event} other {# events}}",
+    "last_error": "Last error",
+    "choose_type_help": "Select the service that will receive the notifications.",
+    "set_up": "Set up {type}",
+    "add_title": "Add notification channel",
+    "edit_title": "Edit notification channel",
+    "add_description": "Enter the connection details and select the events to be notified about.",
+    "edit_description": "Update the connection details and events for this channel.",
+    "scope_instance": "Instance-wide",
+    "connection": "Connection",
+    "select_all": "Select all",
+    "deselect_all": "Deselect all",
+    "optional": "Optional",
+    "change_type": "Change type",
+    "priority_default": "Default",
+    "discard_title": "Discard unsaved changes?",
+    "discard_message": "Your changes to this channel have not been saved.",
+    "discard": "Discard changes",
+    "keep_editing": "Keep editing",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
       "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Send each event as JSON to your own service or automation tool.",
+      "ntfy": "Push notifications to your phone or desktop.",
+      "gotify": "Push notifications through your own Gotify server.",
+      "discord": "Post notifications to a Discord channel.",
+      "slack": "Post notifications to a Slack or Mattermost channel."
     },
     "event": {
       "share_created": "Share created",
@@ -517,11 +545,27 @@
       "password": "Username and password",
       "hint": "Only required for protected topics."
     },
+    "advanced": {
+      "webhook": "Security settings",
+      "ntfy": "Authentication and priority",
+      "gotify": "Priority"
+    },
+    "priority_level": {
+      "1": "Minimum",
+      "2": "Low",
+      "3": "Normal",
+      "4": "High",
+      "5": "Maximum"
+    },
+    "events_help": {
+      "user": "Notifications are sent for your own shares.",
+      "instance": "Notifications are sent for every user's shares."
+    },
     "field": {
       "webhook": {
         "url": "Webhook URL",
-        "secret": "Signing secret (optional)",
-        "authorization": "Authorization header (optional)"
+        "secret": "Signing secret",
+        "authorization": "Authorization header"
       },
       "ntfy": {
         "url": "Server URL",
@@ -529,12 +573,12 @@
         "token": "Access token",
         "username": "Username",
         "password": "Password",
-        "priority": "Priority, 1-5 (optional)"
+        "priority": "Priority"
       },
       "gotify": {
         "url": "Server URL",
         "token": "App token",
-        "priority": "Priority, 0-10 (optional)"
+        "priority": "Priority"
       },
       "discord": {
         "url": "Webhook URL"

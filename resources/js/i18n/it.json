@@ -466,7 +466,6 @@
     "none": "Nessun canale di notifica",
     "limit_reached": "Hai raggiunto il massimo di {count} canali.",
     "add": "Aggiungi canale",
-    "save": "Salva canale",
     "delete": "Elimina questo canale",
     "send_test": "Invia notifica di prova",
     "name_label": "Nome",
@@ -476,9 +475,7 @@
     "secret_saved": "Salvato. Inserisci un nuovo valore per sostituirlo.",
     "secret_remove": "Rimuovi il valore salvato",
     "new_channel": "Nuovo canale",
-    "unsaved": "Modifiche non salvate",
     "choose_type": "Seleziona un tipo di canale",
-    "test_needs_save": "Salva le modifiche prima di inviare una notifica di prova.",
     "private_not_allowed": "Gli indirizzi di rete privata (es. localhost o 192.168.x.x) non sono consentiti.",
     "saved": "Canale salvato con successo",
     "deleted": "Canale eliminato con successo",
@@ -490,12 +487,43 @@
     "delete_failed": "Impossibile eliminare il canale",
     "check_fields": "Controlla i campi evidenziati",
     "confirm_delete": "Sei sicuro di voler eliminare \"{name}\"? Questa azione non può essere annullata.",
+    "my_title": "I miei canali",
+    "none_help": "Aggiungi un canale per iniziare a ricevere notifiche.",
+    "column_channel": "Canale",
+    "column_status": "Stato",
+    "column_last_sent": "Ultimo invio",
+    "events_count": "{count, plural, one {# evento} other {# eventi}}",
+    "last_error": "Ultimo errore",
+    "choose_type_help": "Seleziona il servizio che riceverà le notifiche.",
+    "set_up": "Configura {type}",
+    "add_title": "Aggiungi canale di notifica",
+    "edit_title": "Modifica canale di notifica",
+    "add_description": "Inserisci i dati di connessione e seleziona gli eventi da notificare.",
+    "edit_description": "Aggiorna i dati di connessione e gli eventi di questo canale.",
+    "scope_instance": "Intera istanza",
+    "connection": "Connessione",
+    "select_all": "Seleziona tutto",
+    "deselect_all": "Deseleziona tutto",
+    "optional": "Facoltativo",
+    "change_type": "Cambia tipo",
+    "priority_default": "Predefinita",
+    "discard_title": "Annullare le modifiche non salvate?",
+    "discard_message": "Le modifiche a questo canale non sono state salvate.",
+    "discard": "Annulla modifiche",
+    "keep_editing": "Continua a modificare",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
       "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Invia ogni evento come JSON al tuo servizio o strumento di automazione.",
+      "ntfy": "Notifiche push sul telefono o sul computer.",
+      "gotify": "Notifiche push tramite il tuo server Gotify.",
+      "discord": "Pubblica le notifiche in un canale Discord.",
+      "slack": "Pubblica le notifiche in un canale Slack o Mattermost."
     },
     "event": {
       "share_created": "Condivisione creata",
@@ -516,11 +544,27 @@
       "password": "Nome utente e password",
       "hint": "Necessaria solo per gli argomenti protetti."
     },
+    "advanced": {
+      "webhook": "Impostazioni di sicurezza",
+      "ntfy": "Autenticazione e priorità",
+      "gotify": "Priorità"
+    },
+    "priority_level": {
+      "1": "Minima",
+      "2": "Bassa",
+      "3": "Normale",
+      "4": "Alta",
+      "5": "Massima"
+    },
+    "events_help": {
+      "user": "Le notifiche vengono inviate per le tue condivisioni.",
+      "instance": "Le notifiche vengono inviate per le condivisioni di tutti gli utenti."
+    },
     "field": {
       "webhook": {
         "url": "URL del webhook",
-        "secret": "Segreto di firma (facoltativo)",
-        "authorization": "Header Authorization (facoltativo)"
+        "secret": "Segreto di firma",
+        "authorization": "Header Authorization"
       },
       "ntfy": {
         "url": "URL del server",
@@ -528,12 +572,12 @@
         "token": "Token di accesso",
         "username": "Nome utente",
         "password": "Password",
-        "priority": "Priorità, 1-5 (facoltativo)"
+        "priority": "Priorità"
       },
       "gotify": {
         "url": "URL del server",
         "token": "Token dell'app",
-        "priority": "Priorità, 0-10 (facoltativo)"
+        "priority": "Priorità"
       },
       "discord": {
         "url": "URL del webhook"

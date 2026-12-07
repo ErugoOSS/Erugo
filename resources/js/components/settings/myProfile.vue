@@ -1,6 +1,6 @@
 <script setup>
-import { ref, onMounted, defineExpose, nextTick, computed } from 'vue'
-import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider } from '../../api'
+import { ref, onMounted, defineExpose, nextTick, computed, watch } from 'vue'
+import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider, getNotificationChannels } from '../../api'
 import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck, LayoutPanelLeft, Bell } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
@@ -42,8 +42,25 @@ const firstError = (e) => (Array.isArray(e) ? e[0] : e)
 // Notification channels are for admins, and for everyone else unless an admin
 // has turned them off. Restricted users have no shares to be told about.
 const { value: userChannelsEnabled } = useSetting('notification_channels_user_enabled', 'system.notifications', true)
+// Someone who set channels up before they were turned off still gets the
+// tab, so they can see why nothing is sent and delete what they have.
+const hasLeftoverChannels = ref(false)
+watch(
+  userChannelsEnabled,
+  async (enabled) => {
+    if (enabled !== false || store.isAdmin() || store.isRestricted()) return
+    try {
+      hasLeftoverChannels.value = (await getNotificationChannels('user')).channels.length > 0
+    } catch (error) {
+      // No tab, then. There is nothing here the user needs to be told about.
+    }
+  },
+  { immediate: true }
+)
 const showNotifications = computed(
-  () => !store.isRestricted() && (store.isAdmin() || userChannelsEnabled.value !== false)
+  () =>
+    !store.isRestricted() &&
+    (store.isAdmin() || userChannelsEnabled.value !== false || hasLeftoverChannels.value)
 )
 
 onMounted(async () => {
@@ -360,15 +377,13 @@ const handleUnlinkProvider = async (provider) => {
         </div>
 
         <div class="row mb-5 sp-section" v-if="showNotifications" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
-          <div class="col-12 col-md-7 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="notifications">
+          <div class="col-12 pe-0 ps-0 ps-md-3" style="max-width: 1000px">
+            <div id="notifications">
               <NotificationChannels scope="user" />
             </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
+            <!-- The list needs the full width, so the help goes under it on this tab -->
+            <div class="section-help h-auto d-none d-md-block mt-4">
               <h6>{{ $t('notification_channels.title') }}</h6>
-              <p>{{ $t('notification_channels.description') }}</p>
               <p>{{ $t('notification_channels.webhook_help') }}</p>
             </div>
           </div>
