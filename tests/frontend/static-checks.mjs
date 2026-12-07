@@ -71,7 +71,7 @@ for (const [error, key] of [
 const { randomUUID } = await import('../../resources/js/lib/uuid.js')
 const v4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const insecure = { getRandomValues: (a) => globalThis.crypto.getRandomValues(a) }
-for (const [label, cryptoObj] of [['secure context', globalThis.crypto], ['insecure context', insecure], ['no crypto', undefined]]) {
+for (const [label, cryptoObj] of [['secure context', globalThis.crypto], ['insecure context', insecure], ['no crypto', null]]) {
   try {
     const ids = new Set(Array.from({ length: 50 }, () => randomUUID(cryptoObj)))
     if (ids.size !== 50 || ![...ids].every((id) => v4.test(id))) fail(`randomUUID gives bad or repeated ids in ${label}`)
