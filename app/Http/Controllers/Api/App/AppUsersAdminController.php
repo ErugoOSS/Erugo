@@ -84,6 +84,7 @@ class AppUsersAdminController extends Controller
                 'admin' => $request->boolean('admin', false),
                 'active' => true,
                 'must_change_password' => false,
+                'password_set' => false,
             ]);
 
             // An admin made this account, so invites sent to its address move to it.
@@ -262,7 +263,7 @@ class AppUsersAdminController extends Controller
 
         try {
             // Set a random password to invalidate the current one
-            $user->password = Hash::make(Str::random(64));
+            $user->setRandomPassword();
             $user->must_change_password = true;
             $user->remember_token = null;
             // Sign the user out everywhere.

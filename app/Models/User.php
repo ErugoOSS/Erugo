@@ -41,7 +41,50 @@ class User extends Authenticatable implements JWTSubject
         'is_restricted',
         'email_verification_code',
         'email_verification_code_expires_at',
+        'password_set',
     ];
+
+    /**
+     * Set by the password_set mutator so the saving hook can tell an explicit
+     * false from a value that was simply left alone.
+     */
+    private bool $passwordSetAssigned = false;
+
+    protected static function booted(): void
+    {
+        // Any new password counts as one the user chose, unless the caller
+        // says otherwise in the same save (see setRandomPassword).
+        static::saving(function (self $user) {
+            if ($user->isDirty('password') && !$user->passwordSetAssigned) {
+                $user->attributes['password_set'] = true;
+            }
+            $user->passwordSetAssigned = false;
+        });
+    }
+
+    public function setPasswordSetAttribute($value): void
+    {
+        $this->attributes['password_set'] = (bool) $value;
+        $this->passwordSetAssigned = true;
+    }
+
+    /**
+     * Replace the password with one nobody knows. The user has to reset it
+     * before they can sign in with a password again.
+     */
+    public function setRandomPassword(): void
+    {
+        $this->password = \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(64));
+        $this->password_set = false;
+    }
+
+    /**
+     * Whether the user can sign in with a password they know.
+     */
+    public function hasUsablePassword(): bool
+    {
+        return (bool) $this->password_set;
+    }
 
     /**
      * Create a user with mass-assignable identity fields, then apply privileged
@@ -137,6 +180,7 @@ class User extends Authenticatable implements JWTSubject
             'password' => 'hashed',
             'token_version' => 'integer',
             'email_unconfirmed' => 'boolean',
+            'password_set' => 'boolean',
             'totp_secret' => 'encrypted',
             'totp_enabled_at' => 'datetime',
             'totp_last_timestep' => 'integer',

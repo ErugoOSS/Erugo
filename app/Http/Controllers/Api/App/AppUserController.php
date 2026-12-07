@@ -249,14 +249,16 @@ class AppUserController extends Controller
 
         // Check if this is the only authentication method
         // User needs at least a password OR another linked provider
-        $hasPassword = !empty($user->password) && $user->password !== '';
+        // The password column is never empty, so ask whether the user has
+        // one they chose (issue #344).
+        $hasPassword = $user->hasUsablePassword();
         $providerCount = $user->authProviders()->count();
 
         if ($providerCount <= 1 && !$hasPassword) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'CANNOT_UNLINK_ONLY_AUTH',
-                'message' => 'Cannot unlink the only authentication method. Please set a password first.'
+                'message' => 'This is your only way to sign in. Reset your password first, then unlink it.'
             ], 400);
         }
 

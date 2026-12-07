@@ -77,10 +77,13 @@ class UsersController extends Controller
     }
     
     // Check if this is the only authentication method
-    if ($user->authProviders()->count() <= 1 && !$user->password) {
+    // The password column is never empty, so ask whether the user has one
+    // they chose (issue #344).
+    if ($user->authProviders()->count() <= 1 && !$user->hasUsablePassword()) {
       return response()->json([
         'status' => 'error',
-        'message' => 'Cannot unlink the only authentication method. Please set a password first.'
+        'code' => 'CANNOT_UNLINK_ONLY_AUTH',
+        'message' => 'This is your only way to sign in. Reset your password first, then unlink it.'
       ], 400);
     }
     
@@ -290,6 +293,7 @@ class UsersController extends Controller
         'admin' => (bool) $request->admin,
         'active' => true,
         'must_change_password' => false,
+        'password_set' => false,
       ]);
 
       // An admin made this account, so invites sent to its address move to it.
@@ -492,7 +496,7 @@ class UsersController extends Controller
 
     try {
       // Set a random password to invalidate the current one
-      $user->password = Hash::make(Str::random(64));
+      $user->setRandomPassword();
       $user->must_change_password = true;
       $user->remember_token = null;
       // Sign the user out everywhere.

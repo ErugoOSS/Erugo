@@ -193,7 +193,11 @@ const handleUnlinkProvider = async (provider) => {
       toast.success(t.value('settings.users.provider_unlinked'))
       await loadEverything()
     } catch (error) {
-      toast.error(t.value('settings.users.provider_unlink_failed'))
+      if (error.code === 'CANNOT_UNLINK_ONLY_AUTH') {
+        toast.error(t.value('settings.users.provider_unlink_only_method'))
+      } else {
+        toast.error(t.value('settings.users.provider_unlink_failed'))
+      }
     }
   }
 }

@@ -1146,6 +1146,7 @@
       "profile_update_failed": "Impossible de mettre à jour votre profil",
       "profile_updated": "Votre profil a été mis à jour",
       "provider_unlink_failed": "Impossible de dissocier le fournisseur de votre compte",
+      "provider_unlink_only_method": "C'est votre seul moyen de vous connecter. Réinitialisez d'abord votre mot de passe, puis dissociez le fournisseur.",
       "provider_unlinked": "Le fournisseur a été dissocié de votre compte",
       "resend_activation": "Renvoyer l'e-mail d'activation",
       "resend_activation_failed": "Impossible d'envoyer l'e-mail d'activation",
