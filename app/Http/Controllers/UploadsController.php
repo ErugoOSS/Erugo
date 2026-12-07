@@ -419,6 +419,12 @@ class UploadsController extends Controller
       ->whereNull('completed_at')
       ->first();
 
+    // A share made with an API token is a script's upload, not this
+    // person's answer to an invite, so it leaves the invite alone.
+    if ($activeInvite && $request->attributes->get(\App\Support\ApiTokens::REQUEST_FLAG)) {
+      $activeInvite = null;
+    }
+
     if ($activeInvite) {
       // Existing user uploading via reverse share invite
       // Keep the share associated with their account but also notify the requester

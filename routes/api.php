@@ -24,9 +24,11 @@ use App\Http\Controllers\BackupsController;
 use App\Http\Controllers\DiagnosticsController;
 use App\Http\Controllers\LivesharesController;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// ----- API for scripts, signed in with a personal API token -----
+// These are the only routes a token works on. Everything below takes a
+// session token only.
+Route::prefix('v1')->group(base_path('routes/api_v1.php'));
+// ----- end of the API for scripts -----
 
 
 //route group for auth
@@ -101,6 +103,21 @@ Route::group([], function ($router) {
             Route::delete('/passkeys/{id}', [TwoFactorController::class, 'passkeyDelete'])->whereNumber('id')->name('profile.twoFactor.passkeyDelete');
         });
     });
+
+    // ----- personal API tokens -----
+    //manage my API tokens [auth]. A token can't be used here, so a leaked
+    //token can't make more tokens.
+    Route::group(['prefix' => 'users/me/api-tokens', 'middleware' => ['auth']], function ($router) {
+        Route::get('/', [\App\Http\Controllers\ApiTokensController::class, 'index'])->name('profile.apiTokens.index');
+        Route::post('/', [\App\Http\Controllers\ApiTokensController::class, 'store'])->middleware('throttle:10,1')->name('profile.apiTokens.store');
+        Route::delete('/{id}', [\App\Http\Controllers\ApiTokensController::class, 'destroy'])->whereNumber('id')->name('profile.apiTokens.destroy');
+    });
+    //revoke all of a user's API tokens [auth, admin]
+    Route::delete('/users/{id}/api-tokens', [\App\Http\Controllers\ApiTokensController::class, 'adminRevokeAll'])
+        ->whereNumber('id')
+        ->middleware(['auth', Admin::class])
+        ->name('users.revokeApiTokens');
+    // ----- end of personal API tokens -----
 
     //manage users [auth, admin]
     Route::group(['prefix' => 'users', 'middleware' => ['auth', Admin::class]], function ($router) {

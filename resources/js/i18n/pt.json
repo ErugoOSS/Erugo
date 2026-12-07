@@ -971,7 +971,11 @@
       "smtp_username": "Nome de utilizadores de SMTP",
       "smtp_username_description": "O nome de utilizador necessário para autenticação com o seu servidor de SMTP. Este é tipicamente o endereço de e-mail ou nome de conta associada ao seu serviço de e-mail.",
       "upload_modes": "Modos de carregamento",
-      "your_auth_providers": "O seus Fornecedores de Autenticação"
+      "your_auth_providers": "O seus Fornecedores de Autenticação",
+      "api_tokens_enabled": "Permitir tokens de API",
+      "api_tokens_enabled_help": "Os tokens criam-se em A Minha Conta → Tokens de API. Ao desligar esta opção, nenhum token existente funciona, mas não são eliminados.",
+      "api_tokens": "Tokens de API",
+      "api_tokens_description": "Os tokens permitem que scripts e ferramentas carreguem ficheiros e façam a gestão das partilhas de quem os criou. Um token nunca tem direitos de administrador e não serve para iniciar sessão neste site."
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {
@@ -999,7 +1003,8 @@
       "stats": "Estatísticas do sistema",
       "system": "Definições de Sistema",
       "users": "Utilizadores",
-      "users.edit": "Editar {name}"
+      "users.edit": "Editar {name}",
+      "api_tokens": "Tokens de API"
     },
     "users": {
       "account": "Tipo de Conta",
@@ -1078,7 +1083,13 @@
       "all_roles": "Todos os tipos de conta",
       "all_statuses": "Todos os estados",
       "no_matches": "Nenhum utilizador corresponde à pesquisa.",
-      "count": "{count, plural, one {# utilizador} other {# utilizadores}}"
+      "count": "{count, plural, one {# utilizador} other {# utilizadores}}",
+      "api_tokens_count": "{count, plural, one {# token de API} other {# tokens de API}}",
+      "api_tokens_help": "Este utilizador tem tokens de API para scripts e ferramentas",
+      "revoke_api_tokens": "Revogar tokens de API",
+      "confirm_revoke_api_tokens": "Revogar todos os tokens de API de {name}? Tudo o que os usa deixa de funcionar de imediato.",
+      "revoke_api_tokens_success": "Tokens de API de {name} revogados",
+      "revoke_api_tokens_failed": "Não foi possível revogar os tokens de API"
     },
     "nav": {
       "settings": "Definições",
@@ -1117,7 +1128,56 @@
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "api_tokens": {
+      "description": "Os tokens de API permitem que scripts e ferramentas carreguem ficheiros e façam a gestão das suas partilhas sem a sua palavra-passe. Por exemplo, uma ferramenta de linha de comandos, um programa de capturas de ecrã como o ShareX ou uma build que partilha o seu resultado.",
+      "limits_note": "Um token só pode fazer o que assinalar ao criá-lo, e apenas com as suas próprias partilhas. Não pode alterar a sua palavra-passe nem as definições de dois fatores, e nunca tem direitos de administrador.",
+      "password_note": "Alterar a palavra-passe não revoga os seus tokens. Se um token puder ter sido exposto, revogue-o aqui.",
+      "load_failed": "Não foi possível carregar os seus tokens de API",
+      "turned_off": "Os tokens de API estão desligados neste servidor. Enquanto assim for, os tokens existentes não funcionam.",
+      "count": "{count} de {max} tokens",
+      "new_token": "Novo token",
+      "none": "Ainda não tem tokens de API.",
+      "column_name": "Nome",
+      "column_created": "Criado",
+      "column_last_used": "Última utilização",
+      "column_expires": "Expira",
+      "not_used": "Ainda não utilizado",
+      "expired": "Expirado",
+      "never": "Nunca",
+      "revoke": "Revogar token",
+      "revoke_confirm": "Revogar \"{name}\"? Tudo o que ainda o usa deixa de funcionar de imediato.",
+      "revoked": "Token revogado",
+      "revoke_failed": "Não foi possível revogar o token",
+      "name_placeholder": "Por exemplo: Servidor de build",
+      "scopes": "O que este token pode fazer",
+      "scope": {
+        "shares_read": "Ver partilhas",
+        "shares_create": "Criar partilhas",
+        "shares_manage": "Gerir partilhas",
+        "reverse_shares_create": "Enviar convites de partilha inversa"
+      },
+      "scope_help": {
+        "shares_read": "Listar as suas partilhas, com os ficheiros e o número de transferências.",
+        "shares_create": "Carregar ficheiros e criar novas partilhas.",
+        "shares_manage": "Fazer expirar, prolongar, limitar e eliminar as suas partilhas.",
+        "reverse_shares_create": "Enviar a alguém por email uma ligação para lhe carregar ficheiros."
+      },
+      "expiry_30": "30 dias",
+      "expiry_90": "90 dias",
+      "expiry_365": "1 ano",
+      "expiry_never": "Nunca expira",
+      "create": "Criar token",
+      "create_failed": "Não foi possível criar o token",
+      "wrong_password": "A palavra-passe não está correta",
+      "too_many": "Pode ter no máximo {count} tokens. Revogue primeiro um que já não utilize.",
+      "created_title": "O seu novo token",
+      "created_description": "Copie este token agora e guarde-o num local seguro. Não voltará a ser mostrado.",
+      "copy": "Copiar",
+      "copied": "Token copiado",
+      "copy_failed": "Não foi possível copiar. Selecione o token e copie-o à mão.",
+      "saved_it": "Já o guardei"
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",
