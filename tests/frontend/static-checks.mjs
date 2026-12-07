@@ -70,7 +70,7 @@ for (const [error, key] of [
 // 8. Background slideshow: random first image (#185), and 0 means off (#172).
 const { randomIndex, slideshowDelayMs } = await import('../../resources/js/lib/backgroundSlideshow.js')
 if (randomIndex(5, () => 0.99) !== 4 || randomIndex(5, () => 0) !== 0 || randomIndex(0) !== 0) fail('randomIndex picks outside the list')
-for (const [value, expected] of [[0, null], ['0', null], ['', null], [null, null], [-5, null], [30, 30000], ['180', 180000]]) {
+for (const [value, expected] of [[0, null], ['0', null], ['', null], [null, null], [-5, null], [30, 30000], ['180', 180000], [2592000, 2147483647]]) {
   if (slideshowDelayMs(value) !== expected) fail(`slideshowDelayMs(${JSON.stringify(value)}) is ${slideshowDelayMs(value)}, expected ${expected}`)
 }
 const backgroundSrc = readFileSync('resources/js/components/layout/background.vue', 'utf8')
