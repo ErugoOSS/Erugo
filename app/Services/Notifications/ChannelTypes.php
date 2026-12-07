@@ -17,6 +17,10 @@ namespace App\Services\Notifications;
  *   auth      which way of signing in the field belongs to, for a type that
  *             has more than one. The form asks which way to use and only
  *             shows that way's fields.
+ *   advanced  a setting most channels leave alone. The form keeps these
+ *             folded away until asked for.
+ *   named     a number whose values each have a name in the translations
+ *             ("High" for 4), so the form can offer a list instead of a box.
  */
 class ChannelTypes
 {
@@ -26,22 +30,22 @@ class ChannelTypes
         'webhook' => [
             'url' => ['kind' => 'url', 'required' => true],
             // Used to sign each request. It never leaves the server.
-            'secret' => ['kind' => 'text', 'secret' => true],
+            'secret' => ['kind' => 'text', 'secret' => true, 'advanced' => true],
             // Sent as the Authorization header, for receivers that want one.
-            'authorization' => ['kind' => 'text', 'secret' => true, 'sent' => true],
+            'authorization' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'advanced' => true],
         ],
         'ntfy' => [
             'url' => ['kind' => 'url', 'required' => true],
             'topic' => ['kind' => 'text', 'required' => true, 'pattern' => '/^[A-Za-z0-9_-]{1,64}$/'],
-            'token' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'auth' => 'token'],
-            'username' => ['kind' => 'text', 'auth' => 'password'],
-            'password' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'auth' => 'password'],
-            'priority' => ['kind' => 'number', 'min' => 1, 'max' => 5],
+            'token' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'auth' => 'token', 'advanced' => true],
+            'username' => ['kind' => 'text', 'auth' => 'password', 'advanced' => true],
+            'password' => ['kind' => 'text', 'secret' => true, 'sent' => true, 'auth' => 'password', 'advanced' => true],
+            'priority' => ['kind' => 'number', 'min' => 1, 'max' => 5, 'advanced' => true, 'named' => true],
         ],
         'gotify' => [
             'url' => ['kind' => 'url', 'required' => true],
             'token' => ['kind' => 'text', 'required' => true, 'secret' => true, 'sent' => true],
-            'priority' => ['kind' => 'number', 'min' => 0, 'max' => 10],
+            'priority' => ['kind' => 'number', 'min' => 0, 'max' => 10, 'advanced' => true],
         ],
         // Anyone who has a Discord or Slack webhook URL can post with it, so
         // the whole URL is the secret.
@@ -56,7 +60,7 @@ class ChannelTypes
     /**
      * The fields of a type, each with every key filled in.
      *
-     * @return array<string, array{kind:string,required:bool,secret:bool,sent:bool,min:?int,max:?int,pattern:?string,auth:?string}>
+     * @return array<string, array{kind:string,required:bool,secret:bool,sent:bool,min:?int,max:?int,pattern:?string,auth:?string,advanced:bool,named:bool}>
      */
     public static function fields(string $type): array
     {
@@ -70,6 +74,8 @@ class ChannelTypes
                 'max' => null,
                 'pattern' => null,
                 'auth' => null,
+                'advanced' => false,
+                'named' => false,
             ];
         }
 
@@ -95,6 +101,8 @@ class ChannelTypes
                     'min' => $field['min'],
                     'max' => $field['max'],
                     'auth' => $field['auth'],
+                    'advanced' => $field['advanced'],
+                    'named' => $field['named'],
                 ];
             }
             $out[] = ['type' => $type, 'fields' => $fields];

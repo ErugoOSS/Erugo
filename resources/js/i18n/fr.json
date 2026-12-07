@@ -466,7 +466,6 @@
     "none": "Aucun canal de notification pour l'instant",
     "limit_reached": "Vous avez atteint le maximum de {count} canaux.",
     "add": "Ajouter un canal",
-    "save": "Enregistrer le canal",
     "delete": "Supprimer ce canal",
     "send_test": "Envoyer une notification de test",
     "name_label": "Nom",
@@ -476,9 +475,7 @@
     "secret_saved": "Enregistré. Saisissez une nouvelle valeur pour le remplacer.",
     "secret_remove": "Supprimer la valeur enregistrée",
     "new_channel": "Nouveau canal",
-    "unsaved": "Modifications non enregistrées",
     "choose_type": "Sélectionner un type de canal",
-    "test_needs_save": "Enregistrez vos modifications avant d'envoyer une notification de test.",
     "private_not_allowed": "Les adresses de réseau privé (ex. localhost ou 192.168.x.x) ne sont pas autorisées.",
     "saved": "Canal enregistré avec succès",
     "deleted": "Canal supprimé avec succès",
@@ -490,12 +487,43 @@
     "delete_failed": "Échec de la suppression du canal",
     "check_fields": "Veuillez vérifier les champs en surbrillance",
     "confirm_delete": "Êtes-vous sûr de vouloir supprimer \"{name}\" ? Cette action ne peut pas être annulée.",
+    "my_title": "Mes canaux",
+    "none_help": "Ajoutez un canal pour commencer à recevoir des notifications.",
+    "column_channel": "Canal",
+    "column_status": "Statut",
+    "column_last_sent": "Dernier envoi",
+    "events_count": "{count, plural, one {# événement} other {# événements}}",
+    "last_error": "Dernière erreur",
+    "choose_type_help": "Sélectionnez le service qui recevra les notifications.",
+    "set_up": "Configurer {type}",
+    "add_title": "Ajouter un canal de notification",
+    "edit_title": "Modifier le canal de notification",
+    "add_description": "Saisissez les informations de connexion et sélectionnez les événements à notifier.",
+    "edit_description": "Mettez à jour les informations de connexion et les événements de ce canal.",
+    "scope_instance": "Toute l'instance",
+    "connection": "Connexion",
+    "select_all": "Tout sélectionner",
+    "deselect_all": "Tout désélectionner",
+    "optional": "Facultatif",
+    "change_type": "Changer de type",
+    "priority_default": "Par défaut",
+    "discard_title": "Abandonner les modifications non enregistrées ?",
+    "discard_message": "Vos modifications de ce canal n'ont pas été enregistrées.",
+    "discard": "Abandonner les modifications",
+    "keep_editing": "Continuer la modification",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
       "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Envoie chaque événement au format JSON à votre propre service ou outil d'automatisation.",
+      "ntfy": "Notifications push sur votre téléphone ou votre ordinateur.",
+      "gotify": "Notifications push via votre propre serveur Gotify.",
+      "discord": "Publie les notifications dans un salon Discord.",
+      "slack": "Publie les notifications dans un canal Slack ou Mattermost."
     },
     "event": {
       "share_created": "Partage créé",
@@ -516,11 +544,27 @@
       "password": "Nom d'utilisateur et mot de passe",
       "hint": "Requise uniquement pour les sujets protégés."
     },
+    "advanced": {
+      "webhook": "Paramètres de sécurité",
+      "ntfy": "Authentification et priorité",
+      "gotify": "Priorité"
+    },
+    "priority_level": {
+      "1": "Minimale",
+      "2": "Basse",
+      "3": "Normale",
+      "4": "Haute",
+      "5": "Maximale"
+    },
+    "events_help": {
+      "user": "Les notifications sont envoyées pour vos propres partages.",
+      "instance": "Les notifications sont envoyées pour les partages de tous les utilisateurs."
+    },
     "field": {
       "webhook": {
         "url": "URL du webhook",
-        "secret": "Secret de signature (facultatif)",
-        "authorization": "En-tête Authorization (facultatif)"
+        "secret": "Secret de signature",
+        "authorization": "En-tête Authorization"
       },
       "ntfy": {
         "url": "URL du serveur",
@@ -528,12 +572,12 @@
         "token": "Jeton d'accès",
         "username": "Nom d'utilisateur",
         "password": "Mot de passe",
-        "priority": "Priorité, 1-5 (facultatif)"
+        "priority": "Priorité"
       },
       "gotify": {
         "url": "URL du serveur",
         "token": "Jeton d'application",
-        "priority": "Priorité, 0-10 (facultatif)"
+        "priority": "Priorité"
       },
       "discord": {
         "url": "URL du webhook"

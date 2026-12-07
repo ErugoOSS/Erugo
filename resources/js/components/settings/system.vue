@@ -1510,8 +1510,8 @@ const handleDeleteAuthProvider = async (id) => {
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
-          <div class="col-12 col-md-7 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="notifications">
+          <div class="col-12 pe-0 ps-0 ps-md-3" style="max-width: 1000px">
+            <div class="setting-group h-auto mb-4" id="notifications">
               <div class="setting-group-body">
                 <h5 class="mb-3">{{ $t('notification_channels.admin.users_title') }}</h5>
                 <div class="setting-group-body-item">
@@ -1540,21 +1540,16 @@ const handleDeleteAuthProvider = async (id) => {
                   </div>
                   <p class="help-text">{{ $t('notification_channels.admin.allow_private_help') }}</p>
                 </div>
-
-                <hr class="my-4" />
-
-                <h5 id="instance_channels" class="mb-3">{{ $t('notification_channels.admin.instance_title') }}</h5>
               </div>
+            </div>
+            <div id="instance_channels">
               <NotificationChannels scope="instance" />
             </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
+            <!-- The list needs the full width, so the help goes under it on this tab -->
+            <div class="section-help h-auto d-none d-md-block mt-4">
               <h6>{{ $t('notification_channels.admin.tab') }}</h6>
               <p>{{ $t('notification_channels.description') }}</p>
               <p>{{ $t('notification_channels.webhook_help') }}</p>
-              <h6>{{ $t('notification_channels.admin.instance_title') }}</h6>
-              <p>{{ $t('notification_channels.admin.instance_description') }}</p>
               <h6>{{ $t('notification_channels.admin.allow_private') }}</h6>
               <p>{{ $t('notification_channels.admin.allow_private_description') }}</p>
             </div>

@@ -45,6 +45,18 @@ class ChannelSender
     }
 
     /**
+     * Send without writing the result down. For a channel that isn't saved,
+     * such as a test of what is in the form.
+     *
+     * @param array<string,mixed> $message
+     * @return array{ok:bool,error:?string,retry:bool}
+     */
+    public function sendOnce(NotificationChannel $channel, array $message, string $deliveryId): array
+    {
+        return $this->attempt($channel, $message, $deliveryId);
+    }
+
+    /**
      * @return array{ok:bool,error:?string,retry:bool}
      */
     private function attempt(NotificationChannel $channel, array $message, string $deliveryId): array

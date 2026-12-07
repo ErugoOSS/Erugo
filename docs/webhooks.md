@@ -31,8 +31,9 @@ every user's shares. The same page has two settings:
 
 Each user can have up to 20 channels, and so can the server.
 
-Every channel has a **Send test** button. It sends a made-up event straight
-away and tells you whether it arrived.
+Every channel has a **Send test notification** button. It sends a made-up
+event straight away and tells you whether it arrived. It tests what is in the
+form, so you can try a channel out before you add it.
 
 ## Events
 
@@ -45,7 +46,7 @@ away and tells you whether it arrived.
 
 A guest's upload raises both `share.created` and `reverse_share.completed`.
 
-The **Send test** button sends an event called `test`.
+The **Send test notification** button sends an event called `test`.
 
 ## Webhook requests
 
@@ -264,8 +265,9 @@ to be signed in, and answer in the usual `status`, `message`, `data` form.
 | `PUT` | `/api/notification-channels/{id}` | Change a channel |
 | `DELETE` | `/api/notification-channels/{id}` | Delete a channel |
 | `POST` | `/api/notification-channels/{id}/test` | Send a test. Limited to 10 a minute |
+| `POST` | `/api/notification-channels/test-draft` | Send a test for a channel that isn't saved. Takes the same body as adding one, and stores nothing. With `channel_id`, secrets you leave out are the ones saved on that channel. Shares the limit of 10 a minute |
 
-Administrators have the same five under `/api/notification-channels/instance`
+Administrators have the same six under `/api/notification-channels/instance`
 for the server-wide channels.
 
 To add a channel:

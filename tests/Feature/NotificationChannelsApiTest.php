@@ -232,6 +232,9 @@ class NotificationChannelsApiTest extends TestCase
         $ntfy = collect($this->getJson('/api/notification-channels')->json('data.types'))->firstWhere('type', 'ntfy');
         $auth = array_column($ntfy['fields'], 'auth', 'name');
         $this->assertSame(['url' => null, 'topic' => null, 'token' => 'token', 'username' => 'password', 'password' => 'password', 'priority' => null], $auth);
+        // And which settings the form keeps folded away, and which numbers have names.
+        $this->assertSame(['token', 'username', 'password', 'priority'], array_column(array_filter($ntfy['fields'], fn ($f) => $f['advanced']), 'name'));
+        $this->assertSame(['priority'], array_column(array_filter($ntfy['fields'], fn ($f) => $f['named']), 'name'));
 
         // What the form sends when the choice changes: the old token is
         // cleared, so it isn't left behind and used in place of the password.
@@ -591,6 +594,168 @@ class NotificationChannelsApiTest extends TestCase
             $this->postJson("/api/notification-channels/{$id}/test")->assertOk();
         }
         $this->postJson("/api/notification-channels/{$id}/test")->assertStatus(429);
+    }
+
+    public function test_a_draft_can_be_tested_before_it_is_saved(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('', 204)]);
+        $user = $this->user();
+
+        $this->actingAs($user, 'api')
+            ->postJson('/api/notification-channels/test-draft', $this->webhook(['config' => ['authorization' => 'Bearer draft']]))
+            ->assertOk();
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://hooks.example.com/erugo'
+            && $request['event'] === 'test'
+            && $request->header('Authorization')[0] === 'Bearer draft'
+            && $request->hasHeader('X-Erugo-Signature'));
+        // Nothing was stored.
+        $this->assertSame(0, NotificationChannel::count());
+    }
+
+    public function test_a_draft_test_is_checked_like_a_save(): void
+    {
+        Http::fake(['*' => Http::response('ok')]);
+        $this->actingAs($this->user(), 'api');
+
+        $this->postJson('/api/notification-channels/test-draft', ['config' => ['url' => 'https://hooks.example.com/x']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['type'], 'data.errors');
+        $this->postJson('/api/notification-channels/test-draft', ['type' => 'ntfy', 'config' => ['url' => 'https://ntfy.example.com']])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['config.topic'], 'data.errors');
+        $this->postJson('/api/notification-channels/test-draft', $this->webhook(['config' => ['url' => 'ftp://hooks.example.com/x']]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['config.url'], 'data.errors');
+        $this->postJson('/api/notification-channels/test-draft', $this->webhook(['events' => ['share.exploded']]))
+            ->assertStatus(422);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_users_draft_cannot_be_tested_against_a_private_address(): void
+    {
+        Http::fake(['*' => Http::response('ok')]);
+        $this->actingAs($this->user(), 'api');
+
+        foreach (['http://127.0.0.1/hook', 'http://192.168.1.10/hook', 'https://internal.example.com/hook', 'https://mixed.example.com/hook'] as $url) {
+            $this->postJson('/api/notification-channels/test-draft', $this->webhook(['config' => ['url' => $url]]))
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['config.url'], 'data.errors');
+        }
+        Http::assertNothingSent();
+
+        // An admin's own draft, and a server-wide one, may go there.
+        $this->actingAs($this->admin(), 'api');
+        $this->postJson('/api/notification-channels/test-draft', $this->webhook(['config' => ['url' => 'http://192.168.1.10/hook']]))->assertOk();
+        $this->postJson('/api/notification-channels/instance/test-draft', $this->webhook(['config' => ['url' => 'http://192.168.1.10/hook']]))->assertOk();
+    }
+
+    public function test_a_draft_test_of_a_saved_channel_uses_its_saved_secrets(): void
+    {
+        Http::fake(['*' => Http::response('ok')]);
+        $user = $this->user();
+        $id = $this->actingAs($user, 'api')->postJson('/api/notification-channels', $this->ntfy())->json('data.channel.id');
+
+        // Same address, token left blank: the saved token goes out.
+        $this->postJson('/api/notification-channels/test-draft', [
+            'channel_id' => $id,
+            'config' => ['url' => 'https://ntfy.example.com', 'topic' => 'another'],
+        ])->assertOk();
+        Http::assertSent(fn ($request) => $request->header('Authorization')[0] === 'Bearer ' . self::TOKEN
+            && $request['topic'] === 'another');
+
+        // The test changed nothing on the channel itself.
+        $channel = NotificationChannel::find($id);
+        $this->assertSame('erugo', $channel->config['topic']);
+        $this->assertNull($channel->last_status);
+
+        // A Slack channel's only setting is its address, which is a secret,
+        // so the form has nothing to send but the channel's id.
+        $slack = $this->postJson('/api/notification-channels', [
+            'name' => 'Team', 'type' => 'slack', 'events' => ['share.created'],
+            'config' => ['url' => 'https://hooks.example.com/slack'],
+        ])->json('data.channel.id');
+        $this->postJson('/api/notification-channels/test-draft', ['channel_id' => $slack, 'config' => []])->assertOk();
+        Http::assertSent(fn ($request) => $request->url() === 'https://hooks.example.com/slack');
+    }
+
+    public function test_a_draft_test_cannot_send_a_saved_secret_to_a_new_address(): void
+    {
+        Http::fake(['*' => Http::response('ok')]);
+        $user = $this->user();
+        $id = $this->actingAs($user, 'api')->postJson('/api/notification-channels', $this->ntfy())->json('data.channel.id');
+
+        $this->postJson('/api/notification-channels/test-draft', [
+            'channel_id' => $id,
+            'config' => ['url' => 'https://other.example.com', 'topic' => 'erugo'],
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['config.token'], 'data.errors');
+        Http::assertNothingSent();
+
+        // Typing the token in again is fine, and so is dropping it.
+        $this->postJson('/api/notification-channels/test-draft', [
+            'channel_id' => $id,
+            'config' => ['url' => 'https://other.example.com', 'topic' => 'erugo', 'token' => 'tk_new'],
+        ])->assertOk();
+        $this->postJson('/api/notification-channels/test-draft', [
+            'channel_id' => $id,
+            'config' => ['url' => 'https://other.example.com', 'topic' => 'erugo'],
+            'clear_secrets' => ['token'],
+        ])->assertOk();
+        Http::assertSent(fn ($request) => !$request->hasHeader('Authorization'));
+    }
+
+    public function test_a_draft_test_follows_the_same_permissions_as_saving(): void
+    {
+        Http::fake(['*' => Http::response('ok')]);
+        $owner = $this->user();
+        $id = $this->actingAs($owner, 'api')->postJson('/api/notification-channels', $this->ntfy())->json('data.channel.id');
+
+        // Someone else can't borrow the owner's saved token.
+        $this->actingAs($this->user(), 'api')
+            ->postJson('/api/notification-channels/test-draft', ['channel_id' => $id, 'config' => ['url' => 'https://ntfy.example.com', 'topic' => 'erugo']])
+            ->assertStatus(404);
+        // Nor can an admin reach it through the server-wide route.
+        $this->actingAs($this->admin(), 'api')
+            ->postJson('/api/notification-channels/instance/test-draft', ['channel_id' => $id, 'config' => ['url' => 'https://ntfy.example.com', 'topic' => 'erugo']])
+            ->assertStatus(404);
+
+        // Server-wide drafts are for admins only.
+        $this->actingAs($owner, 'api')
+            ->postJson('/api/notification-channels/instance/test-draft', $this->webhook())
+            ->assertStatus(403);
+
+        // And with channels turned off for users, no drafts either.
+        $this->setting('notification_channels_user_enabled', 'false');
+        $this->postJson('/api/notification-channels/test-draft', $this->webhook())->assertStatus(403);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_failed_draft_test_says_why(): void
+    {
+        Http::fake(['*' => Http::response('internal detail', 500)]);
+
+        $response = $this->actingAs($this->user(), 'api')
+            ->postJson('/api/notification-channels/test-draft', $this->webhook())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'TEST_FAILED')
+            ->assertJsonPath('data.error', 'HTTP 500');
+        $this->assertStringNotContainsString('internal detail', $response->getContent());
+    }
+
+    public function test_draft_tests_share_the_test_buttons_rate_limit(): void
+    {
+        Http::fake(['*' => Http::response('ok')]);
+        $id = $this->actingAs($this->user(), 'api')->postJson('/api/notification-channels', $this->webhook())->json('data.channel.id');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson("/api/notification-channels/{$id}/test")->assertOk();
+            $this->postJson('/api/notification-channels/test-draft', $this->webhook())->assertOk();
+        }
+        $this->postJson('/api/notification-channels/test-draft', $this->webhook())->assertStatus(429);
     }
 
     public function test_deleting_a_user_deletes_their_channels(): void
