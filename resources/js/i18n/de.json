@@ -86,7 +86,7 @@
     "verify_email": "E-Mail-Adresse bestätigen",
     "verifying": "Wird überprüft …",
     "welcome": "Willkommen",
-    "checking_sign_in": "Anmeldung läuft…",
+    "checking_sign_in": "Anmeldung läuft …",
     "two_factor": {
       "title": "Zwei-Faktor-Authentifizierung",
       "totp_description": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein.",
@@ -97,7 +97,7 @@
       "verify": "Anmelden",
       "use_passkey": "Meinen Passkey verwenden",
       "app_passkey_description": "Verwenden Sie Ihren Passkey, um die Anmeldung in der App abzuschließen.",
-      "app_passkey_returning": "Fertig. Sie werden zurück zur App geleitet…",
+      "app_passkey_returning": "Fertig. Sie werden zurück zur App geleitet …",
       "app_passkey_expired": "Dieser Anmeldelink ist abgelaufen. Gehen Sie zurück zur App und melden Sie sich erneut an.",
       "app_passkey_unsupported": "Dieser Browser kann keine Passkeys verwenden. Gehen Sie zurück zur App und verwenden Sie stattdessen einen Code.",
       "use_a_passkey": "Einen Passkey verwenden",
@@ -833,7 +833,7 @@
       "support_title": "Erugo unterstützen",
       "diagnostics": {
         "button": "Diagnosedaten herunterladen",
-        "generating": "Wird gesammelt…",
+        "generating": "Wird gesammelt …",
         "description": "Laden Sie ein verschlüsseltes Paket mit Protokollen und Einstellungen herunter, das Sie mitschicken können, wenn Sie um Hilfe bitten. Es enthält keine Namen, E-Mail-Adressen oder Passwörter.",
         "ready_title": "Diagnosedaten heruntergeladen",
         "ready_intro": "{filename} wurde heruntergeladen. Die Datei ist verschlüsselt und lässt sich nur mit diesem Passwort öffnen.",
@@ -945,7 +945,7 @@
       "tabs": {
         "backgrounds": "Hintergründe",
         "logo": "Logo & Favicon",
-        "themes": "Themes",
+        "themes": "Designs",
         "attribution": "Namensnennung",
         "layout": "Layout"
       },
@@ -966,16 +966,16 @@
       "not_saved_yet": "Noch nicht gespeichert",
       "reset_favicon_to_default": "Favicon auf Standard zurücksetzen",
       "theme_in_use": "Aktiv",
-      "delete_theme_disabled": "Das aktive Theme und die mit Erugo gelieferten Themes können nicht gelöscht werden.",
-      "theme_name_placeholder": "Mein eigenes Theme",
+      "delete_theme_disabled": "Das aktive Design und die mit Erugo gelieferten Designs können nicht gelöscht werden.",
+      "theme_name_placeholder": "Mein eigenes Design",
       "live_preview": "Live-Vorschau",
       "preview_upload_page": "Upload-Seite",
       "preview_note": "Die Vorschau zeigt Ihre Änderungen sofort. Klicken Sie auf Speichern, um sie zu übernehmen.",
-      "preview_theme": "Ausgewähltes Theme",
+      "preview_theme": "Ausgewähltes Design",
       "confirm_delete_background": "Möchten Sie diesen Hintergrund wirklich löschen? Dies kann nicht rückgängig gemacht werden."
     },
     "button": {
-      "saving": "Wird gespeichert…",
+      "saving": "Wird gespeichert …",
       "branding": {
         "save": "Branding-Einstellungen speichern"
       },
@@ -1096,7 +1096,7 @@
         "owner": "Eigentümer",
         "role": "Rolle"
       },
-      "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
+      "count": "{count, plural, one {# Live-Freigabe} other {# Live-Freigaben}}"
     },
     "loading": "Freigaben werden geladen …",
     "noShares": "Sie haben keine Freigaben. Erstellen Sie doch eine!",
@@ -1548,7 +1548,7 @@
       "two_factor_required_for_none": "Nicht erforderlich",
       "two_factor_required_for_admins": "Administratoren",
       "two_factor_required_for_everyone": "Alle",
-      "two_factor_required_for_help": "Wer sich über einen Anmeldeanbieter anmeldet, muss keinen Code eingeben.",
+      "two_factor_required_for_help": "Wer sich über einen Anmeldeanbieter anmeldet, wird nicht nach einem Code gefragt.",
       "passkey_login_enabled": "Anmeldung nur mit Passkey erlauben",
       "passkey_login_enabled_help": "Funktioniert mit Passkeys, die unter Mein Konto → Zwei-Faktor-Authentifizierung hinzugefügt wurden.",
       "passkey_login": "Anmeldung mit Passkey",
@@ -1745,7 +1745,7 @@
       "limited_count": "{count, number} von {limit, plural, one {# Download} other {# Downloads}}",
       "set_limit": "Limit festlegen",
       "edit_limit": "Limit ändern",
-      "search": "Freigaben suchen…",
+      "search": "Freigaben suchen …",
       "filter_status": "Nach Status filtern",
       "status_all": "Alle Status",
       "status_active": "Aktiv",
@@ -1772,7 +1772,7 @@
       "cloning": "Wird dupliziert…"
     },
     "sections_label": "Bereiche",
-    "loading_content": "Wird geladen…",
+    "loading_content": "Wird geladen …",
     "load_failed": "Diese Seite konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
     "two_factor": {
       "description": "Nach dem Passwort wird bei der Anmeldung ein zweiter Schritt abgefragt. Wer nur Ihr Passwort kennt, kommt so nicht hinein. Nutzen Sie eine Authenticator-App, einen Passkey oder beides.",
@@ -1815,7 +1815,7 @@
       "failed": "Das hat nicht geklappt. Bitte versuchen Sie es erneut.",
       "totp_turned_on": "Authenticator-App eingeschaltet",
       "totp_turned_off": "Authenticator-App ausgeschaltet",
-      "setup_expired": "Die Zeit für die Einrichtung ist abgelaufen. Bitte beginnen Sie erneut.",
+      "setup_expired": "Die Einrichtung ist abgelaufen. Bitte beginnen Sie neu.",
       "passkey_added": "Passkey hinzugefügt",
       "passkey_removed": "Passkey entfernt",
       "passkey_cancelled": "Die Passkey-Einrichtung wurde abgebrochen",
@@ -2076,7 +2076,7 @@
       "manage": "Verwalten",
       "active": "Aktiv",
       "expired": "Abgelaufen",
-      "loading": "Freigaben werden geladen…",
+      "loading": "Freigaben werden geladen …",
       "load_failed": "Freigaben konnten nicht geladen werden.",
       "none": "Sie haben noch nichts freigegeben. Neue Freigaben erscheinen hier.",
       "no_match": "Keine passenden Freigaben.",
