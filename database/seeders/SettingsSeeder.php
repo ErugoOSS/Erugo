@@ -509,6 +509,22 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            [
+                'key' => 'licence_key',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.licence',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'licence_status',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.licence',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
 
             // Liveshare settings
             [

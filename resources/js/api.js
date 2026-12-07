@@ -976,6 +976,35 @@ export const getProxyStatus = async () => {
   return data.data
 }
 
+export const getLicenceStatus = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/settings/licence-status`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+// Asks the server to fetch the licence from erugo.app again now.
+export const refreshLicence = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/settings/licence-refresh`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
 export const installCustomTheme = async (name, file) => {
   const formData = new FormData()
   formData.append('name', name)

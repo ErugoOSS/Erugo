@@ -82,6 +82,7 @@ RUN apk add --no-cache \
     libcap \
     zip \
     php84-fpm \
+    php84-opcache \
     caddy \
     && php84 -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);' \
     && ln -sf /usr/bin/php84 /usr/bin/php \

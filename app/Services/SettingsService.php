@@ -14,7 +14,10 @@ class SettingsService
    */
   protected function getAllCached(): array
   {
-    return Cache::rememberForever(self::CACHE_KEY, function () {
+    // memo() keeps the list in memory for the rest of this request or job,
+    // so reading several settings doesn't go back to the cache store (a
+    // database query, by default) each time.
+    return Cache::memo()->rememberForever(self::CACHE_KEY, function () {
       return Setting::pluck('value', 'key')->toArray();
     });
   }
@@ -24,7 +27,7 @@ class SettingsService
    */
   public function clearCache(): void
   {
-    Cache::forget(self::CACHE_KEY);
+    Cache::memo()->forget(self::CACHE_KEY);
   }
 
   public function get($key)
