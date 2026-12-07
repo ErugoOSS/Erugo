@@ -21,7 +21,8 @@ import {
   Key,
   AlertTriangle,
   CircleAlert,
-  ArrowUpRight
+  ArrowUpRight,
+  Bell
 } from 'lucide-vue-next'
 import {
   getSettingsByGroup,
@@ -50,6 +51,7 @@ import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
+import NotificationChannels from './NotificationChannels.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
@@ -92,6 +94,8 @@ const settings = ref({
   mfa_required_for: 'none',
   passkey_login_enabled: false,
   api_tokens_enabled: true,
+  notification_channels_user_enabled: true,
+  notification_channels_allow_private: false,
   trusted_proxies: '',
   licence: ''
 })
@@ -270,6 +274,7 @@ const sectionTabs = computed(() => [
   { key: 'emails', icon: Send, label: t.value('settings.system.emails') },
   { key: 'smtp', icon: AtSign, label: t.value('settings.system.smtp') },
   { key: 'auth', icon: Fingerprint, label: t.value('settings.system.auth') },
+  { key: 'notifications', icon: Bell, label: t.value('notification_channels.admin.tab') },
   { key: 'backups', icon: Database, label: t.value('settings.system.backups.title') },
   { key: 'licence', icon: Key, label: t.value('settings.system.licence.title') }
 ])
@@ -1500,6 +1505,58 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.auth_provider_allow_registration_description') }}</p>
               <h6>{{ $t('settings.system.provider_trust_warning') }}</h6>
               <p>{{ $t('settings.system.provider_trust_warning_description') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
+          <div class="col-12 col-md-7 pe-0 ps-0 ps-md-3">
+            <div class="setting-group" id="notifications">
+              <div class="setting-group-body">
+                <h5 class="mb-3">{{ $t('notification_channels.admin.users_title') }}</h5>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input
+                      type="checkbox"
+                      id="notification_channels_user_enabled"
+                      v-model="settings.notification_channels_user_enabled"
+                    />
+                    <label for="notification_channels_user_enabled">
+                      {{ $t('notification_channels.admin.user_enabled') }}
+                    </label>
+                  </div>
+                  <p class="help-text">{{ $t('notification_channels.admin.user_enabled_help') }}</p>
+                </div>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input
+                      type="checkbox"
+                      id="notification_channels_allow_private"
+                      v-model="settings.notification_channels_allow_private"
+                    />
+                    <label for="notification_channels_allow_private">
+                      {{ $t('notification_channels.admin.allow_private') }}
+                    </label>
+                  </div>
+                  <p class="help-text">{{ $t('notification_channels.admin.allow_private_help') }}</p>
+                </div>
+
+                <hr class="my-4" />
+
+                <h5 id="instance_channels" class="mb-3">{{ $t('notification_channels.admin.instance_title') }}</h5>
+              </div>
+              <NotificationChannels scope="instance" />
+            </div>
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
+              <h6>{{ $t('notification_channels.admin.tab') }}</h6>
+              <p>{{ $t('notification_channels.description') }}</p>
+              <p>{{ $t('notification_channels.webhook_help') }}</p>
+              <h6>{{ $t('notification_channels.admin.instance_title') }}</h6>
+              <p>{{ $t('notification_channels.admin.instance_description') }}</p>
+              <h6>{{ $t('notification_channels.admin.allow_private') }}</h6>
+              <p>{{ $t('notification_channels.admin.allow_private_description') }}</p>
             </div>
           </div>
         </div>

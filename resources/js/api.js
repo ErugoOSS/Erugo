@@ -2666,3 +2666,22 @@ export const uploadFilesInChunks = async (
     }
   }
 }
+
+// Notification channels. scope is 'user' for your own channels and 'instance'
+// for the server-wide ones, which only admins can reach.
+const notificationChannelsRequest = async (scope, path = '', method = 'GET', body = null) => {
+  const base = `${apiUrl}/api/notification-channels${scope === 'instance' ? '/instance' : ''}`
+  const response = await fetchWithAuth(`${base}${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getNotificationChannels = (scope) => notificationChannelsRequest(scope)
+export const createNotificationChannel = (scope, channel) => notificationChannelsRequest(scope, '', 'POST', channel)
+export const updateNotificationChannel = (scope, id, channel) =>
+  notificationChannelsRequest(scope, `/${id}`, 'PUT', channel)
+export const deleteNotificationChannel = (scope, id) => notificationChannelsRequest(scope, `/${id}`, 'DELETE')
+export const testNotificationChannel = (scope, id) => notificationChannelsRequest(scope, `/${id}/test`, 'POST')
