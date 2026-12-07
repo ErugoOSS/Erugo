@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-use App\Models\Setting;
 use App\Mail\shareDeletedWarningMail;
 use App\Jobs\sendEmail;
 use App\Services\SettingsService;
@@ -58,6 +57,11 @@ class Share extends Model
 
   public function getFileCountAttribute()
   {
+    // Lists load the files up front, so count those rather than asking the
+    // database again for every share.
+    if ($this->relationLoaded('files')) {
+      return $this->files->count();
+    }
     return $this->files()->count();
   }
 
@@ -99,23 +103,24 @@ class Share extends Model
     return $this->expires_at < now()->addMinutes(1);
   }
 
+  /**
+   * Days an expired share's files are kept before cleanup. Read from the
+   * cached settings, since this is asked once for every share in a list.
+   */
+  private static function cleanFilesAfterDays(): int
+  {
+    $days = (int) app(SettingsService::class)->get('clean_files_after_days');
+
+    return $days > 0 ? $days : 30;
+  }
+
   function getDeletesAtAttribute()
   {
     if ($this->expires_at === null) {
       return null; // no expiration = no scheduled cleanup
     }
 
-    $cleanFilesAfterDays = Setting::where('key', 'clean_files_after_days')->first();
-
-    if (!$cleanFilesAfterDays) {
-      $cleanFilesAfterDays = 30;
-    } else {
-      $cleanFilesAfterDays = (int) $cleanFilesAfterDays->value;
-    }
-
-    if ($cleanFilesAfterDays == 0) {
-      $cleanFilesAfterDays = 30;
-    }
+    $cleanFilesAfterDays = self::cleanFilesAfterDays();
 
     return $this->expires_at->addDays($cleanFilesAfterDays);
   }
@@ -132,17 +137,7 @@ class Share extends Model
 
   public function scopeReadyForCleaning($query)
   {
-    $cleanFilesAfterDays = Setting::where('key', 'clean_files_after_days')->first();
-
-    if (!$cleanFilesAfterDays) {
-      $cleanFilesAfterDays = 30;
-    } else {
-      $cleanFilesAfterDays = (int) $cleanFilesAfterDays->value;
-    }
-
-    if ($cleanFilesAfterDays == 0) {
-      $cleanFilesAfterDays = 30;
-    }
+    $cleanFilesAfterDays = self::cleanFilesAfterDays();
 
     $deletesAt = now()->subDays($cleanFilesAfterDays);
 
