@@ -1034,37 +1034,10 @@ class AppSharesController extends Controller
             ], 400);
         }
 
-        // Check for cached thumbnail
-        $thumbCacheDir = storage_path('app/shares/thumbs/' . $share->id);
-        $thumbPath = $thumbCacheDir . '/' . $file->id . '.webp';
+        $size = (string) request()->query('size', 'small');
+        $thumbPath = $this->thumbnailService->shareFileThumbnail($share, $file, $size);
 
-        if (file_exists($thumbPath)) {
-            return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
-        }
-
-        // Ensure cache directory exists
-        if (!is_dir($thumbCacheDir)) {
-            mkdir($thumbCacheDir, 0755, true);
-        }
-
-        // Need to generate thumbnail - get source file
-        $sharePath = storage_path('app/shares/' . $share->path);
-
-        // Single file share - file is on disk directly
-        if ($share->file_count == 1) {
-            $sourcePath = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
-            if (!$sourcePath) {
-                return response()->json([
-                    'status' => 'error',
-                    'code' => 'SOURCE_FILE_NOT_FOUND',
-                    'message' => 'Source file not found'
-                ], 404);
-            }
-
-            if ($this->thumbnailService->generateThumbnailFromPath($sourcePath, $thumbPath, $file->type, $file->name)) {
-                return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
-            }
-
+        if (!$thumbPath) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'THUMBNAIL_GENERATION_FAILED',
@@ -1072,90 +1045,6 @@ class AppSharesController extends Controller
             ], 500);
         }
 
-        // Multi-file share - extract from zip
-        $zipPath = $sharePath . '.zip';
-        if (!file_exists($zipPath)) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'ARCHIVE_NOT_FOUND',
-                'message' => 'Archive not found'
-            ], 404);
-        }
-
-        $zip = new \ZipArchive();
-        if ($zip->open($zipPath) !== true) {
-            return response()->json([
-                'status' => 'error',
-                'code' => 'ARCHIVE_ERROR',
-                'message' => 'Failed to open archive'
-            ], 500);
-        }
-
-        // Build the path as it exists in the zip
-        $zipFilePath = $file->full_path ? $file->full_path . '/' . $file->name : $file->name;
-
-        // Try to find the file in the zip
-        $fileIndex = $zip->locateName($zipFilePath);
-        if ($fileIndex === false) {
-            $fileIndex = $zip->locateName($file->name);
-        }
-
-        if ($fileIndex === false) {
-            $zip->close();
-            return response()->json([
-                'status' => 'error',
-                'code' => 'FILE_NOT_FOUND_IN_ARCHIVE',
-                'message' => 'File not found in archive'
-            ], 404);
-        }
-
-        // Extract to temp file for thumbnail generation
-        $tempDir = sys_get_temp_dir();
-        $tempFile = $tempDir . '/erugo_thumb_' . $share->id . '_' . $file->id . '_' . uniqid();
-
-        // Get the file extension for proper handling
-        $extension = pathinfo($file->name, PATHINFO_EXTENSION);
-        if ($extension) {
-            $tempFile .= '.' . $extension;
-        }
-
-        $stream = $zip->getStream($zip->getNameIndex($fileIndex));
-        if (!$stream) {
-            $zip->close();
-            return response()->json([
-                'status' => 'error',
-                'code' => 'STREAM_ERROR',
-                'message' => 'Failed to read file from archive'
-            ], 500);
-        }
-
-        // Write to temp file
-        $tempHandle = fopen($tempFile, 'wb');
-        while (!feof($stream)) {
-            fwrite($tempHandle, fread($stream, 65536));
-        }
-        fclose($tempHandle);
-        fclose($stream);
-        $zip->close();
-
-        // Generate thumbnail from temp file
-        try {
-            $this->thumbnailService->generateThumbnailFromPath($tempFile, $thumbPath, $file->type, $file->name);
-        } finally {
-            // Clean up temp file
-            if (file_exists($tempFile)) {
-                unlink($tempFile);
-            }
-        }
-
-        if (file_exists($thumbPath)) {
-            return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
-        }
-
-        return response()->json([
-            'status' => 'error',
-            'code' => 'THUMBNAIL_GENERATION_FAILED',
-            'message' => 'Failed to generate thumbnail'
-        ], 500);
+        return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
     }
 }

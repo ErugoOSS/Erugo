@@ -17,6 +17,8 @@ use App\Mail\shareDownloadedMail;
 use App\Jobs\sendEmail;
 use App\Jobs\CreateShareZip;
 use App\Services\SettingsService;
+use App\Services\ThumbnailService;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Services\PatternGenerator;
 use App\Jobs\cleanSpecificShares;
 use App\Utils\PathGuard;
@@ -130,6 +132,11 @@ class SharesController extends Controller
 
   private function formatSharePublic(Share $share)
   {
+    $thumbnails = app(ThumbnailService::class);
+    // A protected share's thumbnails load in <img> tags, which can't send
+    // the password header, so their URLs carry a short-lived token instead.
+    $thumbQuery = $share->password ? '?t=' . SharePasswords::thumbnailToken($share) : '';
+
     return [
       'id' => $share->id,
       'name' => $share->name,
@@ -139,7 +146,7 @@ class SharesController extends Controller
       'download_count' => $share->download_count,
       'size' => $share->size,
       'file_count' => $share->file_count,
-      'files' => $share->files->map(function ($file) {
+      'files' => $share->files->map(function ($file) use ($share, $thumbnails, $thumbQuery) {
         return [
           'id' => $file->id,
           'name' => $file->display_name, // Show original filename to users
@@ -147,7 +154,10 @@ class SharesController extends Controller
           'type' => $file->type,
           'full_path' => $file->full_path,
           'created_at' => $file->created_at,
-          'updated_at' => $file->updated_at
+          'updated_at' => $file->updated_at,
+          'thumbnail_url' => $thumbnails->canGenerateThumbnail($file->type, $file->name)
+            ? '/api/shares/' . $share->long_id . '/files/' . $file->id . '/thumb' . $thumbQuery
+            : null,
         ];
       }),
       'user' => [
@@ -316,6 +326,68 @@ class SharesController extends Controller
       'share' => $share,
       'settings' => $this->getSettings()
     ]);
+  }
+
+  /**
+   * Thumbnail of one file, for the share page. Open to whoever can read the
+   * share: a protected share needs the token that read() hands out once the
+   * password has been given. Doesn't count as a download.
+   *
+   * Every refusal is a plain 404, so this says no more about a share than
+   * read() does.
+   */
+  public function fileThumbnail(ThumbnailService $thumbnails, $shareId, $fileId)
+  {
+    // Wrong share names are counted like lookups, so links can't be guessed
+    // here any faster than through read().
+    $missKey = 'share-thumb-miss:' . request()->ip();
+    if (RateLimiter::tooManyAttempts($missKey, 60)) {
+      return response()->json(['error' => 'Too many requests'], 429)
+        ->header('Retry-After', RateLimiter::availableIn($missKey));
+    }
+
+    $notFound = response()->json(['error' => 'Not found'], 404);
+
+    $share = Share::where('long_id', $shareId)->with('files')->first();
+    if (!$share || $share->isGone()) {
+      RateLimiter::hit($missKey, 60);
+      return $notFound;
+    }
+
+    if ($share->isPastExpiry()
+      || ($share->download_limit != null && $share->download_count >= $share->download_limit)
+      || !$this->checkShareAccess($share)) {
+      return $notFound;
+    }
+
+    if ($share->password && !SharePasswords::checkThumbnailToken($share, (string) request()->query('t', ''))) {
+      return $notFound;
+    }
+
+    $file = $share->files->firstWhere('id', (int) $fileId);
+    if (!$file) {
+      return $notFound;
+    }
+
+    // The large size is close to the real thing for a photo, so a share with
+    // a download limit only gets the smaller ones.
+    $size = (string) request()->query('size', 'small');
+    if ($size === 'large' && $share->download_limit != null) {
+      $size = 'medium';
+    }
+
+    $thumbPath = $thumbnails->shareFileThumbnail($share, $file, $size);
+    if (!$thumbPath) {
+      return $notFound;
+    }
+
+    $response = $thumbnails->fileResponseWithCaching($thumbPath, 'image/webp');
+    // Only the open, public ones may sit in shared caches.
+    if ($share->password || !$share->public) {
+      $response->headers->set('Cache-Control', 'private, max-age=3600');
+    }
+
+    return $response;
   }
 
   /**

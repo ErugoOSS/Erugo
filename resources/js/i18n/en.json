@@ -1394,6 +1394,20 @@
     "expired": "Share Expired",
     "expired.message": "The share you are trying to download has expired. Please ask the share creator to create a new share.",
     "expires": "Expires",
+    "browse": {
+      "all_files": "All files",
+      "close": "Close",
+      "download": "Download",
+      "download_file": "Download {name}",
+      "grid": "Grid",
+      "list": "List",
+      "next": "Next",
+      "path": "Folder path",
+      "previous": "Previous",
+      "video_note": "This is a still from the video. Download it to watch.",
+      "view": "View"
+    },
+    "from": "From {name}",
     "expires.in": "Expires in {days} {days, plural, one {day} other {days}}, {hours} {hours, plural, one {hour} other {hours}}, {minutes} {minutes, plural, one {minute} other {minutes}}",
     "files": {
       "count": "{value, plural, one {# file} other {# files}}",

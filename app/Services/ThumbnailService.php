@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\File;
+use App\Models\Share;
+use App\Utils\PathGuard;
 use Illuminate\Support\Facades\Log;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Imagick\Driver;
@@ -30,6 +33,9 @@ class ThumbnailService
         'medium' => 600,
         'large' => 1200,
     ];
+
+    // How long a file that couldn't be converted is left alone
+    private const FAILED_RETRY_SECONDS = 3600;
 
     /**
      * Resolve a size name to a pixel width.
@@ -211,6 +217,16 @@ class ThumbnailService
             return false;
         }
 
+        // Some files aren't what their name says: iPhones hand out plain
+        // JPEGs named .DNG, for one. Go by the contents when they're an
+        // ordinary image.
+        $actualType = @mime_content_type($sourcePath) ?: null;
+        if ($actualType !== $mimeType && in_array($actualType, self::THUMB_IMAGE_TYPES)) {
+            $this->generateImageThumbnail($sourcePath, $thumbPath, $width);
+
+            return file_exists($thumbPath);
+        }
+
         $isHeic = $this->isHeicFile($mimeType, $filename);
         $isVideo = in_array($mimeType, self::THUMB_VIDEO_TYPES);
         $isAudio = $this->isAudioFile($mimeType, $filename);
@@ -238,6 +254,143 @@ class ThumbnailService
         }
 
         return file_exists($thumbPath);
+    }
+
+    /**
+     * Path of the cached thumbnail for a file in a share, making it first if
+     * needed. Returns null if the type isn't supported, the source can't be
+     * found or the thumbnail can't be made.
+     *
+     * The source is the loose file in the share folder when it's there
+     * (single-file shares, and multi-file shares not zipped yet), otherwise
+     * it's pulled out of the share's zip into a temp file.
+     *
+     * A failure leaves a marker file behind so the same file isn't unzipped
+     * and converted again on every request; it's tried again after an hour.
+     * Share::cleanFiles removes the folder.
+     */
+    public function shareFileThumbnail(Share $share, File $file, string $size = 'small'): ?string
+    {
+        if (!$this->canGenerateThumbnail($file->type, $file->name)) {
+            return null;
+        }
+
+        if (!isset(self::THUMB_SIZES[$size])) {
+            $size = 'small';
+        }
+
+        $cacheDir = storage_path('app/shares/thumbs/' . $share->id);
+        $thumbPath = $cacheDir . '/' . $this->thumbCacheFilename($file->id, $size);
+        $failedMarker = $cacheDir . '/' . $file->id . '.failed';
+
+        if (is_file($thumbPath)) {
+            return $thumbPath;
+        }
+
+        if (is_file($failedMarker) && filemtime($failedMarker) > time() - self::FAILED_RETRY_SECONDS) {
+            return null;
+        }
+
+        if (!is_dir($cacheDir)) {
+            mkdir($cacheDir, 0755, true);
+        }
+
+        // One request makes it; others asking for the same one wait here and
+        // then find it in the cache. A file lock, so that a page full of
+        // thumbnails doesn't mean a page full of database writes.
+        $lock = fopen($thumbPath . '.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX)) {
+            return null;
+        }
+
+        try {
+            clearstatcache();
+            if (is_file($thumbPath)) {
+                return $thumbPath;
+            }
+
+            $sharePath = storage_path('app/shares/' . $share->path);
+            $source = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
+            $tempFile = null;
+
+            if (!$source) {
+                $source = $tempFile = $this->extractFromShareZip($sharePath . '.zip', $file);
+            }
+
+            if (!$source) {
+                // The zip may just not be built yet, so don't mark this as failed.
+                return null;
+            }
+
+            try {
+                $made = $this->generateThumbnailFromPath($source, $thumbPath, $file->type, $file->name, $this->resolveWidth($size));
+            } catch (\Throwable $e) {
+                Log::warning('Share thumbnail failed', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+                $made = false;
+            } finally {
+                if ($tempFile && is_file($tempFile)) {
+                    unlink($tempFile);
+                }
+            }
+
+            if (!$made) {
+                @touch($failedMarker);
+                return null;
+            }
+
+            return $thumbPath;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            @unlink($thumbPath . '.lock');
+        }
+    }
+
+    /**
+     * Copy one file out of a share's zip into a temp file and return its
+     * path, or null if the zip or the file isn't there.
+     */
+    private function extractFromShareZip(string $zipPath, File $file): ?string
+    {
+        if (!is_file($zipPath)) {
+            return null;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath) !== true) {
+            return null;
+        }
+
+        try {
+            $index = $zip->locateName($file->full_path ? $file->full_path . '/' . $file->name : $file->name);
+            if ($index === false) {
+                $index = $zip->locateName($file->name);
+            }
+            if ($index === false) {
+                return null;
+            }
+
+            $stream = $zip->getStream($zip->getNameIndex($index));
+            if (!$stream) {
+                return null;
+            }
+
+            // Keep the extension: some of the converters go by it.
+            $tempFile = sys_get_temp_dir() . '/erugo_thumb_' . $file->id . '_' . uniqid();
+            $extension = preg_replace('/[^A-Za-z0-9]/', '', pathinfo($file->name, PATHINFO_EXTENSION));
+            if ($extension !== '') {
+                $tempFile .= '.' . $extension;
+            }
+
+            $out = fopen($tempFile, 'wb');
+            stream_copy_to_stream($stream, $out);
+            fclose($out);
+            fclose($stream);
+
+            return $tempFile;
+        } finally {
+            $zip->close();
+        }
     }
 
     /**
