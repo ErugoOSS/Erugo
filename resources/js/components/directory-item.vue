@@ -152,9 +152,10 @@ function getDirectories(structure) {
         }"
         v-for="file in structure.files"
         :key="file.fullPath || file.name"
+        :title="file.name"
         @click="readOnly && shareCode && !disabled ? downloadFile(file) : null"
       >
-        <div class="name" :title="file.name">
+        <div class="name">
           <span class="name-text" aria-hidden="true"><span class="name-head">{{ fileNameParts(file.name).head }}</span><span class="name-tail">{{ fileNameParts(file.name).tail }}</span></span><span class="name-full">{{ file.name }}</span>
         </div>
         <div class="meta">
@@ -207,9 +208,10 @@ function getDirectories(structure) {
             }"
             v-for="file in dirContent.files"
             :key="file.fullPath || file.name"
+            :title="file.name"
             @click="readOnly && shareCode && !disabled ? downloadFile(file, dirName) : null"
           >
-            <div class="name" :title="file.name">
+            <div class="name">
               <div class="icon">
                 <File />
               </div>
@@ -271,8 +273,9 @@ function getDirectories(structure) {
 // cut after 15 characters whatever the width, so files with a common prefix
 // all looked the same (same problem as #247 in the download view). When a name
 // doesn't fit, only its start is cut; the end, where numbers and the
-// extension usually are, stays visible. The full name is the tooltip and what
-// screen readers read (.name-full). The spans are needed because .name is a
+// extension usually are, stays visible. The full name is the row's tooltip
+// (on the row, because the hover actions cover it) and what screen readers
+// read (.name-full). The spans are needed because .name is a
 // flex container, where text-overflow doesn't apply to bare text.
 .name-text {
   display: flex;
