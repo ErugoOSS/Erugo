@@ -71,6 +71,7 @@ Returns all shares settings.
         "allow_reverse_shares": true,
         "share_url_mode": "haiku",
         "share_url_pattern": "******",
+        "share_url_base": "",
         "default_upload_mode": "chunked",
         "allow_direct_uploads": true,
         "allow_chunked_uploads": true
@@ -92,6 +93,7 @@ Returns all shares settings.
 | `allow_reverse_shares` | `Bool` | Whether reverse shares are enabled |
 | `share_url_mode` | `String` | URL generation mode: `"haiku"` or `"pattern"` |
 | `share_url_pattern` | `String` | Pattern for URL generation (when mode is `"pattern"`) |
+| `share_url_base` | `String` | Share link address: the address share links start with, e.g. `"https://files.example.com"`. Empty when not set. See [Share link address](#share-link-address) |
 | `default_upload_mode` | `String` | Default upload mode: `"chunked"` or `"direct"` |
 | `allow_direct_uploads` | `Bool` | Whether direct uploads are allowed |
 | `allow_chunked_uploads` | `Bool` | Whether chunked uploads are allowed |
@@ -127,6 +129,7 @@ All fields are optional. Include only the fields you want to update.
 | `allow_reverse_shares` | Boolean |
 | `share_url_mode` | One of: `"haiku"`, `"pattern"` |
 | `share_url_pattern` | String, max 255 characters |
+| `share_url_base` | Empty, `null`, or an absolute `http://` or `https://` URL, max 255 characters, without query, fragment or user info. A path is allowed. Surrounding spaces and trailing slashes are stripped. Empty or `null` turns it off |
 | `default_upload_mode` | One of: `"chunked"`, `"direct"` |
 | `allow_direct_uploads` | Boolean |
 | `allow_chunked_uploads` | Boolean |
@@ -162,6 +165,32 @@ Returns the complete updated settings (same format as GET).
     }
 }
 ```
+
+### Share link address
+
+By default share links start with the address Erugo is used on: the web app uses the address in the browser, emails use `application_url`, and the apps use the instance URL they connected to. An admin can set `share_url_base` (web: Settings › System › Shares › *Share link address*) so every share link starts with another address instead, for example when people upload over a LAN address but recipients need the public one, or when shares are served from a different domain than the app.
+
+When it is set, a share link is `{share_url_base}/shares/{long_id}`. The address has to lead to this instance, directly or through a reverse proxy: the share page loads its scripts and the share's files from the address it was opened on.
+
+Apps don't need admin rights to read it: `GET /config` (no authentication) returns it as `instance.share_url_base`:
+
+```json
+{
+    "status": "success",
+    "data": {
+        "instance": {
+            "name": "Erugo",
+            "url": "http://192.0.2.10:9998",
+            "share_url_base": "https://files.example.com",
+            "version": "0.5.0"
+        }
+    }
+}
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `instance.share_url_base` | `String?` | The address share links start with, without trailing slash, or `null` when not set. When `null` (and on servers that don't send the field), build links from the instance URL as before |
 
 ---
 
@@ -741,6 +770,7 @@ struct SharesSettings: Codable {
     let allowReverseShares: Bool
     let shareUrlMode: ShareUrlMode
     let shareUrlPattern: String
+    let shareUrlBase: String?
     let defaultUploadMode: UploadMode
     let allowDirectUploads: Bool
     let allowChunkedUploads: Bool
@@ -756,6 +786,7 @@ struct SharesSettings: Codable {
         case allowReverseShares = "allow_reverse_shares"
         case shareUrlMode = "share_url_mode"
         case shareUrlPattern = "share_url_pattern"
+        case shareUrlBase = "share_url_base"
         case defaultUploadMode = "default_upload_mode"
         case allowDirectUploads = "allow_direct_uploads"
         case allowChunkedUploads = "allow_chunked_uploads"
@@ -789,6 +820,7 @@ struct UpdateSharesSettingsRequest: Codable {
     var allowReverseShares: Bool?
     var shareUrlMode: ShareUrlMode?
     var shareUrlPattern: String?
+    var shareUrlBase: String?
     var defaultUploadMode: UploadMode?
     var allowDirectUploads: Bool?
     var allowChunkedUploads: Bool?
@@ -804,6 +836,7 @@ struct UpdateSharesSettingsRequest: Codable {
         case allowReverseShares = "allow_reverse_shares"
         case shareUrlMode = "share_url_mode"
         case shareUrlPattern = "share_url_pattern"
+        case shareUrlBase = "share_url_base"
         case defaultUploadMode = "default_upload_mode"
         case allowDirectUploads = "allow_direct_uploads"
         case allowChunkedUploads = "allow_chunked_uploads"

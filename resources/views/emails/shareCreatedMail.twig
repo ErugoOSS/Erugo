@@ -10,7 +10,7 @@
 <p>Click the button below to access your files.</p>
 {% endblock %}
 
-{% block action_url %}{{ settings.application_url }}/shares/{{ share.long_id }}{% endblock %}
+{% block action_url %}{{ settings.share_url_base }}/shares/{{ share.long_id }}{% endblock %}
 {% block action_text %}
 	Download Files
 {% endblock %}

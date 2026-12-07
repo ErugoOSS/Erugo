@@ -353,6 +353,16 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // The address share links start with. Empty: the address Erugo
+            // is used on, as before. See App\Support\ShareLinks.
+            [
+                'key' => 'share_url_base',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.shares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
 
             //email subjects
             [

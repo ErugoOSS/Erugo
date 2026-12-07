@@ -34,6 +34,7 @@ import ExtendShareModal from '../ExtendShareModal.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
+import { shareLinkBase } from '../../lib/shareLinkBase'
 
 const { t } = useTranslate()
 
@@ -130,7 +131,7 @@ const shareSize = (share) => {
   return (share.files || []).reduce((total, file) => total + (Number(file.size) || 0), 0)
 }
 
-const shareUrl = (share) => `${window.location.origin}/shares/${share.long_id}`
+const shareUrl = (share) => `${shareLinkBase()}/shares/${share.long_id}`
 
 const copyShareLink = async (share) => {
   try {

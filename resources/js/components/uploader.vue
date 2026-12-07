@@ -25,6 +25,7 @@ import { generatePassword, niceFileSize, niceFileType, niceTime, simpleUUID } fr
 import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
 import Recipient from './recipient.vue'
 import { uploadController } from '../store'
+import { configuredShareLinkBase } from '../lib/shareLinkBase'
 import { domData } from '../domData'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
@@ -545,6 +546,11 @@ const resetUploadState = () => {
 }
 
 const createShareURL = (longId) => {
+  // An address set by the admin wins (Settings > System > Shares)
+  const configured = configuredShareLinkBase()
+  if (configured) {
+    return `${configured}/shares/${longId}`
+  }
   const currentUrl = window.location.href
   const baseUrl = currentUrl.split('/').slice(0, -1).join('/')
   return `${baseUrl}/shares/${longId}`

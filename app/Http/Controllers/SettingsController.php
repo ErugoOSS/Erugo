@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\TwoFactor;
+use App\Support\ShareLinks;
 use App\Support\UploadLayout;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
@@ -76,6 +77,17 @@ class SettingsController extends Controller
             ], 422);
         }
 
+        if (array_key_exists(ShareLinks::SETTING, $changes)) {
+            $message = ShareLinks::validationError(ShareLinks::normalise($changes[ShareLinks::SETTING]));
+            if ($message !== null) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                    'errors' => [['key' => ShareLinks::SETTING, 'error' => $message]],
+                ], 422);
+            }
+        }
+
         if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {
             return response()->json([
                 'status' => 'error',
@@ -105,6 +117,10 @@ class SettingsController extends Controller
                 // keep doing so, so store it as a real null.
                 if ($value === 'null') {
                     $value = null;
+                }
+
+                if ($setting->key === ShareLinks::SETTING) {
+                    $value = ShareLinks::normalise($value);
                 }
 
                 // The UI never receives secret values, so an empty one means

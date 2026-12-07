@@ -7,6 +7,7 @@ use App\Models\AuthProvider;
 use App\Models\Theme;
 use App\Services\SettingsService;
 use App\Support\Liveshares;
+use App\Support\ShareLinks;
 use App\Services\TwoFactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -65,6 +66,10 @@ class AppConfigController extends Controller
                 'instance' => [
                     'name' => $settings->get('application_name') ?? config('app.name'),
                     'url' => $settings->get('application_url') ?? config('app.url'),
+                    // The address share links start with, if the admin set one
+                    // (Settings > System > Shares). null: build them from the
+                    // address the app is connected to, as before.
+                    'share_url_base' => ShareLinks::configured() ?: null,
                     'version' => config('app.version', '1.0.0'),
                 ],
                 'features' => [
