@@ -11,7 +11,7 @@ use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
 use Carbon\Carbon;
-use App\Jobs\CreateShareZip;
+use App\Jobs\ComputeFileChecksums;
 use App\Jobs\RecalculatePhysicalStorage;
 use App\Utils\PathGuard;
 use App\Mail\shareCreatedMail;
@@ -265,7 +265,9 @@ class UploadsController extends Controller
       'long_id' => $longId,
       'size' => $totalSize,
       'file_count' => $fileCount,
-      'status' => 'pending',
+      // Nothing is zipped ahead of time, so the share can be downloaded as
+      // soon as its files are in place.
+      'status' => 'ready',
       'password' => $password ? Hash::make($password) : null
     ]);
 
@@ -378,8 +380,10 @@ class UploadsController extends Controller
       $session->delete();
     }
 
-    // Dispatch job to create ZIP file
-    CreateShareZip::dispatch($share);
+    // Work out the files' CRC32s in the background, so a zip of them can
+    // resume if the download breaks.
+    ComputeFileChecksums::dispatch($share->id);
+    RecalculatePhysicalStorage::dispatch();
 
     if ($invite) {
       // Guest user flow
@@ -463,7 +467,7 @@ class UploadsController extends Controller
 
   /**
    * Add files to an existing multi-file share.
-   * Moves uploaded files into the share directory, updates the DB, and re-queues zip creation.
+   * Moves uploaded files into the share directory and updates the DB.
    */
   public function addFilesToShare(Request $request, $shareId)
   {
@@ -503,11 +507,10 @@ class UploadsController extends Controller
       return response()->json(['status' => 'error', 'message' => 'No files found for the uploads'], 400);
     }
 
-    // Shares zipped before 0.3.0 only kept the zip. The zip is rebuilt from
-    // the folder below, so put the existing files back in the folder first or
-    // they would drop out of the new zip.
-    if (!$share->restoreFolderFromZip()) {
-      return response()->json(['status' => 'error', 'message' => 'Some of this share\'s files are missing on disk'], 409);
+    // A share from before zips were written on download may still be packed
+    // in one. Its files have to be loose before more can be added.
+    if (!$share->unpackZip()) {
+      return response()->json(['status' => 'error', 'message' => 'This share\'s files could not be unpacked'], 409);
     }
 
     $completePath = storage_path('app/shares/' . $share->path);
@@ -570,16 +573,13 @@ class UploadsController extends Controller
       $session->delete();
     }
 
-    // Delete stale zip so CreateShareZip rebuilds it
-    $zipPath = storage_path('app/shares/' . $share->path . '.zip');
-    if (file_exists($zipPath)) unlink($zipPath);
-
     $share->size       = $share->files()->sum('size');
     $share->file_count = $share->files()->count();
-    $share->status     = 'pending';
+    $share->status     = 'ready';
     $share->save();
 
-    CreateShareZip::dispatch($share);
+    ComputeFileChecksums::dispatch($share->id);
+    RecalculatePhysicalStorage::dispatch();
 
     return response()->json(['status' => 'success', 'message' => 'Files added to share', 'data' => ['share' => $share]]);
   }

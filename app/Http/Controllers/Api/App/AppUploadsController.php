@@ -8,7 +8,8 @@ use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
 use App\Models\Setting;
-use App\Jobs\CreateShareZip;
+use App\Jobs\ComputeFileChecksums;
+use App\Jobs\RecalculatePhysicalStorage;
 use App\Mail\shareCreatedMail;
 use App\Jobs\sendEmail;
 use App\Utils\PathGuard;
@@ -280,7 +281,7 @@ class AppUploadsController extends Controller
             'long_id' => $longId,
             'size' => $totalSize,
             'file_count' => $fileCount,
-            'status' => 'pending',
+            'status' => 'ready',
             'password' => $request->password ? Hash::make($request->password) : null,
             'download_limit' => $request->download_limit,
         ]);
@@ -385,8 +386,10 @@ class AppUploadsController extends Controller
             $session->delete();
         }
 
-        // Dispatch job to create ZIP file
-        CreateShareZip::dispatch($share);
+        // Work out the files' CRC32s in the background, so a zip of them
+        // can resume if the download breaks.
+        ComputeFileChecksums::dispatch($share->id);
+        RecalculatePhysicalStorage::dispatch();
 
         // Handle guest user flow
         if ($invite) {

@@ -435,7 +435,8 @@
   },
   "confirm_delete_user": "Are you sure you want to delete this user?",
   "download": {
-    "files": "{value, plural, one {Download # file} other {Download {value} files}}"
+    "files": "{value, plural, one {Download # file} other {Download {value} files}}",
+    "selected": "{value, plural, one {Download # selected file} other {Download {value} selected files}}"
   },
   "email": "Email",
   "full_name": "Full Name",
@@ -1440,6 +1441,7 @@
     "expires": "Expires",
     "browse": {
       "all_files": "All files",
+      "clear_selection": "Clear",
       "close": "Close",
       "download": "Download",
       "download_file": "Download {name}",
@@ -1448,6 +1450,9 @@
       "next": "Next",
       "path": "Folder path",
       "previous": "Previous",
+      "select_all": "Select all",
+      "select_item": "Select {name}",
+      "select_none": "Deselect all",
       "video_note": "This is a still from the video. Download it to watch.",
       "view": "View"
     },
@@ -1458,14 +1463,6 @@
       "including": "including:"
     },
     "not_found": "The share you are looking for was not found. You may need to log in to see it.",
-    "processing": {
-      "title": "Files are being prepared for download",
-      "eta": "Ready in approximately {seconds} {seconds, plural, one {second} other {seconds}}",
-      "overdue": "Almost there, taking a little longer than expected…",
-      "ready_toast": "Your files are ready to download!",
-      "failed_title": "Something went wrong preparing your files",
-      "failed_message": "The files could not be packaged for download. Please contact the share owner."
-    },
     "passwordNotProtected": "Open",
     "passwordProtected": "Password protected",
     "never": "Never",

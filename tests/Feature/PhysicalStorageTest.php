@@ -6,7 +6,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use App\Jobs\RecalculatePhysicalStorage;
-use App\Jobs\CreateShareZip;
 use App\Jobs\cleanSpecificShares;
 use App\Models\User;
 use App\Models\Share;
@@ -245,26 +244,16 @@ class PhysicalStorageTest extends TestCase
     // Dispatch: job is queued by share lifecycle events
     // ──────────────────────────────────────────────────────────────────────────
 
-    public function test_create_share_zip_dispatches_recalculate_job_single_file(): void
-    {
-        Queue::fake();
-
-        $owner = $this->makeUser();
-        $share = $this->makeShareWithFiles($owner, 1);
-
-        (new CreateShareZip($share))->handle();
-
-        Queue::assertPushed(RecalculatePhysicalStorage::class);
-    }
-
-    public function test_create_share_zip_dispatches_recalculate_job_multi_file(): void
+    public function test_clone_dispatches_recalculate_job(): void
     {
         Queue::fake();
 
         $owner = $this->makeUser();
         $share = $this->makeShareWithFiles($owner, 2);
 
-        (new CreateShareZip($share))->handle();
+        $this->actingAs($owner, 'sanctum')
+            ->postJson("/api/shares/{$share->id}/clone")
+            ->assertStatus(200);
 
         Queue::assertPushed(RecalculatePhysicalStorage::class);
     }

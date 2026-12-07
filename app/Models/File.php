@@ -15,6 +15,7 @@ class File extends Model
         'temp_path',
         'full_path',
         'storage_id',
+        'crc32',
     ];
 
     public function share()

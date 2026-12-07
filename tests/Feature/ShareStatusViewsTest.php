@@ -18,7 +18,7 @@ class ShareStatusViewsTest extends TestCase
             'css_accent_color_light' => '#333',
         ];
 
-        foreach (['shares.pending', 'shares.failed'] as $view) {
+        foreach (['shares.failed'] as $view) {
             $html = view($view, ['settings' => $settings])->render();
 
             preg_match("/<body data-settings='([^']*)'>/", $html, $match);

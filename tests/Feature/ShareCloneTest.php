@@ -221,18 +221,20 @@ class ShareCloneTest extends TestCase
         $this->assertFileExists($cloneFilePath);
     }
 
-    public function test_clone_dispatches_zip_job(): void
+    public function test_clone_is_ready_at_once_and_no_zip_job_is_queued(): void
     {
         Queue::fake();
 
         $owner = $this->makeUser();
         $share = $this->makeShareWithFiles($owner, 2);
 
-        $this->actingAs($owner, 'sanctum')
+        $cloneId = $this->actingAs($owner, 'sanctum')
             ->postJson("/api/shares/{$share->id}/clone")
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->json('data.share.id');
 
-        Queue::assertPushed(CreateShareZip::class);
+        $this->assertSame('ready', Share::find($cloneId)->status);
+        Queue::assertNotPushed(CreateShareZip::class);
     }
 
     public function test_original_unaffected_after_clone(): void

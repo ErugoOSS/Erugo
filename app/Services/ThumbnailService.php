@@ -265,9 +265,9 @@ class ThumbnailService
      * needed. Returns null if the type isn't supported, the source can't be
      * found or the thumbnail can't be made.
      *
-     * The source is the loose file in the share folder when it's there
-     * (single-file shares, and multi-file shares not zipped yet), otherwise
-     * it's pulled out of the share's zip into a temp file.
+     * The source is the loose file in the share folder. A share from before
+     * zips were written on download may still be packed in one, and then
+     * the file is pulled out of that zip into a temp file.
      *
      * A failure leaves a marker file behind so the same file isn't unzipped
      * and converted again on every request; it's tried again after an hour.
@@ -322,7 +322,8 @@ class ThumbnailService
             }
 
             if (!$source) {
-                // The zip may just not be built yet, so don't mark this as failed.
+                // Not on disk and not in an old zip. Don't mark it as failed:
+                // the share may be in the middle of being unpacked.
                 return null;
             }
 
