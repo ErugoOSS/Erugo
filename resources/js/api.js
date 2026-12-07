@@ -7,6 +7,7 @@ import * as tus from 'tus-js-client'
 import { watch } from 'vue'
 import JSZip from 'jszip'
 import { settingsToEntries } from './lib/settingsPayload'
+import { settingsGroupPath } from './lib/settingsGroupPath'
 
 // Bundling configuration for small files
 const BUNDLE_CONFIG = {
@@ -811,7 +812,7 @@ export const forceResetPassword = async (id) => {
 
 // Settings Methods
 export const getSettingsByGroup = async (group) => {
-  const response = await fetchWithAuth(`${apiUrl}/api/settings/group/${group}`, {
+  const response = await fetchWithAuth(`${apiUrl}/api/settings/group/${settingsGroupPath(group)}`, {
     method: 'GET',
     headers: {
       ...addJsonHeader()
