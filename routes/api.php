@@ -302,6 +302,7 @@ Route::group(['prefix' => 'notification-channels/instance', 'middleware' => ['au
     Route::put('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceUpdate'])->whereNumber('id')->name('notification-channels.instance.update');
     Route::delete('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceDestroy'])->whereNumber('id')->name('notification-channels.instance.destroy');
     Route::post('/{id}/test', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceTest'])->whereNumber('id')->middleware('throttle:10,1')->name('notification-channels.instance.test');
+    Route::post('/test-draft', [\App\Http\Controllers\NotificationChannelsController::class, 'instanceTestDraft'])->middleware('throttle:10,1')->name('notification-channels.instance.test-draft');
 });
 
 // The signed-in user's own channels
@@ -311,6 +312,7 @@ Route::group(['prefix' => 'notification-channels', 'middleware' => ['auth']], fu
     Route::put('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'update'])->whereNumber('id')->name('notification-channels.update');
     Route::delete('/{id}', [\App\Http\Controllers\NotificationChannelsController::class, 'destroy'])->whereNumber('id')->name('notification-channels.destroy');
     Route::post('/{id}/test', [\App\Http\Controllers\NotificationChannelsController::class, 'test'])->whereNumber('id')->middleware('throttle:10,1')->name('notification-channels.test');
+    Route::post('/test-draft', [\App\Http\Controllers\NotificationChannelsController::class, 'testDraft'])->middleware('throttle:10,1')->name('notification-channels.test-draft');
 });
 // ---- end of notification channels ----
 

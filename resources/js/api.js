@@ -618,6 +618,10 @@ export const updateNotificationChannel = (scope, id, channel) =>
   notificationChannelsRequest(scope, `/${id}`, 'PUT', channel)
 export const deleteNotificationChannel = (scope, id) => notificationChannelsRequest(scope, `/${id}`, 'DELETE')
 export const testNotificationChannel = (scope, id) => notificationChannelsRequest(scope, `/${id}/test`, 'POST')
+// Tests what is in the form without saving it. With channel_id in the draft,
+// blank secrets mean the ones saved on that channel.
+export const testNotificationChannelDraft = (scope, draft) =>
+  notificationChannelsRequest(scope, '/test-draft', 'POST', draft)
 
 export const sendReverseShareInvite = async (email, name, message) => {
   const response = await fetchWithAuth(`${apiUrl}/api/reverse-shares/invite`, {

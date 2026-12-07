@@ -49,6 +49,11 @@ class NotificationChannelsController extends Controller
         return $this->sendTest($id, false);
     }
 
+    public function testDraft(Request $request): JsonResponse
+    {
+        return $this->sendDraftTest($request, false);
+    }
+
     public function instanceIndex(): JsonResponse
     {
         return $this->list(true);
@@ -72,6 +77,11 @@ class NotificationChannelsController extends Controller
     public function instanceTest($id): JsonResponse
     {
         return $this->sendTest($id, true);
+    }
+
+    public function instanceTestDraft(Request $request): JsonResponse
+    {
+        return $this->sendDraftTest($request, true);
     }
 
     private function list(bool $instance): JsonResponse
@@ -117,8 +127,7 @@ class NotificationChannelsController extends Controller
             return $this->validationError($validator->errors()->toArray());
         }
 
-        [$config, $errors] = ChannelTypes::buildConfig($request->input('type'), (array) $request->input('config', []), null);
-        $errors = $errors ?: $this->addressErrors($config, $instance || $this->mayTargetPrivate($user));
+        [$config, $errors] = $this->submittedConfig($request, $user, $instance, null);
         if ($errors) {
             return $this->validationError($this->prefixed($errors));
         }
@@ -164,20 +173,7 @@ class NotificationChannelsController extends Controller
         // The type can't be changed. A different type has different settings,
         // so that would really be a new channel.
         if ($request->has('config') || $request->has('clear_secrets')) {
-            // Settings the request leaves out stay as they are.
-            $stored = $channel->config ?? [];
-            $visible = array_filter(
-                $stored,
-                fn ($name) => !(ChannelTypes::fields($channel->type)[$name]['secret'] ?? true),
-                ARRAY_FILTER_USE_KEY
-            );
-            [$config, $errors] = ChannelTypes::buildConfig(
-                $channel->type,
-                array_merge($visible, (array) $request->input('config', [])),
-                $stored,
-                (array) $request->input('clear_secrets', [])
-            );
-            $errors = $errors ?: $this->addressErrors($config, $instance || $this->mayTargetPrivate($user));
+            [$config, $errors] = $this->submittedConfig($request, $user, $instance, $channel);
             if ($errors) {
                 return $this->validationError($this->prefixed($errors));
             }
@@ -258,6 +254,118 @@ class NotificationChannelsController extends Controller
             'message' => 'Test notification sent',
             'data' => ['channel' => $channel->toApi()],
         ]);
+    }
+
+    /**
+     * Send a test for what is in the form, before it is saved. Nothing is
+     * stored.
+     *
+     * The settings go through the same checks as a save. With channel_id the
+     * request is about that channel's unsaved edits, so a secret left blank
+     * means the saved one, and the rule about typing a sent secret in again
+     * when the address changes still holds. Without that rule this would be
+     * a way to have a saved token sent to an address of your choosing.
+     */
+    private function sendDraftTest(Request $request, bool $instance): JsonResponse
+    {
+        $user = Auth::user();
+        if ($refusal = $this->refuseAccount($user) ?? $this->refuseIfTurnedOff($user, $instance)) {
+            return $refusal;
+        }
+
+        $channel = null;
+        if ($request->filled('channel_id')) {
+            $channel = $this->owned($user, $instance)->find($request->input('channel_id'));
+            if (!$channel) {
+                return $this->error('Notification channel not found', 404);
+            }
+        }
+
+        // The name and events aren't needed to send a test, but if the form
+        // sends them they are held to the same rules as on a save.
+        $validator = Validator::make($request->all(), [
+            'type' => [$channel ? 'sometimes' : 'required', 'string', Rule::in(ChannelTypes::TYPES)],
+            // May be empty: a saved Discord or Slack channel has nothing but
+            // its address, and that is a secret the form leaves blank.
+            'config' => ['present', 'array'],
+        ] + $this->commonRules(false) + [
+            'clear_secrets' => ['sometimes', 'array'],
+            'clear_secrets.*' => ['string'],
+        ]);
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->toArray());
+        }
+
+        [$config, $errors] = $this->submittedConfig($request, $user, $instance, $channel);
+        if ($errors) {
+            return $this->validationError($this->prefixed($errors));
+        }
+
+        // Never saved. It only exists to be handed to the sender.
+        $draft = new NotificationChannel([
+            'name' => 'Test',
+            'type' => $channel ? $channel->type : $request->input('type'),
+            'config' => $config,
+            'events' => [],
+            'enabled' => true,
+        ]);
+        $draft->user_id = $instance ? null : $user->id;
+        $draft->setRelation('user', $instance ? null : $user);
+
+        $result = app(ChannelSender::class)->sendOnce(
+            $draft,
+            NotificationEvents::testMessage($user),
+            (string) Str::uuid()
+        );
+
+        if (!$result['ok']) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'TEST_FAILED',
+                'message' => 'The test could not be sent: ' . $result['error'],
+                'data' => ['error' => $result['error']],
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Test notification sent',
+        ]);
+    }
+
+    /**
+     * The config a request asks for, checked, and what is wrong with it.
+     * Saving and the draft test both use this, so they can't drift apart.
+     *
+     * $channel is the channel being changed, or null for a new one. Settings
+     * the request leaves out of an existing channel stay as they are.
+     *
+     * @return array{0:array<string,mixed>,1:array<string,string>}
+     */
+    private function submittedConfig(Request $request, User $user, bool $instance, ?NotificationChannel $channel): array
+    {
+        $input = (array) $request->input('config', []);
+
+        if ($channel) {
+            $stored = $channel->config ?? [];
+            $visible = array_filter(
+                $stored,
+                fn ($name) => !(ChannelTypes::fields($channel->type)[$name]['secret'] ?? true),
+                ARRAY_FILTER_USE_KEY
+            );
+            [$config, $errors] = ChannelTypes::buildConfig(
+                $channel->type,
+                array_merge($visible, $input),
+                $stored,
+                (array) $request->input('clear_secrets', [])
+            );
+        } else {
+            [$config, $errors] = ChannelTypes::buildConfig((string) $request->input('type'), $input, null);
+        }
+
+        $errors = $errors ?: $this->addressErrors($config, $instance || $this->mayTargetPrivate($user));
+
+        return [$config, $errors];
     }
 
     /**
