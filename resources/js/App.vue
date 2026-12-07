@@ -68,6 +68,13 @@ watchEffect(() => {
   } else {
     delete document.body.dataset.uploadLayout
   }
+
+  // The download page has thumbnails to show, so its panel is wider
+  if (store.mode === 'download') {
+    document.body.dataset.widePanel = 'true'
+  } else {
+    delete document.body.dataset.widePanel
+  }
 })
 
 const showSideShares = computed(

@@ -12,6 +12,12 @@
 
 $docked-width: 500px;
 
+// The download page's panel takes two thirds of the window, where that's
+// more than the usual width. App.vue sets data-wide-panel on <body> for it.
+$wide-panel-width: max(#{$docked-width}, 66.667vw);
+// Docked, it takes half, so the background still gets a fair share.
+$wide-docked-width: max(#{$docked-width}, 50vw);
+
 // Holds the panel (.main) and, when it's switched on, My Shares beside it.
 .stage {
   display: flex;
@@ -133,9 +139,8 @@ body[data-upload-layout="docked_right"] {
       border-radius: 0;
     }
 
-    // The download panel and its coloured title bar both round their corners
-    .download-panel-content,
-    .download-panel-content .share-name {
+    // The download panel rounds its corners
+    .download-panel-content {
       border-radius: 0;
     }
 
@@ -204,6 +209,36 @@ body[data-upload-layout="docked_right"] {
 
     footer {
       margin-bottom: 20px;
+    }
+  }
+}
+
+// The wider panel on the download page. Below 900px the panel already fills
+// the window.
+@media (min-width: 900px) {
+  body[data-wide-panel] {
+    .main {
+      width: min(100%, #{$wide-panel-width});
+    }
+
+    &[data-upload-layout="docked_left"] {
+      #app {
+        grid-template-columns: $wide-docked-width minmax(0, 1fr);
+      }
+
+      .main {
+        width: $wide-docked-width;
+      }
+    }
+
+    &[data-upload-layout="docked_right"] {
+      #app {
+        grid-template-columns: minmax(0, 1fr) $wide-docked-width;
+      }
+
+      .main {
+        width: $wide-docked-width;
+      }
     }
   }
 }

@@ -278,6 +278,13 @@ Route::group([], function ($router) {
         ->name('shares.downloadFile')
         ->middleware('throttle:share-download');
 
+    //thumbnail of a file in a share, for the share page [public]
+    //no throttle middleware: a page asks for many at once, and the controller
+    //counts wrong share names itself
+    Route::get('/shares/{share}/files/{fileId}/thumb', [SharesController::class, 'fileThumbnail'])
+        ->whereNumber('fileId')
+        ->name('shares.fileThumbnail');
+
     //use background image [public]
     Route::get('/backgrounds', [BackgroundsController::class, 'list'])->name('backgrounds.list');
     Route::get('/backgrounds/{file}/thumb', [BackgroundsController::class, 'useThumb'])->name('backgrounds.useThumb');
