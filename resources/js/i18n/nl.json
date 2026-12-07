@@ -460,116 +460,116 @@
   },
   "notification_channels": {
     "title": "Meldingen",
-    "description": "Krijg ook buiten e-mail een bericht als er iets met een share gebeurt. Elk kanaal stuurt naar één plek: een webhook, ntfy, Gotify, Discord of Slack.",
-    "webhook_help": "Een webhook stuurt elke gebeurtenis als JSON, voor tools als n8n of Home Assistant. Het formaat en het controleren van de handtekening staan in docs/webhooks.md in de Erugo-repository.",
-    "turned_off": "Een beheerder heeft meldingskanalen voor gebruikers uitgezet, dus deze versturen niets meer. Verwijderen kan nog wel.",
-    "none": "Nog geen kanalen.",
-    "limit_reached": "Je hebt {count} kanalen. Meer kan niet.",
+    "description": "Ontvang meldingen over je gedeelde links via een webhook, ntfy, Gotify, Discord of Slack.",
+    "webhook_help": "Webhooks versturen elke gebeurtenis als JSON, wat werkt met tools als n8n en Home Assistant. Zie docs/webhooks.md in de Erugo-repository voor het payloadformaat en het controleren van de handtekening.",
+    "turned_off": "Meldingskanalen zijn uitgeschakeld voor gebruikers. Je bestaande kanalen versturen geen meldingen, maar je kunt ze nog wel verwijderen.",
+    "none": "Nog geen meldingskanalen",
+    "limit_reached": "Je hebt het maximum van {count} kanalen bereikt.",
     "add": "Kanaal toevoegen",
     "save": "Kanaal opslaan",
-    "delete": "Kanaal verwijderen",
-    "send_test": "Test versturen",
+    "delete": "Dit kanaal verwijderen",
+    "send_test": "Testmelding versturen",
     "name_label": "Naam",
-    "name_placeholder": "Bijvoorbeeld: Mijn telefoon",
-    "events_label": "Stuur een melding wanneer",
-    "enabled_label": "Aan",
-    "secret_saved": "Opgeslagen. Laat leeg om het te behouden.",
+    "name_placeholder": "bijv. Mijn telefoon",
+    "events_label": "Gebeurtenissen",
+    "enabled_label": "Inschakelen",
+    "secret_saved": "Opgeslagen. Typ een nieuwe waarde om deze te vervangen.",
     "secret_remove": "Opgeslagen waarde verwijderen",
     "new_channel": "Nieuw kanaal",
     "unsaved": "Niet-opgeslagen wijzigingen",
-    "choose_type": "Kies een type om toe te voegen",
-    "test_needs_save": "Sla je wijzigingen op voordat je een test verstuurt.",
-    "private_not_allowed": "Adressen in een privénetwerk, zoals localhost of 192.168.x.x, zijn niet toegestaan.",
-    "saved": "Kanaal opgeslagen",
-    "deleted": "Kanaal verwijderd",
-    "test_sent": "Test verstuurd. Kijk of hij is aangekomen.",
-    "test_failed": "De test is niet aangekomen: {error}",
-    "test_failed_plain": "De test is niet aangekomen.",
+    "choose_type": "Selecteer een kanaaltype",
+    "test_needs_save": "Sla je wijzigingen op voordat je een testmelding verstuurt.",
+    "private_not_allowed": "Adressen in een privénetwerk (bijv. localhost of 192.168.x.x) zijn niet toegestaan.",
+    "saved": "Kanaal succesvol opgeslagen",
+    "deleted": "Kanaal succesvol verwijderd",
+    "test_sent": "Testmelding verstuurd",
+    "test_failed": "Testmelding mislukt: {error}",
+    "test_failed_plain": "Testmelding mislukt",
     "load_failed": "Meldingskanalen konden niet worden geladen",
-    "save_failed": "Het kanaal kon niet worden opgeslagen",
-    "delete_failed": "Het kanaal kon niet worden verwijderd",
-    "check_fields": "Controleer de rood gemarkeerde velden",
-    "confirm_delete": "“{name}” verwijderen? Het kanaal krijgt dan geen meldingen meer.",
+    "save_failed": "Kanaal kon niet worden opgeslagen",
+    "delete_failed": "Kanaal kon niet worden verwijderd",
+    "check_fields": "Controleer de gemarkeerde velden",
+    "confirm_delete": "Weet je zeker dat je \"{name}\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
-      "slack": "Slack of Mattermost"
+      "slack": "Slack / Mattermost"
     },
     "event": {
-      "share_created": "Een share wordt aangemaakt",
-      "share_downloaded": "Een share wordt gedownload",
-      "reverse_share_completed": "Een gast klaar is met uploaden",
-      "share_expiring": "Een share bijna verloopt"
+      "share_created": "Gedeelde link aangemaakt",
+      "share_downloaded": "Gedeelde link gedownload",
+      "reverse_share_completed": "Omgekeerd delen voltooid",
+      "share_expiring": "Gedeelde link verloopt bijna"
     },
     "status": {
-      "ok": "Werkt",
+      "ok": "Afgeleverd",
       "failed": "Mislukt",
-      "never": "Nog niets verstuurd",
-      "off": "Uit"
+      "never": "Nog niet verstuurd",
+      "off": "Uitgeschakeld"
     },
     "auth": {
-      "label": "Inloggen",
+      "label": "Authenticatie",
       "none": "Geen",
       "token": "Toegangstoken",
       "password": "Gebruikersnaam en wachtwoord",
-      "hint": "Alleen nodig als het onderwerp beveiligd is."
+      "hint": "Alleen nodig voor beveiligde onderwerpen."
     },
     "field": {
       "webhook": {
-        "url": "Adres om naar te sturen",
-        "secret": "Geheim voor de handtekening (optioneel)",
+        "url": "Webhook-URL",
+        "secret": "Ondertekeningsgeheim (optioneel)",
         "authorization": "Authorization-header (optioneel)"
       },
       "ntfy": {
-        "url": "Serveradres",
+        "url": "Server-URL",
         "topic": "Onderwerp",
         "token": "Toegangstoken",
         "username": "Gebruikersnaam",
         "password": "Wachtwoord",
-        "priority": "Prioriteit, 1 tot 5 (optioneel)"
+        "priority": "Prioriteit, 1-5 (optioneel)"
       },
       "gotify": {
-        "url": "Serveradres",
+        "url": "Server-URL",
         "token": "App-token",
-        "priority": "Prioriteit, 0 tot 10 (optioneel)"
+        "priority": "Prioriteit, 0-10 (optioneel)"
       },
       "discord": {
-        "url": "Webhook-adres"
+        "url": "Webhook-URL"
       },
       "slack": {
-        "url": "Webhook-adres"
+        "url": "Webhook-URL"
       }
     },
     "hint": {
       "webhook": {
-        "secret": "Als je er een instelt, wordt elk verzoek ermee ondertekend. Zo kan de ontvanger controleren dat het echt van deze server komt.",
-        "authorization": "Wordt precies zo verstuurd als je het typt, bijvoorbeeld: Bearer abc123"
+        "secret": "Indien ingesteld wordt elk verzoek ondertekend, zodat de ontvanger kan controleren dat het van deze server komt.",
+        "authorization": "Verstuurd als de Authorization-header, bijv. Bearer abc123"
       },
       "ntfy": {
-        "url": "Bijvoorbeeld https://ntfy.sh, of het adres van je eigen server."
+        "url": "bijv. https://ntfy.sh, of de URL van je eigen server"
       },
       "gotify": {
         "token": "Ga in Gotify naar Apps, maak een applicatie aan en kopieer het token."
       },
       "discord": {
-        "url": "In Discord: Kanaalinstellingen, Integraties, Webhooks en dan Webhook-URL kopiëren."
+        "url": "Ga in Discord naar Kanaalinstellingen → Integraties → Webhooks en kopieer de webhook-URL."
       },
       "slack": {
-        "url": "Het adres van een inkomende webhook. Inkomende webhooks van Mattermost werken ook."
+        "url": "De URL van een inkomende webhook. Inkomende webhooks van Mattermost werken ook."
       }
     },
     "admin": {
       "tab": "Meldingskanalen",
-      "users_title": "Eigen kanalen van gebruikers",
-      "user_enabled": "Gebruikers mogen hun eigen meldingskanalen instellen",
-      "user_enabled_help": "Als dit uit staat, kunnen alleen beheerders kanalen hebben en versturen de kanalen die gebruikers al hebben niets meer.",
-      "allow_private": "Kanalen van gebruikers mogen naar privéadressen sturen",
-      "allow_private_help": "Laat dit uit, tenzij je iedereen met een account vertrouwt.",
-      "allow_private_description": "Een kanaal laat deze server een verzoek sturen naar een adres dat de gebruiker heeft gekozen. Staat dit uit, dan kunnen gebruikers alleen adressen op het openbare internet kiezen. Staat het aan, dan kunnen ze ook localhost en andere machines in het netwerk van de server bereiken. Kanalen van beheerders en serverbrede kanalen mogen dat altijd, dus ntfy of Gotify in je eigen netwerk werkt in beide gevallen.",
-      "instance_title": "Serverbrede kanalen",
-      "instance_description": "Deze horen bij de server en niet bij één persoon. Ze krijgen de gebeurtenissen van de shares van alle gebruikers, en alleen beheerders kunnen ze zien of wijzigen."
+      "users_title": "Gebruikerskanalen",
+      "user_enabled": "Gebruikers toestaan meldingskanalen aan te maken",
+      "user_enabled_help": "Indien uitgeschakeld kunnen alleen beheerders kanalen hebben en versturen bestaande gebruikerskanalen niets meer.",
+      "allow_private": "Gebruikerskanalen toestaan naar privéadressen te versturen",
+      "allow_private_help": "Schakel dit alleen in als je al je gebruikers vertrouwt.",
+      "allow_private_description": "Een meldingskanaal laat deze server verzoeken versturen naar een URL die de gebruiker kiest. Indien uitgeschakeld kunnen gebruikerskanalen alleen naar openbare adressen versturen. Indien ingeschakeld kunnen ze ook localhost en andere machines in het netwerk van de server bereiken. Kanalen van beheerders en kanalen voor de hele instantie kunnen altijd naar privéadressen versturen.",
+      "instance_title": "Kanalen voor de hele instantie",
+      "instance_description": "Kanalen voor de hele instantie ontvangen gebeurtenissen voor de gedeelde links van alle gebruikers. Alleen beheerders kunnen ze bekijken of beheren."
     }
   },
   "settings": {

@@ -460,116 +460,116 @@
   },
   "notification_channels": {
     "title": "Notifications",
-    "description": "Recevez un message ailleurs que par e-mail quand il se passe quelque chose sur un partage. Chaque canal envoie à un seul endroit : un webhook, ntfy, Gotify, Discord ou Slack.",
-    "webhook_help": "Un webhook envoie chaque événement en JSON, pour des outils comme n8n ou Home Assistant. Le format et la vérification de la signature sont décrits dans docs/webhooks.md, dans le dépôt Erugo.",
-    "turned_off": "Un administrateur a désactivé les canaux de notification pour les utilisateurs : ceux-ci n'envoient donc plus rien. Vous pouvez toujours les supprimer.",
-    "none": "Aucun canal pour l'instant.",
-    "limit_reached": "Vous avez {count} canaux, c'est le maximum.",
+    "description": "Recevez des notifications sur vos partages via un webhook, ntfy, Gotify, Discord ou Slack.",
+    "webhook_help": "Les webhooks envoient chaque événement en JSON, ce qui fonctionne avec des outils comme n8n et Home Assistant. Consultez docs/webhooks.md dans le dépôt Erugo pour le format des données et la vérification de la signature.",
+    "turned_off": "Les canaux de notification sont désactivés pour les utilisateurs. Vos canaux existants n'enverront pas de notifications, mais vous pouvez toujours les supprimer.",
+    "none": "Aucun canal de notification pour l'instant",
+    "limit_reached": "Vous avez atteint le maximum de {count} canaux.",
     "add": "Ajouter un canal",
     "save": "Enregistrer le canal",
-    "delete": "Supprimer le canal",
-    "send_test": "Envoyer un test",
+    "delete": "Supprimer ce canal",
+    "send_test": "Envoyer une notification de test",
     "name_label": "Nom",
-    "name_placeholder": "Par exemple : Mon téléphone",
-    "events_label": "Envoyer une notification quand",
-    "enabled_label": "Activé",
-    "secret_saved": "Enregistré. Laissez vide pour le conserver.",
+    "name_placeholder": "ex. Mon téléphone",
+    "events_label": "Événements",
+    "enabled_label": "Activer",
+    "secret_saved": "Enregistré. Saisissez une nouvelle valeur pour le remplacer.",
     "secret_remove": "Supprimer la valeur enregistrée",
     "new_channel": "Nouveau canal",
     "unsaved": "Modifications non enregistrées",
-    "choose_type": "Choisissez un type à ajouter",
-    "test_needs_save": "Enregistrez vos modifications avant d'envoyer un test.",
-    "private_not_allowed": "Les adresses d'un réseau privé, comme localhost ou 192.168.x.x, ne sont pas autorisées.",
-    "saved": "Canal enregistré",
-    "deleted": "Canal supprimé",
-    "test_sent": "Test envoyé. Vérifiez qu'il est bien arrivé.",
-    "test_failed": "Le test n'est pas arrivé : {error}",
-    "test_failed_plain": "Le test n'est pas arrivé.",
-    "load_failed": "Impossible de charger les canaux de notification",
-    "save_failed": "Impossible d'enregistrer le canal",
-    "delete_failed": "Impossible de supprimer le canal",
-    "check_fields": "Vérifiez les champs marqués en rouge",
-    "confirm_delete": "Supprimer « {name} » ? Ce canal ne recevra plus de notifications.",
+    "choose_type": "Sélectionner un type de canal",
+    "test_needs_save": "Enregistrez vos modifications avant d'envoyer une notification de test.",
+    "private_not_allowed": "Les adresses de réseau privé (ex. localhost ou 192.168.x.x) ne sont pas autorisées.",
+    "saved": "Canal enregistré avec succès",
+    "deleted": "Canal supprimé avec succès",
+    "test_sent": "Notification de test envoyée",
+    "test_failed": "Échec de la notification de test : {error}",
+    "test_failed_plain": "Échec de la notification de test",
+    "load_failed": "Échec du chargement des canaux de notification",
+    "save_failed": "Échec de l'enregistrement du canal",
+    "delete_failed": "Échec de la suppression du canal",
+    "check_fields": "Veuillez vérifier les champs en surbrillance",
+    "confirm_delete": "Êtes-vous sûr de vouloir supprimer \"{name}\" ? Cette action ne peut pas être annulée.",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
-      "slack": "Slack ou Mattermost"
+      "slack": "Slack / Mattermost"
     },
     "event": {
-      "share_created": "Un partage est créé",
-      "share_downloaded": "Un partage est téléchargé",
-      "reverse_share_completed": "Un invité termine son envoi",
-      "share_expiring": "Un partage va bientôt expirer"
+      "share_created": "Partage créé",
+      "share_downloaded": "Partage téléchargé",
+      "reverse_share_completed": "Partage inversé terminé",
+      "share_expiring": "Partage bientôt expiré"
     },
     "status": {
-      "ok": "Fonctionne",
+      "ok": "Remise",
       "failed": "Échec",
-      "never": "Rien envoyé pour l'instant",
+      "never": "Pas encore envoyée",
       "off": "Désactivé"
     },
     "auth": {
-      "label": "Connexion",
+      "label": "Authentification",
       "none": "Aucune",
       "token": "Jeton d'accès",
       "password": "Nom d'utilisateur et mot de passe",
-      "hint": "Nécessaire seulement si le sujet est protégé."
+      "hint": "Requise uniquement pour les sujets protégés."
     },
     "field": {
       "webhook": {
-        "url": "Adresse de destination",
+        "url": "URL du webhook",
         "secret": "Secret de signature (facultatif)",
         "authorization": "En-tête Authorization (facultatif)"
       },
       "ntfy": {
-        "url": "Adresse du serveur",
+        "url": "URL du serveur",
         "topic": "Sujet",
         "token": "Jeton d'accès",
         "username": "Nom d'utilisateur",
         "password": "Mot de passe",
-        "priority": "Priorité, de 1 à 5 (facultatif)"
+        "priority": "Priorité, 1-5 (facultatif)"
       },
       "gotify": {
-        "url": "Adresse du serveur",
+        "url": "URL du serveur",
         "token": "Jeton d'application",
-        "priority": "Priorité, de 0 à 10 (facultatif)"
+        "priority": "Priorité, 0-10 (facultatif)"
       },
       "discord": {
-        "url": "Adresse du webhook"
+        "url": "URL du webhook"
       },
       "slack": {
-        "url": "Adresse du webhook"
+        "url": "URL du webhook"
       }
     },
     "hint": {
       "webhook": {
-        "secret": "Si vous en définissez un, chaque requête est signée avec lui : le destinataire peut ainsi vérifier qu'elle vient bien de ce serveur.",
-        "authorization": "Envoyé tel que vous le saisissez, par exemple : Bearer abc123"
+        "secret": "Si défini, chaque requête est signée afin que le destinataire puisse vérifier qu'elle provient de ce serveur.",
+        "authorization": "Envoyé comme en-tête Authorization, ex. Bearer abc123"
       },
       "ntfy": {
-        "url": "Par exemple https://ntfy.sh, ou l'adresse de votre propre serveur."
+        "url": "ex. https://ntfy.sh, ou l'URL de votre propre serveur"
       },
       "gotify": {
         "token": "Dans Gotify, allez dans Apps, créez une application et copiez son jeton."
       },
       "discord": {
-        "url": "Dans Discord : Paramètres du salon, Intégrations, Webhooks, puis Copier l'URL du webhook."
+        "url": "Dans Discord, allez dans Paramètres du salon → Intégrations → Webhooks et copiez l'URL du webhook."
       },
       "slack": {
-        "url": "L'adresse d'un webhook entrant. Les webhooks entrants de Mattermost fonctionnent aussi."
+        "url": "L'URL d'un webhook entrant. Les webhooks entrants de Mattermost fonctionnent aussi."
       }
     },
     "admin": {
       "tab": "Canaux de notification",
       "users_title": "Canaux des utilisateurs",
-      "user_enabled": "Autoriser les utilisateurs à créer leurs propres canaux de notification",
-      "user_enabled_help": "Si cette option est désactivée, seuls les administrateurs peuvent avoir des canaux, et ceux des utilisateurs n'envoient plus rien.",
+      "user_enabled": "Autoriser les utilisateurs à créer des canaux de notification",
+      "user_enabled_help": "Si désactivé, seuls les administrateurs peuvent avoir des canaux et les canaux existants des utilisateurs cessent d'envoyer.",
       "allow_private": "Autoriser les canaux des utilisateurs à envoyer vers des adresses privées",
-      "allow_private_help": "Laissez cette option désactivée, sauf si vous faites confiance à toutes les personnes qui ont un compte.",
-      "allow_private_description": "Un canal fait envoyer par ce serveur une requête vers une adresse choisie par l'utilisateur. Si cette option est désactivée, les utilisateurs ne peuvent choisir que des adresses de l'internet public. Si elle est activée, ils peuvent aussi atteindre localhost et les autres machines du réseau du serveur. Les canaux des administrateurs et ceux du serveur le peuvent toujours : ntfy ou Gotify sur votre propre réseau fonctionne donc dans les deux cas.",
-      "instance_title": "Canaux du serveur",
-      "instance_description": "Ils appartiennent au serveur et non à une personne. Ils reçoivent les événements des partages de tous les utilisateurs, et seuls les administrateurs peuvent les voir ou les modifier."
+      "allow_private_help": "N'activez ceci que si vous faites confiance à tous vos utilisateurs.",
+      "allow_private_description": "Un canal de notification fait envoyer par ce serveur des requêtes à une URL choisie par l'utilisateur. Si désactivé, les canaux des utilisateurs ne peuvent envoyer que vers des adresses publiques. Si activé, ils peuvent aussi atteindre localhost et d'autres machines du réseau du serveur. Les canaux des administrateurs et ceux de l'instance peuvent toujours envoyer vers des adresses privées.",
+      "instance_title": "Canaux de l'instance",
+      "instance_description": "Les canaux de l'instance reçoivent les événements des partages de tous les utilisateurs. Seuls les administrateurs peuvent les consulter ou les gérer."
     }
   },
   "settings": {
