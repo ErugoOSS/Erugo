@@ -250,7 +250,7 @@ class AppUploadsController extends Controller
         }
 
         $fileIds = array_filter($fileIds);
-        $files = UploadedFiles::dropMacMetadata(File::whereIn('id', $fileIds)->get());
+        $files = UploadedFiles::dropMacMetadata(File::whereIn('id', $fileIds)->orderBy('id')->get());
 
         if ($files->count() === 0) {
             return response()->json([

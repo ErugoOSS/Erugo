@@ -160,6 +160,29 @@ class UploadNameCollisionTest extends TestCase
         $this->assertSame('second', $this->onDisk($share, 'a_-1.txt'));
     }
 
+    public function test_files_added_to_a_share_in_one_batch_do_not_replace_each_other(): void
+    {
+        $share = $this->createShare(['keep.txt' => 'old', 'replace.txt' => 'old'], 'web');
+
+        $ids = [];
+        foreach (['replace.txt' => 'new', 'a?.txt' => 'first', 'a_.txt' => 'second'] as $name => $content) {
+            $ids[] = $this->upload($name, $content);
+        }
+        $this->actingAs($this->user, 'api')
+            ->postJson('/api/shares/' . $share->id . '/add-files', ['uploadIds' => $ids])
+            ->assertOk();
+
+        // A file with the same name as one already in the share still replaces it.
+        $this->assertSame('new', $this->onDisk($share, 'replace.txt'));
+        $this->assertSame('old', $this->onDisk($share, 'keep.txt'));
+        $this->assertSame('first', $this->onDisk($share, 'a_.txt'));
+        $this->assertSame('second', $this->onDisk($share, 'a_-1.txt'));
+        $this->assertSame(
+            ['a_-1.txt', 'a_.txt', 'keep.txt', 'replace.txt'],
+            $share->files()->orderBy('name')->pluck('name')->all()
+        );
+    }
+
     #[DataProvider('endpoints')]
     public function test_long_names_that_collide_stay_within_the_filename_limit(string $endpoint): void
     {
