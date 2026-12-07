@@ -15,7 +15,11 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
-  Play
+  Play,
+  Files,
+  HardDrive,
+  Clock,
+  User
 } from 'lucide-vue-next'
 import { getFileIcon } from './liveshare/fileHelpers'
 import { getShare } from '../api'
@@ -397,11 +401,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
   <div class="download-panel-content">
     <template v-if="share && share.locked">
-      <h1 class="share-name">
-        <Lock />
-        {{ $t('share.passwordProtected') }}
-      </h1>
       <div class="password-input-container">
+        <div class="lock-badge"><Lock /></div>
+        <h1>{{ $t('share.passwordProtected') }}</h1>
         <p class="text-center">{{ $t('share.download.password_required') }}</p>
         <div class="input-container">
           <input
@@ -424,23 +426,26 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     <template v-else-if="share">
       <header class="share-head">
         <h1>{{ share.name }}</h1>
-        <p class="share-meta">
-          <span>{{ $t('share.from', 'From {name}', { name: share.user.name }) }}</span>
-          <span>{{ $t('share.contains.count', '{value} files', { value: share.file_count }) }}</span>
-          <span>{{ niceFileSize(share.size) }}</span>
-        </p>
-        <p class="share-meta share-expiry">
-          <template v-if="!share.expires_at">{{ $t('share.never_expires', 'Never expires') }}</template>
-          <template v-else>
-            {{
-              $t('share.expires.in', {
-                days: timeUntilExpiration(share.expires_at).days,
-                hours: timeUntilExpiration(share.expires_at).hours,
-                minutes: timeUntilExpiration(share.expires_at).minutes
-              })
-            }}
-          </template>
-        </p>
+        <div class="share-facts">
+          <span class="fact"><User />{{ $t('share.from', 'From {name}', { name: share.user.name }) }}</span>
+          <span class="fact">
+            <Files />{{ $t('share.contains.count', '{value} files', { value: share.file_count }) }}
+          </span>
+          <span class="fact"><HardDrive />{{ niceFileSize(share.size) }}</span>
+          <span class="fact">
+            <Clock />
+            <template v-if="!share.expires_at">{{ $t('share.never_expires', 'Never expires') }}</template>
+            <template v-else>
+              {{
+                $t('share.expires.in', {
+                  days: timeUntilExpiration(share.expires_at).days,
+                  hours: timeUntilExpiration(share.expires_at).hours,
+                  minutes: timeUntilExpiration(share.expires_at).minutes
+                })
+              }}
+            </template>
+          </span>
+        </div>
       </header>
 
       <!-- Pending: zip is being built -->
@@ -736,91 +741,89 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
+// The look follows the settings pages (styles/_settings.scss): a plain panel,
+// thin lines, soft accent tints, and the theme's gradient kept for the main
+// button. Theme backgrounds may be gradients, so they only go in `background`;
+// lines and tints are mixed from the text and link colours, which are plain.
 .download-panel-content {
+  --dl-muted: color-mix(in srgb, var(--panel-text-color) 62%, transparent);
+  --dl-line: color-mix(in srgb, var(--panel-text-color) 13%, transparent);
+  --dl-hover: color-mix(in srgb, var(--panel-text-color) 5%, transparent);
+  --dl-tile: color-mix(in srgb, var(--panel-text-color) 6%, transparent);
+  --dl-accent: var(--link-color);
+  --dl-accent-soft: color-mix(in srgb, var(--link-color) 12%, transparent);
+  --dl-accent-line: color-mix(in srgb, var(--link-color) 30%, transparent);
+
   color: var(--panel-text-color);
   min-height: 0;
   overflow: hidden;
+  padding-top: 0;
+  justify-content: flex-start;
 }
 
 // ── Header ─────────────────────────────────────────────────────────────────
 
 .share-head {
   width: 100%;
-  margin-top: -20px;
-  padding: 22px 24px 18px;
-  background: var(--primary-button-background-color);
-  color: var(--primary-button-text-color);
-  border-radius: var(--panel-border-radius) var(--panel-border-radius) 0 0;
+  padding: 30px 28px 20px;
   flex-shrink: 0;
 
   h1 {
-    color: inherit;
-    font-size: 1.35rem;
-    font-weight: 700;
-    line-height: 1.25;
-    margin: 0 0 8px;
+    color: var(--panel-text-color);
+    font-size: 28px;
+    font-weight: 650;
+    letter-spacing: -0.6px;
+    line-height: 1.15;
+    margin: 0 0 14px;
     overflow-wrap: anywhere;
   }
 }
 
-.share-meta {
+.share-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 0;
-  margin: 0;
-  font-size: 0.85rem;
-  opacity: 0.9;
-
-  span + span::before {
-    content: '·';
-    margin: 0 8px;
-    opacity: 0.6;
-  }
-
-  &.share-expiry {
-    margin-top: 4px;
-    font-size: 0.78rem;
-    opacity: 0.7;
-  }
+  gap: 8px;
 }
 
-.share-name {
-  background: var(--primary-button-background-color);
-  color: var(--primary-button-text-color);
-  font-size: 1.2rem;
-  font-weight: bold;
-  padding: 20px;
-  border-radius: var(--panel-border-radius) var(--panel-border-radius) 0 0;
-  width: 100%;
-  margin: -20px 0 0;
-  display: flex;
+.fact {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--dl-line);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--dl-muted);
+
   svg {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
   }
 }
 
 .share-message {
-  width: 100%;
   flex-shrink: 0;
   max-height: 30%;
   overflow-y: auto;
-  background: var(--panel-section-background-color);
-  padding: 14px 24px;
+  margin: 0 28px 16px;
+  align-self: stretch;
+  padding: 14px 18px;
+  border: 1px solid var(--dl-accent-line);
+  border-radius: 10px;
+  background: var(--dl-accent-soft);
 
   h6 {
-    font-size: 0.75rem;
+    font-size: 12px;
     font-weight: 600;
-    opacity: 0.6;
+    color: var(--dl-accent);
     margin: 0 0 4px;
   }
 
   .message {
-    font-size: 0.92rem;
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -834,8 +837,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px 10px 24px;
-  border-bottom: 1px solid var(--panel-section-background-color-alt);
+  padding: 10px 28px;
+  border-top: 1px solid var(--dl-line);
+  border-bottom: 1px solid var(--dl-line);
 }
 
 .crumbs {
@@ -854,15 +858,15 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  opacity: 0.6;
+  color: var(--dl-muted);
   cursor: pointer;
 
   &:hover {
-    opacity: 1;
+    color: var(--panel-text-color);
   }
 
   &.current {
-    opacity: 1;
+    color: var(--panel-text-color);
     font-weight: 600;
     cursor: default;
   }
@@ -880,7 +884,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   flex-shrink: 0;
   padding: 2px;
   gap: 2px;
-  background: var(--panel-section-background-color-alt);
+  border: 1px solid var(--dl-line);
   border-radius: 8px;
 
   button {
@@ -905,9 +909,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     }
 
     &.active {
-      background: var(--panel-background-color);
+      background: var(--dl-accent-soft);
+      color: var(--dl-accent);
       opacity: 1;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
   }
 }
@@ -919,13 +923,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 24px;
+  padding: 20px 28px;
 }
 
 .file-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 16px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px 14px;
 }
 
 .tile {
@@ -947,7 +951,8 @@ button.tile {
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
-  background: var(--panel-section-background-color-alt);
+  border: 1px solid var(--dl-line);
+  background: var(--dl-tile);
   cursor: pointer;
 
   img {
@@ -970,20 +975,21 @@ button.tile {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  opacity: 0.55;
+  gap: 10px;
+  background: var(--dl-accent-soft);
+  color: var(--dl-accent);
 
   svg {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     margin: 0;
     stroke-width: 1.5;
   }
 
   span {
-    font-size: 0.68rem;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
   }
 }
 
@@ -994,12 +1000,14 @@ button.tile {
   align-items: center;
   justify-content: center;
 
+  background: var(--dl-accent-soft);
+  color: var(--dl-accent);
+
   svg {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     margin: 0;
     stroke-width: 1.5;
-    opacity: 0.6;
   }
 }
 
@@ -1085,34 +1093,39 @@ button.tile {
 }
 
 .tile-name {
-  margin-top: 7px;
-  font-size: 0.82rem;
-  font-weight: 500;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .tile-sub {
-  font-size: 0.72rem;
-  opacity: 0.55;
+  font-size: 12px;
+  color: var(--dl-muted);
 }
 
 .file-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  border: 1px solid var(--dl-line);
+  border-radius: var(--panel-border-radius);
+  overflow: hidden;
 }
 
 .file-row {
   display: flex;
   align-items: center;
   gap: 4px;
-  border-radius: 10px;
   min-width: 0;
 
+  & + .file-row {
+    border-top: 1px solid var(--dl-line);
+  }
+
   &:hover {
-    background: var(--panel-section-background-color);
+    background: var(--dl-hover);
   }
 }
 
@@ -1123,9 +1136,8 @@ button.file-row {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 8px;
-  border-radius: 10px;
+  gap: 14px;
+  padding: 10px 14px;
   cursor: pointer;
 }
 
@@ -1133,7 +1145,7 @@ button.file-row {
   width: 100%;
 
   &:hover {
-    background: var(--panel-section-background-color);
+    background: var(--dl-hover);
   }
 }
 
@@ -1141,9 +1153,10 @@ button.file-row {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   overflow: hidden;
-  background: var(--panel-section-background-color-alt);
+  background: var(--dl-accent-soft);
+  color: var(--dl-accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1155,11 +1168,9 @@ button.file-row {
   }
 
   svg {
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
     margin: 0;
-    opacity: 0.6;
-    stroke-width: 1.5;
   }
 }
 
@@ -1169,16 +1180,16 @@ button.file-row {
 }
 
 .row-name {
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .row-sub {
-  font-size: 0.75rem;
-  opacity: 0.55;
+  font-size: 12px;
+  color: var(--dl-muted);
 }
 
 .row-chevron {
@@ -1190,11 +1201,11 @@ button.file-row {
 
 .row-download {
   @include plain-button;
-  width: 36px;
-  height: 36px;
-  margin-right: 6px;
+  width: 34px;
+  height: 34px;
+  margin-right: 10px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1209,7 +1220,7 @@ button.file-row {
 
   &:hover {
     opacity: 1;
-    background: var(--panel-section-background-color-alt);
+    background: var(--dl-hover);
   }
 }
 
@@ -1220,11 +1231,10 @@ button.file-row {
   flex-shrink: 0;
   display: flex;
   justify-content: center;
-  padding: 14px 24px 0;
-  border-top: 1px solid var(--panel-section-background-color-alt);
+  padding: 16px 28px 0;
+  border-top: 1px solid var(--dl-line);
 
   .download-button {
-    width: 100%;
     gap: 8px;
     margin: 0;
 
@@ -1246,15 +1256,45 @@ button.file-row {
 
 .password-input-container {
   width: 100%;
+  max-width: 460px;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  margin-top: 20px;
-  padding: 20px;
+  padding: 28px;
+
+  h1 {
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: -0.4px;
+    margin: 0 0 8px;
+  }
+
+  p {
+    font-size: 14px;
+    color: var(--dl-muted);
+    margin: 0 0 20px;
+  }
+
   input {
     width: 100%;
     display: block;
+  }
+}
+
+.lock-badge {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--dl-accent-soft);
+  color: var(--dl-accent);
+
+  svg {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -1265,18 +1305,24 @@ button.file-row {
 // ── Pending / failed processing banner ─────────────────────────────────────
 
 .processing-banner {
-  width: 100%;
+  align-self: stretch;
   flex-shrink: 0;
-  padding: 16px 24px;
-  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
-  border-left: 3px solid var(--accent-color);
+  margin: 0 28px 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--dl-accent-line);
+  border-radius: 10px;
+  background: var(--dl-accent-soft);
+
+  .processing-spinner {
+    color: var(--dl-accent);
+  }
 
   &.failed {
-    background: color-mix(in srgb, #ef4444 12%, transparent);
-    border-left-color: #ef4444;
+    border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
 
     .processing-failed-icon {
-      color: #ef4444;
+      color: var(--color-danger);
     }
   }
 }
@@ -1315,7 +1361,7 @@ button.file-row {
 
 .processing-progress-track {
   height: 4px;
-  background: color-mix(in srgb, var(--accent-color) 25%, transparent);
+  background: var(--dl-accent-line);
   border-radius: 2px;
   overflow: hidden;
   margin-left: 28px;
@@ -1323,7 +1369,7 @@ button.file-row {
 
 .processing-progress-fill {
   height: 100%;
-  background: var(--accent-color);
+  background: var(--dl-accent);
   border-radius: 2px;
   transition: width 0.8s ease;
 }
