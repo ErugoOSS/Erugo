@@ -67,5 +67,18 @@ for (const [error, key] of [
   if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
+// 8. The upload list shows whole file names and leaves cutting them to CSS (as #345 did for the download view, #247).
+const directoryItemSrc = readFileSync('resources/js/components/directory-item.vue', 'utf8')
+if (/niceFileName\(file\.name\)/.test(directoryItemSrc)) fail('directory-item.vue cuts file names to 15 characters')
+if (!/\.name-head\s*\{[^}]*text-overflow:\s*ellipsis/.test(directoryItemSrc)) fail('directory-item.vue has no ellipsis for long names')
+const { fileNameParts } = await import('../../resources/js/lib/fileNameParts.js')
+const long = 'Concert - Magagnoli Brothers Live - 05 - Song Title Number 5.mp4'
+const parts = fileNameParts(long)
+if (parts.head + parts.tail !== long || parts.tail !== 'Number 5.mp4') fail(`fileNameParts splits "${long}" into ${JSON.stringify(parts)}`)
+if (fileNameParts('short.txt').tail !== '') fail('fileNameParts splits short names')
+const emoji = '\u{1F600}'.repeat(30) + 'a.txt'
+const emojiParts = fileNameParts(emoji)
+if (emojiParts.head + emojiParts.tail !== emoji || /^[\uDC00-\uDFFF]/.test(emojiParts.tail)) fail('fileNameParts splits a character outside the BMP in half')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
