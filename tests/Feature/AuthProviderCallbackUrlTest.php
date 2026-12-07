@@ -70,4 +70,12 @@ class AuthProviderCallbackUrlTest extends TestCase
         $this->assertStringEndsWith('/auth/provider/' . $this->provider->uuid . '/callback', $this->redirectUri());
         $this->assertStringContainsString('192.168.1.50', $this->redirectUri());
     }
+
+    public function test_redirect_falls_back_to_the_request_host_while_application_url_is_the_seeded_placeholder(): void
+    {
+        $this->setApplicationUrl('http://localhost:9199');
+
+        $this->assertStringEndsWith('/auth/provider/' . $this->provider->uuid . '/callback', $this->redirectUri());
+        $this->assertStringContainsString('192.168.1.50', $this->redirectUri());
+    }
 }
