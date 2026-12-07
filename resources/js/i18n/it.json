@@ -460,116 +460,116 @@
   },
   "notification_channels": {
     "title": "Notifiche",
-    "description": "Ricevi un messaggio anche fuori dall'email quando succede qualcosa a una condivisione. Ogni canale invia a una sola destinazione: un webhook, ntfy, Gotify, Discord o Slack.",
-    "webhook_help": "Un webhook invia ogni evento in JSON, per strumenti come n8n o Home Assistant. Il formato e il controllo della firma sono descritti in docs/webhooks.md, nel repository di Erugo.",
-    "turned_off": "Un amministratore ha disattivato i canali di notifica per gli utenti, quindi questi non inviano più nulla. Puoi comunque eliminarli.",
-    "none": "Ancora nessun canale.",
-    "limit_reached": "Hai {count} canali, che è il massimo.",
+    "description": "Ricevi notifiche sulle tue condivisioni tramite un webhook, ntfy, Gotify, Discord o Slack.",
+    "webhook_help": "I webhook inviano ogni evento in JSON, che funziona con strumenti come n8n e Home Assistant. Consulta docs/webhooks.md nel repository di Erugo per il formato del payload e per come verificare la firma.",
+    "turned_off": "I canali di notifica sono disabilitati per gli utenti. I tuoi canali esistenti non invieranno notifiche, ma puoi ancora eliminarli.",
+    "none": "Nessun canale di notifica",
+    "limit_reached": "Hai raggiunto il massimo di {count} canali.",
     "add": "Aggiungi canale",
     "save": "Salva canale",
-    "delete": "Elimina canale",
-    "send_test": "Invia prova",
+    "delete": "Elimina questo canale",
+    "send_test": "Invia notifica di prova",
     "name_label": "Nome",
-    "name_placeholder": "Per esempio: Il mio telefono",
-    "events_label": "Invia una notifica quando",
-    "enabled_label": "Attivo",
-    "secret_saved": "Salvato. Lascia vuoto per mantenerlo.",
+    "name_placeholder": "es. Il mio telefono",
+    "events_label": "Eventi",
+    "enabled_label": "Abilita",
+    "secret_saved": "Salvato. Inserisci un nuovo valore per sostituirlo.",
     "secret_remove": "Rimuovi il valore salvato",
     "new_channel": "Nuovo canale",
     "unsaved": "Modifiche non salvate",
-    "choose_type": "Scegli un tipo da aggiungere",
-    "test_needs_save": "Salva le modifiche prima di inviare una prova.",
-    "private_not_allowed": "Gli indirizzi di una rete privata, come localhost o 192.168.x.x, non sono consentiti.",
-    "saved": "Canale salvato",
-    "deleted": "Canale eliminato",
-    "test_sent": "Prova inviata. Controlla che sia arrivata.",
-    "test_failed": "La prova non è arrivata: {error}",
-    "test_failed_plain": "La prova non è arrivata.",
+    "choose_type": "Seleziona un tipo di canale",
+    "test_needs_save": "Salva le modifiche prima di inviare una notifica di prova.",
+    "private_not_allowed": "Gli indirizzi di rete privata (es. localhost o 192.168.x.x) non sono consentiti.",
+    "saved": "Canale salvato con successo",
+    "deleted": "Canale eliminato con successo",
+    "test_sent": "Notifica di prova inviata",
+    "test_failed": "Notifica di prova non riuscita: {error}",
+    "test_failed_plain": "Notifica di prova non riuscita",
     "load_failed": "Impossibile caricare i canali di notifica",
     "save_failed": "Impossibile salvare il canale",
     "delete_failed": "Impossibile eliminare il canale",
-    "check_fields": "Controlla i campi segnati in rosso",
-    "confirm_delete": "Eliminare “{name}”? Non riceverà più notifiche.",
+    "check_fields": "Controlla i campi evidenziati",
+    "confirm_delete": "Sei sicuro di voler eliminare \"{name}\"? Questa azione non può essere annullata.",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
-      "slack": "Slack o Mattermost"
+      "slack": "Slack / Mattermost"
     },
     "event": {
-      "share_created": "Viene creata una condivisione",
-      "share_downloaded": "Viene scaricata una condivisione",
-      "reverse_share_completed": "Un ospite finisce di caricare",
-      "share_expiring": "Una condivisione sta per scadere"
+      "share_created": "Condivisione creata",
+      "share_downloaded": "Condivisione scaricata",
+      "reverse_share_completed": "Condivisione inversa completata",
+      "share_expiring": "Condivisione in scadenza"
     },
     "status": {
-      "ok": "Funziona",
-      "failed": "Non riuscito",
-      "never": "Ancora nessun invio",
-      "off": "Disattivato"
+      "ok": "Consegnata",
+      "failed": "Non riuscita",
+      "never": "Non ancora inviata",
+      "off": "Disabilitato"
     },
     "auth": {
-      "label": "Accesso",
-      "none": "Nessuno",
+      "label": "Autenticazione",
+      "none": "Nessuna",
       "token": "Token di accesso",
       "password": "Nome utente e password",
-      "hint": "Serve solo se l'argomento è protetto."
+      "hint": "Necessaria solo per gli argomenti protetti."
     },
     "field": {
       "webhook": {
-        "url": "Indirizzo di destinazione",
-        "secret": "Segreto per la firma (facoltativo)",
-        "authorization": "Intestazione Authorization (facoltativa)"
+        "url": "URL del webhook",
+        "secret": "Segreto di firma (facoltativo)",
+        "authorization": "Header Authorization (facoltativo)"
       },
       "ntfy": {
-        "url": "Indirizzo del server",
+        "url": "URL del server",
         "topic": "Argomento",
         "token": "Token di accesso",
         "username": "Nome utente",
         "password": "Password",
-        "priority": "Priorità, da 1 a 5 (facoltativa)"
+        "priority": "Priorità, 1-5 (facoltativo)"
       },
       "gotify": {
-        "url": "Indirizzo del server",
+        "url": "URL del server",
         "token": "Token dell'app",
-        "priority": "Priorità, da 0 a 10 (facoltativa)"
+        "priority": "Priorità, 0-10 (facoltativo)"
       },
       "discord": {
-        "url": "Indirizzo del webhook"
+        "url": "URL del webhook"
       },
       "slack": {
-        "url": "Indirizzo del webhook"
+        "url": "URL del webhook"
       }
     },
     "hint": {
       "webhook": {
-        "secret": "Se ne imposti uno, ogni richiesta viene firmata con esso, così chi la riceve può verificare che arrivi davvero da questo server.",
-        "authorization": "Inviata esattamente come la scrivi, per esempio: Bearer abc123"
+        "secret": "Se impostato, ogni richiesta viene firmata così il destinatario può verificare che provenga da questo server.",
+        "authorization": "Inviato come header Authorization, es. Bearer abc123"
       },
       "ntfy": {
-        "url": "Per esempio https://ntfy.sh, oppure l'indirizzo del tuo server."
+        "url": "es. https://ntfy.sh, oppure l'URL del tuo server"
       },
       "gotify": {
-        "token": "In Gotify vai su Apps, crea un'applicazione e copia il suo token."
+        "token": "In Gotify, vai su Apps, crea un'applicazione e copia il suo token."
       },
       "discord": {
-        "url": "In Discord: Impostazioni canale, Integrazioni, Webhook, poi Copia URL webhook."
+        "url": "In Discord, vai su Impostazioni canale → Integrazioni → Webhook e copia l'URL del webhook."
       },
       "slack": {
-        "url": "L'indirizzo di un webhook in entrata. Funzionano anche i webhook in entrata di Mattermost."
+        "url": "L'URL di un webhook in arrivo. Funzionano anche i webhook in arrivo di Mattermost."
       }
     },
     "admin": {
       "tab": "Canali di notifica",
       "users_title": "Canali degli utenti",
-      "user_enabled": "Consenti agli utenti di creare i propri canali di notifica",
-      "user_enabled_help": "Se è disattivato, solo gli amministratori possono avere canali e quelli che gli utenti hanno già smettono di inviare.",
+      "user_enabled": "Consenti agli utenti di creare canali di notifica",
+      "user_enabled_help": "Se disabilitato, solo gli amministratori possono avere canali e i canali esistenti degli utenti smettono di inviare.",
       "allow_private": "Consenti ai canali degli utenti di inviare a indirizzi privati",
-      "allow_private_help": "Lascialo disattivato, a meno che non ti fidi di chiunque abbia un account.",
-      "allow_private_description": "Un canale fa inviare a questo server una richiesta a un indirizzo scelto dall'utente. Se è disattivato, gli utenti possono scegliere solo indirizzi su internet pubblico. Se è attivo, possono raggiungere anche localhost e le altre macchine della rete del server. I canali degli amministratori e quelli del server possono sempre farlo, quindi ntfy o Gotify sulla tua rete funzionano in entrambi i casi.",
-      "instance_title": "Canali del server",
-      "instance_description": "Appartengono al server e non a una persona. Ricevono gli eventi delle condivisioni di tutti gli utenti, e solo gli amministratori possono vederli o modificarli."
+      "allow_private_help": "Abilita questa opzione solo se ti fidi di tutti i tuoi utenti.",
+      "allow_private_description": "Un canale di notifica fa sì che questo server invii richieste a un URL scelto dall'utente. Se disabilitato, i canali degli utenti possono inviare solo a indirizzi pubblici. Se abilitato, possono raggiungere anche localhost e altre macchine nella rete del server. I canali degli amministratori e quelli dell'intera istanza possono sempre inviare a indirizzi privati.",
+      "instance_title": "Canali dell'intera istanza",
+      "instance_description": "I canali dell'intera istanza ricevono gli eventi per le condivisioni di tutti gli utenti. Solo gli amministratori possono visualizzarli o gestirli."
     }
   },
   "settings": {
