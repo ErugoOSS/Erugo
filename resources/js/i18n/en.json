@@ -461,116 +461,116 @@
   },
   "notification_channels": {
     "title": "Notifications",
-    "description": "Get a message somewhere other than email when something happens to a share. Each channel sends to one place: a webhook, ntfy, Gotify, Discord or Slack.",
-    "webhook_help": "A webhook sends each event as JSON, for tools like n8n or Home Assistant. The format, and how to check the signature, is in docs/webhooks.md in the Erugo repository.",
-    "turned_off": "An administrator has turned off notification channels for users, so these no longer send anything. You can still delete them.",
-    "none": "No channels yet.",
-    "limit_reached": "You have {count} channels, which is the most you can have.",
+    "description": "Get notified about your shares through a webhook, ntfy, Gotify, Discord or Slack.",
+    "webhook_help": "Webhooks send each event as JSON, which works with tools like n8n and Home Assistant. See docs/webhooks.md in the Erugo repository for the payload format and how to verify the signature.",
+    "turned_off": "Notification channels are disabled for users. Your existing channels won't send notifications, but you can still delete them.",
+    "none": "No notification channels yet",
+    "limit_reached": "You have reached the maximum of {count} channels.",
     "add": "Add channel",
     "save": "Save channel",
-    "delete": "Delete channel",
-    "send_test": "Send test",
+    "delete": "Delete this channel",
+    "send_test": "Send test notification",
     "name_label": "Name",
-    "name_placeholder": "For example: My phone",
-    "events_label": "Send a notification when",
-    "enabled_label": "Turned on",
-    "secret_saved": "Saved. Leave blank to keep it.",
-    "secret_remove": "Remove the saved value",
+    "name_placeholder": "e.g. My phone",
+    "events_label": "Events",
+    "enabled_label": "Enable",
+    "secret_saved": "Saved. Type a new value to replace it.",
+    "secret_remove": "Remove saved value",
     "new_channel": "New channel",
     "unsaved": "Unsaved changes",
-    "choose_type": "Choose a type to add",
-    "test_needs_save": "Save your changes before sending a test.",
-    "private_not_allowed": "Addresses on a private network, such as localhost or 192.168.x.x, aren't allowed.",
-    "saved": "Channel saved",
-    "deleted": "Channel deleted",
-    "test_sent": "Test sent. Check that it arrived.",
-    "test_failed": "The test didn't get through: {error}",
-    "test_failed_plain": "The test didn't get through.",
-    "load_failed": "Couldn't load notification channels",
-    "save_failed": "Couldn't save the channel",
-    "delete_failed": "Couldn't delete the channel",
-    "check_fields": "Check the fields marked in red",
-    "confirm_delete": "Delete “{name}”? It will stop getting notifications.",
+    "choose_type": "Select a channel type",
+    "test_needs_save": "Save your changes before sending a test notification.",
+    "private_not_allowed": "Private network addresses (e.g. localhost or 192.168.x.x) are not allowed.",
+    "saved": "Channel saved successfully",
+    "deleted": "Channel deleted successfully",
+    "test_sent": "Test notification sent",
+    "test_failed": "Test notification failed: {error}",
+    "test_failed_plain": "Test notification failed",
+    "load_failed": "Failed to load notification channels",
+    "save_failed": "Failed to save channel",
+    "delete_failed": "Failed to delete channel",
+    "check_fields": "Please check the highlighted fields",
+    "confirm_delete": "Are you sure you want to delete \"{name}\"? This cannot be undone.",
     "type": {
       "webhook": "Webhook",
       "ntfy": "ntfy",
       "gotify": "Gotify",
       "discord": "Discord",
-      "slack": "Slack or Mattermost"
+      "slack": "Slack / Mattermost"
     },
     "event": {
-      "share_created": "A share is created",
-      "share_downloaded": "A share is downloaded",
-      "reverse_share_completed": "A guest finishes uploading",
-      "share_expiring": "A share is about to expire"
+      "share_created": "Share created",
+      "share_downloaded": "Share downloaded",
+      "reverse_share_completed": "Reverse share completed",
+      "share_expiring": "Share expiring"
     },
     "status": {
-      "ok": "Working",
+      "ok": "Delivered",
       "failed": "Failed",
-      "never": "Nothing sent yet",
-      "off": "Turned off"
+      "never": "Not sent yet",
+      "off": "Disabled"
     },
     "auth": {
-      "label": "Sign in",
+      "label": "Authentication",
       "none": "None",
       "token": "Access token",
       "password": "Username and password",
-      "hint": "Only needed if the topic is protected."
+      "hint": "Only required for protected topics."
     },
     "field": {
       "webhook": {
-        "url": "Address to send to",
+        "url": "Webhook URL",
         "secret": "Signing secret (optional)",
         "authorization": "Authorization header (optional)"
       },
       "ntfy": {
-        "url": "Server address",
+        "url": "Server URL",
         "topic": "Topic",
         "token": "Access token",
         "username": "Username",
         "password": "Password",
-        "priority": "Priority, 1 to 5 (optional)"
+        "priority": "Priority, 1-5 (optional)"
       },
       "gotify": {
-        "url": "Server address",
+        "url": "Server URL",
         "token": "App token",
-        "priority": "Priority, 0 to 10 (optional)"
+        "priority": "Priority, 0-10 (optional)"
       },
       "discord": {
-        "url": "Webhook address"
+        "url": "Webhook URL"
       },
       "slack": {
-        "url": "Webhook address"
+        "url": "Webhook URL"
       }
     },
     "hint": {
       "webhook": {
-        "secret": "If you set one, every request is signed with it, so the receiver can check it really came from this server.",
-        "authorization": "Sent exactly as typed, for example: Bearer abc123"
+        "secret": "When set, each request is signed so the receiver can verify it came from this server.",
+        "authorization": "Sent as the Authorization header, e.g. Bearer abc123"
       },
       "ntfy": {
-        "url": "For example https://ntfy.sh, or the address of your own server."
+        "url": "e.g. https://ntfy.sh, or the URL of your own server"
       },
       "gotify": {
         "token": "In Gotify, go to Apps, create an application and copy its token."
       },
       "discord": {
-        "url": "In Discord: Channel settings, Integrations, Webhooks, then Copy Webhook URL."
+        "url": "In Discord, go to Channel settings → Integrations → Webhooks and copy the webhook URL."
       },
       "slack": {
-        "url": "The address of an incoming webhook. Mattermost incoming webhooks work too."
+        "url": "The URL of an incoming webhook. Mattermost incoming webhooks also work."
       }
     },
     "admin": {
       "tab": "Notification channels",
-      "users_title": "Users' own channels",
-      "user_enabled": "Let users set up their own notification channels",
-      "user_enabled_help": "When this is off, only administrators can have channels, and the ones users already have stop sending.",
-      "allow_private": "Let users' channels send to private addresses",
-      "allow_private_help": "Leave this off unless you trust everyone with an account.",
-      "allow_private_description": "A channel makes this server send a request to an address the user chose. With this off, users can only choose addresses on the public internet. With it on, they can also reach localhost and other machines on the server's network. Administrators' channels and server-wide channels can always do that, so ntfy or Gotify on your own network works either way.",
-      "instance_title": "Server-wide channels",
-      "instance_description": "These belong to the server, not to one person. They get the events for every user's shares, and only administrators can see or change them."
+      "users_title": "User channels",
+      "user_enabled": "Allow users to create notification channels",
+      "user_enabled_help": "When disabled, only admins can have channels and existing user channels stop sending.",
+      "allow_private": "Allow user channels to send to private addresses",
+      "allow_private_help": "Only enable this if you trust all of your users.",
+      "allow_private_description": "A notification channel makes this server send requests to a URL chosen by the user. When disabled, user channels can only send to public addresses. When enabled, they can also reach localhost and other machines on the server's network. Admin and instance-wide channels can always send to private addresses.",
+      "instance_title": "Instance-wide channels",
+      "instance_description": "Instance-wide channels receive events for every user's shares. Only admins can view or manage them."
     }
   },
   "settings": {
