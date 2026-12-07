@@ -1288,6 +1288,7 @@ class AppAuthController extends Controller
             'active' => true,
             'must_change_password' => false,
             'is_guest' => false,
+            'password_set' => false,
         ]);
 
         // Only take over invites sent to this address if the provider says

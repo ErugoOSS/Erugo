@@ -1265,6 +1265,7 @@
       "profile_update_failed": "Failed to update your profile",
       "profile_updated": "Your profile was updated",
       "provider_unlink_failed": "Failed to unlink the provider from your account",
+      "provider_unlink_only_method": "This is your only way to sign in. Reset your password first, then unlink it.",
       "provider_unlinked": "The provider has been unlinked from your account",
       "resend_activation": "Resend activation email",
       "resend_activation_failed": "Could not send the activation email",

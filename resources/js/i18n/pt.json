@@ -1053,6 +1053,7 @@
       "profile_update_failed": "Falha ao atualizar o seu perfil",
       "profile_updated": "O seu perfil foi atualizado",
       "provider_unlink_failed": "Falha ao desvincular o fornecedor da sua conta",
+      "provider_unlink_only_method": "Esta é a sua única forma de iniciar sessão. Reponha primeiro a palavra-passe e depois desvincule o fornecedor.",
       "provider_unlinked": "O fornecedor foi desvinculado da sua conta",
       "resend_activation": "Reenviar e-mail de ativação",
       "resend_activation_failed": "Não foi possível enviar o e-mail de ativação",

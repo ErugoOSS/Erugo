@@ -1146,6 +1146,7 @@
       "profile_update_failed": "Non è stato possibile aggiornare il profilo",
       "profile_updated": "Il tuo profilo è stato aggiornato",
       "provider_unlink_failed": "Non è stato possibile scollegare il provider dal proprio account.",
+      "provider_unlink_only_method": "Questo è il tuo unico modo per accedere. Reimposta prima la password, poi scollega il provider.",
       "provider_unlinked": "Il provider è stato scollegato dall'account.",
       "resend_activation": "Invia di nuovo l'email di attivazione",
       "resend_activation_failed": "Impossibile inviare l'email di attivazione",

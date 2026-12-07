@@ -1146,6 +1146,7 @@
       "profile_update_failed": "Ihr Profil konnte nicht aktualisiert werden",
       "profile_updated": "Ihr Profil wurde aktualisiert",
       "provider_unlink_failed": "Die Verknüpfung des Anbieters mit Ihrem Konto konnte nicht aufgehoben werden",
+      "provider_unlink_only_method": "Dies ist Ihre einzige Anmeldemöglichkeit. Setzen Sie zuerst Ihr Passwort zurück und heben Sie die Verknüpfung dann auf.",
       "provider_unlinked": "Der Anbieter wurde von Ihrem Konto abgemeldet",
       "resend_activation": "Aktivierungs-E-Mail erneut senden",
       "resend_activation_failed": "Die Aktivierungs-E-Mail konnte nicht gesendet werden",

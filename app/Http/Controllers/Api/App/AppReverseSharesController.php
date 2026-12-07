@@ -121,6 +121,7 @@ class AppReverseSharesController extends Controller
                 'password' => Hash::make(Str::random(20)), // Random password
             ], [
                 'is_guest' => true,
+                'password_set' => false,
             ]);
             $guestUserId = $guestUser->id;
 

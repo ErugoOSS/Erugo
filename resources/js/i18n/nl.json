@@ -1146,6 +1146,7 @@
       "profile_update_failed": "Je profiel kon niet worden bijgewerkt",
       "profile_updated": "Je profiel is bijgewerkt",
       "provider_unlink_failed": "De provider is niet ontkoppeld van je account",
+      "provider_unlink_only_method": "Dit is je enige manier om in te loggen. Stel eerst je wachtwoord opnieuw in en ontkoppel de provider daarna.",
       "provider_unlinked": "De provider is ontkoppeld van je account",
       "resend_activation": "Activatie-e-mail opnieuw sturen",
       "resend_activation_failed": "De activatie-e-mail kon niet worden verstuurd",

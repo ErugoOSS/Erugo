@@ -346,6 +346,7 @@ class ExternalAuthController extends Controller
             'active' => true,
             'must_change_password' => false,
             'is_guest' => false,
+            'password_set' => false,
         ]);
     }
 
