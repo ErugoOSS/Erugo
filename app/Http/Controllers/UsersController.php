@@ -243,7 +243,7 @@ class UsersController extends Controller
   public function index()
   {
     $twoFactor = app(TwoFactor::class);
-    $users = User::where('is_guest', false)->withExists('passkeys')->get()
+    $users = User::where('is_guest', false)->withExists('passkeys')->withCount('tokens as api_tokens_count')->get()
       ->each(function (User $user) use ($twoFactor) {
         $user->setAttribute('two_factor_enabled', $user->totp_enabled_at !== null || $user->passkeys_exists);
         // The admin policy requires it for this user.

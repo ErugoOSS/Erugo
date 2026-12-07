@@ -105,6 +105,9 @@ final class SettingAccess
         'mfa_required_for' => SettingVisibility::Admin,
         // The sign-in screen shows the passkey button when this is on.
         'passkey_login_enabled' => SettingVisibility::Public,
+        // The profile page asks the API tokens endpoint, which says whether
+        // tokens are on, so nobody else needs to read this.
+        'api_tokens_enabled' => SettingVisibility::Admin,
 
         // system.licence. Admin rather than Secret: the licence isn't a secret.
         // /api/app/v1/config returns it to anyone, signed in or not, because the

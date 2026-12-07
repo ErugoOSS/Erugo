@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
 
@@ -14,6 +15,9 @@ class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
+
+    // Personal API tokens for scripts, see App\Support\ApiTokens.
+    use HasApiTokens;
 
     /**
      * Only identity fields are mass assignable. Privileged account flags
@@ -59,6 +63,12 @@ class User extends Authenticatable implements JWTSubject
                 $user->attributes['password_set'] = true;
             }
             $user->passwordSetAssigned = false;
+        });
+
+        // The API token table has no foreign key to users, so a deleted
+        // user's tokens have to be removed here.
+        static::deleting(function (self $user) {
+            $user->tokens()->delete();
         });
     }
 

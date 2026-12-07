@@ -600,6 +600,31 @@ export const resetUserTwoFactor = async (userId) => {
   return jsonOrThrow(response)
 }
 
+// ----- personal API tokens -----
+
+const apiTokenRequest = async (path, method = 'GET', body = null) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/me/api-tokens${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getApiTokens = () => apiTokenRequest('')
+// The answer has the new token in plain_text_token. It is never sent again.
+export const createApiToken = (name, abilities, expiresInDays, password) =>
+  apiTokenRequest('', 'POST', { name, abilities, expires_in_days: expiresInDays, password })
+export const revokeApiToken = (id) => apiTokenRequest(`/${id}`, 'DELETE')
+
+export const revokeUserApiTokens = async (userId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${userId}/api-tokens`, {
+    method: 'DELETE',
+    headers: { ...addJsonHeader() }
+  })
+  return jsonOrThrow(response)
+}
+
 export const sendReverseShareInvite = async (email, name, message) => {
   const response = await fetchWithAuth(`${apiUrl}/api/reverse-shares/invite`, {
     method: 'POST',

@@ -456,6 +456,15 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // Personal API tokens for scripts, on /api/v1. See the migration.
+            [
+                'key' => 'api_tokens_enabled',
+                'value' => 'true',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Which ways to sign in the login page shows: all, providers_only
             // or providers_first. See the migration.
             [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ApiTokens;
 use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -105,8 +106,8 @@ class TusdHooksController extends Controller
             // Extract token from "Bearer <token>"
             $token = str_replace('Bearer ', '', $authHeader);
 
-            // Validate the JWT token
-            $user = AuthTokens::userFromToken($token);
+            // Validate the JWT, or the personal API token
+            $user = $this->userFromToken($token);
 
             if (!$user) {
                 Log::warning('tusd pre-create: Invalid token');
@@ -224,6 +225,20 @@ class TusdHooksController extends Controller
     }
 
     /**
+     * The user an upload belongs to. The browser sends its session token. A
+     * script sends a personal API token, which needs the shares:create scope
+     * and goes through the same account checks as on /api/v1.
+     */
+    private function userFromToken(?string $token): ?\App\Models\User
+    {
+        if (ApiTokens::looksLikeToken($token)) {
+            return ApiTokens::userForUpload($token);
+        }
+
+        return AuthTokens::userFromToken($token);
+    }
+
+    /**
      * Clean up all pending uploads for a user (used when they exceed the limit)
      */
     private function cleanupPendingUploads(int $userId): void
@@ -270,7 +285,7 @@ class TusdHooksController extends Controller
             // Extract authorization header to get user
             $authHeader = $payload['Event']['HTTPRequest']['Header']['Authorization'][0] ?? null;
             $token = str_replace('Bearer ', '', $authHeader);
-            $user = AuthTokens::userFromToken($token);
+            $user = $this->userFromToken($token);
 
             // Get metadata from the upload
             $metadata = $payload['Event']['Upload']['MetaData'] ?? [];

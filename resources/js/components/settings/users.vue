@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { getUsers, createUser, deleteUser, updateUser, forceResetPassword, activateUser, resendActivation, resetUserTwoFactor } from '../../api'
+import { getUsers, createUser, deleteUser, updateUser, forceResetPassword, activateUser, resendActivation, resetUserTwoFactor, revokeUserApiTokens } from '../../api'
 import { UserPen, Trash, UserPlus, CircleX, UserRoundCheck, FolderOpen, KeyRound, BadgeCheck, MailCheck, UserCog, Search, Users as UsersIcon, ShieldCheck, ShieldOff } from 'lucide-vue-next'
 import { store } from '../../store'
 import { useToast } from 'vue-toastification'
@@ -286,6 +286,28 @@ const handleResetTwoFactor = async (user) => {
   )
 }
 
+// For a token that leaked, when its owner can't revoke it themselves.
+const handleRevokeApiTokens = async (user) => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.users.revoke_api_tokens'),
+    message: t.value('settings.users.confirm_revoke_api_tokens', { name: user.name, count: user.api_tokens_count }),
+    okText: t.value('settings.users.revoke_api_tokens'),
+    cancelText: t.value('settings.close')
+  })
+
+  if (!confirmed) return
+
+  revokeUserApiTokens(user.id).then(
+    () => {
+      loadUsers()
+      toast.success(t.value('settings.users.revoke_api_tokens_success', { name: user.name }))
+    },
+    () => {
+      toast.error(t.value('settings.users.revoke_api_tokens_failed'))
+    }
+  )
+}
+
 const handleForceResetPassword = (user) => {
   if (user.id === store.userId) {
     toast.error(t.value('settings.users.cannot_force_reset_own_password'))
@@ -384,6 +406,10 @@ const confirmForceResetPassword = () => {
                 >
                   <ShieldCheck />
                   {{ $t('settings.users.two_factor_not_set_up') }}
+                </span>
+                <span v-if="user.api_tokens_count" class="sp-pill" :title="$t('settings.users.api_tokens_help')">
+                  <KeyRound />
+                  {{ $t('settings.users.api_tokens_count', { count: user.api_tokens_count }) }}
                 </span>
                 <span v-if="user.must_change_password" class="sp-pill warning">
                   <KeyRound />
@@ -591,6 +617,10 @@ const confirmForceResetPassword = () => {
         >
           <ShieldOff />
           {{ $t('settings.users.reset_two_factor') }}
+        </button>
+        <button v-if="manageUser.api_tokens_count" class="secondary" @click="fromManage(handleRevokeApiTokens)">
+          <KeyRound />
+          {{ $t('settings.users.revoke_api_tokens') }}
         </button>
         <button class="secondary" :disabled="manageUser.id === store.userId" @click="fromManage((u) => handleDeleteUserClick(u.id))">
           <Trash />

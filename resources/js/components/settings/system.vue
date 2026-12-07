@@ -91,6 +91,7 @@ const settings = ref({
   self_registration_allowed_domains: '',
   mfa_required_for: 'none',
   passkey_login_enabled: false,
+  api_tokens_enabled: true,
   trusted_proxies: '',
   licence: ''
 })
@@ -1298,6 +1299,15 @@ const handleDeleteAuthProvider = async (id) => {
                   </div>
                   <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
                 </div>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input type="checkbox" id="api_tokens_enabled" v-model="settings.api_tokens_enabled" />
+                    <label for="api_tokens_enabled">
+                      {{ $t('settings.system.api_tokens_enabled') }}
+                    </label>
+                  </div>
+                  <p class="help-text">{{ $t('settings.system.api_tokens_enabled_help') }}</p>
+                </div>
 
                 <hr class="my-4" />
 
@@ -1482,6 +1492,8 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
               <h6>{{ $t('settings.system.passkey_login') }}</h6>
               <p>{{ $t('settings.system.passkey_login_description') }}</p>
+              <h6>{{ $t('settings.system.api_tokens') }}</h6>
+              <p>{{ $t('settings.system.api_tokens_description') }}</p>
               <h6>{{ $t('settings.system.auth_providers') }}</h6>
               <p>{{ $t('settings.system.auth_providers_description') }}</p>
               <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>
