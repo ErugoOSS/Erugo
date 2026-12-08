@@ -7,6 +7,8 @@ use App\Models\AuthProvider;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\Facades\Validator;
 use App\Services\SettingsService;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Controller responsible for managing authentication providers
@@ -56,22 +58,7 @@ class AuthProvidersController extends Controller
         return null;
       }
 
-      // Return a formatted array with provider details
-      return [
-        'id' => $authProvider->id,
-        'name' => $authProvider->name,
-        'provider_name' => $class::getName(),
-        'provider_description' => $class::getDescription(),
-        'enabled' => $authProvider->enabled == "true",
-        'allow_registration' => (bool) $authProvider->allow_registration,
-        'class' => $authProvider->provider_class,
-        'provider_config' => $this->withoutSecrets($class, $authProvider->provider_config),
-        'secrets_set' => $this->secretsSet($class, $authProvider->provider_config),
-        'icon' => $class::getIcon(),
-        'information_url' => $class::getInformationUrl(),
-        'uuid' => $authProvider->uuid,
-        'callback_url' => $this->buildCallbackUrl($authProvider->uuid)
-      ];
+      return $this->present($authProvider, $class);
     });
 
     //remove nulls
@@ -126,6 +113,214 @@ class AuthProvidersController extends Controller
   private function getProviderClass($class)
   {
     return "App\\AuthProviders\\" . $class . "AuthProvider";
+  }
+
+  /**
+   * Add one authentication provider.
+   *
+   * The admin UI makes up the uuid before saving, so it can show the callback
+   * URL while the form is still being filled in. Without one, it is made here.
+   *
+   * @param Request $request
+   * @return \Illuminate\Http\JsonResponse
+   */
+  public function create(Request $request)
+  {
+    $input = $request->only(['name', 'class', 'enabled', 'allow_registration', 'uuid', 'provider_config']);
+
+    $validator = Validator::make($input, [
+      'name' => ['required', 'string', 'max:255'],
+      'class' => ['required', 'string', Rule::in($this->providerTypes())],
+      'enabled' => ['sometimes', 'boolean'],
+      'allow_registration' => ['sometimes', 'boolean'],
+      'uuid' => ['sometimes', 'nullable', 'uuid', 'unique:auth_providers,uuid'],
+      'provider_config' => ['sometimes', 'array'],
+    ]);
+
+    $errors = $validator->errors()->toArray();
+
+    // The config can only be checked once we know which kind of provider it is for.
+    $class = null;
+    if (!$validator->errors()->has('class')) {
+      $class = $this->getProviderClass($input['class']);
+      $config = $this->knownConfig($class, $input['provider_config'] ?? []);
+      $errors += $this->configErrors($class, $config);
+    }
+
+    if ($errors) {
+      return $this->validationError($errors);
+    }
+
+    $authProvider = new AuthProvider();
+    $authProvider->name = $input['name'];
+    $authProvider->provider_class = $input['class'];
+    $authProvider->provider_config = $config;
+    $authProvider->enabled = (bool) ($input['enabled'] ?? false);
+    $authProvider->allow_registration = (bool) ($input['allow_registration'] ?? false);
+    $authProvider->uuid = !empty($input['uuid']) ? strtolower($input['uuid']) : (string) Str::uuid();
+    $authProvider->save();
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'Auth provider created successfully',
+      'data' => [
+        'authProvider' => $this->present($authProvider, $class)
+      ]
+    ], 201);
+  }
+
+  /**
+   * Change one authentication provider.
+   *
+   * The kind of provider and the uuid stay as they are. The uuid is part of
+   * the callback URL the identity provider has been given. A secret left
+   * empty keeps its stored value, as in bulkUpdate.
+   *
+   * @param Request $request
+   * @param int $id ID of the authentication provider
+   * @return \Illuminate\Http\JsonResponse
+   */
+  public function update(Request $request, $id)
+  {
+    $authProvider = AuthProvider::find($id);
+    $class = $authProvider ? $this->getProviderClass($authProvider->provider_class) : null;
+
+    if (!$authProvider || !$this->classExists($class)) {
+      return response()->json(
+        [
+          'status' => 'error',
+          'message' => 'Auth provider not found'
+        ],
+        404
+      );
+    }
+
+    $input = $request->only(['name', 'enabled', 'allow_registration', 'provider_config']);
+
+    $validator = Validator::make($input, [
+      'name' => ['required', 'string', 'max:255'],
+      'enabled' => ['sometimes', 'boolean'],
+      'allow_registration' => ['sometimes', 'boolean'],
+      'provider_config' => ['sometimes', 'array'],
+    ]);
+
+    $errors = $validator->errors()->toArray();
+
+    $config = $authProvider->provider_config;
+    if (!$validator->errors()->has('provider_config') && array_key_exists('provider_config', $input)) {
+      $withSecrets = $this->keepStoredSecrets([
+        'id' => $authProvider->id,
+        'provider_config' => $this->knownConfig($class, $input['provider_config']),
+      ]);
+      $config = $withSecrets['provider_config'];
+      $errors += $this->configErrors($class, $config);
+
+      // A saved secret that wasn't kept (see keepStoredSecrets) would only be
+      // reported as "required", which doesn't say why it is being asked for.
+      $stored = (array) $authProvider->provider_config;
+      foreach ($class::getSecretConfigKeys() as $key) {
+        if (isset($errors['provider_config.' . $key]) && ($stored[$key] ?? '') !== '' && ($config[$key] ?? '') === '') {
+          $errors['provider_config.' . $key] = ['Enter this again to save a change to the base URL or tenant ID.'];
+        }
+      }
+    }
+
+    if ($errors) {
+      return $this->validationError($errors);
+    }
+
+    $authProvider->name = $input['name'];
+    $authProvider->provider_config = $config;
+    if (array_key_exists('enabled', $input)) {
+      $authProvider->enabled = (bool) $input['enabled'];
+    }
+    if (array_key_exists('allow_registration', $input)) {
+      $authProvider->allow_registration = (bool) $input['allow_registration'];
+    }
+    $authProvider->save();
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'Auth provider updated successfully',
+      'data' => [
+        'authProvider' => $this->present($authProvider, $class)
+      ]
+    ]);
+  }
+
+  /**
+   * One provider as the admin UI gets it. Secrets are left out.
+   */
+  private function present(AuthProvider $authProvider, string $class): array
+  {
+    return [
+      'id' => $authProvider->id,
+      'name' => $authProvider->name,
+      'provider_name' => $class::getName(),
+      'provider_description' => $class::getDescription(),
+      'enabled' => (bool) $authProvider->enabled,
+      'allow_registration' => (bool) $authProvider->allow_registration,
+      'class' => $authProvider->provider_class,
+      'provider_config' => $this->withoutSecrets($class, $authProvider->provider_config),
+      'secrets_set' => $this->secretsSet($class, $authProvider->provider_config),
+      'icon' => $class::getIcon(),
+      'information_url' => $class::getInformationUrl(),
+      'uuid' => $authProvider->uuid,
+      'callback_url' => $this->buildCallbackUrl($authProvider->uuid)
+    ];
+  }
+
+  /**
+   * The submitted config, cut down to the fields this kind of provider has.
+   */
+  private function knownConfig(string $class, array $config): array
+  {
+    return array_intersect_key($config, $class::getEmptyProviderConfig());
+  }
+
+  /**
+   * What the provider's own validator says about a config, keyed the way the
+   * form names its fields: provider_config.client_id and so on.
+   *
+   * @return array<string, list<string>>
+   */
+  private function configErrors(string $class, array $config): array
+  {
+    $errors = [];
+    foreach ($class::getValidator($config)->errors()->toArray() as $field => $messages) {
+      $errors['provider_config.' . $field] = $messages;
+    }
+
+    return $errors;
+  }
+
+  private function validationError(array $errors)
+  {
+    return response()->json([
+      'status' => 'error',
+      'message' => 'Validation failed',
+      'data' => ['errors' => $errors],
+    ], 422);
+  }
+
+  /**
+   * The kinds of provider there are, by short class name ("OIDC", "Google").
+   *
+   * @return list<string>
+   */
+  private function providerTypes(): array
+  {
+    $providerTypes = [];
+
+    foreach (scandir(app_path('AuthProviders')) as $file) {
+      if (preg_match('/^(\w+)AuthProvider\.php$/', $file, $matches)) {
+        if (!in_array($matches[1], ['Base']) && $this->classExists($this->getProviderClass($matches[1]))) {
+          $providerTypes[] = $matches[1];
+        }
+      }
+    }
+
+    return $providerTypes;
   }
 
   /**
@@ -328,31 +523,17 @@ class AuthProvidersController extends Controller
    */
   public function listAvailableProviderTypes()
   {
-    $namespace = 'App\\AuthProviders';
-    $path = app_path('AuthProviders');
-    $providerTypes = [];
-
-    foreach (scandir($path) as $file) {
-      if (preg_match('/^(\w+)AuthProvider\.php$/', $file, $matches)) {
-        if (!in_array($matches[1], ['Base'])) {
-          $providerTypes[] = $matches[1];
-        }
-      }
-    }
-
     $providers = [];
-    foreach ($providerTypes as $providerType) {
+    foreach ($this->providerTypes() as $providerType) {
       $class = $this->getProviderClass($providerType);
-      //does the class exist?
-      if (!$this->classExists($class)) {
-        continue;
-      }
       $providers[] = [
         'name' => $class::getName(),
         'description' => $class::getDescription(),
         'icon' => $class::getIcon(),
         'class' => $providerType,
-        'provider_config' => $class::getEmptyProviderConfig()
+        'provider_config' => $class::getEmptyProviderConfig(),
+        'secret_keys' => $class::getSecretConfigKeys(),
+        'information_url' => $class::getInformationUrl()
       ];
     }
     return response()->json(
