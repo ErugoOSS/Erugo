@@ -6,6 +6,7 @@ use App\Services\TwoFactor;
 use App\Support\ApiTokens;
 use App\Models\NotificationChannel;
 use App\Support\UploadLayout;
+use App\Support\MailTransport;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
 use App\Models\Setting;
@@ -98,6 +99,14 @@ class SettingsController extends Controller
                     'errors' => [['key' => $key, 'error' => $message]],
                 ], 422);
             }
+        }
+
+        if ($mailError = MailTransport::validationError($changes)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $mailError['message'],
+                'errors' => [['key' => $mailError['key'], 'error' => $mailError['message']]],
+            ], 422);
         }
 
         if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {

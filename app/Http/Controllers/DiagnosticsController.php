@@ -50,6 +50,7 @@ class DiagnosticsController extends Controller
         'share_url_pattern',
         'smtp_port',
         'smtp_encryption',
+        'mail_transport',
         'emails_share_downloaded_enabled',
         'emails_share_expiry_warning_enabled',
         'emails_share_expired_warning_enabled',

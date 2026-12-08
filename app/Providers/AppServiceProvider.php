@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use App\Mail\Transport\MicrosoftGraphTransport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -44,6 +47,27 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::prependLocation(storage_path('templates'));
+
+        $this->registerMicrosoftGraphMailTransport();
+    }
+
+    /**
+     * Mail::build(['transport' => 'microsoft-graph', ...]) sends through
+     * Microsoft 365 with the Graph API. EmailConfigService builds it from the
+     * mail settings.
+     */
+    private function registerMicrosoftGraphMailTransport(): void
+    {
+        Mail::extend('microsoft-graph', function (array $config) {
+            return new MicrosoftGraphTransport(
+                trim((string) ($config['tenant_id'] ?? '')),
+                trim((string) ($config['client_id'] ?? '')),
+                (string) ($config['client_secret'] ?? ''),
+                trim((string) ($config['sender'] ?? '')),
+                $this->app->make(HttpFactory::class),
+                $this->app->make('cache.store'),
+            );
+        });
     }
 
     /**
