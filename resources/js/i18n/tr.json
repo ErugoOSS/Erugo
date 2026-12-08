@@ -71,7 +71,7 @@
   },
   "limit": "Sınırlamak",
   "message": {
-    "from": "{Name} 'dan mesaj"
+    "from": "{name} adlı kişiden mesaj"
   },
   "processing_uploaded_files": "Yüklenen dosyaları işleme",
   "reverse_invite_send": {
@@ -316,7 +316,7 @@
       "upload_modes": "Modları Yükle",
       "your_auth_providers": "Auth sağlayıcılarınız"
     },
-    "system_auth_provider_info_link": "{Name} hakkında",
+    "system_auth_provider_info_link": "{name} hakkında",
     "table": {
       "actions": "Eylem",
       "dates": "Tarihler",
@@ -369,7 +369,7 @@
       "password": "Yeni Şifre",
       "password_confirmation": "Yeni şifreyi onaylayın",
       "password_confirmation_mismatch": "Parola ve şifre onayı eşleşmeli",
-      "password_min_length": "Parola en az {uzunluk} karakterler uzun olmalıdır.",
+      "password_min_length": "Parola en az {length} karakter uzunluğunda olmalıdır.",
       "password_required": "Şifre gereklidir",
       "password_update_failed": "Şifre Güncellemesi Başarısız Oldu",
       "password_updated": "Şifre Güncellendi",
@@ -405,7 +405,7 @@
       "extend": "Uzatmak"
     },
     "contains": {
-      "count": "{değer, çoğul, biri {içerir: # file} Diğer {İçerikler: {değer} dosyaları}}}"
+      "count": "{value, plural, one {# dosya} other {# dosya}}"
     },
     "created": "Yaratılmış",
     "data_loading": "Yükleme ...",
@@ -421,9 +421,9 @@
     "expired": "Hisse süresi doldu",
     "expired.message": "İndirmeye çalıştığınız paylaşım süresi doldu. ",
     "expires": "Sona erer",
-    "expires.in": "{Günler} {günler, çoğul, bir {gün} diğer {gün}}, {saat} {saatler, çoğul, bir {saat} diğer {saat}}, {dakika} {dakika, çoğul, bir {dakika} Diğer {dakika}}",
+    "expires.in": "{days} gün, {hours} saat, {minutes} dakika sonra sona erecek",
     "files": {
-      "count": "{değer, çoğul, bir {# dosya} Diğer {# files}}",
+      "count": "{value, plural, one {# dosya} other {# dosya}}",
       "including": "içermek:"
     },
     "not_found": "Aradığınız paylaşım bulunamadı. ",
@@ -440,8 +440,8 @@
       "chunked": "Yıkılmış yükleme modu",
       "direct": "Doğrudan Yükleme Modu"
     },
-    "expiry_label": "Paylaşın süresi {value} {birim} (Değiştir)",
-    "expiry_max_value": "Max: {değer}",
+    "expiry_label": "Paylaşımın süresi {value} {unit} sonra dolacak (değiştir)",
+    "expiry_max_value": "En fazla: {value}",
     "expiry_too_long": "Girdiğiniz son kullanma süresi maksimum sınırı aşar. ",
     "expiry_unit": {
       "days": "Gün (ler)",
@@ -456,6 +456,6 @@
     "upload_mode_swapped": "Yükleme modu {value} olarak değiştirildi"
   },
   "uploading": {
-    "files": "{değer, çoğul, bir {yükleme # file} diğer { # dosyaları yükleme}}}"
+    "files": "{value, plural, one {# dosya yükleniyor} other {# dosya yükleniyor}}"
   }
 }

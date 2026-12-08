@@ -1182,7 +1182,7 @@
       "login_page_mode_help": "Si aucun fournisseur d'authentification ni la connexion par passkey n'est activé, le formulaire e-mail est toujours affiché. Ajoutez ?login=email à l'adresse pour afficher le formulaire e-mail quel que soit ce réglage.",
       "login_page_description": "Si tout le monde se connecte via un fournisseur d'authentification comme Microsoft ou Google, vous pouvez masquer le formulaire e-mail et mot de passe ou le placer derrière un bouton. Le bouton « Créer un compte » est masqué avec lui. Cela ne change que la page : toute personne ayant un mot de passe peut toujours s'en servir, et l'application mobile se connecte toujours avec un mot de passe."
     },
-    "system_auth_provider_info_link": "À propos",
+    "system_auth_provider_info_link": "À propos de {name}",
     "table": {
       "actions": "Actions",
       "dates": "Dates",
