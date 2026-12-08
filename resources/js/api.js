@@ -1459,31 +1459,21 @@ export const getCallbackUrl = async (uuid) => {
   return data.data.callbackUrl
 }
 
-export const bulkUpdateAuthProviders = async (providers) => {
-  const payload = {
-    providers: providers.map((provider) => ({
-      id: provider.id,
-      name: provider.name,
-      provider_config: provider.provider_config,
-      class: provider.class,
-      enabled: provider.enabled,
-      allow_registration: provider.allow_registration,
-      uuid: provider.uuid
-    }))
-  }
-  const response = await fetchWithAuth(`${apiUrl}/api/auth-providers/bulk-update`, {
-    method: 'PUT',
+// Adds or changes one provider. When the server doesn't like a field, the
+// error carries what it said as error.data.errors, keyed by field.
+const saveAuthProvider = async (path, method, provider) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/auth-providers${path}`, {
+    method,
     headers: {
       ...addJsonHeader()
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(provider)
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message)
-  }
-  return data.data
+  return (await jsonOrThrow(response)).data.authProvider
 }
+
+export const createAuthProvider = (provider) => saveAuthProvider('', 'POST', provider)
+export const updateAuthProvider = (id, provider) => saveAuthProvider(`/${id}`, 'PUT', provider)
 
 export const deleteAuthProvider = async (id) => {
   const response = await fetchWithAuth(`${apiUrl}/api/auth-providers/${id}`, {

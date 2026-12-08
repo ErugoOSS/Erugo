@@ -462,9 +462,9 @@ const removeFromList = async (channel) => {
 </script>
 
 <template>
-  <div class="channels" v-if="loaded">
-    <section class="channel-list">
-      <div class="channel-list-heading">
+  <div class="list-frame" v-if="loaded">
+    <section class="item-list">
+      <div class="item-list-heading">
         <div>
           <h3>
             {{
@@ -472,7 +472,7 @@ const removeFromList = async (channel) => {
                 ? $t('notification_channels.admin.instance_title')
                 : $t('notification_channels.my_title')
             }}
-            <span class="channel-count">{{ channels.length }}</span>
+            <span class="item-count">{{ channels.length }}</span>
           </h3>
           <p>
             {{
@@ -488,10 +488,10 @@ const removeFromList = async (channel) => {
         </button>
       </div>
 
-      <p class="channel-list-note" v-if="!canManage">{{ $t('notification_channels.turned_off') }}</p>
+      <p class="item-list-note" v-if="!canManage">{{ $t('notification_channels.turned_off') }}</p>
 
       <template v-if="channels.length">
-        <div class="channel-columns" aria-hidden="true">
+        <div class="item-columns" aria-hidden="true">
           <span>{{ $t('notification_channels.column_channel') }}</span>
           <span>{{ $t('notification_channels.events_label') }}</span>
           <span>{{ $t('notification_channels.column_status') }}</span>
@@ -499,14 +499,14 @@ const removeFromList = async (channel) => {
           <span></span>
         </div>
 
-        <div class="channel-entry" v-for="channel in channels" :key="channel.id">
-          <div class="channel-row">
-            <div class="channel-name-cell">
-              <div class="channel-type-stack">
-                <div class="channel-symbol" aria-hidden="true"><component :is="typeIcon(channel.type)" /></div>
+        <div class="item-entry" v-for="channel in channels" :key="channel.id">
+          <div class="item-row">
+            <div class="item-name-cell">
+              <div class="item-type-stack">
+                <div class="item-symbol" aria-hidden="true"><component :is="typeIcon(channel.type)" /></div>
                 <span>{{ typeLabel(channel.type) }}</span>
               </div>
-              <strong class="channel-name">{{ channel.name }}</strong>
+              <strong class="item-name">{{ channel.name }}</strong>
             </div>
 
             <button
@@ -522,7 +522,7 @@ const removeFromList = async (channel) => {
             </button>
 
             <div class="channel-health">
-              <span class="channel-status" :class="status(channel).tone" :title="failure(channel) || null">
+              <span class="item-status" :class="status(channel).tone" :title="failure(channel) || null">
                 {{ $t(`notification_channels.status.${status(channel).key}`) }}
               </span>
             </div>
@@ -538,7 +538,7 @@ const removeFromList = async (channel) => {
             <button
               v-if="canManage"
               type="button"
-              class="secondary channel-edit"
+              class="secondary item-edit"
               :aria-label="`${$t('settings.provider.edit')}, ${channel.name}`"
               @click="openEdit(channel)"
             >
@@ -548,7 +548,7 @@ const removeFromList = async (channel) => {
             <button
               v-else
               type="button"
-              class="secondary channel-edit icon-only"
+              class="secondary item-edit icon-only"
               :aria-label="`${$t('notification_channels.delete')}, ${channel.name}`"
               :title="$t('notification_channels.delete')"
               @click="removeFromList(channel)"
@@ -574,12 +574,12 @@ const removeFromList = async (channel) => {
         </div>
       </template>
 
-      <div class="channel-empty" v-else>
+      <div class="item-empty" v-else>
         <h4>{{ $t('notification_channels.none') }}</h4>
         <p v-if="canManage">{{ $t('notification_channels.none_help') }}</p>
       </div>
 
-      <div class="channel-list-foot" v-if="canManage && atLimit">
+      <div class="item-list-foot" v-if="canManage && atLimit">
         {{ $t('notification_channels.limit_reached', { count: maxChannels }) }}
       </div>
     </section>
@@ -593,7 +593,7 @@ const removeFromList = async (channel) => {
     :description="sheet.open ? sheetDescription : ''"
     :before-close="beforeClose"
   >
-    <div class="channel-sheet" ref="sheetContent">
+    <div class="item-sheet" ref="sheetContent">
       <!-- Adding, step one: what kind of channel -->
       <div class="type-options" v-if="sheet.step === 'type'">
         <button
@@ -604,7 +604,7 @@ const removeFromList = async (channel) => {
           :data-autofocus="index === 0 ? '' : null"
           @click="chooseType(type.type)"
         >
-          <span class="channel-symbol" aria-hidden="true"><component :is="typeIcon(type.type)" /></span>
+          <span class="item-symbol" aria-hidden="true"><component :is="typeIcon(type.type)" /></span>
           <strong>{{ typeLabel(type.type) }}</strong>
           <span class="type-description">{{ $t(`notification_channels.type_description.${type.type}`) }}</span>
           <b>
@@ -624,7 +624,7 @@ const removeFromList = async (channel) => {
 
       <form
         v-else-if="sheet.draft"
-        class="channel-form"
+        class="item-form"
         novalidate
         @submit.prevent="save"
         @input="edited"
@@ -769,7 +769,7 @@ const removeFromList = async (channel) => {
           </details>
         </section>
 
-        <fieldset class="form-events">
+        <fieldset class="form-side-panel form-events">
           <div class="form-events-heading">
             <legend>{{ $t('notification_channels.events_label') }}</legend>
             <button type="button" class="text-button" @click="toggleAllEvents">
@@ -846,145 +846,12 @@ const removeFromList = async (channel) => {
 </template>
 
 <style lang="scss" scoped>
-// The list measures itself, not the window: it can sit in a narrow column of
-// a wide window.
-.channels {
-  container-type: inline-size;
-  --nc-line: color-mix(in srgb, var(--panel-section-text-color) 12%, transparent);
-  --nc-muted: color-mix(in srgb, var(--panel-section-text-color) 62%, transparent);
-  --nc-tint: color-mix(in srgb, var(--panel-section-text-color) 4%, transparent);
-}
+// The list and the sheet's form look the same as the auth providers ones.
+// What they share is in this file. What follows is only what channels add.
+@use './listAndSheet';
 
-.channel-list {
-  border: 1px solid var(--nc-line);
-  border-radius: var(--panel-border-radius);
-  color: var(--panel-section-text-color);
-  overflow: hidden;
-}
-
-.channel-list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 24px;
-
-  h3 {
-    margin: 0 0 6px;
-    font-size: 17px;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--nc-muted);
-  }
-
-  button {
-    flex-shrink: 0;
-    margin: 0;
-    white-space: nowrap;
-  }
-}
-
-.channel-count {
-  margin-left: 6px;
-  padding: 2px 7px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  vertical-align: middle;
-  background: color-mix(in srgb, var(--link-color) 12%, transparent);
-  color: var(--link-color);
-}
-
-.channel-list-note {
-  margin: 0;
-  padding: 0 24px 20px;
-  font-size: 13px;
-  color: var(--nc-muted);
-}
-
-.channel-columns,
-.channel-row {
-  display: grid;
-  grid-template-columns: minmax(170px, 1fr) 104px 110px 150px 64px;
-  column-gap: 20px;
-  align-items: center;
-  padding-left: 24px;
-  padding-right: 24px;
-}
-
-.channel-columns {
-  padding-top: 12px;
-  padding-bottom: 12px;
-  border-top: 1px solid var(--nc-line);
-  background: var(--nc-tint);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--nc-muted);
-}
-
-.channel-entry {
-  border-top: 1px solid var(--nc-line);
-}
-
-.channel-row {
-  min-height: 88px;
-  padding-top: 20px;
-  padding-bottom: 20px;
-}
-
-.channel-name-cell {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.channel-type-stack {
-  display: flex;
-  flex: 0 0 56px;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  width: 56px;
-
-  // "Slack / Mattermost" takes two lines.
-  > span {
-    max-width: 100%;
-    font-size: 10px;
-    line-height: 12px;
-    text-align: center;
-    color: var(--nc-muted);
-  }
-}
-
-.channel-symbol {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--link-color) 12%, transparent);
-  color: var(--link-color);
-
-  svg {
-    width: 18px;
-    height: 18px;
-    margin: 0;
-  }
-}
-
-.channel-name {
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
+.item-list {
+  --item-columns: minmax(170px, 1fr) 104px 110px 150px 64px;
 }
 
 .channel-events-button {
@@ -996,7 +863,7 @@ const removeFromList = async (channel) => {
   height: 32px;
   margin: 0;
   padding: 6px 10px;
-  border: 1px solid var(--nc-line);
+  border: 1px solid var(--item-line);
   border-radius: 6px;
   background: transparent;
   font-size: 12px;
@@ -1023,32 +890,6 @@ const removeFromList = async (channel) => {
   }
 }
 
-.channel-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  line-height: 20px;
-  white-space: nowrap;
-  color: var(--nc-muted);
-
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-
-  &.success {
-    color: var(--color-success);
-  }
-
-  &.danger {
-    color: var(--color-danger);
-  }
-}
-
 .channel-sent {
   display: flex;
   align-items: center;
@@ -1060,38 +901,19 @@ const removeFromList = async (channel) => {
 
   small {
     font-size: 12px;
-    color: var(--nc-muted);
-  }
-}
-
-.channel-edit {
-  justify-self: end;
-  height: 32px;
-  min-height: 32px;
-  margin: 0;
-  padding: 6px 12px;
-  font-size: 12px;
-
-  &.icon-only {
-    width: 32px;
-    padding: 0;
-
-    svg {
-      width: 15px;
-      height: 15px;
-    }
+    color: var(--item-muted);
   }
 }
 
 .channel-event-detail {
   padding: 16px 24px 18px 92px;
-  border-top: 1px solid var(--nc-line);
-  background: var(--nc-tint);
+  border-top: 1px solid var(--item-line);
+  background: var(--item-tint);
 
   > strong {
     font-size: 11px;
     font-weight: 600;
-    color: var(--nc-muted);
+    color: var(--item-muted);
   }
 
   ul {
@@ -1137,73 +959,15 @@ const removeFromList = async (channel) => {
   padding: 0 24px 16px 92px;
 }
 
-.channel-empty {
-  padding: 28px 24px;
-  border-top: 1px solid var(--nc-line);
-
-  h4 {
-    margin: 0 0 6px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--nc-muted);
-  }
-}
-
-.channel-list-foot {
-  padding: 14px 24px;
-  border-top: 1px solid var(--nc-line);
-  background: var(--nc-tint);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--nc-muted);
-}
-
 @container (max-width: 820px) {
-  .channel-columns,
-  .channel-row {
-    grid-template-columns: minmax(140px, 1fr) 96px 104px 140px 56px;
-    column-gap: 14px;
+  .item-list {
+    --item-columns: minmax(140px, 1fr) 96px 104px 140px 56px;
   }
 }
 
 // The phone layout: name and Edit on the first line, events and status on
 // the second, the date on the third.
 @container (max-width: 680px) {
-  .channel-list-heading {
-    align-items: flex-start;
-    padding: 20px;
-  }
-
-  .channel-list-note {
-    padding: 0 20px 18px;
-  }
-
-  .channel-columns {
-    display: none;
-  }
-
-  .channel-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 14px 16px;
-    min-height: 0;
-    padding: 20px;
-  }
-
-  .channel-name-cell {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .channel-edit {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
   .channel-events-button {
     grid-column: 1;
     grid-row: 2;
@@ -1223,7 +987,7 @@ const removeFromList = async (channel) => {
 
     &::before {
       content: attr(data-label);
-      color: var(--nc-muted);
+      color: var(--item-muted);
     }
   }
 
@@ -1239,234 +1003,15 @@ const removeFromList = async (channel) => {
     margin-top: -6px;
     padding: 0 20px 16px 88px;
   }
-
-  .channel-empty,
-  .channel-list-foot {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-}
-
-@container (max-width: 400px) {
-  .channel-list-heading {
-    flex-direction: column;
-  }
 }
 
 // ---------------------------------------------------------------------------
 // Inside the sheet
 // ---------------------------------------------------------------------------
-.channel-sheet {
-  --nc-line: color-mix(in srgb, var(--panel-text-color) 13%, transparent);
-  --nc-muted: color-mix(in srgb, var(--panel-text-color) 62%, transparent);
-
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-// A button that reads as a link.
-.text-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: auto;
-  margin: 0;
-  padding: 6px 0;
-  background: none;
-  font-size: 13px;
-  white-space: nowrap;
-  color: var(--link-color);
-
-  &:hover,
-  &:focus-visible {
-    background: none;
-    color: var(--link-color-hover);
-  }
-
-  &.danger {
-    color: var(--color-danger);
-  }
-
-  svg {
-    width: 15px;
-    height: 15px;
-    margin: 0;
-  }
-}
-
-.danger-button {
-  background: var(--color-danger);
-  color: #fff;
-
-  &:hover {
-    background: color-mix(in srgb, var(--color-danger) 85%, #000);
-    color: #fff;
-  }
-}
-
-.type-options {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  align-content: start;
-  padding-top: 4px;
-}
-
-.type-option {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 12px;
-  width: auto;
-  height: auto;
-  min-height: 185px;
-  margin: 0;
-  padding: 20px;
-  border: 1px solid var(--nc-line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--panel-text-color) 2%, transparent);
-  line-height: 1.4;
-  text-align: left;
-  color: var(--panel-text-color);
-
-  &:hover,
-  &:focus-visible {
-    border-color: var(--link-color);
-    background: color-mix(in srgb, var(--link-color) 6%, transparent);
-    color: var(--panel-text-color);
-  }
-
-  strong {
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .type-description {
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--nc-muted);
-  }
-
-  b {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: auto;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--link-color);
-
-    svg {
-      width: 14px;
-      height: 14px;
-      margin: 0;
-    }
-  }
-}
-
-.sheet-question {
-  padding-top: 4px;
-  font-size: 15px;
-
-  p {
-    max-width: 560px;
-    margin: 0;
-  }
-}
-
-.channel-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.85fr);
-  align-content: start;
-  column-gap: 32px;
-  row-gap: 24px;
-
-  h3,
-  legend {
-    float: none;
-    width: auto;
-    margin: 0 0 16px;
-    padding: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--label-text-color);
-  }
-
-  input,
-  select {
-    margin-bottom: 6px;
-  }
-
-  // The messages here are sentences, so they go under the field.
-  .field-error {
-    margin: 0 0 6px;
-    font-size: 0.8rem;
-    color: var(--color-danger);
-  }
-
-  .help-text {
-    margin: 0 0 6px;
-    line-height: 1.5;
-  }
-
-  // The global checkbox leaves a second row free for help text. These have
-  // none, so close the rows up.
-  .checkbox-container {
-    grid-template-rows: auto;
-    width: auto;
-    padding-right: 0;
-
-    label {
-      margin: 0;
-      font-size: 0.9rem;
-      font-weight: 400;
-    }
-  }
-}
-
-.form-identity {
-  display: flex;
-  align-items: flex-start;
-  gap: 24px;
-  grid-column: 1 / -1;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--nc-line);
-
-  .form-name {
-    flex: 1;
-    max-width: 520px;
-  }
-
-  // Level with the name box, not its label.
-  .form-enabled {
-    margin-top: 40px;
-  }
-}
-
-.form-field {
-  min-width: 0;
-  margin-bottom: 8px;
-}
-
-.form-field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  column-gap: 16px;
-}
-
 .form-advanced {
   margin-top: 8px;
   padding: 13px 15px;
-  border: 1px solid var(--nc-line);
+  border: 1px solid var(--item-line);
   border-radius: 8px;
   background: color-mix(in srgb, var(--panel-text-color) 2%, transparent);
 
@@ -1479,7 +1024,7 @@ const removeFromList = async (channel) => {
       margin-left: 8px;
       font-size: 11px;
       font-weight: 400;
-      color: var(--nc-muted);
+      color: var(--item-muted);
     }
   }
 
@@ -1503,14 +1048,6 @@ const removeFromList = async (channel) => {
 }
 
 .form-events {
-  align-self: start;
-  min-width: 0;
-  margin: 0;
-  padding: 20px;
-  border: 1px solid var(--nc-line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--link-color) 5%, transparent);
-
   .form-events-heading {
     display: flex;
     align-items: center;
@@ -1530,20 +1067,8 @@ const removeFromList = async (channel) => {
   .form-events-help {
     margin: 4px 0 0;
     padding-top: 14px;
-    border-top: 1px solid var(--nc-line);
+    border-top: 1px solid var(--item-line);
   }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
 }
 
 // Stays in view at the bottom of the form while the form scrolls.
@@ -1579,46 +1104,7 @@ const removeFromList = async (channel) => {
   }
 }
 
-@media (max-width: 700px) {
-  // Smaller buttons, without their icons, so the footer's three fit one line.
-  .sheet-action {
-    height: 40px;
-    padding: 0 11px;
-    font-size: 12px;
-
-    :deep(svg:not(.busy-spinner)) {
-      display: none;
-    }
-  }
-
-  .type-options {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  .type-option {
-    min-height: 170px;
-    padding: 16px;
-  }
-
-  .channel-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .form-identity {
-    gap: 14px;
-  }
-}
-
 @media (max-width: 420px) {
-  .type-options {
-    grid-template-columns: 1fr;
-  }
-
-  .type-option {
-    min-height: 0;
-  }
-
   .form-advanced .form-advanced-fields {
     grid-template-columns: minmax(0, 1fr);
   }
