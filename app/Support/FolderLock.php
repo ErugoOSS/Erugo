@@ -21,11 +21,13 @@ use RuntimeException;
  * are gone; a lock is only held once its file is checked to still be at
  * its name, so removing one never lets two processes hold the same lock.
  *
- * A command run as root may create the folder or a lock file: they are
- * made readable and writable by all (storage itself is not open to
- * others), and a lock file that can't be opened for writing is opened for
- * reading, which is enough to lock it, so the web server's user can still
- * use them.
+ * The folder and the lock files are made for the owner and group only
+ * (0770 and 0660 at most), never chmod-ed afterwards, and a symbolic link
+ * in their place is refused. They have to be made by the user the web
+ * server runs as: the image's start-container makes the folder, and a
+ * process running as root refuses to lock when storage belongs to another
+ * user (wrongUserError()). A lock file that can't be opened for writing is
+ * opened for reading, which is enough to lock it.
  */
 class FolderLock
 {
@@ -71,6 +73,26 @@ class FolderLock
     }
 
     /**
+     * Why this process must not touch stored files, or null: it runs as root
+     * and the storage folder belongs to another user, so the files it would
+     * create (lock files, encrypted or decrypted files) would not be usable
+     * by that user.
+     */
+    public static function wrongUserError(): ?string
+    {
+        if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+            return null;
+        }
+        $owner = @fileowner(storage_path());
+        if ($owner === false || $owner === 0) {
+            return null;
+        }
+        $name = function_exists('posix_getpwuid') ? (posix_getpwuid($owner)['name'] ?? (string) $owner) : (string) $owner;
+
+        return "Running as root, but the storage folder belongs to {$name}: run this as {$name} (docker compose exec -u {$name} app php artisan ...).";
+    }
+
+    /**
      * Remove the lock files of folders that no longer exist and that no one
      * holds. Returns how many were removed.
      */
@@ -78,8 +100,11 @@ class FolderLock
     {
         $removed = 0;
         foreach (glob(self::directory() . '/folder-*.lock') ?: [] as $path) {
+            if (is_link($path) || isset(self::$held[$path])) {
+                continue;
+            }
             $folder = @file_get_contents($path);
-            if (!is_string($folder) || $folder === '' || is_dir($folder) || isset(self::$held[$path])) {
+            if (!is_string($folder) || $folder === '' || is_dir($folder)) {
                 continue;
             }
             $handle = @fopen($path, 'r');
@@ -100,9 +125,19 @@ class FolderLock
 
     private static function directory(): string
     {
+        if ($error = self::wrongUserError()) {
+            throw new RuntimeException($error);
+        }
         $dir = storage_path('framework/locks');
-        if (!is_dir($dir) && @mkdir($dir, 0777, true)) {
-            @chmod($dir, 0777);
+        if (is_link($dir)) {
+            throw new RuntimeException('Lock folder is a symbolic link: ' . $dir);
+        }
+        if (!is_dir($dir)) {
+            self::withPrivateUmask(static fn () => @mkdir($dir, 0770, true));
+            clearstatcache(true, $dir);
+            if (is_link($dir) || !is_dir($dir)) {
+                throw new RuntimeException('Cannot make the lock folder: ' . $dir);
+            }
         }
 
         return $dir;
@@ -125,10 +160,7 @@ class FolderLock
         // Until the lock is on the file that is at $path: removeUnused() may
         // have removed the one opened, before it was locked.
         while (true) {
-            $handle = @fopen($path, 'c') ?: @fopen($path, 'r');
-            if (!$handle) {
-                throw new RuntimeException('Cannot open lock file: ' . $path);
-            }
+            [$handle, $created] = self::open($path);
             if (!flock($handle, LOCK_EX)) {
                 fclose($handle);
                 throw new RuntimeException('Cannot lock: ' . $path);
@@ -140,21 +172,72 @@ class FolderLock
             fclose($handle);
         }
 
-        if (fstat($handle)['size'] === 0 && @fwrite($handle, $folder) === strlen($folder)) {
+        if ($created && fwrite($handle, $folder) === strlen($folder)) {
             fflush($handle);
-            @chmod($path, 0666);
         }
         self::$held[$path] = [$handle, 1];
     }
 
-    /** @param resource $handle */
+    /**
+     * Open the lock file at $path, creating it if there is none, never
+     * through a symbolic link.
+     *
+     * @return array{0: resource, 1: bool} The handle, and whether it was created here.
+     */
+    private static function open(string $path): array
+    {
+        for ($try = 0; $try < 10; $try++) {
+            if (is_link($path)) {
+                throw new RuntimeException('Lock file is a symbolic link: ' . $path);
+            }
+
+            // 'x' fails on any existing name, a symbolic link included.
+            $handle = self::withPrivateUmask(static fn () => @fopen($path, 'x'));
+            if ($handle) {
+                return [$handle, true];
+            }
+
+            $handle = @fopen($path, 'r+') ?: @fopen($path, 'r');
+            if ($handle) {
+                // Not a link swapped in between the check and the open.
+                if (!self::isCurrent($path, $handle)) {
+                    fclose($handle);
+                    continue;
+                }
+                return [$handle, false];
+            }
+            // Removed between the two opens: try again.
+        }
+
+        throw new RuntimeException('Cannot open lock file: ' . $path);
+    }
+
+    /** Run $make with no permission for others (umask plus 0007). */
+    private static function withPrivateUmask(\Closure $make): mixed
+    {
+        $umask = umask();
+        umask($umask | 0007);
+        try {
+            return $make();
+        } finally {
+            umask($umask);
+        }
+    }
+
+    /**
+     * $path is, itself and not through a symbolic link, the file open as
+     * $handle.
+     *
+     * @param resource $handle
+     */
     private static function isCurrent(string $path, $handle): bool
     {
         clearstatcache(true, $path);
-        $now = @stat($path);
+        $now = @lstat($path);
         $open = fstat($handle);
 
-        return $now !== false && $now['ino'] === $open['ino'] && $now['dev'] === $open['dev'];
+        return $now !== false && ($now['mode'] & 0170000) === 0100000
+            && $now['ino'] === $open['ino'] && $now['dev'] === $open['dev'];
     }
 
     private static function release(string $path): void

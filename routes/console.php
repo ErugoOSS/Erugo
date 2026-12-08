@@ -116,27 +116,21 @@ Artisan::command('remove-stale-work-folders', function () {
 })->purpose('Remove temp folders of decrypted content left behind for more than an hour');
 
 Artisan::command('remove-unused-folder-locks', function () {
+    if ($error = \App\Support\FolderLock::wrongUserError()) {
+        $this->error($error);
+        return 1;
+    }
     $removed = \App\Support\FolderLock::removeUnused();
     $this->info("Removed {$removed} unused folder lock(s).");
     return 0;
 })->purpose('Remove the lock files of share and live share folders that no longer exist');
 
-// encrypt-existing-files and decrypt-files replace stored files with files
-// owned by whoever runs them. Run as root on a storage folder owned by
-// another user (erugo in the image), they would leave files the web server
-// can't read: they have to run as that user (docker compose exec -u erugo).
-$wrongStorageUser = static function (): ?string {
-    if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
-        return null;
-    }
-    $owner = @fileowner(storage_path());
-    if ($owner === false || $owner === 0) {
-        return null;
-    }
-    $name = function_exists('posix_getpwuid') ? (posix_getpwuid($owner)['name'] ?? (string) $owner) : (string) $owner;
-
-    return "Running as root, but the storage folder belongs to {$name}: run this as {$name} (docker compose exec -u {$name} app php artisan ...).";
-};
+// encrypt-existing-files and decrypt-files replace stored files, and take
+// folder locks, with files owned by whoever runs them. Run as root on a
+// storage folder owned by another user (erugo in the image), they would
+// leave files the web server can't use: they have to run as that user
+// (docker compose exec -u erugo).
+$wrongStorageUser = static fn (): ?string => \App\Support\FolderLock::wrongUserError();
 
 Artisan::command('generate-storage-key', function () {
     $this->line(\App\Services\StorageEncryption::generateKey());

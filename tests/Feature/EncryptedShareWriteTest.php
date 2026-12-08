@@ -655,22 +655,72 @@ class EncryptedShareWriteTest extends TestCase
         @unlink($locks[0]);
     }
 
-    public function test_a_folder_lock_made_by_root_can_be_used_by_another_user(): void
+    /** A storage folder of its own, for $work; removed afterwards. */
+    private function withOwnStorage(\Closure $work): void
     {
-        if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
-            $this->markTestSkipped('Needs to run as root');
-        }
         $root = sys_get_temp_dir() . '/erugo-locks-' . bin2hex(random_bytes(4));
         mkdir($root . '/app/shares/one', 0755, true);
         mkdir($root . '/app/shares/two', 0755, true);
         $this->app->useStoragePath($root);
-
         try {
-            // As a command run as root would leave them (umask 022).
-            $umask = umask(022);
-            FolderLock::hold([$root . '/app/shares/one'], fn () => null);
-            umask($umask);
+            $work($root);
+        } finally {
+            $this->removeTree($root);
+        }
+    }
 
+    public function test_folder_locks_are_private_and_never_follow_a_symbolic_link(): void
+    {
+        $this->withOwnStorage(function (string $root) {
+            $umask = umask(022);
+            try {
+                FolderLock::hold([$root . '/app/shares/one'], fn () => null);
+            } finally {
+                umask($umask);
+            }
+            $lock = FolderLock::lockPath($root . '/app/shares/one');
+            clearstatcache();
+            $this->assertSame(0, fileperms(dirname($lock)) & 0777 & ~0770, 'folder 0770 at most');
+            $this->assertSame(0, fileperms($lock) & 0777 & ~0660, 'lock file 0660 at most');
+            $this->assertSame($root . '/app/shares/one', file_get_contents($lock));
+
+            // A lock file replaced by a link to some other file.
+            $target = $root . '/target';
+            file_put_contents($target, 'keep');
+            unlink($lock);
+            symlink($target, $lock);
+            $this->assertThrows(fn () => FolderLock::hold([$root . '/app/shares/one'], fn () => null), \RuntimeException::class);
+            $this->assertStringEqualsFile($target, 'keep');
+
+            // The lock folder itself a link.
+            $this->removeTree(dirname($lock));
+            mkdir($root . '/elsewhere');
+            symlink($root . '/elsewhere', dirname($lock));
+            $this->assertThrows(fn () => FolderLock::hold([$root . '/app/shares/two'], fn () => null), \RuntimeException::class);
+            $this->assertSame([], array_values(array_diff(scandir($root . '/elsewhere'), ['.', '..'])));
+        });
+    }
+
+    public function test_root_does_not_lock_when_storage_belongs_to_another_user(): void
+    {
+        if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+            $this->markTestSkipped('Needs to run as root');
+        }
+        $this->withOwnStorage(function (string $root) {
+            chown($root, 65534);
+
+            $this->assertThrows(fn () => FolderLock::hold([$root . '/app/shares/one'], fn () => null), \RuntimeException::class, 'run this as');
+            $this->assertDirectoryDoesNotExist($root . '/framework/locks');
+        });
+    }
+
+    public function test_the_owner_of_storage_locks_even_a_lock_file_it_cannot_write(): void
+    {
+        if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+            $this->markTestSkipped('Needs to run as root, to become another user');
+        }
+        $this->withOwnStorage(function (string $root) {
+            exec('chown -R 65534 ' . escapeshellarg($root));
             $script = '
                 require $argv[1] . "/vendor/autoload.php";
                 $app = require $argv[1] . "/bootstrap/app.php";
@@ -684,16 +734,23 @@ class EncryptedShareWriteTest extends TestCase
                     echo $e->getMessage();
                 }
             ';
-            $process = proc_open([PHP_BINARY, '-r', $script, base_path(), $root], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-            $output = stream_get_contents($pipes[1]);
-            fclose($pipes[1]);
-            fclose($pipes[2]);
-            proc_close($process);
+            $run = function () use ($script, $root): string {
+                $process = proc_open([PHP_BINARY, '-r', $script, base_path(), $root], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+                $output = stream_get_contents($pipes[1]);
+                fclose($pipes[1]);
+                fclose($pipes[2]);
+                proc_close($process);
 
-            $this->assertSame('held', $output);
-        } finally {
-            $this->removeTree($root);
-        }
+                return $output;
+            };
+
+            $this->assertSame('held', $run());
+            // Root may look at it, not lock it.
+            foreach (glob($root . '/framework/locks/folder-*.lock') as $lock) {
+                chmod($lock, 0440);
+            }
+            $this->assertSame('held', $run(), 'opened for reading');
+        });
     }
 
     public function test_an_encrypted_thumbnail_leaves_no_folder_lock_behind(): void
