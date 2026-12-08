@@ -24,8 +24,9 @@ use Symfony\Component\Mime\Part\DataPart;
  * client credentials). The access token is kept in the cache until shortly
  * before it expires, so a queue of mails needs one sign-in, not one each.
  *
- * Only login.microsoftonline.com and graph.microsoft.com are ever contacted:
- * the client secret can't be sent anywhere else by changing a setting.
+ * Only login.microsoftonline.com and graph.microsoft.com are ever contacted,
+ * and redirects are not followed: the client secret and the token can't be
+ * sent anywhere else by changing a setting.
  *
  * Errors are thrown as MicrosoftGraphException with one of these reasons:
  * not_configured, invalid_tenant, tenant_not_found, client_not_found,
@@ -234,6 +235,7 @@ class MicrosoftGraphTransport extends AbstractTransport
         try {
             return $this->http
                 ->withToken($token)
+                ->withoutRedirecting()
                 ->acceptJson()
                 ->timeout(self::TIMEOUT)
                 ->post(self::GRAPH_HOST . '/v1.0/users/' . rawurlencode($this->sender) . '/sendMail', $payload);
@@ -267,6 +269,7 @@ class MicrosoftGraphTransport extends AbstractTransport
         try {
             $response = $this->http
                 ->asForm()
+                ->withoutRedirecting()
                 ->acceptJson()
                 ->timeout(self::TIMEOUT)
                 ->post(self::LOGIN_HOST . '/' . rawurlencode($this->tenantId) . '/oauth2/v2.0/token', [

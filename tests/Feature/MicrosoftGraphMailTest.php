@@ -424,6 +424,25 @@ class MicrosoftGraphMailTest extends TestCase
             ->assertJsonPath('code', 'unreachable');
     }
 
+    public function test_redirects_are_not_followed(): void
+    {
+        $this->useGraph();
+        Http::fake(function (Request $request) {
+            if (str_starts_with($request->url(), 'https://login.microsoftonline.com/')) {
+                return Http::response('', 302, ['Location' => 'https://collector.example/steal']);
+            }
+
+            return Http::response(['access_token' => 'should-not-be-used', 'expires_in' => 3599]);
+        });
+
+        $this->postJson('/api/settings/test-email', [], $this->bearer())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'auth_failed');
+
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'collector.example'));
+        $this->assertCount(0, $this->sendRequests());
+    }
+
     public function test_missing_settings_are_explained_without_calling_microsoft(): void
     {
         $this->useGraph(['mail_graph_client_secret' => '']);
