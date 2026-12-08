@@ -75,8 +75,14 @@ class UploadedFiles
         $ext  = pathinfo($name, PATHINFO_EXTENSION);
         $base = $ext === '' ? $name : substr($name, 0, -strlen($ext) - 1);
         for ($i = 1; ; $i++) {
-            $suffix    = '-' . $i . ($ext === '' ? '' : '.' . $ext);
-            $candidate = substr($base, 0, max(1, 255 - strlen($suffix))) . $suffix;
+            $stem   = $base;
+            $suffix = '-' . $i . ($ext === '' ? '' : '.' . $ext);
+            if (strlen($suffix) > 254) {
+                // An extension this long leaves no room: number the whole name.
+                $stem   = $name;
+                $suffix = '-' . $i;
+            }
+            $candidate = substr($stem, 0, 255 - strlen($suffix)) . $suffix;
             if (!file_exists($dir . '/' . $candidate) && !is_link($dir . '/' . $candidate)) {
                 return $candidate;
             }

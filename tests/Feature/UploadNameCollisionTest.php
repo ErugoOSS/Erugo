@@ -238,6 +238,22 @@ class UploadNameCollisionTest extends TestCase
         );
     }
 
+    public function test_names_with_a_very_long_extension_stay_within_the_filename_limit(): void
+    {
+        // Both are cut to "a." plus a 253-byte extension (255 bytes in all).
+        $ext = str_repeat('x', 253);
+        $share = $this->createShare(['a?.' . $ext => 'first', 'a_.' . $ext => 'second'], 'web');
+
+        $names = $share->files()->orderBy('id')->pluck('name')->all();
+        $this->assertCount(2, $names);
+        $this->assertNotSame($names[0], $names[1]);
+        foreach ($names as $name) {
+            $this->assertLessThanOrEqual(255, strlen($name));
+        }
+        $this->assertSame('first', $this->onDisk($share, $names[0]));
+        $this->assertSame('second', $this->onDisk($share, $names[1]));
+    }
+
     #[DataProvider('endpoints')]
     public function test_long_names_that_collide_stay_within_the_filename_limit(string $endpoint): void
     {

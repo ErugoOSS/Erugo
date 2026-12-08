@@ -734,7 +734,7 @@ class UploadsController extends Controller
     }
 
     $fileIds = array_filter($fileIds);
-    return [File::whereIn('id', $fileIds)->get(), $isBundleUpload];
+    return [File::whereIn('id', $fileIds)->orderBy('id')->get(), $isBundleUpload];
   }
 
   /** Map upload_id → File for non-bundle sessions. */
