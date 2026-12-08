@@ -666,7 +666,7 @@ Returns all SMTP settings. The password is always masked for security.
 | `mail_graph_client_secret_set` | `Bool` | Whether a client secret is stored |
 | `mail_graph_sender` | `String?` | Microsoft 365: the mailbox mail is sent as, which is also the From address |
 
-`smtp_sender_name` is used by both transports.
+`smtp_sender_name` and `smtp_sender_address` are only used with SMTP. With Microsoft 365 mail comes from `mail_graph_sender`, and recipients see that mailbox's display name from Microsoft 365.
 
 ---
 
@@ -706,6 +706,8 @@ All fields are optional. Include only the fields you want to update.
 | `mail_graph_client_secret` | String, max 1024 characters, nullable |
 | `clear_mail_graph_client_secret` | Boolean |
 | `mail_graph_sender` | Email address, max 254 characters, nullable |
+
+**Microsoft 365 client secret:** while a client secret is stored, changing `mail_graph_tenant_id`, `mail_graph_client_id` or `mail_graph_sender` needs the client secret sent again in the same request (like the SMTP password for the server settings, since admins never see the stored secret). Otherwise the request fails with HTTP 422 and `"code": "MAIL_GRAPH_SECRET_REQUIRED"`.
 
 Switching to Microsoft 365:
 

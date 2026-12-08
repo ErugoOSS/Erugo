@@ -9,6 +9,8 @@ use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 
 /**
  * The "Send test email" button in the mail settings. It sends straight away
@@ -17,6 +19,8 @@ use Illuminate\Support\Facades\Log;
  */
 class MailTestController extends Controller
 {
+    private const SMTP_TIMEOUT = 15;
+
     public function send(): JsonResponse
     {
         $to = Auth::user()->email;
@@ -28,7 +32,17 @@ class MailTestController extends Controller
                 (string) (app(SettingsService::class)->get('application_name') ?: 'Erugo'),
                 $transport === 'microsoft_graph' ? 'Microsoft 365 (Graph API)' : 'SMTP'
             );
-            $service->configureMailer()->to($to)->send($service->configureMailable($mailable));
+            $mailer = $service->configureMailer();
+            // The admin is waiting for the answer: don't let an SMTP server
+            // that never replies hold the request for PHP's default minute.
+            $symfonyTransport = $mailer->getSymfonyTransport();
+            if ($symfonyTransport instanceof EsmtpTransport) {
+                $stream = $symfonyTransport->getStream();
+                if ($stream instanceof SocketStream) {
+                    $stream->setTimeout(self::SMTP_TIMEOUT);
+                }
+            }
+            $mailer->to($to)->send($service->configureMailable($mailable));
         } catch (MicrosoftGraphException $e) {
             Log::warning('Test email through Microsoft 365 failed: ' . $e->getMessage());
 

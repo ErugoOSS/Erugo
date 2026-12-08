@@ -692,7 +692,10 @@ const saveSettings = async () => {
     notifySettingsChanged()
   } catch (error) {
     saving.value = false
-    toast.error(t.value('settings.failedToSaveSettings'))
+    // The server says why a save was refused (for example a bad tenant ID
+    // or a secret that has to be entered again), so show that too.
+    const reason = error?.message && error.message !== 'undefined' ? ' ' + error.message : ''
+    toast.error(t.value('settings.failedToSaveSettings') + reason)
     console.error(error)
   }
 }

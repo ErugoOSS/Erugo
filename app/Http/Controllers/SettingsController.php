@@ -92,6 +92,17 @@ class SettingsController extends Controller
                 'errors' => [['key' => $mailError['key'], 'error' => $mailError['message']]],
             ], 422);
         }
+        $graphSecretGiven = collect($request->settings)->contains(
+            fn ($s) => $s['key'] === MailTransport::GRAPH_CLIENT_SECRET
+                && (!empty($s['clear']) || (string) ($s['value'] ?? '') !== '')
+        );
+        if (MailTransport::needsClientSecret($changes, $graphSecretGiven)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => MailTransport::SECRET_REQUIRED_MESSAGE,
+                'errors' => [['key' => MailTransport::GRAPH_CLIENT_SECRET, 'error' => MailTransport::SECRET_REQUIRED_MESSAGE]],
+            ], 422);
+        }
 
         foreach ($request->settings as $settingData) {
             try {

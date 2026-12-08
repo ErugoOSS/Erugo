@@ -327,7 +327,7 @@ class MicrosoftGraphTransport extends AbstractTransport
         }
 
         return match (true) {
-            $has(90002, 900023, 90013, 90014) => new MicrosoftGraphException(
+            $has(90002, 900023) => new MicrosoftGraphException(
                 'Microsoft 365 does not know this tenant. Check the tenant ID. (' . $summary . ')',
                 'tenant_not_found'
             ),

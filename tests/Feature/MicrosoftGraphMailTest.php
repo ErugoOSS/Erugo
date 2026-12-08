@@ -186,8 +186,9 @@ class MicrosoftGraphMailTest extends TestCase
         $data = $sends[0]->data();
         $this->assertFalse($data['saveToSentItems']);
         $this->assertSame([['emailAddress' => ['address' => 'someone@example.com']]], $data['message']['toRecipients']);
-        // The From is the mailbox Erugo signs in to, not the old SMTP sender.
-        $this->assertSame(['emailAddress' => ['address' => self::SENDER, 'name' => 'Erugo']], $data['message']['from']);
+        // The From is the mailbox Erugo signs in to, not the old SMTP sender,
+        // and no name: Exchange shows the mailbox's own display name.
+        $this->assertSame(['emailAddress' => ['address' => self::SENDER]], $data['message']['from']);
         $this->assertSame('HTML', $data['message']['body']['contentType']);
         $this->assertStringContainsString('reset-token', $data['message']['body']['content']);
         $this->assertNotSame('', $data['message']['subject']);
@@ -365,6 +366,7 @@ class MicrosoftGraphMailTest extends TestCase
             'wrong secret' => [...$aad(401, 'invalid_client', 7000215, 'Invalid client secret provided.'), 'invalid_secret'],
             'expired secret' => [...$aad(401, 'invalid_client', 7000222, 'The provided client secret keys are expired.'), 'secret_expired'],
             'other' => [...$aad(400, 'invalid_scope', 1002012, 'The provided value for scope is not valid.'), 'auth_failed'],
+            'malformed request' => [...$aad(400, 'invalid_request', 90014, "The required field 'scope' is missing."), 'auth_failed'],
             'sign-in down' => [503, ['error' => 'temporarily_unavailable'], 'unavailable'],
         ];
     }
@@ -506,7 +508,8 @@ class MicrosoftGraphMailTest extends TestCase
 
         $this->putJson('/api/settings', ['settings' => [
             ['key' => 'mail_graph_client_secret', 'value' => ''],
-            ['key' => 'mail_graph_sender', 'value' => 'other@contoso.com'],
+            ['key' => 'mail_graph_sender', 'value' => self::SENDER],
+            ['key' => 'smtp_sender_name', 'value' => 'Files'],
         ]], $this->bearer())->assertOk();
         $this->assertSame(self::SECRET, Setting::where('key', 'mail_graph_client_secret')->value('value'));
 
@@ -522,8 +525,8 @@ class MicrosoftGraphMailTest extends TestCase
 
         $this->putJson('/api/app/v1/settings/smtp', [
             'mail_graph_client_secret' => '********',
-            'mail_graph_tenant_id' => 'contoso.onmicrosoft.com',
-        ], $this->bearer())->assertOk()->assertJsonPath('data.mail_graph_tenant_id', 'contoso.onmicrosoft.com');
+            'smtp_sender_name' => 'Files',
+        ], $this->bearer())->assertOk()->assertJsonPath('data.mail_graph_client_secret', '********');
         $this->assertSame(self::SECRET, Setting::where('key', 'mail_graph_client_secret')->value('value'));
 
         $this->putJson('/api/app/v1/settings/smtp', ['mail_graph_client_secret' => 'new-secret'], $this->bearer())->assertOk();
@@ -533,6 +536,56 @@ class MicrosoftGraphMailTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.mail_graph_client_secret', null)
             ->assertJsonPath('data.mail_graph_client_secret_set', false);
+    }
+
+    public static function guardedKeys(): array
+    {
+        return [
+            'sender' => ['mail_graph_sender', 'ceo@contoso.com'],
+            'client' => ['mail_graph_client_id', '99999999-8888-7777-6666-555555555555'],
+            'tenant' => ['mail_graph_tenant_id', 'fabrikam.onmicrosoft.com'],
+        ];
+    }
+
+    /**
+     * Admins never see the stored secret, so pointing it at another mailbox,
+     * app or tenant needs the secret again (like SmtpPasswordGuard for SMTP).
+     */
+    #[DataProvider('guardedKeys')]
+    public function test_changing_where_mail_goes_needs_the_secret_again(string $key, string $value): void
+    {
+        $this->useGraph();
+        $before = Setting::where('key', $key)->value('value');
+
+        $this->putJson('/api/settings', ['settings' => [['key' => $key, 'value' => $value]]], $this->bearer())
+            ->assertStatus(422)
+            ->assertJsonPath('errors.0.key', 'mail_graph_client_secret');
+        $this->putJson('/api/app/v1/settings/smtp', [$key => $value, 'mail_graph_client_secret' => '********'], $this->bearer())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'MAIL_GRAPH_SECRET_REQUIRED');
+        $this->assertSame($before, Setting::where('key', $key)->value('value'));
+
+        $this->putJson('/api/settings', ['settings' => [
+            ['key' => $key, 'value' => $value],
+            ['key' => 'mail_graph_client_secret', 'value' => 'typed-again'],
+        ]], $this->bearer())->assertOk();
+        $this->assertSame($value, Setting::where('key', $key)->value('value'));
+
+        $this->putJson('/api/app/v1/settings/smtp', [$key => $before, 'mail_graph_client_secret' => 'typed-again-2'], $this->bearer())
+            ->assertOk();
+        $this->assertSame($before, Setting::where('key', $key)->value('value'));
+    }
+
+    public function test_a_throttled_queued_mail_is_tried_again_later(): void
+    {
+        $this->useGraph();
+        $this->fakeMicrosoft(fn () => Http::response(['error' => ['code' => 'ApplicationThrottled', 'message' => 'Too many requests']], 429, ['Retry-After' => '42']));
+
+        $job = (new sendEmail('someone@example.com', passwordResetMail::class, ['token' => 't', 'user' => $this->admin]))
+            ->withFakeQueueInteractions();
+        $job->handle();
+
+        $job->assertReleased(42);
     }
 
     public static function badValues(): array
