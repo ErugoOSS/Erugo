@@ -42,12 +42,18 @@ class AuthProviderCallbackUrlTest extends TestCase
         app(SettingsService::class)->clearCache();
     }
 
-    private function redirectUri(): string
+    private function loginLocation(string $origin, string $query = ''): string
     {
-        // Opened through a local address, not the public one.
-        $location = $this->get('http://192.168.1.50:9998/auth/provider/' . $this->provider->id . '/login')
+        return (string) $this->get($origin . '/auth/provider/' . $this->provider->id . '/login' . $query)
             ->assertRedirect()
             ->headers->get('Location');
+    }
+
+    private function redirectUri(string $origin = 'http://192.168.1.50:9998', string $query = ''): string
+    {
+        // By default opened through a local address, not the public one.
+        $location = $this->loginLocation($origin, $query);
+        $this->assertStringNotContainsString('/auth/provider/', (string) parse_url($location, PHP_URL_PATH));
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
 
         return $query['redirect_uri'] ?? '';
@@ -59,7 +65,42 @@ class AuthProviderCallbackUrlTest extends TestCase
 
         $this->assertSame(
             'https://files.example.com/auth/provider/' . $this->provider->uuid . '/callback',
-            $this->redirectUri()
+            $this->redirectUri('https://files.example.com')
+        );
+    }
+
+    public function test_login_through_another_address_starts_again_on_the_application_url(): void
+    {
+        // The provider returns to the Application URL, and the state cookie
+        // has to be there, so the flow can't start on the local address.
+        $this->setApplicationUrl('https://files.example.com/');
+
+        $this->assertSame(
+            'https://files.example.com/auth/provider/' . $this->provider->id . '/login?via_application_url=1',
+            $this->loginLocation('http://192.168.1.50:9998')
+        );
+        $this->assertSame(
+            'https://files.example.com/auth/provider/' . $this->provider->id . '/login?via_application_url=1',
+            $this->loginLocation('http://files.example.com')
+        );
+    }
+
+    public function test_login_on_the_application_url_is_not_redirected(): void
+    {
+        $this->setApplicationUrl('https://Files.Example.com:443/');
+
+        $this->assertNotSame('', $this->redirectUri('https://files.example.com'));
+    }
+
+    public function test_login_redirect_cannot_loop_behind_a_proxy_that_hides_the_host(): void
+    {
+        // After the redirect, a proxy that doesn't pass on the original host
+        // still shows the request as coming from elsewhere.
+        $this->setApplicationUrl('https://files.example.com/');
+
+        $this->assertSame(
+            'https://files.example.com/auth/provider/' . $this->provider->uuid . '/callback',
+            $this->redirectUri('http://192.168.1.50:9998', '?via_application_url=1')
         );
     }
 
