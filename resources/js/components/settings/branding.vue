@@ -38,6 +38,7 @@ import {
 } from '../../api'
 import FileInput from '../fileInput.vue'
 import { useToast } from 'vue-toastification'
+import { brandingErrorKey } from '../../lib/brandingErrorKey.js'
 import { niceFileName, mapSettings } from '../../utils'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
@@ -301,10 +302,7 @@ const saveSettings = async () => {
   } catch (error) {
     saving.value = false
     // Use error code for specific translated message, fallback to generic
-    const errorKey = error.code
-      ? `settings.branding.errors.${error.upload === 'logo' ? 'logo.' : ''}${error.code}`
-      : 'settings.branding.failed_to_save_settings'
-    toast.error(t.value(errorKey, t.value('settings.branding.failed_to_save_settings')))
+    toast.error(t.value(brandingErrorKey(error), t.value('settings.branding.failed_to_save_settings')))
     console.error(error)
   }
 }

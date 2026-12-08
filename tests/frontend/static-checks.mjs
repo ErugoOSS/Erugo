@@ -58,8 +58,13 @@ const en = JSON.parse(readFileSync('resources/js/i18n/en.json', 'utf8'))
 for (const code of ['file_too_large', 'invalid_file_type', 'invalid_image']) {
   if (!en.settings?.branding?.errors?.logo?.[code]) fail(`en.json has no settings.branding.errors.logo.${code}`)
 }
-if (!/errors\.\$\{error\.upload === 'logo' \? 'logo\.' : ''\}/.test(readFileSync('resources/js/components/settings/branding.vue', 'utf8'))) {
-  fail('branding.vue shows favicon messages for logo errors')
+const { brandingErrorKey } = await import('../../resources/js/lib/brandingErrorKey.js')
+for (const [error, key] of [
+  [{ code: 'file_too_large', upload: 'logo' }, 'settings.branding.errors.logo.file_too_large'],
+  [{ code: 'file_too_large' }, 'settings.branding.errors.file_too_large'],
+  [{}, 'settings.branding.failed_to_save_settings']
+]) {
+  if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
