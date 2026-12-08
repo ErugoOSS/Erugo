@@ -621,7 +621,6 @@
       "noShares": "Não há acções para mostrar",
       "owner": "Proprietário"
     },
-    "authProvidersSavedSuccessfully": "Fornecedores de autenticação alterados com sucesso",
     "branding": {
       "background_images": "Imagens de Fundo",
       "background_images_description": "Transferir imagens de fundo para personalizar e substituir as de Unplash. As imagens alternam aleatoriamente a cada 3 minutos para criar uma imagem de marca dinâmica.",
@@ -787,9 +786,6 @@
       "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
-      "auth_provider": {
-        "title": "Informação do fornecedor de autenticação"
-      },
       "downloadLimit": {
         "description": "Pode definir o limite de descarregamentos para qualquer partilha ao clicar no número do lado direito e inserindo o novo limite. Deixe a caixa vazia para remover o limite.",
         "description2": "As alterações serão guardadas automaticamente quando clicar fora da caixa.",
@@ -983,18 +979,33 @@
       "application_url": "Endereço da Aplicação",
       "application_url_description": "O endereço de internet da sua aplicação. Este endereço serve para criar ligações para os envios de notificações por e-mail, permitindo aos utilizadores a navegação direta a páginas específicas da aplicação.",
       "auth": "Autenticação",
+      "auth_provider_add": "Adicionar fornecedor",
+      "auth_provider_add_title": "Adicionar fornecedor de autenticação",
       "auth_provider_allow_registration": "Permitir o auto-registo",
       "auth_provider_allow_registration_description": "Cria automaticamente contas locais para os utilizadores que iniciam sessão através deste fornecedor. Active apenas para fornecedores restritos à sua organização, não para fornecedores públicos como o Google ou a Microsoft sem restrições.",
+      "auth_provider_column_provider": "Fornecedor",
+      "auth_provider_column_registration": "Auto-registo",
       "auth_provider_config_base_url": "Endereço de Base",
       "auth_provider_config_client_id": "Identificação do Cliente",
       "auth_provider_config_client_secret": "Segredo do Cliente",
       "auth_provider_config_tenant": "Identificação do inquilino",
+      "auth_provider_delete_failed": "Falha ao eliminar o fornecedor de autenticação",
+      "auth_provider_deleted": "Fornecedor de autenticação eliminado com sucesso",
+      "auth_provider_discard_message": "As alterações a este fornecedor não foram guardadas.",
+      "auth_provider_edit_title": "Editar fornecedor de autenticação",
       "auth_provider_enabled": "Ativar",
       "auth_provider_name": "Nome de Fornecedor",
-      "auth_provider_type": "Tipo de Fornecedor",
+      "auth_provider_new": "Novo fornecedor",
+      "auth_provider_registration_allowed": "Permitido",
+      "auth_provider_registration_not_allowed": "Não permitido",
+      "auth_provider_save_failed": "Falha ao guardar o fornecedor de autenticação",
+      "auth_provider_saved": "Fornecedor de autenticação guardado com sucesso",
       "auth_providers": "Fornecedores de Autenticação",
       "auth_providers_description": "Configure os fornecedores de autenticação através dos quais pretende que os utilizadores se possam autenticar.",
       "auth_providers_description_localhost": "A configuração de autenticação externa não está disponível no \"localhost\". Os provedores OAuth exigem um nome de domínio devidamente qualificado (FQDN) para funcionar corretamente. Aceda a Erugo através de um domínio registado para configurar estas definições.",
+      "auth_providers_load_failed": "Falha ao carregar os fornecedores de autenticação",
+      "auth_providers_none": "Ainda não existem fornecedores de autenticação",
+      "auth_providers_none_help": "Adicione um fornecedor para permitir que os utilizadores iniciem sessão com uma conta externa.",
       "backups": {
         "actions": "Ações",
         "auto_backup": "Cópias de segurança automáticas",
@@ -1020,6 +1031,8 @@
         "title": "Cópias de segurança da base de dados"
       },
       "callback_url": "Endereço de retorno",
+      "callback_url_copied": "Copiado",
+      "callback_url_copy": "Copiar",
       "callback_url_description": "Utilize o endereço de retorno fornecido na configuração do seu fornecedor de identidade.",
       "chunked": "Em pedaços",
       "chunked_uploads_disabled_but_default": "Definiu o modo de carregamento predefinido como em blocos, mas os carregamentos em blocos estão desactivados!",
@@ -1034,6 +1047,7 @@
       "default_upload_mode": "Modo de carregamento predefinido",
       "default_upload_mode_description": "Define o modo que deve ser selecionado por predefinição. Os utilizadores podem alterar isto quando criam uma partilha se tiver mais do que um método ativado.",
       "delete_auth_provider": "Apagar este fornecedor",
+      "delete_auth_provider_confirmation": "Tem a certeza de que pretende eliminar \"{name}\"? Esta ação não pode ser anulada.",
       "direct": "Direto",
       "direct_uploads_disabled_but_default": "Definiu o modo de carregamento predefinido como direto, mas os carregamentos diretos estão desactivados!",
       "disabled": "Desativado",
@@ -1070,6 +1084,7 @@
       "provider_trust_warning_description": "Certifique-se de que configura e ativa apenas os fornecedores de autenticação em que confia. Os fornecedores de autenticação têm privilégios de acesso elevados à sua aplicação e aos dados do utilizador. A adição de fornecedores não confiáveis ou comprometidos pode levar a acessos não autorizados, fugas de informação ou aquisição de contas.",
       "reverse_shares": "Acções reversíveis",
       "select_auth_provider": "Selecionar um fornecedor de autenticação",
+      "select_auth_provider_help": "Selecione o serviço com que os utilizadores irão iniciar sessão.",
       "share_deleted_emails": "E-mails de \"partilha eliminada\"",
       "share_deleted_emails_description": "Notificar os utilizadores quando as suas partilhas forem permanentemente eliminadas do sistema. Isto assegura o ciclo de vida do conteúdo por motivos de segurança e conformidade.",
       "share_deletion_warning_emails": "E-mails de aviso de \"Partilha eliminada\"",
@@ -1120,6 +1135,8 @@
       "secret_remove": "Remover palavra passe guardada",
       "secret_will_be_removed": "A palavra passe guardada será removida quando guardar.",
       "secret_keep": "Manter",
+      "secret_show": "Mostrar valor",
+      "secret_hide": "Ocultar valor",
       "smtp_port": "Porta SMTP",
       "smtp_port_description": "A porta utilizada para ligação com o seu servidor de SMTP. Portas comuns incluem 25 (padrão), 465 (SSL) e 587 (TLS).",
       "smtp_sender_address": "Endereço SMTP do Remetente",
@@ -1128,8 +1145,7 @@
       "smtp_sender_name_description": "O nome a aparecer como remetente dos e-mails de sistema. Os utilizadores verão este nome nos seus clientes de e-mail (ex. \"O nome da sua aplicação\" ou \"O suporte da sua aplicação\")",
       "smtp_username": "Nome de utilizadores de SMTP",
       "smtp_username_description": "O nome de utilizador necessário para autenticação com o seu servidor de SMTP. Este é tipicamente o endereço de e-mail ou nome de conta associada ao seu serviço de e-mail.",
-      "upload_modes": "Modos de carregamento",
-      "your_auth_providers": "O seus Fornecedores de Autenticação"
+      "upload_modes": "Modos de carregamento"
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, defineExpose, inject, computed, nextTick, watch } from 'vue'
+import { ref, onMounted, defineExpose, computed, watch } from 'vue'
 import {
   Settings,
   Tag,
@@ -8,13 +8,8 @@ import {
   AtSign,
   Fingerprint,
   MessageCircleQuestion,
-  ShieldCheck,
-  ShieldBan,
-  Eye,
-  EyeOff,
   Plus,
   Trash,
-  ExternalLink,
   Database,
   Download,
   Loader2,
@@ -27,11 +22,6 @@ import {
 import {
   getSettingsByGroup,
   saveSettingsById,
-  getAuthProviders,
-  bulkUpdateAuthProviders,
-  getAvailableProviderTypes,
-  deleteAuthProvider,
-  getCallbackUrl,
   getBackups,
   createBackup,
   downloadBackup,
@@ -40,10 +30,8 @@ import {
   getLicenceStatus,
   refreshLicence
 } from '../../api'
-import HelpTip from '../helpTip.vue'
 
 import { useToast } from 'vue-toastification'
-import { sanitizeSvg } from '../../lib/sanitize'
 import { mapSettings } from '../../utils'
 import { notifySettingsChanged } from '../../composables/useSetting'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
@@ -52,18 +40,14 @@ import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
 import NotificationChannels from './NotificationChannels.vue'
+import AuthProviders from './AuthProviders.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
 const { t } = useTranslate()
 
-const showHelpTip = inject('showHelpTip')
-const activateNewProviderForm = ref(false)
-const newProviderType = ref(null)
-const availableProviderTypes = ref([])
 const toast = useToast()
 const confirmDialog = useConfirmDialog()
-const onLocalhost = ref(false)
 const proxyStatus = ref(null)
 
 const settings = ref({
@@ -256,7 +240,6 @@ const handlePresetChange = () => {
 
 const settingsLoaded = ref(false)
 const saving = ref(false)
-const authProviders = ref([])
 
 // Backup state
 const backups = ref([])
@@ -281,11 +264,9 @@ const { activeSection, selectSection } = useSectionTabs('system', sectionTabs)
 
 onMounted(async () => {
   await loadSettings()
-  await loadAuthProviders()
   await loadBackups()
   await loadProxyStatus()
   await loadLicenceStatus()
-  onLocalhost.value = window.location.hostname === 'localhost'
 })
 
 // How the last licence fetch from erugo.app went. The key itself never comes
@@ -522,19 +503,6 @@ const loadSettings = async () => {
   }
 }
 
-const loadAuthProviders = async () => {
-  try {
-    authProviders.value = await getAuthProviders()
-    authProviders.value.forEach((authProvider) => {
-      Object.keys(authProvider.provider_config).forEach((configKey) => {
-        hideSecrets.value[`${authProvider.id}_${configKey}`] = mightBeSecret(configKey)
-      })
-    })
-  } catch (error) {
-    console.error(error)
-  }
-}
-
 // Backup methods
 const loadBackups = async () => {
   backupsLoading.value = true
@@ -609,24 +577,6 @@ const formatBackupDate = (dateString) => {
   }).format(date)
 }
 
-const saveAuthProviders = async () => {
-  console.log('saving auth providers')
-  saving.value = true
-  try {
-    await bulkUpdateAuthProviders(authProviders.value)
-    saving.value = false
-    if (!onLocalhost.value) {
-      await loadAuthProviders()
-    }
-    return true
-  } catch (error) {
-    saving.value = false
-    toast.error(t.value('settings.failedToSaveAuthProviders'))
-    console.error(error)
-    return false
-  }
-}
-
 const saveSettings = async () => {
   console.log('saving settings')
 
@@ -656,12 +606,8 @@ const saveSettings = async () => {
   try {
     await saveSettingsById(toSave, secretUpdates)
 
-    const providersSaved = await saveAuthProviders()
-
     saving.value = false
-    if (providersSaved) {
-      toast.success(t.value('settings.settingsSavedSuccessfully'))
-    }
+    toast.success(t.value('settings.settingsSavedSuccessfully'))
     await loadSettings()
     await loadLicenceStatus()
     
@@ -678,18 +624,10 @@ const shareSettingsLookOk = () => {
   return true
 }
 
-const handleNavItemClicked = (item) => {
-  emit('navItemClicked', item)
-}
-
 //define exposed methods
 defineExpose({
   saveSettings
 })
-
-const mightBeSecret = (key) => {
-  return /secret|token|password|key/.test(key)
-}
 
 // Placeholder for a secret field that has a value saved on the server.
 const secretPlaceholder = (isSet) => {
@@ -705,80 +643,6 @@ const toggleClearSecret = (key) => {
   }
 }
 
-const hideSecrets = ref({})
-
-const togglePasswordVisibility = (authProvider, configKey) => {
-  hideSecrets.value[`${authProvider.id}_${configKey}`] = !hideSecrets.value[`${authProvider.id}_${configKey}`]
-}
-
-const newProviderButton = ref(null)
-
-const handleNewProviderButtonClicked = async () => {
-  //if the new provider type is not set, show the form
-  if (!newProviderType.value) {
-    availableProviderTypes.value = await getAvailableProviderTypes()
-    activateNewProviderForm.value = true
-  } else {
-    const uuid = generateUUID()
-    const newProvider = {
-      name: newProviderType.value.name,
-      description: newProviderType.value.description,
-      icon: newProviderType.value.icon,
-      class: newProviderType.value.class,
-      provider_config: newProviderType.value.provider_config,
-      uuid: uuid,
-      enabled: false,
-      editing: true,
-      callback_url: await handleGetCallbackUrl(uuid)
-    }
-    authProviders.value.push(newProvider)
-    newProviderType.value = null
-    activateNewProviderForm.value = false
-    await nextTick()
-    handleNavItemClicked('new-provider')
-  }
-}
-
-const handleGetCallbackUrl = async (uuid) => {
-  const callbackUrl = await getCallbackUrl(uuid)
-  return callbackUrl
-}
-
-const generateUUID = () => {
-  //are we in a secure context?
-  if (typeof window !== 'undefined' && window.crypto) {
-    return window.crypto.randomUUID()
-  }
-  //fallback to a simple uuid
-  return uuidv4()
-}
-
-const uuidv4 = () => {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    var r = (Math.random() * 16) | 0,
-      v = c == 'x' ? r : (r & 0x3) | 0x8
-    return v.toString(16)
-  })
-}
-
-const disableNewProviderButton = computed(() => {
-  return activateNewProviderForm.value && !newProviderType.value
-})
-
-const handleDeleteAuthProvider = async (id) => {
-  if (!confirm(t.value('settings.system.delete_auth_provider_confirmation'))) {
-    return
-  }
-
-  try {
-    await deleteAuthProvider(id)
-    toast.success('Auth provider deleted successfully')
-    await loadAuthProviders()
-  } catch (error) {
-    toast.error('Failed to delete auth provider')
-    console.error(error)
-  }
-}
 </script>
 <template>
   <div class="container-fluid">
@@ -1215,284 +1079,118 @@ const handleDeleteAuthProvider = async (id) => {
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="auth">
-              <svg id="gradientDefs">
-                <linearGradient id="icon-gradient">
-                  <stop offset="0%" style="stop-color: var(--link-color); stop-opacity: 1" />
-                  <stop offset="100%" style="stop-color: var(--link-color-hover); stop-opacity: 1" />
-                </linearGradient>
-              </svg>
-
-              <div class="setting-group-body">
-                <!-- Which ways to sign in the login page shows -->
-                <h5 id="login_page_mode" class="mb-3">{{ $t('settings.system.login_page') }}</h5>
-                <div class="setting-group-body-item">
-                  <label for="login_page_mode_select">{{ $t('settings.system.login_page_mode') }}</label>
-                  <select id="login_page_mode_select" v-model="settings.login_page_mode">
-                    <option value="all">{{ $t('settings.system.login_page_mode_all') }}</option>
-                    <option value="providers_only">{{ $t('settings.system.login_page_mode_providers_only') }}</option>
-                    <option value="providers_first">{{ $t('settings.system.login_page_mode_providers_first') }}</option>
-                  </select>
-                  <p class="help-text">{{ $t('settings.system.login_page_mode_help') }}</p>
-                </div>
-
-                <hr class="my-4" />
-
-                <!-- Self Registration Settings -->
-                <h5 id="self_registration" class="mb-3">{{ $t('settings.system.self_registration') }}</h5>
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="self_registration_enabled"
-                      v-model="settings.self_registration_enabled"
-                    />
-                    <label for="self_registration_enabled">
-                      {{ $t('settings.system.self_registration_enabled') }}
-                    </label>
+          <!-- The settings and their help sit side by side as on the other tabs.
+               The list of providers needs the full width, so it goes under them. -->
+          <div class="col-12 p-0">
+            <div class="row m-0">
+            <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
+              <div class="setting-group" id="auth">
+                <div class="setting-group-body">
+                  <!-- Which ways to sign in the login page shows -->
+                  <h5 id="login_page_mode" class="mb-3">{{ $t('settings.system.login_page') }}</h5>
+                  <div class="setting-group-body-item">
+                    <label for="login_page_mode_select">{{ $t('settings.system.login_page_mode') }}</label>
+                    <select id="login_page_mode_select" v-model="settings.login_page_mode">
+                      <option value="all">{{ $t('settings.system.login_page_mode_all') }}</option>
+                      <option value="providers_only">{{ $t('settings.system.login_page_mode_providers_only') }}</option>
+                      <option value="providers_first">{{ $t('settings.system.login_page_mode_providers_first') }}</option>
+                    </select>
+                    <p class="help-text">{{ $t('settings.system.login_page_mode_help') }}</p>
                   </div>
-                </div>
 
-                <div class="self-registration-options" v-if="settings.self_registration_enabled">
+                  <hr class="my-4" />
+
+                  <!-- Self Registration Settings -->
+                  <h5 id="self_registration" class="mb-3">{{ $t('settings.system.self_registration') }}</h5>
                   <div class="setting-group-body-item">
                     <div class="checkbox-container">
                       <input
                         type="checkbox"
-                        id="self_registration_allow_any_domain"
-                        v-model="settings.self_registration_allow_any_domain"
+                        id="self_registration_enabled"
+                        v-model="settings.self_registration_enabled"
                       />
-                      <label for="self_registration_allow_any_domain">
-                        {{ $t('settings.system.self_registration_allow_any_domain') }}
+                      <label for="self_registration_enabled">
+                        {{ $t('settings.system.self_registration_enabled') }}
                       </label>
                     </div>
                   </div>
 
-                  <div class="setting-group-body-item" v-if="!settings.self_registration_allow_any_domain">
-                    <label for="self_registration_allowed_domains">
-                      {{ $t('settings.system.self_registration_allowed_domains') }}
-                    </label>
-                    <input
-                      type="text"
-                      id="self_registration_allowed_domains"
-                      v-model="settings.self_registration_allowed_domains"
-                      :placeholder="$t('settings.system.self_registration_allowed_domains_placeholder')"
-                    />
-                    <p class="help-text">{{ $t('settings.system.self_registration_allowed_domains_help') }}</p>
-                  </div>
-                </div>
-
-                <hr class="my-4" />
-
-                <h5 id="two_factor_policy" class="mb-3">{{ $t('settings.system.two_factor_policy') }}</h5>
-                <div class="setting-group-body-item">
-                  <label for="mfa_required_for">{{ $t('settings.system.two_factor_required_for') }}</label>
-                  <select id="mfa_required_for" v-model="settings.mfa_required_for">
-                    <option value="none">{{ $t('settings.system.two_factor_required_for_none') }}</option>
-                    <option value="admins">{{ $t('settings.system.two_factor_required_for_admins') }}</option>
-                    <option value="everyone">{{ $t('settings.system.two_factor_required_for_everyone') }}</option>
-                  </select>
-                  <p class="help-text">{{ $t('settings.system.two_factor_required_for_help') }}</p>
-                </div>
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input type="checkbox" id="passkey_login_enabled" v-model="settings.passkey_login_enabled" />
-                    <label for="passkey_login_enabled">
-                      {{ $t('settings.system.passkey_login_enabled') }}
-                    </label>
-                  </div>
-                  <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
-                </div>
-
-                <hr class="my-4" />
-
-                <h5 id="auth_providers" class="mb-4">{{ $t('settings.system.your_auth_providers') }}</h5>
-                <div
-                  class="setting-group-body-item auth-provider"
-                  v-for="authProvider in authProviders"
-                  :key="authProvider.id"
-                >
-                  <HelpTip
-                    :id="`auth-provider-${authProvider.id}-help-tip`"
-                    :header="$t('settings.help.auth_provider.title')"
-                  >
-                    <p>{{ authProvider.provider_description }}</p>
-                  </HelpTip>
-
-                  <div class="provider-type" :class="{ open: authProvider.editing }">
-                    <div class="row w-100 align-items-center">
-                      <div class="col-auto">
-                        <div class="icon">
-                          <Fingerprint v-if="!authProvider.icon" />
-                          <svg v-else v-html="sanitizeSvg(authProvider.icon)" class="custom"></svg>
-                        </div>
-                      </div>
-                      <div class="col">
-                        <small>{{ authProvider.provider_name }}</small>
-                        <h6 @click.stop="showHelpTip($event, `#auth-provider-${authProvider.id}-help-tip`)">
-                          {{ authProvider.name }}
-                        </h6>
-                      </div>
-                      <div class="col pe-0" style="font-size: 0.8rem; font-weight: 300">
-                        <ShieldCheck v-if="authProvider.enabled" style="margin-top: -2px; width: 15px; height: 15px" />
-                        <ShieldBan v-else style="margin-top: -2px; width: 15px; height: 15px" />
-                        {{ authProvider.enabled ? $t('settings.system.enabled') : $t('settings.system.disabled') }}
-                      </div>
-                      <div class="col-auto">
-                        <button @click="authProvider.editing = !authProvider.editing">
-                          <template v-if="!onLocalhost">
-                            {{ $t('settings.provider.edit') }}
-                          </template>
-                          <template v-else>
-                            {{ $t('settings.provider.view') }}
-                          </template>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="provider-settings" :class="{ open: authProvider.editing }">
-                    <div class="setting-group-body">
-                      <div class="row align-items-start mb-0">
-                        <div class="col">
-                          <div class="checkbox-container">
-                            <input
-                              type="checkbox"
-                              :id="`auth_provider_enabled_${authProvider.id}`"
-                              v-model="authProvider.enabled"
-                              :disabled="onLocalhost"
-                            />
-                            <label :for="`auth_provider_enabled_${authProvider.id}`">
-                              {{ $t('settings.system.auth_provider_enabled') }}
-                            </label>
-                          </div>
-                          <div class="checkbox-container">
-                            <input
-                              type="checkbox"
-                              :id="`auth_provider_allow_registration_${authProvider.id}`"
-                              v-model="authProvider.allow_registration"
-                              :disabled="onLocalhost"
-                            />
-                            <label :for="`auth_provider_allow_registration_${authProvider.id}`">
-                              {{ $t('settings.system.auth_provider_allow_registration') }}
-                            </label>
-                          </div>
-                        </div>
-                        <div class="col-auto" v-if="authProvider.information_url">
-                          <a :href="authProvider.information_url" target="_blank" class="provider-info-link">
-                            <ExternalLink />
-                            {{ t('settings.system_auth_provider_info_link', { name: authProvider.provider_name }) }}
-                          </a>
-                        </div>
-                      </div>
-
-                      <div class="setting-group-body-item">
-                        <label :for="`auth_provider_name_${authProvider.id}`">
-                          {{ $t('settings.system.auth_provider_name') }}
-                        </label>
+                  <div class="self-registration-options" v-if="settings.self_registration_enabled">
+                    <div class="setting-group-body-item">
+                      <div class="checkbox-container">
                         <input
-                          type="text"
-                          :id="`auth_provider_name_${authProvider.id}`"
-                          v-model="authProvider.name"
-                          :readonly="onLocalhost"
+                          type="checkbox"
+                          id="self_registration_allow_any_domain"
+                          v-model="settings.self_registration_allow_any_domain"
                         />
-                      </div>
-
-                      <div
-                        class="setting-group-body-item"
-                        v-for="(configValue, configKey) in authProvider.provider_config"
-                        :key="configKey"
-                      >
-                        <label :for="`auth_provider_config_${authProvider.id}_${configKey}`">
-                          {{ $t(`settings.system.auth_provider_config_${configKey}`) }}
+                        <label for="self_registration_allow_any_domain">
+                          {{ $t('settings.system.self_registration_allow_any_domain') }}
                         </label>
-                        <div class="input-group">
-                          <input
-                            :type="hideSecrets[`${authProvider.id}_${configKey}`] ? 'password' : 'text'"
-                            :id="`auth_provider_config_${authProvider.id}_${configKey}`"
-                            v-model="authProvider.provider_config[configKey]"
-                            :placeholder="secretPlaceholder(authProvider.secrets_set?.[configKey])"
-                            :readonly="onLocalhost"
-                          />
+                      </div>
+                    </div>
 
-                          <button
-                            class="icon-only"
-                            @click="togglePasswordVisibility(authProvider, configKey)"
-                            v-if="mightBeSecret(configKey)"
-                          >
-                            <Eye v-if="hideSecrets[`${authProvider.id}_${configKey}`]" />
-                            <EyeOff v-else />
-                          </button>
-                        </div>
-                      </div>
-                      <hr v-if="!onLocalhost" />
-                      <div class="setting-group-body-item" v-if="!onLocalhost">
-                        <label for="callback_url">{{ $t('settings.system.callback_url') }}</label>
-                        <textarea
-                          :id="`callback_url_${authProvider.id}`"
-                          :value="authProvider.callback_url"
-                          readonly
-                        ></textarea>
-                        <p class="help-text">{{ $t('settings.system.callback_url_description') }}</p>
-                      </div>
-                      <hr v-if="!onLocalhost" />
-                      <a
-                        href="#"
-                        class="delete-auth-provider"
-                        @click.prevent="handleDeleteAuthProvider(authProvider.id)"
-                        v-if="authProvider.id && !onLocalhost"
-                      >
-                        <Trash />
-                        {{ $t('settings.system.delete_auth_provider') }}
-                      </a>
+                    <div class="setting-group-body-item" v-if="!settings.self_registration_allow_any_domain">
+                      <label for="self_registration_allowed_domains">
+                        {{ $t('settings.system.self_registration_allowed_domains') }}
+                      </label>
+                      <input
+                        type="text"
+                        id="self_registration_allowed_domains"
+                        v-model="settings.self_registration_allowed_domains"
+                        :placeholder="$t('settings.system.self_registration_allowed_domains_placeholder')"
+                      />
+                      <p class="help-text">{{ $t('settings.system.self_registration_allowed_domains_help') }}</p>
                     </div>
                   </div>
-                </div>
-                <div class="setting-group-body-item auth-provider" id="new-provider" v-if="!onLocalhost">
-                  <div class="provider-type">
-                    <div class="new-provider-form" :class="{ active: activateNewProviderForm }">
-                      <select v-model="newProviderType">
-                        <option :value="null">{{ $t('settings.system.select_auth_provider') }}</option>
-                        <option v-for="provider in availableProviderTypes" :value="provider">
-                          {{ provider.name }}
-                        </option>
-                      </select>
-                      <button
-                        class="new-provider-button icon-only"
-                        @click="handleNewProviderButtonClicked"
-                        ref="newProviderButton"
-                        :disabled="disableNewProviderButton"
-                      >
-                        <Plus />
-                      </button>
-                    </div>
+
+                  <hr class="my-4" />
+
+                  <h5 id="two_factor_policy" class="mb-3">{{ $t('settings.system.two_factor_policy') }}</h5>
+                  <div class="setting-group-body-item">
+                    <label for="mfa_required_for">{{ $t('settings.system.two_factor_required_for') }}</label>
+                    <select id="mfa_required_for" v-model="settings.mfa_required_for">
+                      <option value="none">{{ $t('settings.system.two_factor_required_for_none') }}</option>
+                      <option value="admins">{{ $t('settings.system.two_factor_required_for_admins') }}</option>
+                      <option value="everyone">{{ $t('settings.system.two_factor_required_for_everyone') }}</option>
+                    </select>
+                    <p class="help-text">{{ $t('settings.system.two_factor_required_for_help') }}</p>
                   </div>
-                </div>
-                <div class="setting-group-body-item p-3 help-text text-small" id="new-provider" v-else>
-                  <p style="font-size: 0.8rem; opacity: 0.5">
-                    {{ $t('settings.system.auth_providers_description_localhost') }}
-                  </p>
+                  <div class="setting-group-body-item">
+                    <div class="checkbox-container">
+                      <input type="checkbox" id="passkey_login_enabled" v-model="settings.passkey_login_enabled" />
+                      <label for="passkey_login_enabled">
+                        {{ $t('settings.system.passkey_login_enabled') }}
+                      </label>
+                    </div>
+                    <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
+                  </div>
+
                 </div>
               </div>
             </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.login_page') }}</h6>
-              <p>{{ $t('settings.system.login_page_description') }}</p>
-              <h6>{{ $t('settings.system.self_registration') }}</h6>
-              <p>{{ $t('settings.system.self_registration_description') }}</p>
-              <h6>{{ $t('settings.system.self_registration_allowed_domains') }}</h6>
-              <p>{{ $t('settings.system.self_registration_allowed_domains_description') }}</p>
-              <h6>{{ $t('settings.system.two_factor_policy') }}</h6>
-              <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
-              <h6>{{ $t('settings.system.passkey_login') }}</h6>
-              <p>{{ $t('settings.system.passkey_login_description') }}</p>
-              <h6>{{ $t('settings.system.auth_providers') }}</h6>
-              <p>{{ $t('settings.system.auth_providers_description') }}</p>
-              <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>
-              <p>{{ $t('settings.system.auth_provider_allow_registration_description') }}</p>
-              <h6>{{ $t('settings.system.provider_trust_warning') }}</h6>
-              <p>{{ $t('settings.system.provider_trust_warning_description') }}</p>
+            <div class="d-none d-md-block col ps-0">
+              <div class="section-help">
+                <h6>{{ $t('settings.system.login_page') }}</h6>
+                <p>{{ $t('settings.system.login_page_description') }}</p>
+                <h6>{{ $t('settings.system.self_registration') }}</h6>
+                <p>{{ $t('settings.system.self_registration_description') }}</p>
+                <h6>{{ $t('settings.system.self_registration_allowed_domains') }}</h6>
+                <p>{{ $t('settings.system.self_registration_allowed_domains_description') }}</p>
+                <h6>{{ $t('settings.system.two_factor_policy') }}</h6>
+                <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
+                <h6>{{ $t('settings.system.passkey_login') }}</h6>
+                <p>{{ $t('settings.system.passkey_login_description') }}</p>
+                <h6>{{ $t('settings.system.auth_providers') }}</h6>
+                <p>{{ $t('settings.system.auth_providers_description') }}</p>
+                <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>
+                <p>{{ $t('settings.system.auth_provider_allow_registration_description') }}</p>
+                <h6>{{ $t('settings.system.provider_trust_warning') }}</h6>
+                <p>{{ $t('settings.system.provider_trust_warning_description') }}</p>
+              </div>
+            </div>
+            </div>
+            <div class="ps-0 ps-md-3 mt-4" style="max-width: 1000px" id="auth_providers">
+              <AuthProviders />
             </div>
           </div>
         </div>
@@ -1803,175 +1501,6 @@ const handleDeleteAuthProvider = async (id) => {
   button {
     font-size: 0.75rem;
     padding: 4px 8px;
-  }
-}
-
-.auth-provider {
-  margin-bottom: 8px;
-  .icon {
-    svg {
-      width: 2rem;
-      height: 2rem;
-      stroke: url(#icon-gradient);
-      &.custom {
-        fill: url(#icon-gradient);
-      }
-    }
-  }
-}
-
-.provider-type {
-  background: var(--panel-section-background-color-alt);
-  height: 80px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--panel-border-radius);
-
-  h6 {
-    cursor: pointer;
-    margin-top: -4px;
-  }
-
-  small {
-    font-size: 0.7rem;
-    color: var(--panel-text-color-alt);
-    margin-bottom: 0;
-  }
-
-  .checkbox-container {
-    margin-top: 25px;
-    label {
-      margin-bottom: 0;
-      font-weight: 400;
-    }
-  }
-
-  &.open {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-}
-
-.provider-settings {
-  background: var(--panel-section-background-color-alt);
-  border-radius: var(--panel-border-radius);
-  border-top: 1px solid var(--input-border-color);
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  padding: 1rem;
-  padding-top: 0px;
-  padding-bottom: 0px;
-  margin-bottom: 0px;
-  opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition: all 0.5s ease;
-  &.open {
-    margin-bottom: 10px;
-    opacity: 1;
-    max-height: 800px;
-    padding: 1rem;
-  }
-}
-
-#gradientDefs {
-  opacity: 0;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-}
-
-.input-group {
-  position: relative;
-
-  button {
-    position: absolute;
-    right: 5px;
-    top: 5px;
-    bottom: 0;
-    height: 40px;
-    width: 40px;
-    border-radius: 100% !important;
-    svg {
-      margin-top: 1px;
-    }
-  }
-}
-
-.new-provider-form {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding-left: 15px;
-  padding-right: 15px;
-  select {
-    opacity: 0;
-    transition: all 0.3s ease;
-    margin-top: 10px;
-    width: calc(100% - 70px);
-    pointer-events: none;
-  }
-  .new-provider-button {
-    position: absolute;
-    right: 50%;
-    top: 50%;
-    transform: translateX(50%) translateY(-50%);
-    transition: all 0.3s ease;
-    filter: grayscale(100%);
-    opacity: 0.4;
-  }
-  &:hover {
-    .new-provider-button {
-      filter: grayscale(0%);
-      opacity: 1;
-    }
-  }
-  &.active {
-    select {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .new-provider-button {
-      left: unset;
-      right: 12px;
-      transform: translateX(0) translateY(-50%);
-      filter: grayscale(0%);
-      opacity: 1;
-    }
-  }
-}
-
-.delete-auth-provider {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 10px;
-  font-size: 0.8rem;
-  color: var(--panel-text-color);
-  &:hover {
-    color: var(--color-danger);
-  }
-  svg {
-    width: 15px;
-    height: 15px;
-    margin-top: -2px;
-  }
-}
-
-.provider-info-link {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  svg {
-    width: 15px;
-    height: 15px;
-    margin-top: -2px;
   }
 }
 
