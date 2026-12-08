@@ -789,6 +789,8 @@
       "description": "Request files from a contact by entering their details below. They'll receive a link that grants one-time access to upload files directly to you. Once they've uploaded the files, you'll receive an email notification."
     },
     "settingsSavedSuccessfully": "Settings saved successfully",
+    "failedToSaveSettings": "Failed to save settings.",
+    "failedToLoadSettings": "Failed to load settings.",
     "share": {
       "password": "Share password",
       "password_confirm": "Confirm share password",
