@@ -6,3 +6,6 @@ services:
       - /Users/dean/erugo-storage/storage:/var/www/html/storage
     ports:
       - "9998:80"
+    # Optional: encrypt stored files. See "Encrypting stored files" in the readme.
+    # environment:
+    #   STORAGE_ENCRYPTION_KEY: "output of: php artisan generate-storage-key"

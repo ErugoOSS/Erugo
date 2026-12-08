@@ -60,6 +60,27 @@ docker compose up -d
 
 The image is also on Docker Hub as `wardy784/erugo`, with the same tags. If you already use that, you don't need to change anything, because every release goes to both.
 
+### Encrypting stored files (optional)
+
+Erugo can encrypt shared files on disk, so that a copy of the storage volume or of a backup can't be read on its own. The key is kept outside Erugo, in an environment variable.
+
+1. Generate a key: `docker compose exec app php artisan generate-storage-key`
+2. Add it to the service and restart it:
+   ```yaml
+       environment:
+         STORAGE_ENCRYPTION_KEY: "the-key-from-step-1"
+   ```
+3. Tick *Encrypt stored files* in *Settings → System → Shares*. Erugo refuses to turn it on without a valid key.
+4. Optionally encrypt the files already stored: `docker compose exec -u erugo app php artisan encrypt-existing-files`
+
+> **Losing the key means losing every encrypted file.** Keep a copy of it somewhere other than the server and its backups. Changing the key is the same as losing it.
+
+Each file is encrypted with XChaCha20-Poly1305 (libsodium) in authenticated 1 MiB chunks, shortly after its share is created. Tampering, truncation and a wrong key are detected. Downloads, resumed downloads and zips of several files are decrypted as they are sent. Encrypted and plain files can sit side by side, so turning encryption on or off never breaks existing shares. Thumbnails are encrypted too.
+
+To stop encrypting: untick the setting, run `docker compose exec -u erugo app php artisan decrypt-files`, and only then remove the key. Without the key, encrypted files can't be downloaded and an upload that looks like an Erugo-encrypted file is refused.
+
+Not covered: the database (share names, file names, users, settings), uploads still in progress (`storage/app/uploads`, until the share is created), the short time between a share being created and its files being encrypted, and live shares.
+
 ## Screenshots
 
 ![Upload Interface](.github/images/screenshots/main-screen-with-files.png)

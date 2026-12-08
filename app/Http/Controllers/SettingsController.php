@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Utils\FileHelper;
 use App\Services\SettingsService;
 use App\Services\LicenceService;
+use App\Services\StorageEncryption;
 class SettingsController extends Controller
 {
     /**
@@ -73,6 +74,21 @@ class SettingsController extends Controller
                 'status' => 'error',
                 'message' => $message,
                 'errors' => [['key' => UploadLayout::SETTING_LAYOUT, 'error' => $message]],
+            ], 422);
+        }
+
+        // Turning encryption on without a key would leave new files plain
+        // while the setting says otherwise.
+        if (array_key_exists(StorageEncryption::SETTING_ENABLED, $changes)
+            && $changes[StorageEncryption::SETTING_ENABLED] === 'true'
+            && app(SettingsService::class)->get(StorageEncryption::SETTING_ENABLED) !== true
+            && !app(StorageEncryption::class)->hasKey()) {
+            $message = 'Set the STORAGE_ENCRYPTION_KEY environment variable before turning encryption on.';
+            return response()->json([
+                'status' => 'error',
+                'code' => 'storage_key_missing',
+                'message' => $message,
+                'errors' => [['key' => StorageEncryption::SETTING_ENABLED, 'error' => $message]],
             ], 422);
         }
 
@@ -482,6 +498,25 @@ class SettingsController extends Controller
             'data' => [
                 'has_custom_favicon' => $hasCustomFavicon,
                 'filename' => $filename,
+            ]
+        ]);
+    }
+
+    /**
+     * Whether stored files can be encrypted: a valid STORAGE_ENCRYPTION_KEY
+     * is set, the setting, and whether the setting is on without a key. The
+     * key itself never leaves the server.
+     */
+    public function storageEncryptionStatus()
+    {
+        $encryption = app(StorageEncryption::class);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'key_configured' => $encryption->hasKey(),
+                'enabled' => $encryption->isEnabled(),
+                'misconfigured' => $encryption->isMisconfigured(),
             ]
         ]);
     }

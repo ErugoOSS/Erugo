@@ -105,3 +105,98 @@ Artisan::command('generate-storage-key', function () {
     $this->line(\App\Services\StorageEncryption::generateKey());
     $this->comment('Set it as STORAGE_ENCRYPTION_KEY and keep a copy outside the server: without it, encrypted files cannot be read.');
 })->purpose('Generate a key for STORAGE_ENCRYPTION_KEY');
+
+// Encrypt every stored share file, zip and thumbnail that is still plain,
+// for instance those stored before encryption was turned on. Safe to run
+// while Erugo is running, and again after it stopped half way.
+Artisan::command('encrypt-existing-files', function () {
+    $encryption = app(\App\Services\StorageEncryption::class);
+    if (!$encryption->hasKey()) {
+        $this->error('STORAGE_ENCRYPTION_KEY is missing or invalid (expected 32 bytes, base64). Make one with php artisan generate-storage-key.');
+        return 1;
+    }
+
+    $stored = new \App\Support\StoredShareFiles();
+    foreach ($stored->staleTemporaryFiles() as $path) {
+        // Left behind by a run that stopped; a .dec- one holds decrypted content.
+        @unlink($path);
+    }
+
+    $done = 0;
+    $failed = 0;
+    foreach ($stored->groups() as $names) {
+        try {
+            if ($encryption->encryptFile($names[0], array_slice($names, 1)) !== null) {
+                $done++;
+            }
+        } catch (\Throwable $e) {
+            $failed++;
+            $this->error($names[0] . ': ' . $e->getMessage());
+        }
+    }
+
+    \App\Jobs\RecalculatePhysicalStorage::dispatch();
+
+    $this->info("Encrypted {$done} file(s)" . ($failed ? ", {$failed} failed." : '.'));
+    if (!$encryption->isEnabled()) {
+        $this->comment('Encryption is turned off in the settings: new shares are not encrypted until it is turned on.');
+    }
+    return $failed ? 1 : 0;
+})->purpose('Encrypt the stored share files that are still plain');
+
+// Decrypt every stored share file, so that STORAGE_ENCRYPTION_KEY can be
+// removed. Encryption has to be turned off first, or new files would keep
+// being encrypted.
+Artisan::command('decrypt-files', function () {
+    $encryption = app(\App\Services\StorageEncryption::class);
+    if (!$encryption->hasKey()) {
+        $this->error('STORAGE_ENCRYPTION_KEY is missing or invalid (expected 32 bytes, base64): encrypted files cannot be read without it.');
+        return 1;
+    }
+    if ($encryption->isEnabled()) {
+        $this->error('Turn encryption off in the settings first, or new files will keep being encrypted.');
+        return 1;
+    }
+
+    $stored = new \App\Support\StoredShareFiles();
+    foreach ($stored->staleTemporaryFiles() as $path) {
+        @unlink($path);
+    }
+
+    $done = 0;
+    $failed = 0;
+    $kept = [];
+    foreach ($stored->groups() as $names) {
+        if (!\App\Services\StorageEncryption::isEncrypted($names[0])) {
+            continue;
+        }
+        try {
+            if ($encryption->decryptFile($names[0], array_slice($names, 1))) {
+                $done++;
+            } else {
+                $kept[] = $names[0];
+            }
+        } catch (\Throwable $e) {
+            $failed++;
+            $this->error($names[0] . ': ' . $e->getMessage());
+        }
+    }
+
+    \App\Jobs\RecalculatePhysicalStorage::dispatch();
+
+    $this->info("Decrypted {$done} file(s)" . ($failed ? ", {$failed} failed." : '.'));
+    if ($kept) {
+        // An uploaded file whose own content looks like an encrypted Erugo
+        // file. Decrypted, it would be taken for one of ours.
+        $this->warn(count($kept) . ' file(s) stay encrypted because their content looks like an encrypted Erugo file. They need the key: keep it, or delete these shares first.');
+        foreach ($kept as $path) {
+            $this->line('  ' . $path);
+        }
+    }
+    if ($failed || $kept) {
+        $this->warn('Do not remove STORAGE_ENCRYPTION_KEY yet.');
+        return 1;
+    }
+    $this->info('No encrypted share file is left: STORAGE_ENCRYPTION_KEY can be removed.');
+    return 0;
+})->purpose('Decrypt every encrypted share file (before removing STORAGE_ENCRYPTION_KEY)');
