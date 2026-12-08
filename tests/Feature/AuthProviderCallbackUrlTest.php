@@ -85,6 +85,14 @@ class AuthProviderCallbackUrlTest extends TestCase
         );
     }
 
+    public function test_linking_through_another_address_starts_again_on_the_application_url(): void
+    {
+        $this->setApplicationUrl('https://files.example.com/');
+
+        $this->get('http://192.168.1.50:9998/auth/provider/' . $this->provider->id . '/link')
+            ->assertRedirect('https://files.example.com/auth/provider/' . $this->provider->id . '/link?via_application_url=1');
+    }
+
     public function test_login_on_the_application_url_is_not_redirected(): void
     {
         $this->setApplicationUrl('https://Files.Example.com:443/');
