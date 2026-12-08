@@ -125,10 +125,18 @@ class StorageEncryption
             rewind($handle);
             return $handle;
         }
-        fclose($handle);
+
+        try {
+            $reader = $this->open($path, $handle);
+        } catch (\Throwable $e) {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            throw $e;
+        }
 
         EncryptedStream::register();
-        $context = stream_context_create([EncryptedStream::PROTOCOL => ['reader' => $this->open($path)]]);
+        $context = stream_context_create([EncryptedStream::PROTOCOL => ['reader' => $reader]]);
         $handle = fopen(EncryptedStream::PROTOCOL . '://file', 'rb', false, $context);
         if (!$handle) {
             throw new RuntimeException('Cannot open file: ' . $path);
@@ -489,9 +497,15 @@ class StorageEncryption
         }
     }
 
-    public function open(string $path): EncryptedFileReader
+    /**
+     * A reader of the encrypted file at $path, or of $handle when the file
+     * is already open (the reader then owns the handle).
+     *
+     * @param resource|null $handle
+     */
+    public function open(string $path, $handle = null): EncryptedFileReader
     {
-        return new EncryptedFileReader($path, $this->requireKey(), fn (string $key) => $this->keyId($key));
+        return new EncryptedFileReader($path, $this->requireKey(), fn (string $key) => $this->keyId($key), $handle);
     }
 
     public static function chunkCount(int $size): int

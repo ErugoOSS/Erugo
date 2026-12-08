@@ -595,6 +595,41 @@ class EncryptedShareWriteTest extends TestCase
         $this->assertSame(['a.txt' => 'aaa', 'b.txt' => 'bbb'], $this->unzip($response->streamedContent()));
     }
 
+    public function test_a_file_download_answered_before_encryption_sends_the_content(): void
+    {
+        // Outside the project folder, as above.
+        $root = sys_get_temp_dir() . '/erugo-storage-' . bin2hex(random_bytes(4));
+        $this->app->useStoragePath($root);
+        $content = random_bytes(2 * StorageEncryption::CHUNK_SIZE + 10);
+        $share = $this->existingShare($this->user(), ['a.bin' => $content]);
+        $path = $this->path($share, 'a.bin');
+
+        try {
+            $plan = app(ShareDownloads::class)->plan($share, $share->files()->get());
+            $whole = $this->createTestResponse(($plan['respond'])(Request::create('/'), '"x"'), Request::create('/'));
+            $rangeRequest = Request::create('/', 'GET', server: ['HTTP_RANGE' => 'bytes=100-199']);
+            $range = $this->createTestResponse(($plan['respond'])($rangeRequest, '"x"'), $rangeRequest);
+            $loose = $this->createTestResponse(app(ShareDownloads::class)->looseFileResponse(Request::create('/'), $path, 'a.bin', null), Request::create('/'));
+
+            app(StorageEncryption::class)->encryptFile($path);
+            $this->assertTrue(StorageEncryption::isEncrypted($path));
+
+            $this->assertSame($content, $whole->streamedContent());
+            $whole->assertHeader('ETag', '"x"');
+            $range->assertStatus(206)->assertHeader('Content-Range', 'bytes 100-199/' . strlen($content));
+            $this->assertSame(substr($content, 100, 100), $range->streamedContent());
+            $this->assertSame($content, $loose->streamedContent());
+
+            // And the other way round: answered while encrypted, decrypted meanwhile.
+            $encrypted = $this->createTestResponse(app(ShareDownloads::class)->looseFileResponse(Request::create('/'), $path, 'a.bin', null), Request::create('/'));
+            app(StorageEncryption::class)->decryptFile($path);
+            $this->assertFalse(StorageEncryption::isEncrypted($path));
+            $this->assertSame($content, $encrypted->streamedContent());
+        } finally {
+            $this->removeTree($root);
+        }
+    }
+
     public function test_checksums_are_the_same_whether_the_files_are_encrypted_or_not(): void
     {
         $user = $this->user();

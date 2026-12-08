@@ -22,11 +22,13 @@ class EncryptedFileReader
 
     /**
      * @param callable(string): string $keyId
+     * @param resource|null $handle The file already open: it is read from
+     *        the start and closed with the reader. Otherwise $path is opened.
      */
-    public function __construct(private string $path, private string $key, callable $keyId)
+    public function __construct(private string $path, private string $key, callable $keyId, $handle = null)
     {
-        $handle = @fopen($path, 'rb');
-        if (!$handle) {
+        $handle ??= @fopen($path, 'rb');
+        if (!$handle || fseek($handle, 0) !== 0) {
             throw new RuntimeException('Cannot open encrypted file: ' . $path);
         }
         $this->handle = $handle;
@@ -54,8 +56,7 @@ class EncryptedFileReader
 
         $expected = StorageEncryption::HEADER_SIZE + $this->size
             + max(1, intdiv($this->size + $this->chunkSize - 1, $this->chunkSize)) * StorageEncryption::TAG_SIZE;
-        clearstatcache(true, $path);
-        if (filesize($path) !== $expected) {
+        if (fstat($handle)['size'] !== $expected) {
             throw new RuntimeException('Encrypted file is truncated or corrupted');
         }
     }

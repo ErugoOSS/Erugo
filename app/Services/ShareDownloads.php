@@ -152,14 +152,7 @@ class ShareDownloads
             return null;
         }
 
-        if (StorageEncryption::isEncrypted($path)) {
-            clearstatcache(true, $path);
-            $etag = '"' . sha1('file:' . $path . ':' . filesize($path) . ':' . filemtime($path)) . '"';
-
-            return $this->encryptedFileResponse($request, $path, $name, $type, $etag);
-        }
-
-        return response()->download($path, $name, ['Content-Type' => $type]);
+        return $this->fileResponse($request, $path, $name, $type, null);
     }
 
     /**
@@ -190,45 +183,66 @@ class ShareDownloads
     }
 
     /**
-     * A file on disk, sent as it is. Symfony's file response handles Range
-     * for a plain file; one encrypted at rest is decrypted on the way out.
+     * A file on disk, sent as it is, decrypted on the way out if it is
+     * encrypted at rest.
      */
     private function filePlan(string $path, string $name, ?string $type = null): array
     {
         return [
             'key' => 'file:' . $path . ':' . filesize($path) . ':' . filemtime($path),
             'name' => $name,
-            'respond' => function (Request $request, string $etag) use ($path, $name, $type) {
-                if (StorageEncryption::isEncrypted($path)) {
-                    return $this->encryptedFileResponse($request, $path, $name, $type, $etag);
-                }
-
-                $response = response()->download($path, $name);
-                $response->headers->set('ETag', $etag);
-
-                return $response;
-            },
+            'respond' => fn (Request $request, string $etag) => $this->fileResponse($request, $path, $name, $type, $etag),
         ];
     }
 
     /**
-     * A file encrypted at rest, decrypted as it is sent. Answers a single
-     * Range the way the file response does for a plain file: only when
-     * If-Range is absent or names this download.
+     * A stored file, plain or encrypted at rest, sent from a single open
+     * handle: whether it is encrypted is read from that handle, so a file
+     * encrypted or decrypted meanwhile (replaced by a new file) is still sent
+     * as the content it had when it was opened. Answers a single Range only
+     * when If-Range is absent or names this download (its ETag or its
+     * Last-Modified date). Without an $etag, one is made from the file.
      */
-    private function encryptedFileResponse(Request $request, string $path, string $name, ?string $type, string $etag): Response
+    private function fileResponse(Request $request, string $path, string $name, ?string $type, ?string $etag): Response
     {
-        $reader = $this->encryption->open($path);
-        $size = $reader->size();
+        $handle = @fopen($path, 'rb');
+        if (!$handle) {
+            abort(404);
+        }
+
+        $stat = fstat($handle);
+        $etag ??= '"' . sha1('file:' . $path . ':' . $stat['size'] . ':' . $stat['mtime']) . '"';
+        $lastModified = gmdate('D, d M Y H:i:s', $stat['mtime']) . ' GMT';
+
+        $reader = null;
+        try {
+            if (fread($handle, strlen(StorageEncryption::MAGIC)) === StorageEncryption::MAGIC) {
+                $reader = $this->encryption->open($path, $handle);
+                $size = $reader->size();
+            } else {
+                $size = $stat['size'];
+            }
+        } catch (\Throwable $e) {
+            fclose($handle);
+            throw $e;
+        }
+
+        $close = static function () use ($reader, $handle): void {
+            $reader?->close();
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+        };
+
         $start = 0;
         $end = $size - 1;
         $status = 200;
 
         $ifRange = $request->headers->get('If-Range');
-        if ($size > 0 && ($ifRange === null || $ifRange === $etag)) {
+        if ($size > 0 && ($ifRange === null || $ifRange === $etag || $ifRange === $lastModified)) {
             $range = DownloadResume::range($request, $size);
             if ($range === false) {
-                $reader->close();
+                $close();
                 return response('', 416, ['Content-Range' => 'bytes */' . $size]);
             }
             if ($range !== null) {
@@ -242,17 +256,22 @@ class ShareDownloads
             'Content-Length' => $end - $start + 1,
             'Accept-Ranges' => 'bytes',
             'ETag' => $etag,
+            'Last-Modified' => $lastModified,
             'X-Accel-Buffering' => 'no',
         ];
         if ($status === 206) {
             $headers['Content-Range'] = 'bytes ' . $start . '-' . $end . '/' . $size;
         }
 
-        $response = response()->streamDownload(function () use ($reader, $start, $end) {
+        $chunks = $reader
+            ? $reader->chunks($start, $end - $start + 1)
+            : self::plainChunks($handle, $start, $end - $start + 1);
+
+        $response = response()->streamDownload(function () use ($chunks, $close) {
             @set_time_limit(0);
 
             try {
-                foreach ($reader->chunks($start, $end - $start + 1) as $bytes) {
+                foreach ($chunks as $bytes) {
                     echo $bytes;
                     flush();
                     if (connection_aborted() === 1) {
@@ -263,13 +282,30 @@ class ShareDownloads
                 // Stop short, as a zip does: the browser fails the download.
                 Log::error('File download stopped: ' . $e->getMessage());
             } finally {
-                $reader->close();
+                $close();
             }
         }, $name, $headers);
 
         $response->setStatusCode($status);
 
         return $response;
+    }
+
+    /**
+     * $length bytes of a plain file from $offset, in pieces of up to
+     * CHUNK_SIZE. Throws if the file is shorter.
+     *
+     * @param resource $handle
+     * @return \Generator<string>
+     */
+    private static function plainChunks($handle, int $offset, int $length): \Generator
+    {
+        if (fseek($handle, $offset) !== 0) {
+            throw new \RuntimeException('Cannot seek in file');
+        }
+        for ($done = 0; $done < $length; $done += StorageEncryption::CHUNK_SIZE) {
+            yield StorageEncryption::readExactly($handle, min(StorageEncryption::CHUNK_SIZE, $length - $done));
+        }
     }
 
     /**
