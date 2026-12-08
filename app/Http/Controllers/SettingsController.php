@@ -77,19 +77,19 @@ class SettingsController extends Controller
             ], 422);
         }
 
-        if ($mailError = MailTransport::validationError($changes)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => $mailError['message'],
-                'errors' => [['key' => $mailError['key'], 'error' => $mailError['message']]],
-            ], 422);
-        }
-
         if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {
             return response()->json([
                 'status' => 'error',
                 'message' => SmtpPasswordGuard::MESSAGE,
                 'errors' => [['key' => 'smtp_password', 'error' => SmtpPasswordGuard::MESSAGE]],
+            ], 422);
+        }
+
+        if ($mailError = MailTransport::validationError($changes)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $mailError['message'],
+                'errors' => [['key' => $mailError['key'], 'error' => $mailError['message']]],
             ], 422);
         }
 
