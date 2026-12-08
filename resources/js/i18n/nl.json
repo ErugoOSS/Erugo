@@ -957,7 +957,9 @@
         "french": "Frans",
         "german": "Duits",
         "italian": "Italiaans",
-        "portuguese": "Portugees"
+        "portuguese": "Portugees",
+        "portuguese_brazil": "Portugees (Brazilië)",
+        "turkish": "Turks"
       },
       "login_message": "Inlogbericht",
       "login_message_description": "Voeg een eigen bericht of aankondiging toe die op het inlogscherm wordt getoond. Handig voor welkomstberichten, belangrijke meldingen of tijdelijke aankondigingen.",

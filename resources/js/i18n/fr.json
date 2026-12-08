@@ -1019,7 +1019,9 @@
         "french": "Français",
         "german": "Allemand",
         "italian": "Italien",
-        "portuguese": "Portugais"
+        "portuguese": "Portugais",
+        "portuguese_brazil": "Portugais (Brésil)",
+        "turkish": "Turc"
       },
       "licence": {
         "add_key": "Ajouter une clé",

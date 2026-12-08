@@ -819,6 +819,10 @@ const handleDeleteAuthProvider = async (id) => {
                     <option value="nl">{{ t('settings.system.languages.dutch') }}</option>
                     <!-- Portuguese-->
                     <option value="pt">{{ t('settings.system.languages.portuguese') }}</option>
+                    <!-- Portuguese (Brazil)-->
+                    <option value="pt-BR">{{ t('settings.system.languages.portuguese_brazil') }}</option>
+                    <!-- Turkish-->
+                    <option value="tr">{{ t('settings.system.languages.turkish') }}</option>
                   </select>
                 </div>
 

@@ -17,6 +17,8 @@ import fr from './i18n/fr.json'
 import it from './i18n/it.json'
 import nl from './i18n/nl.json'
 import pt from './i18n/pt.json'
+import ptBR from './i18n/pt-BR.json'
+import tr from './i18n/tr.json'
 let clickOutsideEvent = null
 
 const showHelpTip = (event, helpTipId) => {
@@ -125,7 +127,9 @@ const tolgee = Tolgee().use(DevTools()).use(FormatIcu()).init({
     fr,
     it,
     nl,
-    pt
+    pt,
+    'pt-BR': ptBR,
+    tr
   }
 })
 

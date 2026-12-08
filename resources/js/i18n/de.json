@@ -1019,7 +1019,9 @@
         "french": "Französisch",
         "german": "Deutsch",
         "italian": "Italienisch",
-        "portuguese": "Portugiesisch"
+        "portuguese": "Portugiesisch",
+        "portuguese_brazil": "Portugiesisch (Brasilien)",
+        "turkish": "Türkisch"
       },
       "licence": {
         "add_key": "Schlüssel hinzufügen",
