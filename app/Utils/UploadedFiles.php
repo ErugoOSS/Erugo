@@ -12,21 +12,29 @@ use Illuminate\Support\Collection;
  */
 class UploadedFiles
 {
+    /** The first four bytes of an AppleDouble file. */
+    private const APPLEDOUBLE_MAGIC = "\x00\x05\x16\x07";
+
     /**
      * Remove macOS metadata from a set of uploaded files. Folder uploads from a
      * Mac can include AppleDouble files ("._name") and .DS_Store. Sanitising
      * strips the leading "._", so "._icon.svg" turned into "icon.svg" and could
      * overwrite the real file with 4 KB of resource-fork data (#238).
+     *
+     * A "._" file is only dropped when it really is AppleDouble data, so an
+     * ordinary file that happens to start with "._" is kept.
      */
     public static function dropMacMetadata(Collection $files): Collection
     {
         return $files->reject(function (File $file) {
             $name = basename(str_replace('\\', '/', (string) ($file->original_name ?: $file->name)));
-            if (!str_starts_with($name, '._') && $name !== '.DS_Store') {
+            $tempFile = $file->temp_path ? storage_path('app/' . $file->temp_path) : null;
+            $isMetadata = $name === '.DS_Store'
+                || (str_starts_with($name, '._') && $tempFile !== null && self::isAppleDouble($tempFile));
+            if (!$isMetadata) {
                 return false;
             }
-            if ($file->temp_path) {
-                $tempFile = storage_path('app/' . $file->temp_path);
+            if ($tempFile !== null) {
                 foreach ([$tempFile, $tempFile . '.info'] as $path) {
                     if (is_file($path)) {
                         unlink($path);
@@ -36,6 +44,21 @@ class UploadedFiles
             $file->delete();
             return true;
         })->values();
+    }
+
+    /** Whether $path starts with the AppleDouble magic. Unreadable or short files are not. */
+    private static function isAppleDouble(string $path): bool
+    {
+        if (!is_file($path)) {
+            return false;
+        }
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+        $magic = fread($handle, 4);
+        fclose($handle);
+        return $magic === self::APPLEDOUBLE_MAGIC;
     }
 
     /**

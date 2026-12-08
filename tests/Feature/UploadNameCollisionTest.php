@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\File;
+use App\Models\Liveshare;
+use App\Models\LiveshareFile;
 use App\Models\Share;
 use App\Models\UploadSession;
 use App\Models\User;
@@ -158,6 +160,59 @@ class UploadNameCollisionTest extends TestCase
         $this->assertSame(['a_.txt', 'a_-1.txt'], $names);
         $this->assertSame('first', $this->onDisk($share, 'a_.txt'));
         $this->assertSame('second', $this->onDisk($share, 'a_-1.txt'));
+    }
+
+    #[DataProvider('endpoints')]
+    public function test_dot_underscore_files_that_are_not_appledouble_are_kept(string $endpoint): void
+    {
+        // Only "._" files that start with the AppleDouble magic are metadata.
+        // These are ordinary files (one too short to hold the magic at all).
+        $share = $this->createShare([
+            'notes.txt' => 'real notes',
+            '._notes.txt' => 'not metadata',
+            '._x' => 'ab',
+        ], $endpoint);
+
+        $this->assertSame(3, $share->fresh()->file_count);
+        $contents = $share->files()->get()->map(fn (File $f) => $this->onDisk($share, $f->name))->sort()->values()->all();
+        $this->assertSame(['ab', 'not metadata', 'real notes'], $contents);
+        $this->assertSame(['._notes.txt', '._x', 'notes.txt'], $share->files()->orderBy('original_name')->pluck('original_name')->all());
+    }
+
+    #[DataProvider('endpoints')]
+    public function test_live_shares_drop_macos_metadata(string $endpoint): void
+    {
+        config()->set('erugo.liveshares', true);
+        $liveshare = Liveshare::create([
+            'user_id' => $this->user->id,
+            'name' => 'Live collision test',
+            'long_id' => 'live-' . Str::lower(Str::random(12)),
+            'path' => 'liveshares',
+        ]);
+        $this->createdPaths[] = storage_path('app/liveshares/' . $liveshare->id);
+
+        $real = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+        $ids = [];
+        foreach ([
+            'icon.svg' => $real,
+            '._icon.svg' => "\x00\x05\x16\x07Mac OS X" . str_repeat("\x00", 100),
+            '.DS_Store' => 'Bud1',
+            '._notes.txt' => 'not metadata',
+        ] as $name => $content) {
+            $ids[] = $this->upload($name, $content);
+        }
+
+        $url = ($endpoint === 'app' ? '/api/app/v1/liveshares/' : '/api/liveshares/') . $liveshare->long_id . '/files';
+        $this->actingAs($this->user, 'api')->postJson($url, ['uploadIds' => $ids])->assertCreated();
+
+        $this->assertSame(
+            ['._notes.txt', 'icon.svg'],
+            LiveshareFile::where('liveshare_id', $liveshare->id)->orderBy('original_name')->pluck('original_name')->all()
+        );
+        $dir = storage_path('app/liveshares/' . $liveshare->id);
+        $this->assertSame($real, file_get_contents($dir . '/icon.svg'));
+        $this->assertFileDoesNotExist($dir . '/icon_1.svg');
+        $this->assertSame(0, File::where('original_name', '._icon.svg')->orWhere('original_name', '.DS_Store')->count());
     }
 
     public function test_files_added_to_a_share_in_one_batch_do_not_replace_each_other(): void
