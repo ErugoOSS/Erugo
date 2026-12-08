@@ -70,11 +70,14 @@ class EmailConfigService
 
   public function configureMailable(Mailable $mailable)
   {
-    // Microsoft 365 sends from the mailbox Erugo signs in to, so that is the
-    // From address. Exchange shows the mailbox's own display name, whatever
-    // name is sent; the SMTP sender name is passed along anyway.
-    $fromAddress = $this->usesMicrosoftGraph() ? $this->settings['graph_sender'] : $this->settings['from_address'];
-    $mailable->from($fromAddress, $this->settings['from_name']);
+    // Microsoft 365 sends from the mailbox Erugo signs in to, and Exchange
+    // shows that mailbox's own display name whatever name is sent, so the
+    // SMTP sender name and address don't apply.
+    if ($this->usesMicrosoftGraph()) {
+      $mailable->from($this->settings['graph_sender']);
+      return $mailable;
+    }
+    $mailable->from($this->settings['from_address'], $this->settings['from_name']);
     return $mailable;
   }
 

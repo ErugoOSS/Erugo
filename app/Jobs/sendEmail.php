@@ -9,6 +9,8 @@ use Illuminate\Mail\Mailable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use App\Mail\Transport\MicrosoftGraphException;
+use Illuminate\Queue\Jobs\SyncJob;
 class sendEmail implements ShouldQueue
 {
     use Queueable;
@@ -71,6 +73,18 @@ class sendEmail implements ShouldQueue
         $mailer = $emailService->configureMailer();
         $mailable = new $this->mailableClass(...$this->mailableData);
         $mailable = $emailService->configureMailable($mailable);
-        $mailer->to($this->to)->send($mailable);
+
+        try {
+            $mailer->to($this->to)->send($mailable);
+        } catch (MicrosoftGraphException $e) {
+            // Microsoft 365 limits how many mails a mailbox sends per minute.
+            // Try again when it says to instead of failing straight away.
+            // (A sync queue can't hold a job back, so there it just fails.)
+            if ($e->reason === 'throttled' && $this->job && !$this->job instanceof SyncJob) {
+                $this->release($e->retryAfter ?? 60);
+                return;
+            }
+            throw $e;
+        }
     }
 }

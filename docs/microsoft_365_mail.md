@@ -79,7 +79,7 @@ In Erugo, open **Settings › System › SMTP**:
 | Client secret | The secret's Value |
 | Sender mailbox | `noreply@contoso.com` |
 
-Save, then press **Send test email**. Erugo sends a test email to your own address with the saved settings and shows Microsoft's answer if it fails.
+Save, then press **Send test email**. Once a client secret is saved, changing the tenant ID, client ID or sender mailbox needs the client secret typed in again, because Erugo admins never see the stored one. Erugo sends a test email to your own address with the saved settings and shows Microsoft's answer if it fails.
 
 Mail sent this way is not kept in the mailbox's Sent Items. Erugo's emails are sent as HTML. The From address is always the sender mailbox, and recipients see the mailbox's **display name** from Microsoft 365 as the sender name (Exchange uses it in place of the name Erugo sends), so give the mailbox the name you want people to see, for example `Erugo`. The SMTP *Sender name* and *Sender address* settings are not used.
 
@@ -95,7 +95,7 @@ The same settings are available to the app API under `/settings/smtp` (see [sett
 | The client secret has expired | Create a new secret (step 2) and save it. |
 | The app is not allowed to send as … | Step 3. With RBAC for Applications, check the scope with `Test-ServicePrincipalAuthorization` and wait up to 2 hours after a change. |
 | Microsoft 365 cannot find the mailbox … | The sender mailbox address, and that it is a mailbox in Exchange Online (not on-premises only). |
-| Microsoft 365 is limiting requests | Graph throttles busy mailboxes; wait for the time shown and try again. |
+| Microsoft 365 is limiting requests | Graph throttles busy mailboxes; wait for the time shown and try again. Queued emails (share notifications and the like) are tried again after the wait Microsoft asks for, up to the queue worker's retry limit. |
 | Erugo cannot reach Microsoft 365 | The server's outgoing HTTPS connections (proxy, firewall, DNS). |
 
 Erugo never writes the client secret or an access token to its logs or error messages, and the settings API only ever says whether a secret is saved.

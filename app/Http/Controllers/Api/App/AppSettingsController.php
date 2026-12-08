@@ -11,6 +11,7 @@ use App\Http\Requests\Settings\UpdateSmtpSettingsRequest;
 use App\Services\LicenceService;
 use App\Services\SettingsRepository;
 use App\Settings\SettingAccess;
+use App\Support\MailTransport;
 use Illuminate\Http\JsonResponse;
 
 class AppSettingsController extends Controller
@@ -178,6 +179,14 @@ class AppSettingsController extends Controller
                 'status' => 'error',
                 'code' => 'SMTP_PASSWORD_REQUIRED',
                 'message' => SmtpPasswordGuard::MESSAGE,
+            ], 422);
+        }
+
+        if (MailTransport::needsClientSecret($data, $clearGraphSecret || array_key_exists('mail_graph_client_secret', $data))) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'MAIL_GRAPH_SECRET_REQUIRED',
+                'message' => MailTransport::SECRET_REQUIRED_MESSAGE,
             ], 422);
         }
 

@@ -28,6 +28,17 @@ final class MailTransport
 
     public const GRAPH_SENDER = 'mail_graph_sender';
 
+    /**
+     * Settings that decide where and as whom Microsoft 365 mail goes. Admins
+     * never see the stored client secret, so changing one of these needs the
+     * secret typed in again, like SmtpPasswordGuard does for the SMTP server:
+     * otherwise an admin could, for example, point a tenant-wide app at
+     * another mailbox and send as anyone without knowing the secret.
+     */
+    public const GRAPH_GUARDED_KEYS = [self::GRAPH_TENANT_ID, self::GRAPH_CLIENT_ID, self::GRAPH_SENDER];
+
+    public const SECRET_REQUIRED_MESSAGE = 'Enter the client secret again to change the Microsoft 365 tenant ID, client ID or sender mailbox.';
+
     private const GUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
 
     // A DNS name with at least one dot, such as contoso.onmicrosoft.com.
@@ -59,6 +70,34 @@ final class MailTransport
         return strlen($value) <= 254
             && filter_var($value, FILTER_VALIDATE_EMAIL) !== false
             && preg_match('/[\/\\\\?#%\s]/', $value) !== 1;
+    }
+
+    /**
+     * Whether a save changes a guarded Microsoft 365 setting while a client
+     * secret is stored and no new one (or a request to clear it) came along.
+     * $changes is key => submitted value.
+     */
+    public static function needsClientSecret(array $changes, bool $secretGiven): bool
+    {
+        if ($secretGiven) {
+            return false;
+        }
+
+        $stored = \App\Models\Setting::whereIn('key', [...self::GRAPH_GUARDED_KEYS, self::GRAPH_CLIENT_SECRET])
+            ->pluck('value', 'key');
+
+        if ((string) ($stored[self::GRAPH_CLIENT_SECRET] ?? '') === '') {
+            return false;
+        }
+
+        foreach (self::GRAPH_GUARDED_KEYS as $key) {
+            if (array_key_exists($key, $changes)
+                && trim((string) $changes[$key]) !== trim((string) ($stored[$key] ?? ''))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
