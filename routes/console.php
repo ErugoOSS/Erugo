@@ -109,6 +109,14 @@ Artisan::command('generate-storage-key', function () {
 // Encrypt every stored share and live share file, zip and thumbnail that is
 // still plain, for instance those stored before encryption was turned on.
 // Safe to run while Erugo is running, and again after it stopped half way.
+//
+// A file that already starts with the magic is taken to be encrypted and is
+// left as it is. It is checked against the key (header and first chunk):
+// one that fails was encrypted with another key or is damaged, so it is
+// reported and the command fails, without touching it. A file stored before
+// uploads were wrapped whose content is itself a ciphertext of this key
+// passes the check and can't be told from one Erugo encrypted: it is sent
+// back decrypted (see StorageEncryption).
 Artisan::command('encrypt-existing-files', function () {
     $encryption = app(\App\Services\StorageEncryption::class);
     if (!$encryption->hasKey()) {
@@ -118,6 +126,7 @@ Artisan::command('encrypt-existing-files', function () {
 
     $done = 0;
     $failed = 0;
+    $unreadable = 0;
     foreach (\App\Support\StoredShareFiles::everywhere() as $stored) {
         foreach ($stored->staleTemporaryFiles() as $path) {
             // Left behind by a run that stopped; a .dec- one holds decrypted content.
@@ -125,6 +134,16 @@ Artisan::command('encrypt-existing-files', function () {
         }
 
         foreach ($stored->groups() as $names) {
+            if (\App\Services\StorageEncryption::isEncrypted($names[0])) {
+                try {
+                    $encryption->checkReadable($names[0]);
+                } catch (\Throwable $e) {
+                    $unreadable++;
+                    $this->error($names[0] . ': encrypted, but not readable with this key (another key, or damaged): left as it is. ' . $e->getMessage());
+                }
+                continue;
+            }
+
             try {
                 if ($encryption->encryptFile($names[0], array_slice($names, 1)) !== null) {
                     $done++;
@@ -138,11 +157,14 @@ Artisan::command('encrypt-existing-files', function () {
 
     \App\Jobs\RecalculatePhysicalStorage::dispatch();
 
-    $this->info("Encrypted {$done} file(s)" . ($failed ? ", {$failed} failed." : '.'));
+    $this->info("Encrypted {$done} file(s)"
+        . ($failed ? ", {$failed} failed" : '')
+        . ($unreadable ? ", {$unreadable} encrypted file(s) cannot be read with this key" : '')
+        . '.');
     if (!$encryption->isEnabled()) {
         $this->comment('Encryption is turned off in the settings: new shares are not encrypted until it is turned on.');
     }
-    return $failed ? 1 : 0;
+    return $failed || $unreadable ? 1 : 0;
 })->purpose('Encrypt the stored share and live share files that are still plain');
 
 // Decrypt every stored share and live share file, so that

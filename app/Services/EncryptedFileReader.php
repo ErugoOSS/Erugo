@@ -101,6 +101,15 @@ class EncryptedFileReader
         }
     }
 
+    /**
+     * Throw unless the first chunk authenticates: the file was written with
+     * this key (with the header checks, which the constructor makes).
+     */
+    public function authenticate(): void
+    {
+        $this->chunk(0);
+    }
+
     public function close(): void
     {
         if (is_resource($this->handle)) {

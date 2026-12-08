@@ -71,7 +71,7 @@ Erugo can encrypt shared files on disk, so that a copy of the storage volume or 
          STORAGE_ENCRYPTION_KEY: "the-key-from-step-1"
    ```
 3. Tick *Encrypt stored files* in *Settings → System → Shares*. Erugo refuses to turn it on without a valid key.
-4. Optionally encrypt the files already stored: `docker compose exec -u erugo app php artisan encrypt-existing-files`
+4. Optionally encrypt the files already stored: `docker compose exec -u erugo app php artisan encrypt-existing-files`. Files that are already encrypted (by Erugo or erugo-security) are checked against the key and left as they are; one that can't be read with it (another key, or damaged) is listed and the command fails, so that nothing is lost by mistake.
 
 > **Losing the key means losing every encrypted file.** Keep a copy of it somewhere other than the server and its backups. Changing the key is the same as losing it.
 
@@ -80,6 +80,8 @@ Each file is encrypted with XChaCha20-Poly1305 (libsodium) in authenticated 1 Mi
 To stop encrypting: untick the setting, run `docker compose exec -u erugo app php artisan decrypt-files`, and only then remove the key. Without the key, encrypted files can't be downloaded and an upload that looks like an Erugo-encrypted file is refused.
 
 Not covered: the database (share names, file names, users, settings), uploads still in progress (`storage/app/uploads`, until the share is created), and the short time between a share being created, or files being added to a live share, and the files being encrypted.
+
+A stored file that starts like an encrypted Erugo file is taken to be one. Uploads are wrapped so this can't happen to them, but a file uploaded before encryption was added whose content was itself an Erugo ciphertext made with the same key can't be told apart: it is sent back decrypted.
 
 ## Screenshots
 

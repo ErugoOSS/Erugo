@@ -257,6 +257,37 @@ class StorageEncryptionAdminTest extends TestCase
         $this->assertSame('aaa', $this->content($folder . '/a.txt'));
     }
 
+    public function test_encrypt_existing_files_reports_encrypted_files_this_key_cannot_read_and_leaves_them(): void
+    {
+        $share = $this->share(['ours.txt' => 'ours', 'theirs.txt' => 'theirs', 'damaged.txt' => 'damaged', 'plain.txt' => 'plain']);
+        $folder = $share->folderPath();
+        app(StorageEncryption::class)->encryptFile($folder . '/ours.txt');
+        app(StorageEncryption::class)->encryptFile($folder . '/damaged.txt');
+        $damaged = file_get_contents($folder . '/damaged.txt');
+        $damaged[60] = chr(ord($damaged[60]) ^ 1);
+        file_put_contents($folder . '/damaged.txt', $damaged);
+
+        // Encrypted with another key: Erugo can't tell it from a damaged file.
+        config(['app.storage_encryption_key' => base64_encode(random_bytes(32))]);
+        $this->app->forgetInstance(StorageEncryption::class);
+        app(StorageEncryption::class)->encryptFile($folder . '/theirs.txt');
+        $theirs = file_get_contents($folder . '/theirs.txt');
+        config(['app.storage_encryption_key' => $this->key]);
+        $this->app->forgetInstance(StorageEncryption::class);
+
+        $this->artisan('encrypt-existing-files')
+            ->expectsOutputToContain($folder . '/theirs.txt')
+            ->expectsOutputToContain($folder . '/damaged.txt')
+            ->expectsOutputToContain('Encrypted 1 file(s), 2 encrypted file(s) cannot be read with this key.')
+            ->assertExitCode(1);
+
+        $this->assertSame($theirs, file_get_contents($folder . '/theirs.txt'));
+        $this->assertSame($damaged, file_get_contents($folder . '/damaged.txt'));
+        $this->assertSame('ours', $this->content($folder . '/ours.txt'));
+        $this->assertSame('plain', $this->content($folder . '/plain.txt'));
+        $this->assertTrue(StorageEncryption::isEncrypted($folder . '/plain.txt'));
+    }
+
     public function test_a_share_file_named_like_a_temporary_file_is_still_encrypted(): void
     {
         $share = $this->share(['notes.part-0123abcd' => 'mine']);

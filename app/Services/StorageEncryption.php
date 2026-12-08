@@ -508,6 +508,23 @@ class StorageEncryption
         return new EncryptedFileReader($path, $this->requireKey(), fn (string $key) => $this->keyId($key), $handle);
     }
 
+    /**
+     * Throw unless the encrypted file at $path opens with this key and its
+     * first chunk authenticates. A file that fails was encrypted with
+     * another key, or is damaged: there is no telling which.
+     *
+     * @throws RuntimeException
+     */
+    public function checkReadable(string $path): void
+    {
+        $reader = $this->open($path);
+        try {
+            $reader->authenticate();
+        } finally {
+            $reader->close();
+        }
+    }
+
     public static function chunkCount(int $size): int
     {
         // An empty file still has one (empty) authenticated chunk.
