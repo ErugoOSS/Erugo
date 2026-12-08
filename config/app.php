@@ -129,6 +129,11 @@ return [
 
     'storage_encryption_key' => env('STORAGE_ENCRYPTION_KEY'),
 
+    // Largest encrypted file decrypted into a temp folder to make its
+    // thumbnail or read its image size (App\Support\WorkFolders). Larger
+    // ones get neither.
+    'storage_encryption_temp_max_size' => (int) env('STORAGE_ENCRYPTION_TEMP_MAX_MB', 256) * 1048576,
+
     /*
     |--------------------------------------------------------------------------
     | Maintenance Mode Driver

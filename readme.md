@@ -81,6 +81,8 @@ To stop encrypting: untick the setting, run `docker compose exec -u erugo app ph
 
 Not covered: the database (share names, file names, users, settings), uploads still in progress (`storage/app/uploads`, until the share is created), and the short time between a share being created, or files being added to a live share, and the files being encrypted.
 
+To make a thumbnail or read an image's size for auto-tagging, an encrypted file is decrypted into a temp folder in the container (`/tmp/erugo_thumb_*`, `/tmp/erugo_tag_*`, readable by Erugo only), outside the storage volume, and removed as soon as it has been read. Folders a crash left behind are removed after an hour (hourly, and when the container starts). Files larger than 256 MiB are never decrypted there and get no thumbnail; set `STORAGE_ENCRYPTION_TEMP_MAX_MB` to change that.
+
 A stored file that starts like an encrypted Erugo file is taken to be one. Uploads are wrapped so this can't happen to them, but a file uploaded before encryption was added whose content was itself an Erugo ciphertext made with the same key can't be told apart: it is sent back decrypted.
 
 ## Screenshots

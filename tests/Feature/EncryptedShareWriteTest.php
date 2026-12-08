@@ -777,6 +777,24 @@ class EncryptedShareWriteTest extends TestCase
 
     // ── thumbnails ──────────────────────────────────────────────────────────
 
+    public function test_a_share_file_that_cannot_be_decrypted_is_marked_as_failed(): void
+    {
+        $user = $this->user();
+        $png = (string) (new ImageManager(new Driver()))->create(400, 200)->fill('00ff00')->toPng();
+        $share = $this->existingShare($user, ['photo.png' => $png]);
+        $file = $share->files()->first();
+        $file->update(['type' => 'image/png']);
+        $path = $this->path($share, 'photo.png');
+        app(StorageEncryption::class)->encryptFile($path);
+        $bytes = file_get_contents($path);
+        $bytes[100] = chr(ord($bytes[100]) ^ 1);
+        file_put_contents($path, $bytes);
+
+        $this->assertNull(app(ThumbnailService::class)->shareFileThumbnail($share, $file->fresh()));
+
+        $this->assertFileExists(storage_path('app/shares/thumbs/' . $share->id . '/' . $file->id . '.failed'));
+    }
+
     public function test_thumbnail_of_a_file_not_yet_encrypted_is_encrypted_when_encryption_is_on(): void
     {
         $user = $this->user();

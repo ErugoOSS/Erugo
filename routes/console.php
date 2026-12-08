@@ -27,6 +27,8 @@ Schedule::job(sendExpiredWarningEmails::class)->hourly();
 Schedule::job(ConvertZippedShares::class)->hourly();
 // Only calls erugo.app when a licence key is saved and a fetch is due.
 Schedule::job(refreshLicence::class)->hourly();
+// Temp folders with decrypted content that a crash left behind.
+Schedule::command('remove-stale-work-folders')->hourly();
 //manually run jobs
 Artisan::command('clean-expired-shares', function () {
     cleanExpiredShares::dispatch();
@@ -100,6 +102,16 @@ Artisan::command('reset-two-factor {email}', function (string $email) {
 })->purpose('Turn off two-factor authentication for a user (authenticator app, passkeys and recovery codes)');
 
 // ----- encryption of stored files -----
+
+// Remove the temp folders (erugo_thumb_*, erugo_tag_*) where encrypted files
+// are decrypted for thumbnails and auto-tagging, if they are more than an
+// hour old: left behind by a process that stopped. Run hourly and when the
+// container starts.
+Artisan::command('remove-stale-work-folders', function () {
+    $removed = \App\Support\WorkFolders::removeStale();
+    $this->info("Removed {$removed} stale work folder(s).");
+    return 0;
+})->purpose('Remove temp folders of decrypted content left behind for more than an hour');
 
 Artisan::command('generate-storage-key', function () {
     $this->line(\App\Services\StorageEncryption::generateKey());

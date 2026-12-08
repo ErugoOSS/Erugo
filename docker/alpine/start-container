@@ -185,6 +185,9 @@ su-exec erugo php artisan clear-compiled
 echo "Updating legacy share paths..."
 su-exec erugo php artisan update-legacy-share-paths
 
+echo "Removing stale temp folders of decrypted files..."
+su-exec erugo php artisan remove-stale-work-folders
+
 # Migrate backgrounds from old storage location (storage/app/public/backgrounds) to new location (storage/app/backgrounds)
 if [ -d /var/www/html/storage/app/public/backgrounds ] && [ "$(ls -A /var/www/html/storage/app/public/backgrounds 2>/dev/null)" ]; then
     echo "Migrating backgrounds from old storage location..."

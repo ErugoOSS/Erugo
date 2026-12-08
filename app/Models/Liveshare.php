@@ -147,8 +147,10 @@ class Liveshare extends Model
         $dir = storage_path('app/liveshares/thumbs/' . $this->id);
         foreach (array_keys(ThumbnailService::THUMB_SIZES) as $size) {
             $path = $dir . '/' . $thumbnails->thumbCacheFilename($fileId, $size);
-            if (is_file($path)) {
-                unlink($path);
+            foreach ([$path, $path . '.failed'] as $cached) {
+                if (is_file($cached)) {
+                    unlink($cached);
+                }
             }
         }
     }

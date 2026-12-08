@@ -426,6 +426,69 @@ class EncryptedLiveshareTest extends TestCase
         $this->assertTrue(StorageEncryption::isEncrypted($thumb));
     }
 
+    #[DataProvider('apis')]
+    public function test_a_thumbnail_that_failed_is_not_tried_again_for_an_hour(string $api): void
+    {
+        $user = User::factory()->create();
+        $liveshare = $this->liveshare($user);
+        $this->addFiles($api, $liveshare, $user, [$this->upload($user, 'pic.png', 'not a png', 'image/png')])->assertCreated();
+        $id = $this->fileId('pic.png');
+        $marker = storage_path("app/liveshares/thumbs/{$liveshare->id}/{$id}.webp.failed");
+        $url = "{$api}/{$liveshare->long_id}/files/{$id}/thumb";
+
+        $this->assertSame(500, $this->get($url, $this->bearer($user))->status());
+        $this->assertFileExists($marker);
+
+        file_put_contents($this->stored($liveshare, 'pic.png'), $this->png(300, 300));
+        $this->assertSame(500, $this->get($url, $this->bearer($user))->status(), 'not tried again yet');
+
+        touch($marker, time() - 7200);
+        $this->get($url, $this->bearer($user))->assertOk();
+        $this->assertFileDoesNotExist(storage_path("app/liveshares/thumbs/{$liveshare->id}/{$id}.webp.lock"));
+    }
+
+    public function test_a_file_too_large_to_decrypt_gets_no_thumbnail_and_no_orientation(): void
+    {
+        config(['app.storage_encryption_temp_max_size' => 100]);
+        $this->setEnabled(true);
+        $user = User::factory()->create();
+        $liveshare = $this->liveshare($user);
+        $this->addFiles(self::WEB, $liveshare, $user, [$this->upload($user, 'pic.png', $this->png(300, 300), 'image/png')])->assertCreated();
+        $id = $this->fileId('pic.png');
+        $path = $this->stored($liveshare, 'pic.png');
+        $this->assertTrue(StorageEncryption::isEncrypted($path));
+        $before = $this->thumbWorkDirs();
+
+        $this->assertSame(500, $this->get(self::WEB . "/{$liveshare->long_id}/files/{$id}/thumb", $this->bearer($user))->status());
+        $this->assertFileExists(storage_path("app/liveshares/thumbs/{$liveshare->id}/{$id}.webp.failed"));
+        $this->assertNull(app(AutoTaggingService::class)->getOrientationTag($path, 'image/png', 'pic.png'));
+        $this->assertSame($before, $this->thumbWorkDirs());
+
+        config(['app.storage_encryption_temp_max_size' => 1048576]);
+        $this->assertSame('square', app(AutoTaggingService::class)->getOrientationTag($path, 'image/png', 'pic.png'));
+    }
+
+    public function test_stale_work_folders_are_removed(): void
+    {
+        $stale = sys_get_temp_dir() . '/erugo_thumb_test' . bin2hex(random_bytes(4));
+        $fresh = sys_get_temp_dir() . '/erugo_tag_test' . bin2hex(random_bytes(4));
+        mkdir($stale . '/sub', 0700, true);
+        file_put_contents($stale . '/sub/source.png', 'decrypted');
+        file_put_contents($stale . '/source.png', 'decrypted');
+        touch($stale, time() - 7200);
+        mkdir($fresh, 0700);
+
+        try {
+            $this->artisan('remove-stale-work-folders')->assertExitCode(0);
+
+            $this->assertDirectoryDoesNotExist($stale);
+            $this->assertDirectoryExists($fresh);
+        } finally {
+            $this->removeTree($stale);
+            $this->removeTree($fresh);
+        }
+    }
+
     public function test_auto_tagging_reads_the_content_of_an_encrypted_file(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'erugo-tag');

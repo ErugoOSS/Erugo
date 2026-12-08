@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\File;
 use App\Models\Share;
+use App\Support\WorkFolders;
 use App\Utils\PathGuard;
 use Illuminate\Support\Facades\Log;
 use Intervention\Image\ImageManager;
@@ -328,7 +329,7 @@ class ThumbnailService
                     $workDir = $this->makeWorkDir();
                     $source = $workDir ? $this->decryptInto($source, $file->name, ['file_id' => $file->id], $workDir) : null;
                     if (!$source) {
-                        // No key, or not readable with it. Not the file's fault.
+                        $this->markFailedUnlessKeyMissing($failedMarker);
                         return null;
                     }
                 }
@@ -338,6 +339,7 @@ class ThumbnailService
                     $workDir = $this->makeWorkDir();
                     $source = $workDir ? $this->extractFromEncryptedZip($zipPath, $file, $workDir) : null;
                     if (!$source) {
+                        $this->markFailedUnlessKeyMissing($failedMarker);
                         return null;
                     }
                 }
@@ -400,10 +402,12 @@ class ThumbnailService
 
     /**
      * Make the thumbnail of a stored file that isn't in a share (a liveshare
-     * file) at $thumbPath. True if it was made.
+     * file) at $thumbPath. True if it was made, or is there.
      *
-     * As for shareFileThumbnail: a source encrypted at rest is decrypted into
-     * a work folder first, and the thumbnail is encrypted when its source is
+     * As for shareFileThumbnail: one request makes it while others wait, and
+     * one that failed is not tried again for FAILED_RETRY_SECONDS (marker
+     * $thumbPath.failed). A source encrypted at rest is decrypted into a
+     * work folder first, and the thumbnail is encrypted when its source is
      * or encryption is on. With encryption on, a plain source is copied into
      * the work folder through StorageEncryption::openStream, so a file that
      * gets encrypted meanwhile is still read right.
@@ -414,6 +418,46 @@ class ThumbnailService
             return false;
         }
 
+        $failedMarker = $thumbPath . '.failed';
+        if (is_file($failedMarker) && filemtime($failedMarker) > time() - self::FAILED_RETRY_SECONDS) {
+            return false;
+        }
+
+        $lock = fopen($thumbPath . '.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX)) {
+            return false;
+        }
+
+        try {
+            clearstatcache();
+            if (is_file($thumbPath) && $this->readableThumbnail($thumbPath)) {
+                return true;
+            }
+
+            try {
+                $made = $this->makeStoredFileThumbnail($sourcePath, $thumbPath, $mimeType, $filename, $width);
+            } catch (\Throwable $e) {
+                Log::warning('Stored file thumbnail failed', ['path' => $sourcePath, 'error' => $e->getMessage()]);
+                $made = false;
+            }
+            if (!$made) {
+                if (StorageEncryption::isEncrypted($sourcePath)) {
+                    $this->markFailedUnlessKeyMissing($failedMarker);
+                } else {
+                    @touch($failedMarker);
+                }
+            }
+
+            return $made;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            @unlink($thumbPath . '.lock');
+        }
+    }
+
+    private function makeStoredFileThumbnail(string $sourcePath, string $thumbPath, string $mimeType, string $filename, int $width): bool
+    {
         $encryption = app(StorageEncryption::class);
         if (!StorageEncryption::isEncrypted($sourcePath) && !$encryption->isEnabled()) {
             return $this->generateThumbnailFromPath($sourcePath, $thumbPath, $mimeType, $filename, $width);
@@ -440,6 +484,19 @@ class ThumbnailService
     }
 
     /**
+     * Mark a thumbnail whose encrypted source couldn't be decrypted (not
+     * readable with the key, or too large) as failed, so it isn't tried
+     * again before FAILED_RETRY_SECONDS. Not when there is no key: that is
+     * not the file's fault, and it is made once the key is set.
+     */
+    private function markFailedUnlessKeyMissing(string $failedMarker): void
+    {
+        if (app(StorageEncryption::class)->hasKey()) {
+            @touch($failedMarker);
+        }
+    }
+
+    /**
      * A cached thumbnail's path, or null if it is encrypted and there is no
      * key to read it with.
      */
@@ -460,19 +517,12 @@ class ThumbnailService
      */
     private function makeWorkDir(): ?string
     {
-        $dir = sys_get_temp_dir() . '/erugo_thumb_' . bin2hex(random_bytes(8));
-
-        return @mkdir($dir, 0700) ? $dir : null;
+        return WorkFolders::make(WorkFolders::THUMBNAIL);
     }
 
     private function removeWorkDir(string $dir): void
     {
-        foreach (array_diff(scandir($dir) ?: [], ['.', '..']) as $name) {
-            if (is_file($dir . '/' . $name) || is_link($dir . '/' . $name)) {
-                unlink($dir . '/' . $name);
-            }
-        }
-        @rmdir($dir);
+        WorkFolders::remove($dir);
     }
 
     /**
@@ -512,7 +562,8 @@ class ThumbnailService
     /**
      * Copy the content of a stored file into the work folder, decrypted if
      * it is encrypted at rest. Plain or encrypted is decided when the file
-     * is opened.
+     * is opened. Null if it can't be, or is larger than
+     * WorkFolders::maxPlainSize().
      */
     private function decryptInto(string $path, string $filename, array $context, string $workDir): ?string
     {
@@ -526,6 +577,13 @@ class ThumbnailService
             $in = $encryption->openStream($path);
         } catch (\Throwable $e) {
             Log::warning('Could not decrypt a stored file for its thumbnail', $context + ['error' => $e->getMessage()]);
+            return null;
+        }
+
+        $size = fstat($in)['size'] ?? PHP_INT_MAX;
+        if ($size > WorkFolders::maxPlainSize()) {
+            fclose($in);
+            Log::info('No thumbnail: file too large to decrypt into a temp folder', $context + ['size' => $size]);
             return null;
         }
 
@@ -564,6 +622,11 @@ class ThumbnailService
             $entry = $zip->find($file->full_path ? $file->full_path . '/' . $file->name : $file->name) ?? $zip->find($file->name);
         } catch (\Throwable $e) {
             Log::warning('Could not read encrypted share zip for a thumbnail', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+            return null;
+        }
+
+        if ($entry && $entry['size'] > WorkFolders::maxPlainSize()) {
+            Log::info('No thumbnail: file too large to decrypt into a temp folder', ['file_id' => $file->id, 'size' => $entry['size']]);
             return null;
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\WorkFolders;
 use Illuminate\Support\Facades\Log;
 
 class AutoTaggingService
@@ -197,7 +198,8 @@ class AutoTaggingService
     /**
      * Run $read on the path of a file's content. A file encrypted at rest is
      * decrypted into a temp folder that only this user can read, removed
-     * straight after; null if it can't be (no key, or not readable with it).
+     * straight after; null if it can't be (no key, not readable with it, or
+     * larger than WorkFolders::maxPlainSize()).
      */
     private function withPlainContent(string $filePath, string $originalName, \Closure $read): mixed
     {
@@ -210,8 +212,8 @@ class AutoTaggingService
             return null;
         }
 
-        $dir = sys_get_temp_dir() . '/erugo_tag_' . bin2hex(random_bytes(8));
-        if (!@mkdir($dir, 0700)) {
+        $dir = WorkFolders::make(WorkFolders::TAGGING);
+        if (!$dir) {
             return null;
         }
         // Keep the extension: exiftool goes by it.
@@ -221,6 +223,9 @@ class AutoTaggingService
         try {
             $in = $encryption->openStream($filePath);
             try {
+                if (fstat($in)['size'] > WorkFolders::maxPlainSize()) {
+                    return null;
+                }
                 $out = fopen($copy, 'xb');
                 if (!$out) {
                     return null;
@@ -241,8 +246,7 @@ class AutoTaggingService
             Log::debug('Could not decrypt a file for auto-tagging', ['path' => $filePath, 'error' => $e->getMessage()]);
             return null;
         } finally {
-            @unlink($copy);
-            @rmdir($dir);
+            WorkFolders::remove($dir);
         }
     }
 
