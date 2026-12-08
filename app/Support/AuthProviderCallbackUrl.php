@@ -36,8 +36,24 @@ class AuthProviderCallbackUrl
     }
 
     /**
+     * A route on the Application URL, with https like the callback, or null
+     * while the Application URL is unset (see applicationUrl()).
+     */
+    public static function onApplicationUrl(string $path): ?string
+    {
+        $applicationUrl = self::applicationUrl();
+
+        return $applicationUrl === null ? null : self::withHttps($applicationUrl . $path);
+    }
+
+    /**
      * The Application URL without a trailing slash, or null while it is
-     * empty, not a URL, or still the seeder's placeholder.
+     * empty, not a URL, still the seeder's placeholder, or a loopback address.
+     *
+     * The setup wizard saves the address setup was opened on, which is often
+     * localhost before a proxy is in place. Such a value is never where other
+     * users reach Erugo; using the request host instead gives the same result
+     * for someone who really is on localhost.
      */
     public static function applicationUrl(): ?string
     {
@@ -45,11 +61,22 @@ class AuthProviderCallbackUrl
 
         if ($applicationUrl === ''
             || $applicationUrl === self::SEEDED_PLACEHOLDER
-            || !filter_var($applicationUrl, FILTER_VALIDATE_URL)) {
+            || !filter_var($applicationUrl, FILTER_VALIDATE_URL)
+            || self::isLoopback((string) parse_url($applicationUrl, PHP_URL_HOST))) {
             return null;
         }
 
         return $applicationUrl;
+    }
+
+    private static function isLoopback(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+
+        return $host === 'localhost'
+            || str_ends_with($host, '.localhost')
+            || $host === '::1'
+            || (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && str_starts_with($host, '127.'));
     }
 
     /**

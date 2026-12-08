@@ -102,6 +102,30 @@ class AuthProviderCallbackUrlTest extends TestCase
         $this->assertSame($callback, $this->redirectUri('https://files.example.com'));
     }
 
+    public function test_login_redirect_goes_to_https_like_the_callback(): void
+    {
+        $this->setApplicationUrl('http://files.example.com/');
+
+        $this->assertSame(
+            'https://files.example.com/auth/provider/' . $this->provider->id . '/login?via_application_url=1',
+            $this->loginLocation('http://192.168.1.50:9998')
+        );
+    }
+
+    public function test_loopback_application_url_counts_as_unset(): void
+    {
+        // The setup wizard saves the address setup ran on, often localhost.
+        foreach (['http://localhost:9998', 'http://127.0.0.1:9998', 'http://[::1]:9998'] as $url) {
+            $this->setApplicationUrl($url);
+
+            $this->assertSame(
+                'https://files.example.com/auth/provider/' . $this->provider->uuid . '/callback',
+                $this->redirectUri('https://files.example.com'),
+                $url
+            );
+        }
+    }
+
     public function test_callback_is_https_even_when_the_application_url_is_http(): void
     {
         $this->setApplicationUrl('http://files.example.com:8080/');

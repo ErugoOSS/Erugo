@@ -91,8 +91,8 @@ class ExternalAuthController extends Controller
      * The same login or link route on the Application URL when this request
      * came in through another address, or null when the flow can start here.
      *
-     * The target is always the configured Application URL plus this route, so
-     * it can't point anywhere else. Behind a proxy that doesn't pass on the
+     * The target is always the configured Application URL plus this route,
+     * with https like the callback, so it can't point anywhere else. Behind a proxy that doesn't pass on the
      * original host, the request still looks like another address after the
      * redirect; the marker parameter stops a second redirect so that can't
      * loop.
@@ -124,7 +124,8 @@ class ExternalAuthController extends Controller
         $query = $request->query();
         $query[self::APPLICATION_URL_REDIRECT_MARKER] = '1';
 
-        return $applicationUrl . '/auth/provider/' . $provider->id . '/' . $action . '?' . http_build_query($query);
+        return AuthProviderCallbackUrl::onApplicationUrl('/auth/provider/' . $provider->id . '/' . $action)
+            . '?' . http_build_query($query);
     }
 
     /**
