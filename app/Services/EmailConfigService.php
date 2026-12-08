@@ -57,8 +57,10 @@ class EmailConfigService
     // Symfony Mailer switches to STARTTLS whenever the server offers it, so
     // "None" still tried TLS and failed against relays whose certificate PHP
     // can't verify, such as an internal Exchange or Postfix on port 25
-    // (issue #129). With "None", send plain SMTP as asked.
-    if ($noEncryption) {
+    // (issue #129). With "None" and no credentials, send plain SMTP as asked.
+    // With credentials, keep upgrading when the server offers it, so the
+    // password is not sent in plain text.
+    if ($noEncryption && !($hasUsername && $hasPassword)) {
       $config['auto_tls'] = false;
     }
 
