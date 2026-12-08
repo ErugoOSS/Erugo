@@ -3,11 +3,13 @@
 namespace App\Support;
 
 use App\Models\File;
+use App\Models\LiveshareFile;
 
 /**
  * The files under storage/app/shares that encrypt-existing-files and
  * decrypt-files go through: share files, share zips from before files were
- * kept loose, and thumbnails.
+ * kept loose, and thumbnails. everywhere() adds the same under
+ * storage/app/liveshares, for live shares.
  *
  * Names that are hard links to the same file (a cloned share) come out
  * together, so the file is encrypted or decrypted once and every name keeps
@@ -18,7 +20,6 @@ use App\Models\File;
  * .dec-tmp from erugo-security) are left out, unless a share file of that
  * name exists. A .dec- one holds decrypted content, so those that were left
  * behind by a run that stopped can be removed with staleTemporaryFiles().
- * Live shares are kept elsewhere and are not covered.
  */
 class StoredShareFiles
 {
@@ -30,6 +31,16 @@ class StoredShareFiles
     public function __construct(private ?string $root = null)
     {
         $this->root ??= storage_path('app/shares');
+    }
+
+    /**
+     * Share files and live share files.
+     *
+     * @return list<self>
+     */
+    public static function everywhere(): array
+    {
+        return [new self(), new self(storage_path('app/liveshares'))];
     }
 
     /**
@@ -97,7 +108,8 @@ class StoredShareFiles
         $name = basename($path);
 
         return preg_match(self::TEMPORARY, $name) === 1
-            && !File::where('name', $name)->whereNotNull('share_id')->exists();
+            && !File::where('name', $name)->whereNotNull('share_id')->exists()
+            && !LiveshareFile::where('full_path', $name)->exists();
     }
 
     /** The lock and "failed" files of the thumbnail cache hold nothing. */

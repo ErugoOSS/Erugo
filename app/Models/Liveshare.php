@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\LiveshareInvite;
 use App\Models\LiveshareTag;
+use App\Services\ThumbnailService;
 
 class Liveshare extends Model
 {
@@ -138,15 +139,31 @@ class Liveshare extends Model
     }
 
     /**
+     * Remove the cached thumbnails of one of its files.
+     */
+    public function deleteFileThumbnails(int $fileId): void
+    {
+        $thumbnails = app(ThumbnailService::class);
+        $dir = storage_path('app/liveshares/thumbs/' . $this->id);
+        foreach (array_keys(ThumbnailService::THUMB_SIZES) as $size) {
+            $path = $dir . '/' . $thumbnails->thumbCacheFilename($fileId, $size);
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    /**
      * Delete the liveshare and all associated storage.
      */
     public function deleteWithFiles(): bool
     {
         try {
-            $storagePath = storage_path('app/liveshares/' . $this->id);
-
-            if (is_dir($storagePath)) {
-                $this->deleteDirectory($storagePath);
+            // The files, and the thumbnails made from them.
+            foreach ([storage_path('app/liveshares/' . $this->id), storage_path('app/liveshares/thumbs/' . $this->id)] as $storagePath) {
+                if (is_dir($storagePath)) {
+                    $this->deleteDirectory($storagePath);
+                }
             }
 
             return $this->delete();

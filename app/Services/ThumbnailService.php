@@ -326,7 +326,7 @@ class ThumbnailService
             try {
                 if ($source && StorageEncryption::isEncrypted($source)) {
                     $workDir = $this->makeWorkDir();
-                    $source = $workDir ? $this->decryptInto($source, $file, $workDir) : null;
+                    $source = $workDir ? $this->decryptInto($source, $file->name, ['file_id' => $file->id], $workDir) : null;
                     if (!$source) {
                         // No key, or not readable with it. Not the file's fault.
                         return null;
@@ -399,10 +399,51 @@ class ThumbnailService
     }
 
     /**
+     * Make the thumbnail of a stored file that isn't in a share (a liveshare
+     * file) at $thumbPath. True if it was made.
+     *
+     * As for shareFileThumbnail: a source encrypted at rest is decrypted into
+     * a work folder first, and the thumbnail is encrypted when its source is
+     * or encryption is on. With encryption on, a plain source is copied into
+     * the work folder through StorageEncryption::openStream, so a file that
+     * gets encrypted meanwhile is still read right.
+     */
+    public function storedFileThumbnail(string $sourcePath, string $thumbPath, string $mimeType, string $filename, int $width = 200): bool
+    {
+        if (!$this->canGenerateThumbnail($mimeType, $filename)) {
+            return false;
+        }
+
+        $encryption = app(StorageEncryption::class);
+        if (!StorageEncryption::isEncrypted($sourcePath) && !$encryption->isEnabled()) {
+            return $this->generateThumbnailFromPath($sourcePath, $thumbPath, $mimeType, $filename, $width);
+        }
+
+        $workDir = $this->makeWorkDir();
+        if (!$workDir) {
+            return false;
+        }
+
+        try {
+            $source = $this->decryptInto($sourcePath, $filename, ['path' => $sourcePath], $workDir);
+            if (!$source) {
+                return false;
+            }
+
+            $output = $workDir . '/thumb.webp';
+
+            return $this->generateThumbnailFromPath($source, $output, $mimeType, $filename, $width)
+                && $this->storeEncryptedThumbnail($output, $thumbPath);
+        } finally {
+            $this->removeWorkDir($workDir);
+        }
+    }
+
+    /**
      * A cached thumbnail's path, or null if it is encrypted and there is no
      * key to read it with.
      */
-    private function readableThumbnail(string $thumbPath): ?string
+    public function readableThumbnail(string $thumbPath): ?string
     {
         if (StorageEncryption::isEncrypted($thumbPath) && !app(StorageEncryption::class)->hasKey()) {
             return null;
@@ -441,9 +482,9 @@ class ThumbnailService
      *
      * @param iterable<string> $chunks
      */
-    private function writeIntoWorkDir(string $workDir, File $file, iterable $chunks): ?string
+    private function writeIntoWorkDir(string $workDir, string $filename, array $context, iterable $chunks): ?string
     {
-        $extension = preg_replace('/[^A-Za-z0-9]/', '', pathinfo($file->name, PATHINFO_EXTENSION));
+        $extension = preg_replace('/[^A-Za-z0-9]/', '', pathinfo($filename, PATHINFO_EXTENSION));
         $path = $workDir . '/source' . ($extension !== '' ? '.' . $extension : '');
 
         $out = @fopen($path, 'xb');
@@ -459,7 +500,7 @@ class ThumbnailService
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('Could not decrypt a share file for its thumbnail', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+            Log::warning('Could not decrypt a stored file for its thumbnail', $context + ['error' => $e->getMessage()]);
             return null;
         } finally {
             fclose($out);
@@ -468,26 +509,41 @@ class ThumbnailService
         return $path;
     }
 
-    /** Decrypt a share file encrypted at rest into the work folder. */
-    private function decryptInto(string $path, File $file, string $workDir): ?string
+    /**
+     * Copy the content of a stored file into the work folder, decrypted if
+     * it is encrypted at rest. Plain or encrypted is decided when the file
+     * is opened.
+     */
+    private function decryptInto(string $path, string $filename, array $context, string $workDir): ?string
     {
         $encryption = app(StorageEncryption::class);
-        if (!$encryption->hasKey()) {
-            Log::warning('Share file is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['file_id' => $file->id]);
+        if (StorageEncryption::isEncrypted($path) && !$encryption->hasKey()) {
+            Log::warning('Stored file is encrypted but STORAGE_ENCRYPTION_KEY is not set', $context);
             return null;
         }
 
         try {
-            $reader = $encryption->open($path);
+            $in = $encryption->openStream($path);
         } catch (\Throwable $e) {
-            Log::warning('Could not decrypt a share file for its thumbnail', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+            Log::warning('Could not decrypt a stored file for its thumbnail', $context + ['error' => $e->getMessage()]);
             return null;
         }
 
         try {
-            return $this->writeIntoWorkDir($workDir, $file, $reader->chunks(0, $reader->size()));
+            return $this->writeIntoWorkDir($workDir, $filename, $context, (static function () use ($in) {
+                while (!feof($in)) {
+                    $bytes = fread($in, StorageEncryption::CHUNK_SIZE);
+                    if ($bytes === false) {
+                        throw new \RuntimeException('Read failed');
+                    }
+                    if ($bytes === '') {
+                        break;
+                    }
+                    yield $bytes;
+                }
+            })());
         } finally {
-            $reader->close();
+            fclose($in);
         }
     }
 
@@ -511,7 +567,7 @@ class ThumbnailService
             return null;
         }
 
-        return $entry ? $this->writeIntoWorkDir($workDir, $file, $zip->stream($entry)) : null;
+        return $entry ? $this->writeIntoWorkDir($workDir, $file->name, ['file_id' => $file->id], $zip->stream($entry)) : null;
     }
 
     /** Encrypt a thumbnail made in a temp file and move it into the cache. */

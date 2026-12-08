@@ -8,8 +8,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Moving finished uploads into a share's folder, for the web and app
- * controllers.
+ * Moving finished uploads into a share's or a live share's folder, for the
+ * web and app controllers.
  *
  * A stored file that starts with the StorageEncryption magic is taken to be
  * encrypted by this server. An upload that starts with it is wrapped on its

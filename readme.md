@@ -75,11 +75,11 @@ Erugo can encrypt shared files on disk, so that a copy of the storage volume or 
 
 > **Losing the key means losing every encrypted file.** Keep a copy of it somewhere other than the server and its backups. Changing the key is the same as losing it.
 
-Each file is encrypted with XChaCha20-Poly1305 (libsodium) in authenticated 1 MiB chunks, shortly after its share is created. Tampering, truncation and a wrong key are detected. Downloads, resumed downloads and zips of several files are decrypted as they are sent. Encrypted and plain files can sit side by side, so turning encryption on or off never breaks existing shares. Thumbnails are encrypted too.
+Each file is encrypted with XChaCha20-Poly1305 (libsodium) in authenticated 1 MiB chunks, shortly after its share is created or it is added to a live share. Tampering, truncation and a wrong key are detected. Downloads, resumed downloads and zips of several files are decrypted as they are sent. Encrypted and plain files can sit side by side, so turning encryption on or off never breaks existing shares. Thumbnails are encrypted too.
 
 To stop encrypting: untick the setting, run `docker compose exec -u erugo app php artisan decrypt-files`, and only then remove the key. Without the key, encrypted files can't be downloaded and an upload that looks like an Erugo-encrypted file is refused.
 
-Not covered: the database (share names, file names, users, settings), uploads still in progress (`storage/app/uploads`, until the share is created), the short time between a share being created and its files being encrypted, and live shares.
+Not covered: the database (share names, file names, users, settings), uploads still in progress (`storage/app/uploads`, until the share is created), and the short time between a share being created, or files being added to a live share, and the files being encrypted.
 
 ## Screenshots
 

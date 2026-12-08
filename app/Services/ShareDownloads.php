@@ -140,16 +140,43 @@ class ShareDownloads
     }
 
     /**
+     * One stored file that isn't in a share (a liveshare file), sent as
+     * itself. Range works whether or not it is encrypted at rest. Null,
+     * logged, if it is encrypted and there is no key to read it with.
+     *
+     * @param string $path Already checked by the caller.
+     */
+    public function looseFileResponse(Request $request, string $path, string $name, ?string $type): ?Response
+    {
+        if (!$this->readable($path)) {
+            return null;
+        }
+
+        if (StorageEncryption::isEncrypted($path)) {
+            clearstatcache(true, $path);
+            $etag = '"' . sha1('file:' . $path . ':' . filesize($path) . ':' . filemtime($path)) . '"';
+
+            return $this->encryptedFileResponse($request, $path, $name, $type, $etag);
+        }
+
+        return response()->download($path, $name, ['Content-Type' => $type]);
+    }
+
+    /**
      * A zip of files that have no stored CRC32 (liveshare files), written as
-     * it is sent. Each is hashed on its way out, so it can't resume.
+     * it is sent. Each is hashed on its way out, so it can't resume. Null,
+     * logged, if one of them is encrypted at rest and there is no key.
      *
      * @param list<array{path:string,name:string,mtime?:int}> $items Paths already checked by the caller.
      */
-    public function looseZipResponse(Request $request, array $items, string $zipName): Response
+    public function looseZipResponse(Request $request, array $items, string $zipName): ?Response
     {
         $entries = [];
         $names = [];
         foreach ($items as $item) {
+            if (!$this->readable($item['path'])) {
+                return null;
+            }
             $entries[] = [
                 'name' => $this->uniqueName('', $this->safeSegment($item['name']), $names),
                 'crc' => null,
@@ -271,7 +298,7 @@ class ShareDownloads
     private function readable(string $path): bool
     {
         if (StorageEncryption::isEncrypted($path) && !$this->encryption->hasKey()) {
-            Log::error('Share file is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['path' => $path]);
+            Log::error('Stored file is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['path' => $path]);
             return false;
         }
 

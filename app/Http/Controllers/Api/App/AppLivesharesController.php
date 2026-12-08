@@ -22,6 +22,9 @@ use App\Services\SettingsService;
 use App\Support\Liveshares;
 use App\Services\ThumbnailService;
 use App\Services\AutoTaggingService;
+use App\Services\ShareDownloads;
+use App\Http\Controllers\Concerns\MovesUploadsIntoShares;
+use App\Jobs\EncryptLiveshareFiles;
 use App\Haikunator;
 use App\Services\PatternGenerator;
 use App\Utils\FileHelper;
@@ -30,6 +33,8 @@ use App\Jobs\sendEmail;
 
 class AppLivesharesController extends Controller
 {
+    use MovesUploadsIntoShares;
+
     private ThumbnailService $thumbnailService;
     private AutoTaggingService $autoTaggingService;
 
@@ -942,6 +947,14 @@ class AppLivesharesController extends Controller
             ], 400);
         }
 
+        if ($refused = $this->refusedUpload($uploadedFiles)) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'FILE_REFUSED',
+                'message' => $this->refusedUploadMessage($refused)
+            ], 422);
+        }
+
         // Create the liveshare storage directory
         $completePath = storage_path('app/liveshares/' . $liveshare->id);
         if (!file_exists($completePath)) {
@@ -968,13 +981,7 @@ class AppLivesharesController extends Controller
             }
 
             // Move file from temp to liveshare storage
-            if (file_exists($sourcePath)) {
-                if (copy($sourcePath, $destFile)) {
-                    unlink($sourcePath);
-                } else {
-                    rename($sourcePath, $destFile);
-                }
-            }
+            $this->moveUploadIntoShare($sourcePath, $destFile);
 
             // Clean up tusd .info file
             $infoPath = $sourcePath . '.info';
@@ -1025,6 +1032,10 @@ class AppLivesharesController extends Controller
 
         // Recalculate stats
         $liveshare->recalculateStats();
+
+        // Encrypt the new files in the background if encryption is on.
+        // They are tagged above while they are still plain.
+        EncryptLiveshareFiles::afterFilesAdded($liveshare->id);
 
         return response()->json([
             'status' => 'success',
@@ -1085,6 +1096,7 @@ class AppLivesharesController extends Controller
         if ($realBase && $realFile && str_starts_with($realFile, $realBase . '/') && file_exists($realFile)) {
             unlink($realFile);
         }
+        $liveshare->deleteFileThumbnails($file->id);
 
         $file->delete();
         $liveshare->recalculateStats();
@@ -1147,11 +1159,16 @@ class AppLivesharesController extends Controller
             ], 404);
         }
 
-        return response()->download(
+        return app(ShareDownloads::class)->looseFileResponse(
+            $request,
             $realFile,
             $this->sanitizeDownloadFilename($file->original_name),
-            ['Content-Type' => $file->type]
-        );
+            $file->type
+        ) ?? response()->json([
+            'status' => 'error',
+            'code' => 'LIVESHARE_FILE_NOT_FOUND',
+            'message' => 'File not found on disk'
+        ], 404);
     }
 
     /**
@@ -1241,11 +1258,16 @@ class AppLivesharesController extends Controller
                 ], 404);
             }
 
-            return response()->download(
+            return app(ShareDownloads::class)->looseFileResponse(
+                $request,
                 $realFile,
                 $this->sanitizeDownloadFilename($file->original_name),
-                ['Content-Type' => $file->type]
-            );
+                $file->type
+            ) ?? response()->json([
+                'status' => 'error',
+                'code' => 'LIVESHARE_FILE_NOT_FOUND',
+                'message' => 'File not found on disk'
+            ], 404);
         }
 
         // Multiple files -- a zip written as it is sent, nothing built on disk
@@ -1277,7 +1299,12 @@ class AppLivesharesController extends Controller
 
         $downloadName = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $liveshare->name) . '.zip';
 
-        return app(\App\Services\ShareDownloads::class)->looseZipResponse($request, $items, $downloadName);
+        return app(ShareDownloads::class)->looseZipResponse($request, $items, $downloadName)
+            ?? response()->json([
+                'status' => 'error',
+                'code' => 'LIVESHARE_FILE_NOT_FOUND',
+                'message' => 'No files could be added to the archive'
+            ], 400);
     }
 
     /**
@@ -1336,7 +1363,8 @@ class AppLivesharesController extends Controller
         $thumbCacheDir = storage_path('app/liveshares/thumbs/' . $liveshare->id);
         $thumbPath = $thumbCacheDir . '/' . $this->thumbnailService->thumbCacheFilename($file->id, $size);
 
-        if (file_exists($thumbPath)) {
+        // One that is encrypted and can't be read without a key is made again.
+        if (file_exists($thumbPath) && $this->thumbnailService->readableThumbnail($thumbPath)) {
             return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
@@ -1360,7 +1388,7 @@ class AppLivesharesController extends Controller
         }
 
         // Generate the thumbnail
-        if ($this->thumbnailService->generateThumbnailFromPath($realSource, $thumbPath, $file->type, $file->name, $width)) {
+        if ($this->thumbnailService->storedFileThumbnail($realSource, $thumbPath, $file->type, $file->name, $width)) {
             return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
@@ -2467,7 +2495,7 @@ class AppLivesharesController extends Controller
         $thumbCacheDir = storage_path('app/liveshares/thumbs/' . $liveshare->id);
         $thumbPath = $thumbCacheDir . '/' . $file->id . '.webp';
 
-        if (file_exists($thumbPath)) {
+        if (file_exists($thumbPath) && $this->thumbnailService->readableThumbnail($thumbPath)) {
             return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
@@ -2491,7 +2519,7 @@ class AppLivesharesController extends Controller
         }
 
         // Generate the thumbnail
-        if ($this->thumbnailService->generateThumbnailFromPath($realSource, $thumbPath, $file->type, $file->name)) {
+        if ($this->thumbnailService->storedFileThumbnail($realSource, $thumbPath, $file->type, $file->name)) {
             return $this->thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
