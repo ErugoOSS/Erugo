@@ -159,6 +159,8 @@ class AppSettingsController extends Controller
      *
      * The password is only changed when a new one is sent. The mask, an empty
      * value or null all leave it alone, and clear_smtp_password removes it.
+     * The Microsoft 365 client secret works the same way, with
+     * clear_mail_graph_client_secret.
      */
     public function updateSmtp(UpdateSmtpSettingsRequest $request): JsonResponse
     {
@@ -166,6 +168,8 @@ class AppSettingsController extends Controller
 
         $clearPassword = !empty($data['clear_smtp_password']);
         unset($data['clear_smtp_password']);
+        $clearGraphSecret = !empty($data['clear_mail_graph_client_secret']);
+        unset($data['clear_mail_graph_client_secret']);
 
         $data = $this->withoutUnchangedSecrets($data);
 
@@ -179,6 +183,9 @@ class AppSettingsController extends Controller
 
         if ($clearPassword) {
             $data['smtp_password'] = '';
+        }
+        if ($clearGraphSecret) {
+            $data['mail_graph_client_secret'] = '';
         }
 
         $this->settingsRepository->updateGroup('system.smtp', $data);

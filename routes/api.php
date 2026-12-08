@@ -9,6 +9,7 @@ use App\Http\Middleware\AdminMiddleware as Admin;
 use App\Http\Middleware\NoUsersMiddleware as NoUsers;
 use App\Http\Middleware\EnsureLivesharesAvailable as LivesharesAvailable;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\MailTestController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\BackgroundsController;
 use App\Services\SettingsService;
@@ -144,6 +145,8 @@ Route::group([], function ($router) {
         //pro app licence: what the last fetch from erugo.app came back with, and fetch again now
         Route::get('/licence-status', [SettingsController::class, 'licenceStatus'])->name('settings.licenceStatus');
         Route::post('/licence-refresh', [SettingsController::class, 'refreshLicence'])->middleware('throttle:10,1')->name('settings.refreshLicence');
+        //send a test email with the saved mail settings to the admin
+        Route::post('/test-email', [MailTestController::class, 'send'])->middleware('throttle:10,1')->name('settings.testEmail');
         //list background images
         Route::get('/backgrounds', [BackgroundsController::class, 'list'])->name('backgrounds.list');
         //upload a background image

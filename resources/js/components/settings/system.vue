@@ -37,7 +37,8 @@ import {
   deleteBackup,
   getProxyStatus,
   getLicenceStatus,
-  refreshLicence
+  refreshLicence,
+  sendTestEmail
 } from '../../api'
 import HelpTip from '../helpTip.vue'
 
@@ -85,6 +86,11 @@ const settings = ref({
   smtp_password: '',
   smtp_sender_name: '',
   smtp_sender_address: '',
+  mail_transport: 'smtp',
+  mail_graph_tenant_id: '',
+  mail_graph_client_id: '',
+  mail_graph_client_secret: '',
+  mail_graph_sender: '',
   login_page_mode: 'all',
   self_registration_enabled: false,
   self_registration_allow_any_domain: true,
@@ -478,6 +484,28 @@ const trustDetectedProxy = () => {
 
   settings.value.trusted_proxies = existing.join(',')
 }
+
+// The "Send test email" button. It uses the saved settings, so it says
+// nothing about changes that haven't been saved yet.
+const testEmail = ref({ sending: false, ok: null, summary: '', detail: '' })
+
+const handleSendTestEmail = async () => {
+  testEmail.value = { sending: true, ok: null, summary: '', detail: '' }
+  try {
+    const data = await sendTestEmail()
+    const summary = t.value('settings.system.mail_test.sent', { email: data.to })
+    testEmail.value = { sending: false, ok: true, summary, detail: '' }
+    toast.success(summary)
+  } catch (error) {
+    const key = error.code ? 'settings.system.mail_test.errors.' + error.code : null
+    const translated = key ? t.value(key) : ''
+    const summary = translated && translated !== key ? translated : t.value('settings.system.mail_test.failed')
+    testEmail.value = { sending: false, ok: false, summary, detail: error.message || '' }
+    toast.error(summary)
+  }
+}
+
+const usesMicrosoftGraph = computed(() => settings.value.mail_transport === 'microsoft_graph')
 
 // Secret settings (the server marks them with is_set) never come down with a
 // value. We only send one back if the admin typed a new value or asked to
@@ -1133,7 +1161,49 @@ const handleDeleteAuthProvider = async (id) => {
                 <!-- Hidden decoy fields to prevent browser password save prompts -->
                 <input type="text" name="prevent_autofill_1" style="display:none" tabindex="-1" autocomplete="off" />
                 <input type="password" name="prevent_autofill_2" style="display:none" tabindex="-1" autocomplete="off" />
-                
+
+                <div class="setting-group-body-item">
+                  <label for="mail_transport">{{ $t('settings.system.mail_transport') }}</label>
+                  <select id="mail_transport" v-model="settings.mail_transport">
+                    <option value="smtp">{{ $t('settings.system.mail_transport_smtp') }}</option>
+                    <option value="microsoft_graph">{{ $t('settings.system.mail_transport_microsoft_graph') }}</option>
+                  </select>
+                </div>
+
+                <template v-if="usesMicrosoftGraph">
+                <div class="setting-group-body-item">
+                  <label for="mail_graph_tenant_id">{{ $t('settings.system.mail_graph_tenant_id') }}</label>
+                  <input type="text" id="mail_graph_tenant_id" v-model="settings.mail_graph_tenant_id" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000" />
+                </div>
+                <div class="setting-group-body-item">
+                  <label for="mail_graph_client_id">{{ $t('settings.system.mail_graph_client_id') }}</label>
+                  <input type="text" id="mail_graph_client_id" v-model="settings.mail_graph_client_id" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000" />
+                </div>
+                <div class="setting-group-body-item">
+                  <label for="mail_graph_client_secret">{{ $t('settings.system.mail_graph_client_secret') }}</label>
+                  <input
+                    type="password"
+                    id="mail_graph_client_secret"
+                    v-model="settings.mail_graph_client_secret"
+                    autocomplete="new-password"
+                    :placeholder="secretPlaceholder(secretSettings.mail_graph_client_secret?.isSet && !secretSettings.mail_graph_client_secret?.clear)"
+                    :disabled="secretSettings.mail_graph_client_secret?.clear"
+                  />
+                  <p class="help-text" v-if="secretSettings.mail_graph_client_secret?.isSet">
+                    <template v-if="secretSettings.mail_graph_client_secret.clear">
+                      {{ $t('settings.system.mail_graph_client_secret_will_be_removed') }}
+                      <a href="#" @click.prevent="toggleClearSecret('mail_graph_client_secret')">{{ $t('settings.system.secret_keep') }}</a>
+                    </template>
+                    <a v-else href="#" @click.prevent="toggleClearSecret('mail_graph_client_secret')">{{ $t('settings.system.mail_graph_client_secret_remove') }}</a>
+                  </p>
+                </div>
+                <div class="setting-group-body-item">
+                  <label for="mail_graph_sender">{{ $t('settings.system.mail_graph_sender') }}</label>
+                  <input type="email" id="mail_graph_sender" v-model="settings.mail_graph_sender" autocomplete="off" placeholder="noreply@contoso.com" />
+                </div>
+                </template>
+
+                <template v-else>
                 <div class="setting-group-body-item">
                   <label for="smtp_host">{{ $t('settings.system.smtp_host') }}</label>
                   <input type="text" id="smtp_host" v-model="settings.smtp_host" />
@@ -1172,6 +1242,10 @@ const handleDeleteAuthProvider = async (id) => {
                     <a v-else href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_remove') }}</a>
                   </p>
                 </div>
+                </template>
+
+                <!-- Microsoft 365 shows the mailbox's own display name, so these are SMTP only. -->
+                <template v-if="!usesMicrosoftGraph">
                 <div class="setting-group-body-item">
                   <label for="smtp_sender_name">{{ $t('settings.system.smtp_sender_name') }}</label>
                   <input type="text" id="smtp_sender_name" v-model="settings.smtp_sender_name" />
@@ -1180,11 +1254,54 @@ const handleDeleteAuthProvider = async (id) => {
                   <label for="smtp_sender_address">{{ $t('settings.system.smtp_sender_address') }}</label>
                   <input type="text" id="smtp_sender_address" v-model="settings.smtp_sender_address" />
                 </div>
+                </template>
+
+                <div class="setting-group-body-item mail-test">
+                  <button type="button" class="mail-test-button" :disabled="testEmail.sending" @click="handleSendTestEmail">
+                    <Loader2 v-if="testEmail.sending" class="spinner" />
+                    <Send v-else />
+                    {{ testEmail.sending ? $t('settings.system.mail_test.sending') : $t('settings.system.mail_test.button') }}
+                  </button>
+                  <p class="help-text">{{ $t('settings.system.mail_test.description') }}</p>
+                  <div
+                    v-if="testEmail.ok !== null"
+                    class="mail-test-result"
+                    :class="testEmail.ok ? 'is-ok' : 'is-error'"
+                    role="status"
+                  >
+                    <p>{{ testEmail.summary }}</p>
+                    <p v-if="testEmail.detail" class="mail-test-detail">{{ testEmail.detail }}</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
           <div class="d-none d-md-block col ps-0">
             <div class="section-help">
+              <h6>{{ $t('settings.system.mail_transport') }}</h6>
+              <p>{{ $t('settings.system.mail_transport_description') }}</p>
+
+              <template v-if="usesMicrosoftGraph">
+              <p>
+                <a href="https://github.com/ErugoOSS/Erugo/blob/main/docs/microsoft_365_mail.md" target="_blank" rel="noopener noreferrer">
+                  {{ $t('settings.system.mail_graph_setup_guide') }}
+                </a>
+              </p>
+
+              <h6>{{ $t('settings.system.mail_graph_tenant_id') }}</h6>
+              <p>{{ $t('settings.system.mail_graph_tenant_id_description') }}</p>
+
+              <h6>{{ $t('settings.system.mail_graph_client_id') }}</h6>
+              <p>{{ $t('settings.system.mail_graph_client_id_description') }}</p>
+
+              <h6>{{ $t('settings.system.mail_graph_client_secret') }}</h6>
+              <p>{{ $t('settings.system.mail_graph_client_secret_description') }}</p>
+
+              <h6>{{ $t('settings.system.mail_graph_sender') }}</h6>
+              <p>{{ $t('settings.system.mail_graph_sender_description') }}</p>
+              </template>
+
+              <template v-else>
               <h6>{{ $t('settings.system.smtp_host') }}</h6>
               <p>{{ $t('settings.system.smtp_host_description') }}</p>
 
@@ -1205,6 +1322,7 @@ const handleDeleteAuthProvider = async (id) => {
 
               <h6>{{ $t('settings.system.smtp_sender_address') }}</h6>
               <p>{{ $t('settings.system.smtp_sender_address_description') }}</p>
+              </template>
             </div>
           </div>
         </div>
@@ -1726,6 +1844,45 @@ const handleDeleteAuthProvider = async (id) => {
 </template>
 
 <style scoped lang="scss">
+.mail-test {
+  .mail-test-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .mail-test-result {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    border-left: 4px solid currentColor;
+
+    p {
+      margin: 0;
+    }
+
+    &.is-ok {
+      color: var(--success-color, #198754);
+    }
+
+    &.is-error {
+      color: var(--danger-color, #dc3545);
+    }
+
+    .mail-test-detail {
+      margin-top: 0.25rem;
+      font-size: 0.85em;
+      opacity: 0.85;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 .proxy-warning {
   display: flex;
   gap: 8px;
