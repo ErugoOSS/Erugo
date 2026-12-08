@@ -175,6 +175,8 @@ class ShareLinkAddressTest extends TestCase
             'fragment' => ['https://files.example.com/#top'],
             'credentials' => ['https://user:secret@files.example.com'],
             'space' => ['https://files example.com'],
+            'non-ASCII host' => ['https://bücher.example'],
+            'underscore in host' => ['https://files_box.lan'],
             'too long' => ['https://files.example.com/' . str_repeat('a', 250)],
         ];
     }
@@ -195,6 +197,15 @@ class ShareLinkAddressTest extends TestCase
     public function test_invalid_addresses_are_rejected_on_the_app_api(string $value): void
     {
         $this->putJson('/api/app/v1/settings/shares', ['share_url_base' => $value], $this->bearer($this->admin))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('share_url_base');
+
+        $this->assertSame('', $this->stored());
+    }
+
+    public function test_a_non_text_value_is_a_validation_error_on_the_app_api(): void
+    {
+        $this->putJson('/api/app/v1/settings/shares', ['share_url_base' => ['https://files.example.com']], $this->bearer($this->admin))
             ->assertStatus(422)
             ->assertJsonValidationErrors('share_url_base');
 
