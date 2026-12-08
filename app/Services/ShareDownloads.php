@@ -26,6 +26,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ShareDownloads
 {
+    public function __construct(private StorageEncryption $encryption)
+    {
+    }
+
     /**
      * Decide what to send for these files of a share. Returns null if any of
      * them can't be found on disk or in the share's old zip.
@@ -52,7 +56,7 @@ class ShareDownloads
             $file = $files[0];
             $path = PathGuard::singleShareFile($folder, $file->full_path, $file->name);
             if ($path) {
-                return $this->filePlan($path, $this->downloadName($file->display_name));
+                return $this->readable($path) ? $this->filePlan($path, $this->downloadName($file->display_name), $file->type) : null;
             }
 
             return $zipPath ? $this->zippedFilePlan($zipPath, $file) : null;
@@ -62,7 +66,7 @@ class ShareDownloads
 
         // The whole of a share that is still zipped: the zip is already there.
         if ($zipPath && $files->count() === $share->files->count()) {
-            return $this->filePlan($zipPath, $zipName);
+            return $this->readable($zipPath) ? $this->filePlan($zipPath, $zipName, 'application/zip') : null;
         }
 
         $archive = $zipPath ? new \ZipArchive() : null;
@@ -80,10 +84,12 @@ class ShareDownloads
 
             $path = PathGuard::singleShareFile($folder, $file->full_path, $file->name);
             if ($path) {
-                $size = filesize($path);
-                $entry += [
-                    'path' => $path,
-                    'size' => $size,
+                if (!$this->readable($path)) {
+                    return null;
+                }
+                $stored = $this->storedEntry($path);
+                $size = $stored['size'];
+                $entry += $stored + [
                     // A CRC32 that was worked out for a file of another size
                     // isn't this file's.
                     'crc' => $file->crc32 !== null && $size === (int) $file->size ? (int) $file->crc32 : null,
@@ -127,11 +133,9 @@ class ShareDownloads
         foreach ($items as $item) {
             $entries[] = [
                 'name' => $this->uniqueName('', $this->safeSegment($item['name']), $names),
-                'path' => $item['path'],
-                'size' => filesize($item['path']),
                 'crc' => null,
                 'mtime' => $item['mtime'] ?? 0,
-            ];
+            ] + $this->storedEntry($item['path']);
         }
 
         $zip = new StoredZip($entries);
@@ -139,19 +143,121 @@ class ShareDownloads
         return $this->zipResponse($request, $zip, [], $zipName, '"' . $zip->fingerprint() . '"');
     }
 
-    /** A file on disk, sent as it is. Symfony's file response handles Range. */
-    private function filePlan(string $path, string $name): array
+    /**
+     * A file on disk, sent as it is. Symfony's file response handles Range
+     * for a plain file; one encrypted at rest is decrypted on the way out.
+     */
+    private function filePlan(string $path, string $name, ?string $type = null): array
     {
         return [
             'key' => 'file:' . $path . ':' . filesize($path) . ':' . filemtime($path),
             'name' => $name,
-            'respond' => static function (Request $request, string $etag) use ($path, $name) {
+            'respond' => function (Request $request, string $etag) use ($path, $name, $type) {
+                if (StorageEncryption::isEncrypted($path)) {
+                    return $this->encryptedFileResponse($request, $path, $name, $type, $etag);
+                }
+
                 $response = response()->download($path, $name);
                 $response->headers->set('ETag', $etag);
 
                 return $response;
             },
         ];
+    }
+
+    /**
+     * A file encrypted at rest, decrypted as it is sent. Answers a single
+     * Range the way the file response does for a plain file: only when
+     * If-Range is absent or names this download.
+     */
+    private function encryptedFileResponse(Request $request, string $path, string $name, ?string $type, string $etag): Response
+    {
+        $reader = $this->encryption->open($path);
+        $size = $reader->size();
+        $start = 0;
+        $end = $size - 1;
+        $status = 200;
+
+        $ifRange = $request->headers->get('If-Range');
+        if ($size > 0 && ($ifRange === null || $ifRange === $etag)) {
+            $range = DownloadResume::range($request, $size);
+            if ($range === false) {
+                $reader->close();
+                return response('', 416, ['Content-Range' => 'bytes */' . $size]);
+            }
+            if ($range !== null) {
+                [$start, $end] = $range;
+                $status = 206;
+            }
+        }
+
+        $headers = [
+            'Content-Type' => $type ?: 'application/octet-stream',
+            'Content-Length' => $end - $start + 1,
+            'Accept-Ranges' => 'bytes',
+            'ETag' => $etag,
+            'X-Accel-Buffering' => 'no',
+        ];
+        if ($status === 206) {
+            $headers['Content-Range'] = 'bytes ' . $start . '-' . $end . '/' . $size;
+        }
+
+        $response = response()->streamDownload(function () use ($reader, $start, $end) {
+            @set_time_limit(0);
+
+            try {
+                foreach ($reader->chunks($start, $end - $start + 1) as $bytes) {
+                    echo $bytes;
+                    flush();
+                    if (connection_aborted() === 1) {
+                        break;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Stop short, as a zip does: the browser fails the download.
+                Log::error('File download stopped: ' . $e->getMessage());
+            } finally {
+                $reader->close();
+            }
+        }, $name, $headers);
+
+        $response->setStatusCode($status);
+
+        return $response;
+    }
+
+    /**
+     * How StoredZip reads a file of a share: from its path when it is plain,
+     * through a decrypting stream when it is encrypted at rest. The size is
+     * the size of the content either way.
+     *
+     * @return array{size:int,path?:string,open?:\Closure,seekable?:bool}
+     */
+    private function storedEntry(string $path): array
+    {
+        if (!StorageEncryption::isEncrypted($path)) {
+            return ['path' => $path, 'size' => StorageEncryption::plainSize($path)];
+        }
+
+        return [
+            'open' => fn () => $this->encryption->openStream($path),
+            'seekable' => true,
+            'size' => StorageEncryption::plainSize($path),
+        ];
+    }
+
+    /**
+     * False, and logged, for a file encrypted at rest that can't be read
+     * because no STORAGE_ENCRYPTION_KEY is set.
+     */
+    private function readable(string $path): bool
+    {
+        if (StorageEncryption::isEncrypted($path) && !$this->encryption->hasKey()) {
+            Log::error('Share file is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['path' => $path]);
+            return false;
+        }
+
+        return true;
     }
 
     /** One file read out of a share's old zip. It can't resume. */
