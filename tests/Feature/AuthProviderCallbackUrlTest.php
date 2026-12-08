@@ -186,7 +186,7 @@ class AuthProviderCallbackUrlTest extends TestCase
         // Sent here from another address: the sign-in there doesn't carry over.
         $this->get('https://files.example.com/auth/provider/' . $this->provider->id . '/link?via_application_url=1')
             ->assertRedirect('/')
-            ->assertSessionHas('error', 'Sign in at https://files.example.com to link accounts.')
+            ->assertSessionHas('error', 'Sign in at https://files.example.com, then link the account again in your profile.')
             ->assertSessionHas('error_key', 'auth.sign_in_here_to_link_accounts');
 
         // Opened here directly: the generic message as before.

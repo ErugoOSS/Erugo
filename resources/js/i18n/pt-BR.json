@@ -58,6 +58,7 @@
     "or": "Ou",
     "use_email": "Entrar com e-mail",
     "sign_in_with_provider": "Entrar com {name}",
+    "sign_in_here_to_link_accounts": "Entre em {url} e associe a conta novamente no seu perfil.",
     "password": "Senha",
     "password_change_required": "Altere sua senha para continuar.",
     "password_reset_email_sent": "E-mail de redefinição da senha enviado",

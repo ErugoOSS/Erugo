@@ -58,6 +58,7 @@
     "or": "Oppure",
     "use_email": "Accedi con email",
     "sign_in_with_provider": "Accedi con {name}",
+    "sign_in_here_to_link_accounts": "Accedi da {url}, poi collega di nuovo l'account nel tuo profilo.",
     "password": "Password",
     "password_reset_email_sent": "Email per reimpostare la password inviata",
     "password_reset_successfully": "Password reimpostata",
