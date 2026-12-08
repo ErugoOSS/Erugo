@@ -108,6 +108,25 @@ class CaptchaTest extends TestCase
         $this->assertTrue($altcha->verify($this->solve($challenge)));
     }
 
+    public function test_altcha_digits_cannot_move_from_the_number_into_the_expiry(): void
+    {
+        $this->useAltcha();
+        $altcha = app(Altcha::class);
+
+        do {
+            $challenge = $altcha->createChallenge();
+            $payload = json_decode(base64_decode($this->solve($challenge)), true);
+            $digits = (string) $payload['number'];
+        } while (strlen($digits) < 2 || $digits[1] === '0');
+
+        $shifted = $this->solve($challenge, [
+            'salt' => $challenge['salt'] . $digits[0],
+            'number' => (int) substr($digits, 1),
+        ]);
+
+        $this->assertFalse($altcha->verify($shifted));
+    }
+
     public function test_the_other_forms_are_protected(): void
     {
         $this->useAltcha();

@@ -80,7 +80,15 @@ class Altcha
             return false;
         }
 
-        if (!preg_match('/\?expires=(\d+)$/', $salt, $matches) || (int) $matches[1] < $now) {
+        // The salt has one exact shape. The hash is over salt and number joined
+        // together, so a looser one would let digits move from the number into
+        // the expiry and keep the same hash.
+        if (!preg_match('/^[0-9a-f]{24}\?expires=(\d{10})$/D', $salt, $matches)) {
+            return false;
+        }
+
+        $expires = (int) $matches[1];
+        if ($expires < $now || $expires > $now + self::TTL) {
             return false;
         }
 
@@ -90,7 +98,7 @@ class Altcha
         }
 
         // Single use: the first request to record the challenge wins.
-        return Cache::add('altcha:used:' . $challenge, true, max(1, (int) $matches[1] - $now));
+        return Cache::add('altcha:used:' . $challenge, true, max(1, $expires - $now));
     }
 
     private function sign(string $challenge): string
