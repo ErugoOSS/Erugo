@@ -119,6 +119,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Encryption of stored files
+    |--------------------------------------------------------------------------
+    |
+    | 32 random bytes, base64 encoded (php artisan generate-storage-key).
+    | Never stored by Erugo. See App\Services\StorageEncryption.
+    |
+    */
+
+    'storage_encryption_key' => env('STORAGE_ENCRYPTION_KEY'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Maintenance Mode Driver
     |--------------------------------------------------------------------------
     |

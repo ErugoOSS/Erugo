@@ -98,3 +98,10 @@ Artisan::command('reset-two-factor {email}', function (string $email) {
     $this->info('Two-factor authentication turned off for ' . $user->email . '.');
     return 0;
 })->purpose('Turn off two-factor authentication for a user (authenticator app, passkeys and recovery codes)');
+
+// ----- encryption of stored files -----
+
+Artisan::command('generate-storage-key', function () {
+    $this->line(\App\Services\StorageEncryption::generateKey());
+    $this->comment('Set it as STORAGE_ENCRYPTION_KEY and keep a copy outside the server: without it, encrypted files cannot be read.');
+})->purpose('Generate a key for STORAGE_ENCRYPTION_KEY');
