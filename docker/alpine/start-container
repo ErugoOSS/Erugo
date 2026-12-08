@@ -135,10 +135,18 @@ elif ! printf '%s' "$TUSD_HOOK_SECRET" | grep -qE '^[A-Za-z0-9._~-]+$'; then
 fi
 export TUSD_HOOK_SECRET
 
-# Create an environment file for cron jobs
+# Create an environment file for cron jobs. It holds secrets, including
+# STORAGE_ENCRYPTION_KEY (scheduled jobs that run on the sync queue need it),
+# so it is created readable by erugo only (the user cron and PHP run as).
+# It is in the image's file system, not in the storage volume or its backups.
 echo "Creating environment file for cron jobs..."
-env | grep -E "^(APP_|DB_|REDIS_|MAIL_|QUEUE_|JWT_|ASSET_)" | \
-  awk -F= '{key=$1; val=substr($0, length($1)+2); gsub(/[\\"$]/, "\\\\&", val); printf "%s=\"%s\"\n", key, val}' > /var/www/html/.env
+rm -f /var/www/html/.env
+(
+  umask 077
+  env | grep -E "^(APP_|DB_|REDIS_|MAIL_|QUEUE_|JWT_|ASSET_|STORAGE_ENCRYPTION_KEY=)" | \
+    awk -F= '{key=$1; val=substr($0, length($1)+2); gsub(/[\\"$]/, "\\\\&", val); printf "%s=\"%s\"\n", key, val}' > /var/www/html/.env
+)
+chown erugo:erugo /var/www/html/.env
 
 # Create a temporary crontab file
 echo "* * * * * cd /var/www/html && php artisan schedule:run >> /dev/null 2>&1" > /tmp/erugo-crontab
