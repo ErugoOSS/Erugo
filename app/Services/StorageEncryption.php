@@ -172,13 +172,46 @@ class StorageEncryption
 
     private function encrypt(string $path): void
     {
-        $key = $this->requireKey();
+        $this->requireKey();
         clearstatcache(true, $path);
         $size = filesize($path);
         if ($size === false) {
             throw new RuntimeException('Cannot read file size: ' . $path);
         }
 
+        $in = fopen($path, 'rb');
+        if (!$in) {
+            throw new RuntimeException('Cannot open file for encryption: ' . $path);
+        }
+
+        $tmp = $path . '.enc-tmp';
+        @unlink($tmp);
+        try {
+            $this->writeEncrypted($tmp, $size, (static function () use ($in, $size) {
+                for ($done = 0; $done < $size; $done += self::CHUNK_SIZE) {
+                    yield self::readExactly($in, min(self::CHUNK_SIZE, $size - $done));
+                }
+            })());
+        } finally {
+            fclose($in);
+        }
+
+        if (!rename($tmp, $path)) {
+            @unlink($tmp);
+            throw new RuntimeException('Cannot replace file with its encrypted version: ' . $path);
+        }
+    }
+
+    /**
+     * Write $size bytes of plaintext, given in pieces of any size, to a new
+     * encrypted file at $path. The plaintext never touches the disk. Throws,
+     * and leaves nothing at $path, if the data isn't exactly $size bytes.
+     *
+     * @param iterable<string> $data
+     */
+    public function writeEncrypted(string $path, int $size, iterable $data): void
+    {
+        $key = $this->requireKey();
         $header = self::MAGIC
             . chr(self::VERSION) . "\0\0\0"
             . pack('N', self::CHUNK_SIZE)
@@ -187,39 +220,55 @@ class StorageEncryption
             . $this->keyId($key);
         $prefix = substr($header, 24, 16);
 
-        $tmp = $path . '.enc-tmp';
-        $in = fopen($path, 'rb');
-        $out = fopen($tmp, 'wb');
-        if (!$in || !$out) {
-            throw new RuntimeException('Cannot open file for encryption: ' . $path);
+        $out = @fopen($path, 'xb');
+        if (!$out) {
+            throw new RuntimeException('Cannot create encrypted file: ' . $path);
         }
 
+        $index = 0;
+        $written = 0;
+        $writeChunk = function (string $plain) use ($out, $header, $prefix, $key, $path, &$index, &$written): void {
+            $packed = pack('J', $index);
+            $cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, $header . $packed, $prefix . $packed, $key);
+            if (fwrite($out, $cipher) !== strlen($cipher)) {
+                throw new RuntimeException('Write failed while encrypting ' . $path);
+            }
+            $index++;
+            $written += strlen($plain);
+        };
+
         try {
-            fwrite($out, $header);
-            $chunks = self::chunkCount($size);
-            for ($i = 0; $i < $chunks; $i++) {
-                $plain = self::readExactly($in, min(self::CHUNK_SIZE, $size - $i * self::CHUNK_SIZE));
-                $index = pack('J', $i);
-                $cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, $header . $index, $prefix . $index, $key);
-                if (fwrite($out, $cipher) !== strlen($cipher)) {
-                    throw new RuntimeException('Write failed while encrypting ' . $path);
+            if (fwrite($out, $header) !== strlen($header)) {
+                throw new RuntimeException('Write failed while encrypting ' . $path);
+            }
+
+            // Every chunk but the last is full; an empty file has one empty chunk.
+            $buffer = '';
+            foreach ($data as $bytes) {
+                $buffer .= $bytes;
+                if ($written + strlen($buffer) > $size) {
+                    throw new RuntimeException('More data than expected while encrypting ' . $path);
                 }
+                while (strlen($buffer) >= self::CHUNK_SIZE) {
+                    $writeChunk(substr($buffer, 0, self::CHUNK_SIZE));
+                    $buffer = substr($buffer, self::CHUNK_SIZE);
+                }
+            }
+            if ($buffer !== '' || $index === 0) {
+                $writeChunk($buffer);
+            }
+
+            if ($written !== $size || $index !== self::chunkCount($size)) {
+                throw new RuntimeException('Less data than expected while encrypting ' . $path);
             }
             fflush($out);
         } catch (\Throwable $e) {
-            fclose($in);
             fclose($out);
-            @unlink($tmp);
+            @unlink($path);
             throw $e;
         }
 
-        fclose($in);
         fclose($out);
-
-        if (!rename($tmp, $path)) {
-            @unlink($tmp);
-            throw new RuntimeException('Cannot replace file with its encrypted version: ' . $path);
-        }
     }
 
     /**

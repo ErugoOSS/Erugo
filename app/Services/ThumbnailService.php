@@ -273,7 +273,8 @@ class ThumbnailService
      * and converted again on every request; it's tried again after an hour.
      * Share::cleanFiles removes the folder.
      *
-     * A source encrypted at rest is decrypted into a temp folder outside the
+     * A source encrypted at rest (a file, or an old zip kept encrypted by
+     * erugo-security) is decrypted into a temp folder outside the
      * storage folder that only this user can read, removed straight after.
      * Its thumbnail is encrypted too; fileResponseWithCaching decrypts it.
      */
@@ -332,8 +333,17 @@ class ThumbnailService
                     }
                 }
 
+                $zipPath = $sharePath . '.zip';
+                if (!$source && StorageEncryption::isEncrypted($zipPath)) {
+                    $workDir = $this->makeWorkDir();
+                    $source = $workDir ? $this->extractFromEncryptedZip($zipPath, $file, $workDir) : null;
+                    if (!$source) {
+                        return null;
+                    }
+                }
+
                 if (!$source) {
-                    $source = $tempFile = $this->extractFromShareZip($sharePath . '.zip', $file);
+                    $source = $tempFile = $this->extractFromShareZip($zipPath, $file);
                 }
 
                 if (!$source) {
@@ -469,6 +479,29 @@ class ThumbnailService
         } finally {
             $reader->close();
         }
+    }
+
+    /**
+     * Copy one file out of a share's zip that is encrypted at rest into the
+     * work folder, or null if the zip or the file can't be read.
+     */
+    private function extractFromEncryptedZip(string $zipPath, File $file, string $workDir): ?string
+    {
+        $encryption = app(StorageEncryption::class);
+        if (!$encryption->hasKey()) {
+            Log::warning('Share zip is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['file_id' => $file->id]);
+            return null;
+        }
+
+        try {
+            $zip = new ZipEntryReader($encryption->open($zipPath));
+            $entry = $zip->find($file->full_path ? $file->full_path . '/' . $file->name : $file->name) ?? $zip->find($file->name);
+        } catch (\Throwable $e) {
+            Log::warning('Could not read encrypted share zip for a thumbnail', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+            return null;
+        }
+
+        return $entry ? $this->writeIntoWorkDir($workDir, $file, $zip->stream($entry)) : null;
     }
 
     /** Encrypt a thumbnail made in a temp file and move it into the cache. */

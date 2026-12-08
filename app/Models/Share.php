@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use App\Mail\shareDeletedWarningMail;
 use App\Jobs\sendEmail;
 use App\Services\SettingsService;
+use App\Services\StorageEncryption;
+use App\Services\ZipEntryReader;
 use App\Utils\PathGuard;
 use Illuminate\Support\Facades\Log;
 
@@ -222,6 +224,12 @@ class Share extends Model
    * The zip is only removed once every file is in the folder. Returns false,
    * leaving the zip alone, if a file couldn't be put back. A share with no
    * zip has nothing to unpack and returns true.
+   *
+   * erugo-security kept the zip encrypted at rest. Its files are read out
+   * with ZipEntryReader and each is encrypted again as it is written, so
+   * none of them is ever plain on disk. Without STORAGE_ENCRYPTION_KEY such
+   * a zip is left as it is. Files out of a plain zip go through
+   * StorageEncryption::protectUserFile like an upload.
    */
   public function unpackZip(): bool
   {
@@ -232,11 +240,38 @@ class Share extends Model
 
     $folder = $this->folderPath();
     $files = $this->files()->get();
+    $encryption = app(StorageEncryption::class);
+    $encrypted = StorageEncryption::isEncrypted($zipPath);
 
-    $zip = new \ZipArchive();
-    if ($zip->open($zipPath) !== true) {
-      Log::error('Could not open share zip to unpack it', ['share_id' => $this->id]);
-      return false;
+    // Both kinds of zip give the same thing for a name: its size and CRC32,
+    // and how to write it out.
+    if ($encrypted) {
+      if (!$encryption->hasKey()) {
+        Log::error('Share zip is encrypted and STORAGE_ENCRYPTION_KEY is not set; left as it is', ['share_id' => $this->id]);
+        return false;
+      }
+      try {
+        $reader = new ZipEntryReader($encryption->open($zipPath));
+      } catch (\Throwable $e) {
+        Log::error('Could not open encrypted share zip to unpack it', ['share_id' => $this->id, 'error' => $e->getMessage()]);
+        return false;
+      }
+      $locate = static fn (string $name) => $reader->find($name);
+      $extract = fn (array $entry, string $dest) => $this->extractEncryptedZipEntry($reader, $entry, $dest, $encryption);
+      $close = static fn () => null;
+    } else {
+      $zip = new \ZipArchive();
+      if ($zip->open($zipPath) !== true) {
+        Log::error('Could not open share zip to unpack it', ['share_id' => $this->id]);
+        return false;
+      }
+      $locate = static function (string $name) use ($zip): ?array {
+        $index = $zip->locateName($name);
+        $stat = $index === false ? false : $zip->statIndex($index);
+        return $stat ? ['index' => $index, 'size' => (int) $stat['size'], 'crc' => (int) $stat['crc']] : null;
+      };
+      $extract = fn (array $entry, string $dest) => $this->extractZipEntry($zip, $entry['index'], $entry, $dest, $encryption);
+      $close = static fn () => $zip->close();
     }
 
     try {
@@ -254,22 +289,23 @@ class Share extends Model
           return false;
         }
 
-        $index = $zip->locateName($relative);
-        if ($index === false) {
-          $index = $zip->locateName($file->name);
+        try {
+          $stat = $locate($relative) ?? $locate($file->name);
+        } catch (\Throwable $e) {
+          Log::error('Could not read share zip to unpack it', ['share_id' => $this->id, 'error' => $e->getMessage()]);
+          return false;
         }
-        $stat = $index === false ? null : $zip->statIndex($index);
 
         if (is_file($dest)) {
           continue;
         }
-        if ($stat === null || $stat === false) {
+        if ($stat === null) {
           Log::error('Share file is in neither its folder nor its zip', ['share_id' => $this->id, 'file_id' => $file->id]);
           return false;
         }
 
-        $todo[] = [$file, $dest, $index, $stat];
-        $needed += (int) $stat['size'];
+        $todo[] = [$file, $dest, $stat];
+        $needed += $encrypted ? StorageEncryption::encryptedSize($stat['size']) : $stat['size'];
       }
 
       $free = @disk_free_space(dirname($folder));
@@ -282,7 +318,7 @@ class Share extends Model
         mkdir($folder, 0750, true);
       }
 
-      foreach ($todo as [$file, $dest, $index, $stat]) {
+      foreach ($todo as [$file, $dest, $stat]) {
         if (!is_dir(dirname($dest))) {
           mkdir(dirname($dest), 0750, true);
         }
@@ -290,17 +326,17 @@ class Share extends Model
           return false;
         }
 
-        if (!$this->linkFromSibling($file, $dest, (int) $stat['size'])
-          && !$this->extractZipEntry($zip, $index, $stat, $dest)) {
+        if (!$this->linkFromSibling($file, $dest, $stat['size'])
+          && !$extract($stat, $dest)) {
           Log::error('Could not unpack a file from share zip', ['share_id' => $this->id, 'file_id' => $file->id]);
           return false;
         }
 
-        $file->crc32 = (int) $stat['crc'];
+        $file->crc32 = $stat['crc'];
         $file->save();
       }
     } finally {
-      $zip->close();
+      $close();
     }
 
     unlink($zipPath);
@@ -331,7 +367,7 @@ class Share extends Model
         continue;
       }
       $source = PathGuard::singleShareFile($sibling->share->folderPath(), $sibling->full_path, $sibling->name);
-      if ($source && filesize($source) === $size && @link($source, $dest)) {
+      if ($source && StorageEncryption::plainSize($source) === $size && @link($source, $dest)) {
         return true;
       }
     }
@@ -341,9 +377,10 @@ class Share extends Model
 
   /**
    * Write one zip entry to $dest. It's written under a temporary name and
-   * only moved into place once its size and CRC32 match what the zip says.
+   * only moved into place once its size and CRC32 match what the zip says,
+   * and once StorageEncryption::protectUserFile has had it.
    */
-  private function extractZipEntry(\ZipArchive $zip, int $index, array $stat, string $dest): bool
+  private function extractZipEntry(\ZipArchive $zip, int $index, array $stat, string $dest, StorageEncryption $encryption): bool
   {
     $in = $zip->getStream($zip->getNameIndex($index));
     if (!$in) {
@@ -379,7 +416,54 @@ class Share extends Model
     fclose($in);
     fclose($out);
 
-    if (!$ok || $written !== (int) $stat['size'] || hexdec(hash_final($hash)) !== (int) $stat['crc'] || !rename($part, $dest)) {
+    if (!$ok || $written !== (int) $stat['size'] || hexdec(hash_final($hash)) !== (int) $stat['crc']) {
+      @unlink($part);
+      return false;
+    }
+
+    try {
+      $encryption->protectUserFile($part);
+    } catch (\Throwable $e) {
+      Log::error('Share zip file refused', ['share_id' => $this->id, 'error' => $e->getMessage()]);
+      @unlink($part);
+      return false;
+    }
+
+    if (!rename($part, $dest)) {
+      @unlink($part);
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Write one entry of an encrypted zip to $dest, encrypted again as it is
+   * written. Moved into place once its size and CRC32 match what the zip
+   * says. Whatever the entry holds, even something that looks encrypted,
+   * comes back out as it went in.
+   *
+   * @param array{method: int, compressed: int, size: int, crc: int, offset: int} $entry
+   */
+  private function extractEncryptedZipEntry(ZipEntryReader $reader, array $entry, string $dest, StorageEncryption $encryption): bool
+  {
+    $part = $dest . '.part-' . bin2hex(random_bytes(4));
+    $hash = hash_init('crc32b');
+    $data = (static function () use ($reader, $entry, $hash) {
+      foreach ($reader->stream($entry) as $bytes) {
+        hash_update($hash, $bytes);
+        yield $bytes;
+      }
+    })();
+
+    try {
+      $encryption->writeEncrypted($part, $entry['size'], $data);
+    } catch (\Throwable $e) {
+      Log::error('Could not unpack a file from encrypted share zip', ['share_id' => $this->id, 'error' => $e->getMessage()]);
+      return false;
+    }
+
+    if (hexdec(hash_final($hash)) !== $entry['crc'] || !rename($part, $dest)) {
       @unlink($part);
       return false;
     }

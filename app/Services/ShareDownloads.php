@@ -23,6 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  * kept. Until ConvertZippedShares has unpacked one of those, its files are
  * read out of the old zip instead: the whole share is the old zip as it
  * stands, and one file or a selection is pulled out of it on the way.
+ *
+ * A zip kept encrypted at rest by erugo-security is read the same way,
+ * through ZipEntryReader instead of ZipArchive.
  */
 class ShareDownloads
 {
@@ -59,6 +62,10 @@ class ShareDownloads
                 return $this->readable($path) ? $this->filePlan($path, $this->downloadName($file->display_name), $file->type) : null;
             }
 
+            if ($zipPath && StorageEncryption::isEncrypted($zipPath)) {
+                return $this->encryptedZippedFilePlan($zipPath, $file);
+            }
+
             return $zipPath ? $this->zippedFilePlan($zipPath, $file) : null;
         }
 
@@ -69,9 +76,15 @@ class ShareDownloads
             return $this->readable($zipPath) ? $this->filePlan($zipPath, $zipName, 'application/zip') : null;
         }
 
-        $archive = $zipPath ? new \ZipArchive() : null;
-        if ($archive && $archive->open($zipPath) !== true) {
-            $archive = null;
+        $archive = null;
+        $encryptedZip = null;
+        if ($zipPath && StorageEncryption::isEncrypted($zipPath)) {
+            $encryptedZip = $this->openEncryptedZip($zipPath);
+        } elseif ($zipPath) {
+            $archive = new \ZipArchive();
+            if ($archive->open($zipPath) !== true) {
+                $archive = null;
+            }
         }
 
         $entries = [];
@@ -101,6 +114,12 @@ class ShareDownloads
                     'open' => static fn () => $archive->getStream($name),
                     'size' => (int) $stat['size'],
                     'crc' => (int) $stat['crc'],
+                ];
+            } elseif ($encryptedZip && ($zipEntry = $this->locateEncrypted($encryptedZip, $file)) !== null) {
+                $entry += [
+                    'open' => fn () => $this->encryptedZipEntryStream($zipPath, $encryptedZip, $zipEntry),
+                    'size' => $zipEntry['size'],
+                    'crc' => $zipEntry['crc'],
                 ];
             } else {
                 Log::warning('Share file missing from disk', ['share_id' => $share->id, 'file_id' => $file->id]);
@@ -299,6 +318,101 @@ class ShareDownloads
                 ]);
             },
         ];
+    }
+
+    /** One file read out of a share's old zip that is encrypted at rest. It can't resume. */
+    private function encryptedZippedFilePlan(string $zipPath, File $file): ?array
+    {
+        $zip = $this->openEncryptedZip($zipPath);
+        $entry = $zip ? $this->locateEncrypted($zip, $file) : null;
+        if ($entry === null) {
+            return null;
+        }
+
+        $name = $this->downloadName($file->display_name);
+
+        return [
+            'key' => 'zipped:' . $zipPath . ':' . $entry['offset'] . ':' . $entry['crc'],
+            'name' => $name,
+            'respond' => static function (Request $request, string $etag) use ($zip, $entry, $name, $file) {
+                return response()->streamDownload(function () use ($zip, $entry) {
+                    try {
+                        foreach ($zip->stream($entry) as $bytes) {
+                            echo $bytes;
+                            flush();
+                            if (connection_aborted() === 1) {
+                                break;
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        Log::error('File download stopped: ' . $e->getMessage());
+                    }
+                }, $name, [
+                    'Content-Type' => $file->type ?: 'application/octet-stream',
+                    'Content-Length' => $entry['size'],
+                    'Accept-Ranges' => 'none',
+                    'X-Accel-Buffering' => 'no',
+                ]);
+            },
+        ];
+    }
+
+    /** A reader for a share's old zip encrypted at rest, or null (logged) if it can't be read. */
+    private function openEncryptedZip(string $zipPath): ?ZipEntryReader
+    {
+        if (!$this->encryption->hasKey()) {
+            Log::error('Share zip is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['path' => $zipPath]);
+            return null;
+        }
+
+        try {
+            return new ZipEntryReader($this->encryption->open($zipPath));
+        } catch (\Throwable $e) {
+            Log::error('Could not open encrypted share zip', ['path' => $zipPath, 'error' => $e->getMessage()]);
+            return null;
+        }
+    }
+
+    /**
+     * Where a file sits in a share's old encrypted zip, or null. Same names
+     * as locate().
+     *
+     * @return array{method: int, compressed: int, size: int, crc: int, offset: int}|null
+     */
+    private function locateEncrypted(ZipEntryReader $zip, File $file): ?array
+    {
+        try {
+            return $zip->find($file->full_path ? trim($file->full_path, '/') . '/' . $file->name : $file->name)
+                ?? $zip->find($file->name);
+        } catch (\Throwable $e) {
+            Log::error('Could not read encrypted share zip', ['error' => $e->getMessage()]);
+            return null;
+        }
+    }
+
+    /**
+     * A stream of one entry's content out of an encrypted zip: the
+     * decrypting stream, moved to the entry's data and inflated on the way.
+     * Not seekable.
+     *
+     * @return resource
+     */
+    private function encryptedZipEntryStream(string $zipPath, ZipEntryReader $zip, array $entry)
+    {
+        if ($entry['method'] !== 0 && $entry['method'] !== 8) {
+            throw new \RuntimeException('Unsupported zip compression method ' . $entry['method']);
+        }
+
+        $stream = $this->encryption->openStream($zipPath);
+        if (fseek($stream, $zip->dataOffset($entry)) !== 0) {
+            fclose($stream);
+            throw new \RuntimeException('Could not read encrypted share zip');
+        }
+        if ($entry['method'] === 8) {
+            stream_filter_append($stream, 'zlib.inflate', STREAM_FILTER_READ, ['window' => -15]);
+        }
+
+        return $stream;
     }
 
     /**

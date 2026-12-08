@@ -19,7 +19,7 @@ class ZipEntryReader
 
     private const STREAM_BLOCK = 262144;
 
-    /** @var array<string, array{method: int, compressed: int, size: int, offset: int}>|null */
+    /** @var array<string, array{method: int, compressed: int, size: int, crc: int, offset: int}>|null */
     private ?array $entries = null;
 
     public function __construct(private EncryptedFileReader $source)
@@ -27,7 +27,7 @@ class ZipEntryReader
     }
 
     /**
-     * @return array{method: int, compressed: int, size: int, offset: int}|null
+     * @return array{method: int, compressed: int, size: int, crc: int, offset: int}|null
      */
     public function find(string $name): ?array
     {
@@ -35,19 +35,31 @@ class ZipEntryReader
     }
 
     /**
-     * Yield the uncompressed content of an entry.
+     * Where an entry's (compressed) data starts in the archive.
      *
-     * @param array{method: int, compressed: int, size: int, offset: int} $entry
-     * @return \Generator<string>
+     * @param array{method: int, compressed: int, size: int, crc: int, offset: int} $entry
      */
-    public function stream(array $entry): \Generator
+    public function dataOffset(array $entry): int
     {
         $local = $this->source->read($entry['offset'], 30);
         if (strlen($local) !== 30 || substr($local, 0, 4) !== self::LOCAL) {
             throw new RuntimeException('Invalid zip local header');
         }
         $fields = unpack('vnameLength/vextraLength', substr($local, 26, 4));
-        $dataOffset = $entry['offset'] + 30 + $fields['nameLength'] + $fields['extraLength'];
+
+        return $entry['offset'] + 30 + $fields['nameLength'] + $fields['extraLength'];
+    }
+
+    /**
+     * Yield the uncompressed content of an entry. The CRC32 isn't checked
+     * here; the caller has it in the entry.
+     *
+     * @param array{method: int, compressed: int, size: int, crc: int, offset: int} $entry
+     * @return \Generator<string>
+     */
+    public function stream(array $entry): \Generator
+    {
+        $dataOffset = $this->dataOffset($entry);
 
         $inflate = null;
         if ($entry['method'] === 8) {
@@ -79,7 +91,7 @@ class ZipEntryReader
     }
 
     /**
-     * @return array<string, array{method: int, compressed: int, size: int, offset: int}>
+     * @return array<string, array{method: int, compressed: int, size: int, crc: int, offset: int}>
      */
     private function entries(): array
     {
@@ -121,7 +133,7 @@ class ZipEntryReader
                 }
             }
 
-            $entries[$name] = ['method' => $f['method'], 'compressed' => $compressed, 'size' => $size, 'offset' => $offset];
+            $entries[$name] = ['method' => $f['method'], 'compressed' => $compressed, 'size' => $size, 'crc' => $f['crc'], 'offset' => $offset];
             $pos += 46 + $f['nameLength'] + $f['extraLength'] + $f['commentLength'];
         }
 
