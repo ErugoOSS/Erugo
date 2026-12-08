@@ -64,7 +64,7 @@ The image is also on Docker Hub as `wardy784/erugo`, with the same tags. If you 
 
 Erugo can encrypt shared files on disk, so that a copy of the storage volume or of a backup can't be read on its own. The key is kept outside Erugo, in an environment variable.
 
-1. Generate a key: `docker compose exec app php artisan generate-storage-key`
+1. Generate a key: `docker compose exec -u erugo app php artisan generate-storage-key`
 2. Add it to the service and restart it:
    ```yaml
        environment:

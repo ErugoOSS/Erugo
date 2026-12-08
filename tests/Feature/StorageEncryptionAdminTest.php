@@ -288,6 +288,17 @@ class StorageEncryptionAdminTest extends TestCase
         $this->assertTrue(StorageEncryption::isEncrypted($folder . '/plain.txt'));
     }
 
+    public function test_encrypt_and_decrypt_refuse_to_run_as_root_on_storage_owned_by_another_user(): void
+    {
+        if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+            $this->markTestSkipped('Needs to run as root');
+        }
+        chown($this->storage, 65534);
+
+        $this->artisan('encrypt-existing-files')->expectsOutputToContain('run this as')->assertExitCode(1);
+        $this->artisan('decrypt-files')->expectsOutputToContain('run this as')->assertExitCode(1);
+    }
+
     public function test_a_share_file_named_like_a_temporary_file_is_still_encrypted(): void
     {
         $share = $this->share(['notes.part-0123abcd' => 'mine']);

@@ -342,6 +342,18 @@ class EncryptedLegacyZipTest extends TestCase
 
     // ── thumbnails ──────────────────────────────────────────────────────────
 
+    public function test_thumbnail_comes_out_of_the_encrypted_zip_when_the_folder_has_slashes_around_it(): void
+    {
+        $this->seed();
+        Queue::fake();
+        $png = (string) (new ImageManager(new Driver()))->create(400, 200)->fill('ff0000')->toPng();
+        $share = $this->makeZippedShare(['folder/photo.png' => $png, 'other.txt' => 'x'], type: 'image/png');
+        $file = $share->files->firstWhere('name', 'photo.png');
+        $file->update(['full_path' => '/folder/']);
+
+        $this->get("/api/shares/{$share->long_id}/files/{$file->id}/thumb")->assertOk();
+    }
+
     public function test_thumbnail_comes_out_of_the_encrypted_zip_encrypted(): void
     {
         $this->seed();

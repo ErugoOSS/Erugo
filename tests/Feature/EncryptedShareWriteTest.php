@@ -625,6 +625,92 @@ class EncryptedShareWriteTest extends TestCase
 
     // ── folder locks ────────────────────────────────────────────────────────
 
+    public function test_unused_folder_locks_are_removed_and_held_ones_kept(): void
+    {
+        $user = $this->user();
+        $kept = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $gone = $this->existingShare($user, ['b.txt' => 'bbb']);
+        $held = $this->existingShare($user, ['c.txt' => 'ccc']);
+        foreach ([$kept, $gone, $held] as $share) {
+            FolderLock::hold([$share->folderPath()], fn () => null);
+        }
+        $locks = [FolderLock::lockPath($kept->folderPath()), FolderLock::lockPath($gone->folderPath()), FolderLock::lockPath($held->folderPath())];
+        $this->removeTree($gone->folderPath());
+        $this->removeTree($held->folderPath());
+
+        // Another process holds the lock of a removed folder.
+        $process = proc_open([PHP_BINARY, '-r', '$h = fopen($argv[1], "r"); flock($h, LOCK_EX); echo "locked\n"; usleep(1500000);', $locks[2]], [1 => ['pipe', 'w']], $pipes);
+        $this->assertSame("locked\n", fgets($pipes[1]));
+        try {
+            $this->artisan('remove-unused-folder-locks')->assertExitCode(0);
+        } finally {
+            fclose($pipes[1]);
+            proc_close($process);
+        }
+
+        $this->assertFileExists($locks[0]);
+        $this->assertFileDoesNotExist($locks[1]);
+        $this->assertFileExists($locks[2]);
+        @unlink($locks[2]);
+        @unlink($locks[0]);
+    }
+
+    public function test_a_folder_lock_made_by_root_can_be_used_by_another_user(): void
+    {
+        if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+            $this->markTestSkipped('Needs to run as root');
+        }
+        $root = sys_get_temp_dir() . '/erugo-locks-' . bin2hex(random_bytes(4));
+        mkdir($root . '/app/shares/one', 0755, true);
+        mkdir($root . '/app/shares/two', 0755, true);
+        $this->app->useStoragePath($root);
+
+        try {
+            // As a command run as root would leave them (umask 022).
+            $umask = umask(022);
+            FolderLock::hold([$root . '/app/shares/one'], fn () => null);
+            umask($umask);
+
+            $script = '
+                require $argv[1] . "/vendor/autoload.php";
+                $app = require $argv[1] . "/bootstrap/app.php";
+                $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+                $app->useStoragePath($argv[2]);
+                posix_setgid(65534);
+                posix_setuid(65534);
+                try {
+                    echo App\Support\FolderLock::hold([$argv[2] . "/app/shares/one", $argv[2] . "/app/shares/two"], fn () => "held");
+                } catch (Throwable $e) {
+                    echo $e->getMessage();
+                }
+            ';
+            $process = proc_open([PHP_BINARY, '-r', $script, base_path(), $root], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+            $output = stream_get_contents($pipes[1]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+
+            $this->assertSame('held', $output);
+        } finally {
+            $this->removeTree($root);
+        }
+    }
+
+    public function test_an_encrypted_thumbnail_leaves_no_folder_lock_behind(): void
+    {
+        $user = $this->user();
+        $png = (string) (new ImageManager(new Driver()))->create(400, 200)->fill('00ff00')->toPng();
+        $share = $this->existingShare($user, ['photo.png' => $png]);
+        $file = $share->files()->first();
+        $file->update(['type' => 'image/png']);
+        $this->setEnabled(true);
+        $before = glob(storage_path('framework/locks/*.lock')) ?: [];
+
+        $this->assertNotNull(app(ThumbnailService::class)->shareFileThumbnail($share, $file->fresh()));
+
+        $this->assertSame($before, glob(storage_path('framework/locks/*.lock')) ?: []);
+    }
+
     /**
      * Run $work while another process holds the lock of $folder for a
      * second, and return how long $work took.

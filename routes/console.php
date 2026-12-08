@@ -29,6 +29,8 @@ Schedule::job(ConvertZippedShares::class)->hourly();
 Schedule::job(refreshLicence::class)->hourly();
 // Temp folders with decrypted content that a crash left behind.
 Schedule::command('remove-stale-work-folders')->hourly();
+// Lock files of share and live share folders that were removed.
+Schedule::command('remove-unused-folder-locks')->hourly();
 //manually run jobs
 Artisan::command('clean-expired-shares', function () {
     cleanExpiredShares::dispatch();
@@ -113,6 +115,29 @@ Artisan::command('remove-stale-work-folders', function () {
     return 0;
 })->purpose('Remove temp folders of decrypted content left behind for more than an hour');
 
+Artisan::command('remove-unused-folder-locks', function () {
+    $removed = \App\Support\FolderLock::removeUnused();
+    $this->info("Removed {$removed} unused folder lock(s).");
+    return 0;
+})->purpose('Remove the lock files of share and live share folders that no longer exist');
+
+// encrypt-existing-files and decrypt-files replace stored files with files
+// owned by whoever runs them. Run as root on a storage folder owned by
+// another user (erugo in the image), they would leave files the web server
+// can't read: they have to run as that user (docker compose exec -u erugo).
+$wrongStorageUser = static function (): ?string {
+    if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+        return null;
+    }
+    $owner = @fileowner(storage_path());
+    if ($owner === false || $owner === 0) {
+        return null;
+    }
+    $name = function_exists('posix_getpwuid') ? (posix_getpwuid($owner)['name'] ?? (string) $owner) : (string) $owner;
+
+    return "Running as root, but the storage folder belongs to {$name}: run this as {$name} (docker compose exec -u {$name} app php artisan ...).";
+};
+
 Artisan::command('generate-storage-key', function () {
     $this->line(\App\Services\StorageEncryption::generateKey());
     $this->comment('Set it as STORAGE_ENCRYPTION_KEY and keep a copy outside the server: without it, encrypted files cannot be read.');
@@ -129,7 +154,11 @@ Artisan::command('generate-storage-key', function () {
 // uploads were wrapped whose content is itself a ciphertext of this key
 // passes the check and can't be told from one Erugo encrypted: it is sent
 // back decrypted (see StorageEncryption).
-Artisan::command('encrypt-existing-files', function () {
+Artisan::command('encrypt-existing-files', function () use ($wrongStorageUser) {
+    if ($error = $wrongStorageUser()) {
+        $this->error($error);
+        return 1;
+    }
     $encryption = app(\App\Services\StorageEncryption::class);
     if (!$encryption->hasKey()) {
         $this->error('STORAGE_ENCRYPTION_KEY is missing or invalid (expected 32 bytes, base64). Make one with php artisan generate-storage-key.');
@@ -182,7 +211,11 @@ Artisan::command('encrypt-existing-files', function () {
 // Decrypt every stored share and live share file, so that
 // STORAGE_ENCRYPTION_KEY can be removed. Encryption has to be turned off first, or new files would keep
 // being encrypted.
-Artisan::command('decrypt-files', function () {
+Artisan::command('decrypt-files', function () use ($wrongStorageUser) {
+    if ($error = $wrongStorageUser()) {
+        $this->error($error);
+        return 1;
+    }
     $encryption = app(\App\Services\StorageEncryption::class);
     if (!$encryption->hasKey()) {
         $this->error('STORAGE_ENCRYPTION_KEY is missing or invalid (expected 32 bytes, base64): encrypted files cannot be read without it.');

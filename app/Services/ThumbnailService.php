@@ -619,7 +619,7 @@ class ThumbnailService
 
         try {
             $zip = new ZipEntryReader($encryption->open($zipPath));
-            $entry = $zip->find($file->full_path ? $file->full_path . '/' . $file->name : $file->name) ?? $zip->find($file->name);
+            $entry = $zip->find($file->full_path ? trim($file->full_path, '/') . '/' . $file->name : $file->name) ?? $zip->find($file->name);
         } catch (\Throwable $e) {
             Log::warning('Could not read encrypted share zip for a thumbnail', ['file_id' => $file->id, 'error' => $e->getMessage()]);
             return null;
@@ -636,12 +636,25 @@ class ThumbnailService
     /** Encrypt a thumbnail made in a temp file and move it into the cache. */
     private function storeEncryptedThumbnail(string $plain, string $thumbPath): bool
     {
-        app(StorageEncryption::class)->encryptFile($plain);
-
-        // Copied next to the cached name, then renamed, so a request never
-        // sees half of it.
+        // Encrypted next to the cached name, then renamed, so a request
+        // never sees half of it.
         $part = $thumbPath . '.part-' . bin2hex(random_bytes(4));
-        if (!copy($plain, $part) || !rename($part, $thumbPath)) {
+        $in = fopen($plain, 'rb');
+        if (!$in) {
+            return false;
+        }
+        try {
+            $size = fstat($in)['size'];
+            app(StorageEncryption::class)->writeEncrypted($part, $size, (static function () use ($in, $size) {
+                for ($done = 0; $done < $size; $done += StorageEncryption::CHUNK_SIZE) {
+                    yield StorageEncryption::readExactly($in, min(StorageEncryption::CHUNK_SIZE, $size - $done));
+                }
+            })());
+        } finally {
+            fclose($in);
+        }
+
+        if (!rename($part, $thumbPath)) {
             @unlink($part);
             return false;
         }

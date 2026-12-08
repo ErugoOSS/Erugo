@@ -17,8 +17,15 @@ use RuntimeException;
  * Several folders are locked in one sorted order, so two processes that
  * lock the same folders (hard links of a cloned share) never wait on each
  * other. The lock files are kept in storage/framework/locks, one per folder,
- * and never removed (removing a lock file that someone may be opening is
- * not safe); they are empty.
+ * and hold the folder's path. removeUnused() removes those of folders that
+ * are gone; a lock is only held once its file is checked to still be at
+ * its name, so removing one never lets two processes hold the same lock.
+ *
+ * A command run as root may create the folder or a lock file: they are
+ * made readable and writable by all (storage itself is not open to
+ * others), and a lock file that can't be opened for writing is opened for
+ * reading, which is enough to lock it, so the web server's user can still
+ * use them.
  */
 class FolderLock
 {
@@ -36,13 +43,16 @@ class FolderLock
      */
     public static function hold(array $folders, \Closure $work): mixed
     {
-        $paths = array_values(array_unique(array_map([self::class, 'lockPath'], $folders)));
-        sort($paths, SORT_STRING);
+        $locks = [];
+        foreach ($folders as $folder) {
+            $locks[self::lockPath($folder)] = self::name($folder);
+        }
+        ksort($locks, SORT_STRING);
 
         $taken = [];
         try {
-            foreach ($paths as $path) {
-                self::acquire($path);
+            foreach ($locks as $path => $folder) {
+                self::acquire($path, $folder);
                 $taken[] = $path;
             }
 
@@ -57,31 +67,94 @@ class FolderLock
     /** The lock file of a folder. */
     public static function lockPath(string $folder): string
     {
-        $dir = storage_path('framework/locks');
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0755, true);
-        }
-        $real = realpath($folder);
-
-        return $dir . '/folder-' . sha1($real !== false ? $real : rtrim($folder, '/')) . '.lock';
+        return self::directory() . '/folder-' . sha1(self::name($folder)) . '.lock';
     }
 
-    private static function acquire(string $path): void
+    /**
+     * Remove the lock files of folders that no longer exist and that no one
+     * holds. Returns how many were removed.
+     */
+    public static function removeUnused(): int
+    {
+        $removed = 0;
+        foreach (glob(self::directory() . '/folder-*.lock') ?: [] as $path) {
+            $folder = @file_get_contents($path);
+            if (!is_string($folder) || $folder === '' || is_dir($folder) || isset(self::$held[$path])) {
+                continue;
+            }
+            $handle = @fopen($path, 'r');
+            if (!$handle) {
+                continue;
+            }
+            if (flock($handle, LOCK_EX | LOCK_NB)) {
+                if (self::isCurrent($path, $handle) && !is_dir($folder) && @unlink($path)) {
+                    $removed++;
+                }
+                flock($handle, LOCK_UN);
+            }
+            fclose($handle);
+        }
+
+        return $removed;
+    }
+
+    private static function directory(): string
+    {
+        $dir = storage_path('framework/locks');
+        if (!is_dir($dir) && @mkdir($dir, 0777, true)) {
+            @chmod($dir, 0777);
+        }
+
+        return $dir;
+    }
+
+    private static function name(string $folder): string
+    {
+        $real = realpath($folder);
+
+        return $real !== false ? $real : rtrim($folder, '/');
+    }
+
+    private static function acquire(string $path, string $folder): void
     {
         if (isset(self::$held[$path])) {
             self::$held[$path][1]++;
             return;
         }
 
-        $handle = @fopen($path, 'c');
-        if (!$handle) {
-            throw new RuntimeException('Cannot open lock file: ' . $path);
-        }
-        if (!flock($handle, LOCK_EX)) {
+        // Until the lock is on the file that is at $path: removeUnused() may
+        // have removed the one opened, before it was locked.
+        while (true) {
+            $handle = @fopen($path, 'c') ?: @fopen($path, 'r');
+            if (!$handle) {
+                throw new RuntimeException('Cannot open lock file: ' . $path);
+            }
+            if (!flock($handle, LOCK_EX)) {
+                fclose($handle);
+                throw new RuntimeException('Cannot lock: ' . $path);
+            }
+            if (self::isCurrent($path, $handle)) {
+                break;
+            }
+            flock($handle, LOCK_UN);
             fclose($handle);
-            throw new RuntimeException('Cannot lock: ' . $path);
+        }
+
+        if (fstat($handle)['size'] === 0 && @fwrite($handle, $folder) === strlen($folder)) {
+            fflush($handle);
+            @chmod($path, 0666);
         }
         self::$held[$path] = [$handle, 1];
+    }
+
+    /** @param resource $handle */
+    private static function isCurrent(string $path, $handle): bool
+    {
+        clearstatcache(true, $path);
+        $now = @stat($path);
+        $open = fstat($handle);
+
+        return $now !== false && $now['ino'] === $open['ino'] && $now['dev'] === $open['dev'];
     }
 
     private static function release(string $path): void

@@ -80,8 +80,11 @@ else
     done
 fi
 
-# Always ensure correct permissions on storage directory
+# Always ensure correct permissions on storage directory. The folder lock
+# files go in storage/framework/locks: made here so erugo owns it even if a
+# command run as root would otherwise create it.
 echo "Setting storage permissions..."
+mkdir -p /var/www/html/storage/framework/locks
 chown -R erugo:erugo /var/www/html/storage
 chmod -R u=rwX,g=rX,o= /var/www/html/storage
 
