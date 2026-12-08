@@ -1565,8 +1565,8 @@
       "login_page_mode_help": "With no auth provider or passkey sign-in turned on, the email form is always shown. Add ?login=email to the address to get the email form whatever this is set to.",
       "login_page_description": "If everyone signs in through an auth provider such as Microsoft or Google, you can hide the email and password form or put it behind a button. The \"Create account\" button goes with it. This only changes the page: anyone with a password can still sign in with it, and the mobile app still signs in with a password.",
       "share_url_base": "Share link address",
-      "share_url_base_description": "The address every share link starts with, in the app and in emails, e.g. https://files.example.com. Leave it empty to keep the links as they are: the address Erugo is opened on, or the application URL in emails.",
-      "share_url_base_invalid": "The share link address has to be a full http:// or https:// address, without ? or #.",
+      "share_url_base_description": "The address every share link starts with, in the app and in emails, e.g. https://files.example.com. Only the scheme, host and an optional port, without a path, because Erugo serves its pages from the root of a domain. Leave it empty to keep the links as they are: the address Erugo is opened on, or the application URL in emails.",
+      "share_url_base_invalid": "The share link address can only be http:// or https://, a host name and an optional port, e.g. https://files.example.com, without a path, ? or #.",
       "share_url_base_placeholder": "e.g. https://files.example.com"
     },
     "system_auth_provider_info_link": "About {name}",
