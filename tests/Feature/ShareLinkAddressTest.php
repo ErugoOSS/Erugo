@@ -183,6 +183,10 @@ class ShareLinkAddressTest extends TestCase
             'path with trailing slash' => ['https://example.com/files/'],
             'two trailing slashes' => ['https://files.example.com//'],
             'dot path' => ['https://files.example.com/.'],
+            'odd host characters' => ['https://files$.example.com'],
+            'empty host label' => ['https://a..b.example.com'],
+            'empty user' => ['https://@files.example.com'],
+            'leading hyphen in host' => ['https://-files.example.com'],
         ];
     }
 

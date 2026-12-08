@@ -35,18 +35,21 @@ export const shareLinkBase = (origin = window.location.origin) => {
 // Same rules as the server (App\Support\ShareLinks): empty, or http(s) with
 // a host name and an optional port only (no path, ?query, #fragment or
 // user:password@), at most 255 characters. Like the server, only plain ASCII
-// host names (an IDN has to be typed as xn--...) and no _ in them. No path,
-// because Erugo serves its pages and API from the root of a domain.
+// host names (letters, digits, - and ., an IDN typed as xn--...) or a
+// bracketed IPv6 address. No path, because Erugo serves its pages and API
+// from the root of a domain.
+const LABEL = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?'
+const ADDRESS = new RegExp(`^https?://(?:${LABEL}(?:\\.${LABEL})*|\\[[0-9a-f:.]+\\])(?::\\d{1,5})?$`, 'i')
+
 export const isValidShareLinkBase = (value) => {
   const tidied = tidy(value)
   if (tidied === '') return true
   if (tidied.length > 255) return false
   if (/[?#\s]/.test(tidied) || /[^\x21-\x7e]/.test(tidied)) return false
-  if (!/^https?:\/\/[^/\\]+$/i.test(tidied)) return false
+  if (!ADDRESS.test(tidied)) return false
   try {
     const url = new URL(tidied)
-    return ['http:', 'https:'].includes(url.protocol) && url.hostname !== '' && !url.hostname.includes('_')
-      && url.pathname === '/' && !url.username && !url.password
+    return ['http:', 'https:'].includes(url.protocol) && url.hostname !== '' && url.pathname === '/'
   } catch {
     return false
   }
