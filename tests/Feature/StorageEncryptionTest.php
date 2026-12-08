@@ -158,6 +158,24 @@ class StorageEncryptionTest extends TestCase
         $this->assertSame(str_repeat('abc', 1000), implode('', iterator_to_array($reader->stream($entry), false)));
     }
 
+    public function test_a_file_with_another_chunk_size_is_refused(): void
+    {
+        // Authentic under the key, but not in the 1 MiB chunks of the format.
+        $key = sodium_crypto_kdf_derive_from_key(32, 1, 'erugofil', str_repeat("\x42", 32));
+        $content = random_bytes(10000);
+        $chunkSize = 4096;
+        $header = StorageEncryption::MAGIC . chr(1) . "\0\0\0" . pack('N', $chunkSize) . pack('J', strlen($content))
+            . random_bytes(16) . substr(hash('sha256', 'erugo-key-id' . $key, true), 0, 8);
+        $bytes = $header;
+        foreach (str_split($content, $chunkSize) as $index => $plain) {
+            $packed = pack('J', $index);
+            $bytes .= sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plain, $header . $packed, substr($header, 24, 16) . $packed, $key);
+        }
+        $path = $this->writeFile('chunks.bin', $bytes);
+
+        $this->assertReadFails($path);
+    }
+
     private function encrypted(string $name, string $content): string
     {
         $path = $this->writeFile($name, $content);
@@ -178,12 +196,14 @@ class StorageEncryptionTest extends TestCase
 
     private function assertReadFails(string $path): void
     {
+        // fail() throws a RuntimeException too, so it can't be in the try.
         try {
             $reader = $this->encryption()->open($path);
             $reader->read(0, $reader->size());
-            $this->fail('The file was read');
         } catch (\RuntimeException $e) {
             $this->addToAssertionCount(1);
+            return;
         }
+        $this->fail('The file was read');
     }
 }

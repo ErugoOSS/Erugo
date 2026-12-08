@@ -47,8 +47,9 @@ class EncryptedFileReader
         $this->size = unpack('J', substr($header, 16, 8))[1];
         $this->prefix = substr($header, 24, 16);
 
-        if ($this->chunkSize < 1) {
-            throw new RuntimeException('Invalid chunk size');
+        // The only chunk size the format has, and erugo-security writes.
+        if ($this->chunkSize !== StorageEncryption::CHUNK_SIZE) {
+            throw new RuntimeException('Unsupported chunk size');
         }
 
         $expected = StorageEncryption::HEADER_SIZE + $this->size

@@ -392,11 +392,10 @@ class EncryptedShareReadTest extends TestCase
         $share = $this->makeShare(['upload.bin' => $stolen, 'plain.txt' => 'plain']);
         config(['app.storage_encryption_key' => '']);
 
-        try {
-            app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/upload.bin');
-            $this->fail('A file that looks encrypted must be refused without a key');
-        } catch (\RuntimeException) {
-        }
+        $this->assertThrows(
+            fn () => app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/upload.bin'),
+            \RuntimeException::class
+        );
 
         // Other content is stored as it is.
         app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/plain.txt');
