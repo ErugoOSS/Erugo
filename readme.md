@@ -1,8 +1,17 @@
-[![Docker Pulls](https://img.shields.io/docker/pulls/wardy784/erugo)](https://hub.docker.com/r/wardy784/erugo) ![GitHub Repo stars](https://img.shields.io/github/stars/deanward/erugo) ![GitHub Issues or Pull Requests](https://img.shields.io/github/issues/deanward/erugo) ![GitHub Issues or Pull Requests](https://img.shields.io/github/issues-closed/deanward/erugo) ![GitHub commits since latest release](https://img.shields.io/github/commits-since/deanward/erugo/latest) [![license](https://img.shields.io/github/license/dec0dOS/amazing-github-template.svg)](LICENSE)
+[![Pulls](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ErugoOSS/erugo-stats/main/pulls.json)](https://github.com/ErugoOSS/Erugo/pkgs/container/erugo) [![GitHub Repo stars](https://img.shields.io/github/stars/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo) [![Open issues](https://img.shields.io/github/issues/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo/issues) [![Closed issues](https://img.shields.io/github/issues-closed/ErugoOSS/Erugo)](https://github.com/ErugoOSS/Erugo/issues?q=is%3Aissue+is%3Aclosed) [![Commits since latest release](https://img.shields.io/github/commits-since/ErugoOSS/Erugo/latest)](https://github.com/ErugoOSS/Erugo/releases/latest) [![License](https://img.shields.io/github/license/ErugoOSS/Erugo)](LICENSE)
 
 [![Discord Banner 2](https://img.shields.io/badge/Join%20Us%20On%20Discord-8A2BE2)](https://discord.gg/M74X2wmqY8)
 
 # Erugo
+
+> [!IMPORTANT]
+> **New pull requests are temporarily limited to maintainers.**
+>
+> Erugo's original maintainer (Dean) was away from the project for a long time, and in the meantime several forks have gone their own way with their own fixes and features. The Erugo team is now working through those forks to bring them back into line, so the project has a clean base to keep building from. Until that's done, only maintainers can open new pull requests. Pull requests that are already open stay open, and issues are still open to everyone.
+>
+> Erugo now has a team of three maintainers. Between us we'll keep up with security updates, framework and system version bumps, and regular fresh builds with new features and improvements.
+>
+> Thank you to everyone who has used Erugo, reported bugs and sent in fixes while things were quiet. We're grateful for your support, and for your patience while we get things in order.
 
 **Your Self-Hosted File Sharing Platform**
 
@@ -35,7 +44,7 @@ You can use the example docker-compose.yaml below to run Erugo in a container.
 ```yaml
 services:
   app:
-    image: wardy784/erugo:latest
+    image: ghcr.io/erugooss/erugo:latest
     restart: unless-stopped
     volumes:
       - ./erugo-storage:/var/www/html/storage # Use a dedicated folder
@@ -47,7 +56,9 @@ The above docker-compose.yml provides a basic configuration starting point that 
 
 ```sh
 docker compose up -d
-``` 
+```
+
+The image is also on Docker Hub as `wardy784/erugo`, with the same tags. If you already use that, you don't need to change anything, because every release goes to both.
 
 ## Screenshots
 
@@ -73,11 +84,11 @@ Check out a sample share on our demo site at [demo.erugo.app/shares/tight-silenc
 
 ### Sponsored by BoxToPlay
 
-<a href="https://www.boxtoplay.com/en/vps-hosting/vps-server?ref=erugo-readme">
+<a href="https://www.boxtoplay.com/go/erugogithub">
   <img src="https://github.com/user-attachments/assets/4101b54c-df05-46db-8939-9ad4acb4f26f" alt="Box to Play" width="240">
 </a>
 
-BoxToPlay offers premium VPS and game servers at competitive prices. They have generously contributed server resources to support Erugo's infrastructure, for which I am deeply grateful. Explore their services at [boxtoplay.com](https://www.boxtoplay.com/en/vps-hosting/vps-server?ref=erugo-readme).
+BoxToPlay offers premium VPS and game servers at competitive prices. They have generously contributed server resources to support Erugo's infrastructure, for which I am deeply grateful. Explore their services at [boxtoplay.com](https://www.boxtoplay.com/go/erugogithub).
 
 
 ## Videos Featuring Erugo
@@ -198,12 +209,10 @@ npm run dev
 To build the docker image yourself, run the following command.
 
 ```sh
-docker build -t erugo:local -f docker/alpine/Dockerfile .
+docker build -t erugo:local --build-arg VERSION=local -f docker/alpine/Dockerfile .
 ```
-If you would like to push the image to Docker Hub, run the following command. You will need to have a Docker Hub account and be logged in.
-```sh
-DOCKER_HUB_USERNAME=<your-docker-hub-username> ./publish-docker-image.sh
-```
+
+`.dockerignore` keeps `.env`, `storage/` and other local files out of the image, so it is safe to build from your working copy. Official images are built and pushed by GitHub Actions when a version tag is pushed. See [RELEASING.md](RELEASING.md).
 
 ## Contributing
 

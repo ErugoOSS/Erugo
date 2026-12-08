@@ -103,6 +103,14 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
             [
+                'key' => 'trusted_proxies',
+                'value' => '127.0.0.1,::1',
+                'previous_value' => null,
+                'group' => 'system',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
                 'key' => 'login_message',
                 'value' => 'Login to your account to get started.',
                 'previous_value' => null,
@@ -153,6 +161,22 @@ class SettingsSeeder extends Seeder
             [
                 'key' => 'max_share_size_unit',
                 'value' => 'GB',
+                'previous_value' => null,
+                'group' => 'system.shares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'upload_parallel_connections',
+                'value' => '4',
+                'previous_value' => null,
+                'group' => 'system.shares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'allow_file_replacement',
+                'value' => '1',
                 'previous_value' => null,
                 'group' => 'system.shares',
                 'created_at' => now(),
@@ -412,6 +436,36 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
 
+            // Who must use two-factor authentication: none, admins or everyone.
+            // Same key and values as erugo-security, see the migration.
+            [
+                'key' => 'mfa_required_for',
+                'value' => 'none',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            // Sign in with just a passkey, no email or password. Same key as
+            // erugo-security, see the migration.
+            [
+                'key' => 'passkey_login_enabled',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            // Which ways to sign in the login page shows: all, providers_only
+            // or providers_first. See the migration.
+            [
+                'key' => 'login_page_mode',
+                'value' => 'all',
+                'previous_value' => null,
+                'group' => 'system.auth',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Self-registration settings
             [
                 'key' => 'self_registration_enabled',
@@ -440,6 +494,94 @@ class SettingsSeeder extends Seeder
             [
                 'key' => 'email_subject_emailVerificationMail.twig',
                 'value' => 'Verify your email address',
+                'previous_value' => null,
+                'group' => 'system.emails.subjects',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
+            // Pro app licence
+            [
+                'key' => 'licence',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.licence',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'licence_key',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.licence',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'licence_status',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.licence',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
+            // Liveshare settings
+            [
+                'key' => 'liveshares_enabled',
+                'value' => 'true',
+                'previous_value' => null,
+                'group' => 'system.liveshares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'liveshares_max_size',
+                'value' => '5',
+                'previous_value' => null,
+                'group' => 'system.liveshares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'liveshares_max_size_unit',
+                'value' => 'GB',
+                'previous_value' => null,
+                'group' => 'system.liveshares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'liveshares_max_files_per_user',
+                'value' => '100',
+                'previous_value' => null,
+                'group' => 'system.liveshares',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
+            // Where the upload panel sits, and whether My Shares fills the space
+            [
+                'key' => 'upload_layout',
+                'value' => 'left',
+                'previous_value' => null,
+                'group' => 'ui.layout',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'upload_show_my_shares',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'ui.layout',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
+            // Liveshare invite email subject
+            [
+                'key' => 'email_subject_liveshareInviteMail.twig',
+                'value' => 'You have been invited to a liveshare',
                 'previous_value' => null,
                 'group' => 'system.emails.subjects',
                 'created_at' => now(),

@@ -11,11 +11,12 @@ use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
 use Carbon\Carbon;
-use App\Jobs\CreateShareZip;
+use App\Jobs\ComputeFileChecksums;
+use App\Jobs\RecalculatePhysicalStorage;
+use App\Utils\PathGuard;
 use App\Mail\shareCreatedMail;
 use App\Jobs\sendEmail;
 use App\Models\Setting;
-use App\Services\ClamavScanner;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -35,10 +36,11 @@ class UploadsController extends Controller
       ], 401);
     }
 
-    // Check if the upload session exists and belongs to this user
+    // Check if the upload session exists and belongs to this user.
+    // Parallel uploads are resumed from their partial uploads.
     $session = UploadSession::where('upload_id', $uploadId)
       ->where('user_id', $user->id)
-      ->whereIn('status', ['pending', 'complete'])
+      ->whereIn('status', ['pending', 'complete', 'partial'])
       ->first();
 
     if (!$session) {
@@ -50,10 +52,15 @@ class UploadsController extends Controller
 
     // Also verify the file still exists on disk
     $uploadPath = storage_path('app/uploads/' . $uploadId);
-    if (!file_exists($uploadPath)) {
-      // Clean up the orphaned session
-      $session->delete();
-      return response()->json([
+    $available = is_file($uploadPath);
+      if ($session->is_bundle && $session->status === 'complete') {
+          $ids = $session->getBundleFileIdsArray();
+          $bundleFiles = File::whereIn('id', $ids)->whereNull('share_id')->get();
+          $available = count($ids) > 0 && $bundleFiles->count() === count($ids) && $bundleFiles->every(fn ($file) => $file->temp_path && is_file(storage_path('app/' . $file->temp_path)) && PathGuard::isWithin(storage_path('app/' . $file->temp_path), storage_path('app/uploads')));
+      }
+      if (!$available) {
+        // Do not delete the session from a read-only verification request.
+        return response()->json([
         'status' => 'error',
         'message' => 'Upload file not found'
       ], 404);
@@ -82,7 +89,9 @@ class UploadsController extends Controller
       'description' => ['max:500'],
       'uploadIds' => ['required', 'array'],
       'uploadIds.*' => ['required', 'string'],
-      'expiry_date' => ['required', 'date']
+      'expiry_date' => ['required', 'date'],
+      'download_speed_limit_kbps' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+      'reverse_share_invite_id' => ['nullable', 'integer', 'min:1']
     ]);
 
     if ($validator->fails()) {
@@ -120,6 +129,24 @@ class UploadsController extends Controller
       ], 401);
     }
 
+    if ($user->isRestricted()) {
+      return response()->json([
+        'status' => 'error',
+        'message' => 'Restricted users cannot create shares'
+      ], 403);
+    }
+
+    return app(\App\Services\ReverseShareFinalization::class)->run(
+      $request, $user, fn (?ReverseShareInvite $invite) => $this->buildShareFromUploads($request, $user, $expiryDate, $invite)
+    );
+  }
+
+  /**
+   * Move completed uploads into a new share. $invite is the guest's reverse
+   * share invite, and null for a signed-in user.
+   */
+  private function buildShareFromUploads(Request $request, $user, Carbon $expiryDate, ?ReverseShareInvite $invite)
+  {
     // Generate a unique long ID for the share
     $longId = app('App\Http\Controllers\SharesController')->generateLongId();
 
@@ -127,9 +154,6 @@ class UploadsController extends Controller
     $sharePath = $user->id . '/' . $longId;
     $completePath = storage_path('app/shares/' .  $sharePath);
 
-    if (!file_exists($completePath)) {
-      mkdir($completePath, 0777, true);
-    }
 
     // Find files from upload sessions by tusd upload IDs
     // Use retry loop to handle race condition where post-finish hooks
@@ -203,78 +227,14 @@ class UploadsController extends Controller
       ], 400);
     }
 
+    if ($rejection = app(\App\Services\UploadAntivirus::class)->rejectIfUnsafe($files, $sessions)) {
+        return $rejection;
+    }
+
     Log::info('createShareFromUploads: Processing files', [
       'file_count' => $files->count(),
       'is_bundle' => $isBundleUpload
     ]);
-
-    // --- Antivirus scan with ClamAV (enabled when CLAMAV_URL is set) ---
-    try {
-      /** @var \App\Services\ClamavScanner $scanner */
-      $scanner = app(ClamavScanner::class);
-
-      foreach ($files as $file) {
-        if (!$file->temp_path) {
-          continue;
-        }
-
-        $clean = $scanner->scanPath($file->temp_path);
-        if (!$clean) {
-          // Clean up physical files and sessions before returning
-          foreach ($files as $cleanupFile) {
-            if ($cleanupFile->temp_path) {
-              $abs = storage_path('app/' . $cleanupFile->temp_path);
-              if (file_exists($abs)) {
-                @unlink($abs);
-              }
-              // Clean up tusd .info file for non-bundle uploads
-              $info = $abs . '.info';
-              if (file_exists($info)) {
-                @unlink($info);
-              }
-            }
-          }
-
-          // Clean up bundle extraction directories if present
-          foreach ($sessions as $session) {
-            if ($session->is_bundle) {
-              $extractDir = storage_path('app/uploads/' . $session->upload_id . '_extracted');
-              if (is_dir($extractDir)) {
-                $this->recursiveDelete($extractDir);
-              }
-            }
-            $session->delete();
-          }
-
-          // Delete DB file records for this failed share creation
-          try {
-            \App\Models\File::whereIn('id', $fileIds)->delete();
-          } catch (\Throwable $dbEx) {
-            Log::warning('Failed to delete file records after AV rejection', [
-              'error' => $dbEx->getMessage(),
-            ]);
-          }
-
-          return response()->json([
-            'status' => 'error',
-            'message' => 'Uploaded file failed antivirus scan and was rejected.',
-          ], 422);
-        }
-      }
-    } catch (\Throwable $e) {
-      Log::error('ClamAV scan failed during share creation', [
-        'error' => $e->getMessage(),
-      ]);
-
-      // Fail closed if AV is configured
-      if (env('CLAMAV_URL')) {
-        return response()->json([
-          'status' => 'error',
-          'message' => 'Antivirus scan failed; upload rejected.',
-        ], 500);
-      }
-    }
-
 
     // Calculate total size of all files
     $totalSize = 0;
@@ -295,8 +255,7 @@ class UploadsController extends Controller
       }
     }
 
-    // Create the share record
-    $share = Share::create([
+    $attributes = [
       'name' => $request->name,
       'description' => $request->description,
       'expires_at' => $expiryDate,
@@ -305,129 +264,27 @@ class UploadsController extends Controller
       'long_id' => $longId,
       'size' => $totalSize,
       'file_count' => $fileCount,
-      'status' => 'pending',
+      // Nothing is zipped ahead of time, so the share can be downloaded as
+      // soon as its files are in place.
+      'status' => 'ready',
+      'download_speed_limit_kbps' => $invite ? null : ($request->integer('download_speed_limit_kbps') ?: null),
       'password' => $password ? Hash::make($password) : null
-    ]);
-
-    // Create a mapping from upload_id to file for path lookup (for non-bundle uploads)
-    $uploadIdToFile = [];
-    foreach ($sessions as $session) {
-      if (!$session->is_bundle && $session->file_id) {
-        $uploadIdToFile[$session->upload_id] = $files->firstWhere('id', $session->file_id);
-      }
-    }
-
-    // Associate files with the share and move from tusd uploads to share directory
-    foreach ($files as $file) {
-      // Move file from tusd uploads to share directory
-      $sourcePath = storage_path('app/' . $file->temp_path);
-      
-      // Determine the original path based on whether this is a bundle file or not
-      if ($isBundleUpload) {
-        // For bundle files, the path is embedded in temp_path after '_extracted/'
-        // e.g., 'uploads/abc123_extracted/folder/file.txt' -> 'folder/file.txt'
-        $tempPathParts = explode('_extracted/', $file->temp_path);
-        if (count($tempPathParts) > 1) {
-          $bundleFilePath = $tempPathParts[1];
-          $pathParts = explode('/', $bundleFilePath);
-          array_pop($pathParts); // Remove filename
-          $originalPath = implode('/', $pathParts);
-        } else {
-          $originalPath = '';
+    ];
+    $uploadIdToFile = $this->buildUploadIdToFileMap($sessions, $files);
+      $folder = fn (File $file) => $this->sanitizePath($this->resolveOriginalPath($file, str_contains($file->temp_path, '_extracted/'), $sessions, $uploadIdToFile, $request->filePaths ?? []));
+    try {
+            $share = app(\App\Services\NewSharePublication::class)->publish($attributes, $user, $invite, $files, $sessions, $folder);
+        } catch (\Throwable $e) {
+            Log::error('Share publication failed', ['error' => $e->getMessage()]);
+            return response()->json(['status'=>'error','code'=>'SHARE_PUBLICATION_FAILED','message'=>'Share could not be finalized. Temporary uploads have been retained.'], 500);
         }
-      } else {
-        // For regular uploads, use the filePaths from the request
-        $uploadId = null;
-        foreach ($uploadIdToFile as $uid => $f) {
-          if ($f && $f->id === $file->id) {
-            $uploadId = $uid;
-            break;
-          }
-        }
-        
-        $originalPath = $request->filePaths[$uploadId] ?? '';
-        $originalPath = explode('/', $originalPath);
-        $originalPath = implode('/', array_slice($originalPath, 0, -1));
-        
-        // Sanitize path to prevent directory traversal attacks
-        $originalPath = $this->sanitizePath($originalPath);
-      }
 
-      $destPath = $completePath . '/' . $originalPath;
-      
-      // Verify the resolved path is within the share directory
-      // Create parent directories first so realpath can resolve
-      if (!file_exists($destPath)) {
-        mkdir($destPath, 0777, true);
-      }
-      $resolvedPath = realpath($destPath);
-      $resolvedSharePath = realpath($completePath);
-      
-      if ($resolvedPath === false || $resolvedSharePath === false || 
-          strpos($resolvedPath, $resolvedSharePath) !== 0) {
-        Log::warning('Path traversal attempt detected', [
-          'user_id' => $user->id,
-          'original_path' => $request->filePaths[$uploadId] ?? '',
-          'resolved_path' => $resolvedPath,
-          'share_path' => $resolvedSharePath
-        ]);
-        
-        // Clean up and skip this file
-        continue;
-      }
-      
-      // Use sanitized filename from database for file operations
-      $sanitizedFilename = $file->name;
-      $destFile = $destPath . '/' . $sanitizedFilename;
-      
-      // Move file to share directory
-      // Use copy + unlink instead of rename to handle cross-filesystem moves
-      if (file_exists($sourcePath)) {
-        if (copy($sourcePath, $destFile)) {
-          unlink($sourcePath);
-        } else {
-          // Fallback to rename if copy fails
-          rename($sourcePath, $destFile);
-        }
-      }
-      
-      // Clean up tusd .info file (only for non-bundle files)
-      if (!$isBundleUpload) {
-        $infoPath = $sourcePath . '.info';
-        if (file_exists($infoPath)) {
-          unlink($infoPath);
-        }
-      }
+    // Work out the files' CRC32s in the background, so a zip of them can
+    // resume if the download breaks.
+    try { ComputeFileChecksums::dispatch($share->id); RecalculatePhysicalStorage::dispatch(); } catch (\Throwable $e) { Log::error('Share post-publication job failed', ['error'=>$e->getMessage()]); }
 
-      // Update file record
-      $file->share_id = $share->id;
-      $file->full_path = $originalPath;
-      $file->temp_path = null;
-      $file->save();
-    }
-
-    // Clean up upload sessions and bundle extraction directories
-    foreach ($sessions as $session) {
-      if ($session->is_bundle) {
-        // Clean up the extraction directory
-        $extractDir = storage_path('app/uploads/' . $session->upload_id . '_extracted');
-        if (is_dir($extractDir)) {
-          $this->recursiveDelete($extractDir);
-        }
-      }
-      $session->delete();
-    }
-
-    // Dispatch job to create ZIP file
-    CreateShareZip::dispatch($share);
-
-    if ($user->is_guest) {
-      // Guest user flow (unchanged)
-      $invite = $user->invite;
-      $share->public = false;
-      $share->invite_id = $invite->id;
-      $share->user_id = null;
-      $share->save();
+    if ($user->is_guest && $invite) {
+      // Guest user flow
 
       if ($invite->user) {
         $this->sendShareCreatedEmail($share, $invite->user);
@@ -435,33 +292,24 @@ class UploadsController extends Controller
         Log::error('Guest user has no invite user', ['user_id' => $user->id]);
       }
 
-      $invite->guest_user_id = null;
-      $invite->save();
 
       //log the user out
       Auth::logout();
       $user->delete();
 
-      $cookie = cookie('refresh_token', '', 0, null, null, false, true);
+      $cookie = cookie('refresh_token', '', 0, null, null, $request->isSecure(), true);
       return response()->json([
         'status' => 'success',
         'message' => 'Share created',
       ])->withCookie($cookie);
     }
 
-    // Check if this existing user has an active reverse share invite
-    // (i.e., they accepted an invite by logging in and are now uploading)
-    $activeInvite = ReverseShareInvite::where('guest_user_id', $user->id)
-      ->where('recipient_email', $user->email)
-      ->whereNotNull('used_at')
-      ->whereNull('completed_at')
-      ->first();
+    // Only the exact invite selected by this browser can be completed.
+    $activeInvite = $invite;
 
     if ($activeInvite) {
       // Existing user uploading via reverse share invite
       // Keep the share associated with their account but also notify the requester
-      $share->invite_id = $activeInvite->id;
-      $share->save();
 
       // Send notification to the requester
       if ($activeInvite->user) {
@@ -472,9 +320,6 @@ class UploadsController extends Controller
       }
 
       // Mark the invite as completed
-      $activeInvite->completed_at = now();
-      $activeInvite->guest_user_id = null; // Clear the link since upload is done
-      $activeInvite->save();
 
       return response()->json([
         'status' => 'success',
@@ -504,17 +349,324 @@ class UploadsController extends Controller
   }
 
   /**
+   * Add files to an existing multi-file share.
+   * Moves uploaded files into the share directory and updates the DB.
+   */
+  public function addFilesToShare(Request $request, $shareId)
+  {
+    $user = Auth::user();
+    if (!$user) {
+      return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+    }
+
+    $share = Share::find($shareId);
+    if (!$share) {
+      return response()->json(['status' => 'error', 'message' => 'Share not found'], 404);
+    }
+
+    if ($user->id !== $share->user_id && !$user->admin) {
+      return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+    }
+
+    if ($share->isGone()) {
+      return response()->json(['status' => 'error', 'message' => 'Share has been deleted'], 422);
+    }
+
+    $validator = Validator::make($request->all(), [
+      'uploadIds'    => ['required', 'array', 'min:1'],
+      'uploadIds.*'  => ['required', 'string'],
+    ]);
+    if ($validator->fails()) {
+      return response()->json(['status' => 'error', 'message' => 'Validation failed', 'data' => ['errors' => $validator->errors()]], 422);
+    }
+
+    $sessions = $this->waitForSessions($request->uploadIds, $user->id);
+    if (!$sessions) {
+      return response()->json(['status' => 'error', 'message' => 'Some uploads were not found or not completed'], 400);
+    }
+
+    [$files, $isBundleUpload] = $this->filesFromSessions($sessions);
+    if ($files->count() === 0) {
+      return response()->json(['status' => 'error', 'message' => 'No files found for the uploads'], 400);
+    }
+
+    if ($rejection = app(\App\Services\UploadAntivirus::class)->rejectIfUnsafe($files, $sessions)) {
+        return $rejection;
+    }
+
+    // A share from before zips were written on download may still be packed
+    // in one. Its files have to be loose before more can be added.
+    if (!$share->unpackZip()) {
+      return response()->json(['status' => 'error', 'message' => 'This share\'s files could not be unpacked'], 409);
+    }
+
+    $completePath = storage_path('app/shares/' . $share->path);
+    if (!is_dir($completePath)) {
+      mkdir($completePath, 0750, true);
+    }
+
+    $uploadIdToFile = $this->buildUploadIdToFileMap($sessions, $files);
+
+    foreach ($files as $file) {
+      $originalPath = $this->resolveOriginalPath($file, $isBundleUpload, $sessions, $uploadIdToFile, $request->filePaths ?? []);
+      $originalPath = $this->sanitizePath($originalPath);
+
+      $destPath = rtrim($completePath . '/' . $originalPath, '/');
+      if (!is_dir($destPath)) mkdir($destPath, 0750, true);
+
+      if (!PathGuard::isWithin($destPath, $completePath)) {
+        Log::warning('Path traversal attempt in addFilesToShare', ['user_id' => $user->id, 'path' => $originalPath]);
+        continue;
+      }
+
+      $sourcePath = storage_path('app/' . $file->temp_path);
+      $destFile   = $destPath . '/' . $file->name;
+
+      // A file with the same name and folder replaces the old one. Remove the
+      // old directory entry first: if a clone hard-links it, writing through
+      // it (copy() below truncates) would change the clone's file too.
+      if (file_exists($destFile) || is_link($destFile)) {
+        unlink($destFile);
+        $share->files()
+          ->where('name', $file->name)
+          ->where(function ($q) use ($originalPath) {
+            $originalPath ? $q->where('full_path', $originalPath) : $q->whereNull('full_path')->orWhere('full_path', '');
+          })
+          ->where('id', '!=', $file->id)
+          ->delete();
+      }
+
+      if (file_exists($sourcePath)) {
+        if (!rename($sourcePath, $destFile)) {
+          if (copy($sourcePath, $destFile)) unlink($sourcePath);
+        }
+      }
+      if (!$isBundleUpload) {
+        $infoPath = $sourcePath . '.info';
+        if (file_exists($infoPath)) unlink($infoPath);
+      }
+
+      $file->share_id  = $share->id;
+      $file->full_path = $originalPath ?: null;
+      $file->temp_path = null;
+      $file->save();
+    }
+
+    foreach ($sessions as $session) {
+      if ($session->is_bundle) {
+        $extractDir = storage_path('app/uploads/' . $session->upload_id . '_extracted');
+        if (is_dir($extractDir)) $this->recursiveDelete($extractDir);
+      }
+      $session->delete();
+    }
+
+    $share->size       = $share->files()->sum('size');
+    $share->file_count = $share->files()->count();
+    $share->status     = 'ready';
+    $share->save();
+
+    ComputeFileChecksums::dispatch($share->id);
+    RecalculatePhysicalStorage::dispatch();
+
+    return response()->json(['status' => 'success', 'message' => 'Files added to share', 'data' => ['share' => $share]]);
+  }
+
+  /**
+   * Replace the single file in a single-file share.
+   */
+  public function replaceShareFile(Request $request, $shareId)
+  {
+    $user = Auth::user();
+    if (!$user) {
+      return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+    }
+
+    $share = Share::find($shareId);
+    if (!$share) {
+      return response()->json(['status' => 'error', 'message' => 'Share not found'], 404);
+    }
+
+    if ($user->id !== $share->user_id && !$user->admin) {
+      return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+    }
+
+    if ($share->isGone()) {
+      return response()->json(['status' => 'error', 'message' => 'Share has been deleted'], 422);
+    }
+
+    // The admin setting only hid the button before. Enforce it here too, since
+    // it exists for instances where shared files must not change.
+    $allowReplacement = (new \App\Services\SettingsService())->get('allow_file_replacement');
+    if (in_array($allowReplacement, [false, 0, '0', 'false'], true)) {
+      return response()->json(['status' => 'error', 'message' => 'Replacing files is turned off'], 403);
+    }
+
+    if ($share->files()->count() !== 1) {
+      return response()->json(['status' => 'error', 'message' => 'replaceShareFile requires exactly one file in the share'], 422);
+    }
+
+    $validator = Validator::make($request->all(), [
+      'uploadIds'   => ['required', 'array', 'min:1', 'max:1'],
+      'uploadIds.*' => ['required', 'string'],
+    ]);
+    if ($validator->fails()) {
+      return response()->json(['status' => 'error', 'message' => 'Validation failed', 'data' => ['errors' => $validator->errors()]], 422);
+    }
+
+    $sessions = $this->waitForSessions($request->uploadIds, $user->id);
+    if (!$sessions) {
+      return response()->json(['status' => 'error', 'message' => 'Upload was not found or not completed'], 400);
+    }
+
+    $session = $sessions->first();
+    $newFile = File::find($session->file_id);
+    if (!$newFile) {
+      return response()->json(['status' => 'error', 'message' => 'No file record found for upload'], 400);
+    }
+
+    if ($rejection = app(\App\Services\UploadAntivirus::class)->rejectIfUnsafe(collect([$newFile]), $sessions)) {
+        return $rejection;
+    }
+
+    // Remove the old file's directory entry. If a clone hard-links it, the
+    // clone keeps its own link and its data.
+    $oldFile      = $share->files()->first();
+    $shareDirPath = storage_path('app/shares/' . $share->path);
+    $oldFileFull  = PathGuard::singleShareFile($shareDirPath, $oldFile->full_path, $oldFile->name);
+    if ($oldFileFull) unlink($oldFileFull);
+    $oldFile->delete();
+
+    // Move new file into share directory root. Unlink anything already at
+    // that name first, for the same hard-link reason.
+    if (!is_dir($shareDirPath)) mkdir($shareDirPath, 0750, true);
+    $sourcePath = storage_path('app/' . $newFile->temp_path);
+    $destFile   = $shareDirPath . '/' . $newFile->name;
+    if (file_exists($destFile) || is_link($destFile)) unlink($destFile);
+    if (file_exists($sourcePath)) {
+      if (!rename($sourcePath, $destFile)) {
+        if (copy($sourcePath, $destFile)) unlink($sourcePath);
+      }
+    }
+    $infoPath = $sourcePath . '.info';
+    if (file_exists($infoPath)) unlink($infoPath);
+
+    $newFile->share_id  = $share->id;
+    $newFile->full_path = null;
+    $newFile->temp_path = null;
+    $newFile->save();
+
+    $session->delete();
+
+    $share->size       = $newFile->size;
+    $share->file_count = 1;
+    $share->status     = 'ready';
+    if ($request->has('name') && filled($request->input('name'))) {
+      $share->name = $request->input('name');
+    }
+    $share->save();
+
+    RecalculatePhysicalStorage::dispatch();
+
+    return response()->json(['status' => 'success', 'message' => 'File replaced', 'data' => ['share' => $share->fresh(['files'])]]);
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
+  // Private helpers shared by addFilesToShare / replaceShareFile
+  // ──────────────────────────────────────────────────────────────────────────
+
+  /** Wait (with backoff) until all upload sessions are complete. Returns null on timeout. */
+  private function waitForSessions(array $uploadIds, int $userId): ?\Illuminate\Support\Collection
+  {
+    $expected   = count($uploadIds);
+    $maxRetries = 5;
+
+    for ($attempt = 0; $attempt < $maxRetries; $attempt++) {
+      $sessions = UploadSession::whereIn('upload_id', $uploadIds)
+        ->where('user_id', $userId)
+        ->where('status', 'complete')
+        ->get();
+
+      if ($sessions->count() === $expected) return $sessions;
+
+      if ($attempt < $maxRetries - 1) {
+        usleep(100 * (int) pow(2, $attempt) * 1000); // 100ms, 200ms, 400ms, 800ms
+      }
+    }
+
+    return null;
+  }
+
+  /** Extract File models from sessions; detect bundle uploads. */
+  private function filesFromSessions(\Illuminate\Support\Collection $sessions): array
+  {
+    $fileIds        = [];
+    $isBundleUpload = false;
+
+    foreach ($sessions as $session) {
+      if ($session->is_bundle && $session->bundle_file_ids) {
+        $fileIds       = array_merge($fileIds, $session->getBundleFileIdsArray());
+        $isBundleUpload = true;
+      } elseif ($session->file_id) {
+        $fileIds[] = $session->file_id;
+      }
+    }
+
+    $fileIds = array_filter($fileIds);
+    return [File::whereIn('id', $fileIds)->get(), $isBundleUpload];
+  }
+
+  /** Map upload_id → File for non-bundle sessions. */
+  private function buildUploadIdToFileMap(\Illuminate\Support\Collection $sessions, \Illuminate\Support\Collection $files): array
+  {
+    $map = [];
+    foreach ($sessions as $session) {
+      if (!$session->is_bundle && $session->file_id) {
+        $map[$session->upload_id] = $files->firstWhere('id', $session->file_id);
+      }
+    }
+    return $map;
+  }
+
+  /** Determine the subdirectory (within the share dir) for a file. */
+  private function resolveOriginalPath(
+    File $file,
+    bool $isBundleUpload,
+    \Illuminate\Support\Collection $sessions,
+    array $uploadIdToFile,
+    array $filePaths
+  ): string {
+    if ($isBundleUpload) {
+      $parts = explode('_extracted/', $file->temp_path);
+      if (count($parts) > 1) {
+        $pathParts = explode('/', $parts[1]);
+        array_pop($pathParts);
+        return implode('/', $pathParts);
+      }
+      return '';
+    }
+
+    $uploadId = null;
+    foreach ($uploadIdToFile as $uid => $f) {
+      if ($f && $f->id === $file->id) { $uploadId = $uid; break; }
+    }
+
+    $path = $filePaths[$uploadId] ?? '';
+    $path = implode('/', array_slice(explode('/', $path), 0, -1));
+    return $path;
+  }
+
+  /**
    * Send email notification that a share has been created
    */
   private function sendShareCreatedEmail(Share $share, $recipient)
   {
     $user = Auth::user();
     if ($recipient) {
-      sendEmail::dispatch($recipient['email'], shareCreatedMail::class, [
+      try { sendEmail::dispatch($recipient['email'], shareCreatedMail::class, [
         'user' => $user,
         'share' => $share,
         'recipient' => $recipient
-      ]);
+      ]); } catch (\Throwable $e) { Log::error('Share created, but notification could not be queued', ['share_id'=>$share->id,'error'=>$e->getMessage()]); }
     }
   }
 

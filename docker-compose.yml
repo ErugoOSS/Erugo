@@ -1,32 +1,24 @@
 services:
-    app:
-        build:
-            context: './docker/dev'
-            dockerfile: Dockerfile
-        image: 'erugo-dev/app'
-        ports:
-            - '${APP_PORT:-80}:80'
-            - '${VITE_PORT:-5173}:5173'
-        environment:
-            SUPERVISOR_PHP_USER: 'erugo'
-            VITE_DEV_HOST: '192.168.0.24'
-        volumes:
-            - '.:/var/www/html'
-            # Use named volumes for platform-specific dependencies
-            # This prevents macOS node_modules from conflicting with Linux
-            - node_modules:/var/www/html/node_modules
-            - vendor:/var/www/html/vendor
-            # SQLite database in named volume to support WAL mode properly
-            - database:/var/www/html/storage/database
-        networks:
-            - erugo
-networks:
-    erugo:
-        driver: bridge
-volumes:
-    node_modules:
-        driver: local
-    vendor:
-        driver: local
-    database:
-        driver: local
+  app:
+    build:
+      context: .
+      dockerfile: docker/alpine/Dockerfile
+      args:
+        TARGETARCH: ${TARGETARCH:-amd64}
+        VERSION: ${ERUGO_BUILD_VERSION:-custom-2026-12-08-r6}
+    image: erugo-custom:2026-12-08-r6
+    container_name: erugo
+    restart: unless-stopped
+
+    env_file:
+      - ./.env
+
+    environment:
+      CLAMAV_URL: "${CLAMAV_URL?Set CLAMAV_URL to the existing scanner URL or explicitly set it empty to disable scanning}"
+      CLAMAV_MAX_FILE_SIZE_BYTES: ${CLAMAV_MAX_FILE_SIZE_BYTES:-1900000000}
+
+    volumes:
+      - /opt/data:/var/www/html/storage
+
+    ports:
+      - "9998:80"

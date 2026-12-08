@@ -28,6 +28,7 @@
     "confirm_end_guest_session": "Tem a certeza de que pretende terminar esta sessão? Sendo um utilizador convidado, não poderá carregar ficheiros adicionais depois de terminar esta sessão.",
     "confirm_password": "Confirme a palavra-passe",
     "email": "E-mail",
+    "email_not_verified": "O seu endereço de e-mail ainda não foi confirmado. Enviámos-lhe um novo código.",
     "end_guest_session": "Terminar sessão de convidado",
     "failed_to_accept_invite": "Este código de convite não é válido. Pode ter expirado, já ter sido utilizado ou ter sido revogado pelo remetente.",
     "failed_to_reset_password": "Falha ao repor a palavra passe",
@@ -56,7 +57,8 @@
     "please_enter_password_and_confirm_password": "Por favor introduza palavra passe e sua confirmação",
     "request_reset": "Requesição enviada",
     "save_new_password": "Guardar a nova palavra-passe",
-    "welcome": "Bem-vindo"
+    "welcome": "Bem-vindo",
+    "checking_sign_in": "A iniciar sessão…"
   },
   "button": {
     "reverse_share_invite": "Enviar um pedido de partilha",
@@ -397,10 +399,53 @@
   },
   "settings": {
     "about": {
+      "built_with": "Construído com",
+      "created_by": "Criado e mantido por",
+      "credits": {
+        "laravel": "Estrutura PHP",
+        "tus": "Carregamentos de ficheiros reenviáveis",
+        "vue": "Estrutura de front-end"
+      },
+      "database": "Base de dados",
       "description": "Informações sobre a sua instalação Erugo.",
+      "discord": "Discórdia",
+      "documentation": "Documentação",
+      "donate": "Apoio ao desenvolvimento",
+      "intro": "O Erugo é uma plataforma de partilha de ficheiros gratuita, de código aberto e auto-hospedada. Sem rastreio, sem métricas - apenas uma partilha de ficheiros simples e privada que respeita os seus dados.",
+      "license": "Licença",
+      "loading": "A carregar a informação do sistema...",
+      "max_upload": "Carregamento máximo",
+      "of": "de",
+      "storage": "Armazenamento",
+      "support_cta": "Se o Erugo lhe for útil, considere",
+      "support_link": "apoiar o seu desenvolvimento",
+      "system_info": "Informações sobre o sistema",
       "title": "Sobre Erugo",
       "version": "Versão",
-      "visit_website": "Visite erugo.app"
+      "visit_github": "GitHub",
+      "visit_website": "Sítio Web",
+      "open_source": "Código aberto",
+      "resources": "Recursos",
+      "website_desc": "Site do projeto e novidades",
+      "documentation_desc": "Guias para instalar e utilizar o Erugo",
+      "github_desc": "Código-fonte, problemas e versões",
+      "discord_desc": "Converse com outros utilizadores do Erugo",
+      "support_title": "Apoiar o Erugo",
+      "diagnostics": {
+        "button": "Descarregar diagnóstico",
+        "generating": "A recolher…",
+        "description": "Descarregue um pacote encriptado com registos e definições para enviar quando pedir ajuda. Não contém nomes, endereços de e-mail nem palavras-passe.",
+        "ready_title": "Diagnóstico descarregado",
+        "ready_intro": "{filename} foi descarregado. Está encriptado e vai precisar desta palavra-passe para o abrir.",
+        "password": "Palavra-passe",
+        "copy": "Copiar palavra-passe",
+        "copied": "Copiada",
+        "warning_title": "Guarde esta palavra-passe agora. Não voltará a ser mostrada.",
+        "warning_body": "Envie-a separadamente do ficheiro ZIP. Se o ZIP não abrir, experimente o 7-Zip ou o Keka, que suportam ZIP encriptados com AES.",
+        "done": "Concluído",
+        "failed": "Não foi possível criar o pacote de diagnóstico",
+        "too_many": "Demasiados pacotes de diagnóstico seguidos. Aguarde um minuto e tente novamente."
+      }
     },
     "account": {
       "change_password": "Alterar a minha palavra-passe",
@@ -409,7 +454,8 @@
       "linked_accounts_description": "Associe a sua conta a um fornecedor externo para facilitar o início de sessão. Após a ligação, pode iniciar sessão diretamente selecionando o botão do fornecedor no ecrã de início de sessão.",
       "myProfile_description": "Atualize o seu endereço de e-mail ou altere o seu nome. Pode alterar a sua palavra-passe clicando no botão \"Alterar a minha palavra-passe\" e seguindo as instruções.",
       "name": "O meu nome completo",
-      "unlink": "Desassociar"
+      "unlink": "Desassociar",
+      "no_providers": "Ainda não existem fornecedores de início de sessão externos para associar. Um administrador pode adicioná-los em Definições do sistema, Autenticação."
     },
     "allShares": {
       "allUsers": "Todos os utilizadores",
@@ -480,9 +526,40 @@
       "upload_background_image": "Transferir Imagem de Fundo",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Usar as Minhas Imagens de Fundo",
-      "use_my_backgrounds_description": "Usar as imagens de fundo que transferiu. Se não for selecionado, serão utilizadas as imagens de fundo de Unsplash."
+      "use_my_backgrounds_description": "Usar as imagens de fundo que transferiu. Se não for selecionado, serão utilizadas as imagens de fundo de Unsplash.",
+      "tabs": {
+        "backgrounds": "Fundos",
+        "logo": "Logótipo e favicon",
+        "themes": "Temas",
+        "attribution": "Atribuição",
+        "layout": "Disposição"
+      },
+      "tabs_label": "Secções da identidade visual",
+      "backgrounds_intro": "Escolha o fundo das páginas de envio e de transferência.",
+      "background_source": "Origem do fundo",
+      "source_default": "Fundo predefinido",
+      "source_default_description": "O fundo incluído no Erugo",
+      "source_mine_description": "Alterna entre as imagens e vídeos que enviou",
+      "source_mine_empty": "Envie um fundo abaixo para usar esta opção",
+      "your_backgrounds": "Os seus fundos",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 ou WebM. Clique para escolher um ficheiro ou arraste-o para aqui.",
+      "unsupported_file": "Este tipo de ficheiro não é suportado.",
+      "no_backgrounds": "Ainda não enviou nenhum fundo.",
+      "delete_background": "Eliminar fundo",
+      "interval_presets": "Intervalos comuns",
+      "choose_file": "Escolher ficheiro",
+      "not_saved_yet": "Ainda não guardado",
+      "reset_favicon_to_default": "Repor o favicon predefinido",
+      "theme_in_use": "Em uso",
+      "delete_theme_disabled": "O tema em uso e os temas incluídos no Erugo não podem ser eliminados.",
+      "theme_name_placeholder": "O meu tema personalizado",
+      "live_preview": "Pré-visualização",
+      "preview_upload_page": "Página de envio",
+      "preview_note": "A pré-visualização atualiza enquanto faz alterações. Clique em Guardar para as aplicar.",
+      "preview_theme": "Tema selecionado"
     },
     "button": {
+      "saving": "A guardar…",
       "branding": {
         "save": "Guardar as Definições de Marca"
       },
@@ -505,7 +582,8 @@
     },
     "close": "Fechar",
     "confirm": {
-      "pruneExpiredShares": "Tem a certeza de que pretende eliminar as suas transferências expiradas? Não as poderá recuperar."
+      "pruneExpiredShares": "Tem a certeza de que pretende eliminar as suas transferências expiradas? Não as poderá recuperar.",
+      "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
     },
     "description": {
       "about": "Informações sobre a sua instalação Erugo",
@@ -546,7 +624,9 @@
     "error": {
       "pruneExpiredShares": "Falha ao agendar a eliminação das transferências expiradas!",
       "shareExpired": "Falha ao expirar a partilha",
-      "shareExtended": "Falha ao extender a partilha"
+      "shareExtended": "Falha ao extender a partilha",
+      "requestDeletion": "Failed to request share deletion",
+      "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
       "auth_provider": {
@@ -563,6 +643,18 @@
     },
     "loading": "Carregando as transferências...",
     "noShares": "Não tem transferências. Porque não criar uma?",
+    "pendingDeletion": {
+      "title": "Eliminação pendente",
+      "description": "As seguintes partilhas foram solicitadas para eliminação. Pode desfazer isto antes de serem removidas permanentemente.",
+      "requestedOn": "Solicitado em",
+      "deleteAll": "Eliminar tudo permanentemente",
+      "confirmPrompt": "Escreva DELETE (maiúsculas) para remover permanentemente todas as partilhas pendentes e os seus ficheiros. Esta ação não pode ser desfeita.",
+      "confirmMismatch": "Confirmação não corresponde — deve escrever DELETE em maiúsculas exatamente."
+    },
+    "expiredShares": {
+      "title": "{count, plural, one {1 partilha expirada} other {# partilhas expiradas}}",
+      "notice": "Estas partilhas expiraram e os seus ficheiros ainda estão armazenados no disco. Para os remover, selecione 'Solicitar eliminação' no menu de ações da partilha."
+    },
     "provider": {
       "edit": "Editar",
       "view": "Ver"
@@ -587,7 +679,13 @@
         "time_period": "Período de tempo:",
         "title": "Descarregar atividade",
         "top_shares": "Acções mais descarregadas",
-        "unique_downloaders": "Descarregadores únicos"
+        "unique_downloaders": "Descarregadores únicos",
+        "card_description": "Transferências concluídas de todas as partilhas.",
+        "period": "Período",
+        "download_count": "{count, plural, one {transferência} other {transferências}}",
+        "download_total": "{count, plural, one {# transferência} other {# transferências}}",
+        "in_last_days": "nos últimos {days} dias",
+        "help_summary": "Sobre estes números"
       },
       "error_loading": "Falha ao carregar as estatísticas do sistema",
       "file_types": {
@@ -623,7 +721,9 @@
         "unique_downloaders_description": "Contagem de endereços IP únicos que descarregaram partilhas.",
         "unique_downloaders_title": "Descarregadores únicos",
         "users_description": "Visão geral das contas de utilizador e dos seus níveis de atividade.",
-        "users_title": "Estatísticas dos utilizadores"
+        "users_title": "Estatísticas dos utilizadores",
+        "physical_storage_title": "Physical vs Logical Storage",
+        "physical_storage_description": "Physical storage counts each unique file once, even when cloned via hard links. Logical storage is the sum of all share sizes."
       },
       "loading": "A carregar estatísticas...",
       "nav": {
@@ -643,7 +743,15 @@
         "protected": "Protegido",
         "title": "Partilhar estatísticas",
         "total_files": "Total de ficheiros",
-        "total_shares": "Total de acções"
+        "total_shares": "Total de acções",
+        "lifecycle_title": "Ciclo de vida das partilhas",
+        "lifecycle_description": "Todas as partilhas, por estado atual.",
+        "total_label": "no total",
+        "active": "Ativas",
+        "lifecycle_summary": "{active} ativas, {expired} expiradas, {deleted} eliminadas",
+        "protected_count": "{count, plural, one {# partilha protegida por palavra-passe} other {# partilhas protegidas por palavra-passe}}",
+        "protected_note": "A proteção é independente do estado.",
+        "help_summary": "O que significam?"
       },
       "storage": {
         "available_space": "Espaço disponível",
@@ -653,7 +761,22 @@
         "of_disk": "do disco",
         "share_storage": "Partilhar armazenamento",
         "title": "Visão geral do armazenamento",
-        "used": "utilizado"
+        "used": "utilizado",
+        "logical_storage": "Logical Storage",
+        "physical_storage": "Physical Storage",
+        "dedup_savings": "Saves {amount} vs logical",
+        "dedup_savings_label": "Hard-link Deduplication",
+        "deduplicated": "deduplicated",
+        "card_title": "Armazenamento em disco",
+        "card_description": "Capacidade do servidor, incluindo ficheiros fora do Erugo.",
+        "available_badge": "{percent}% disponível",
+        "used_of": "usados de {total}",
+        "used_legend": "{amount} usados",
+        "free_legend": "{amount} livres",
+        "logical_label": "Armazenamento lógico das partilhas",
+        "physical_label": "Armazenamento físico das partilhas",
+        "difference": "Diferença",
+        "help_summary": "Qual é a diferença?"
       },
       "users": {
         "active": "Ativar",
@@ -663,19 +786,38 @@
         "title": "Estatísticas dos utilizadores",
         "top_users": "Utilizadores mais activos",
         "total_users": "Total de utilizadores",
-        "with_shares": "Utilizadores com acções"
+        "with_shares": "Utilizadores com acções",
+        "card_title": "Utilizadores e participação",
+        "card_description": "Quem usa a sua instância.",
+        "manage": "Gerir utilizadores",
+        "by_share_count": "Por número de partilhas",
+        "share_count": "{count, plural, one {# partilha} other {# partilhas}}",
+        "help_summary": "Sobre utilizadores e convidados"
+      },
+      "tiles": {
+        "active_shares": "Partilhas ativas",
+        "active_shares_sub": "{total} partilhas no total",
+        "created": "Partilhas criadas",
+        "created_sub": "Nos últimos 7 dias",
+        "files_sub": "{average} ficheiros por partilha",
+        "active_users": "Utilizadores ativos",
+        "active_users_sub": "De {total} utilizadores registados"
       }
     },
     "success": {
       "pruneExpiredShares": "As transferências expiradas foram agendadas para eliminação e serão processadas em segundo plano.",
       "shareExpired": "Partilha expirada",
-      "shareExtended": "Partilha extendida"
+      "shareExtended": "Partilha extendida",
+      "requestDeletion": "Share deletion requested",
+      "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
       "allow_chunked_uploads": "Permitir o modo de carregamento em pedaços",
       "allow_chunked_uploads_description": "O modo de carregamento em blocos divide os ficheiros em segmentos mais pequenos que são transferidos sequencialmente. Embora ligeiramente mais lento do que o carregamento direto para ficheiros mais pequenos, este método proporciona maior estabilidade e fiabilidade na transferência de ficheiros grandes. Os carregamentos fragmentados suportam o acompanhamento do progresso e permitem aos utilizadores fazer uma pausa e retomar manualmente as transferências, o que o torna ideal para ficheiros com mais de 100 MB ou quando se utilizam ligações de rede instáveis.",
       "allow_direct_uploads": "Permitir o modo de carregamento direto",
       "allow_direct_uploads_description": "O modo de carregamento direto transmite ficheiros num pedido único e ininterrupto. Embora este método ofereça as velocidades de transferência mais rápidas para a maioria dos ficheiros, os ficheiros extremamente grandes podem causar problemas de estabilidade ou tempos limite. Para um desempenho ótimo com ficheiros com mais de 100 MB, os carregamentos divididos podem ser uma melhor opção.",
+      "allow_file_replacement": "Permitir substituição de arquivo",
+      "allow_file_replacement_description": "Quando ativado, os utilizadores podem substituir o ficheiro numa partilha de ficheiro único sem criar uma nova partilha. Desativar para cenários de auditoria onde os ficheiros não devem ser alterados após a partilha.",
       "allow_reverse_shares": "Permitir a partilha inversa",
       "allow_reverse_shares_description": "Determina se os seus utilizadores registados devem ter permissão para enviar pedidos de partilha inversa. Estes pedidos fornecem a indivíduos externos um passe de carregamento único, permitindo-lhes entregar ficheiros diretamente ao utilizador registado que iniciou o pedido.\n\n\n\n\n",
       "application_name": "Nome da Aplicação",
@@ -725,6 +867,8 @@
       "chunked_uploads_disabled_but_default": "Definiu o modo de carregamento predefinido como em blocos, mas os carregamentos em blocos estão desactivados!",
       "clean_files_after": "Eliminar Ficheiros Após",
       "clean_files_after_description": "Quanto tempo após uma partilha expirar, ela será eliminada do sistema.",
+      "upload_parallel_connections": "Ligações de envio em paralelo",
+      "upload_parallel_connections_description": "Quantas ligações o navegador usa ao mesmo tempo ao enviar ficheiros. Vários ficheiros são enviados lado a lado, e ficheiros de 256 MB ou mais são divididos em partes que o servidor junta no fim. Juntar precisa de espaço livre igual ao tamanho do ficheiro e demora um pouco. Defina 1 se os envios falharem mesmo no fim atrás de um proxy com tempo limite curto. Entre 1 e 8.",
       "days": "Dias",
       "default_expiry_time": "Prazo de validade por defeito",
       "default_language": "Lingua Predefinida",
@@ -814,6 +958,10 @@
       "smtp_host_description": "Endereço do servidor para envio de e-mails. Este é utilizado para enviar notificações e outros e-mails de sistema para os utilizadores.",
       "smtp_password": "Palavra passe de SMTP",
       "smtp_password_description": "A palavra passe utilizada para autenticação no seu servidor de SMTP. Estas credenciais permitem à aplicação o envio de e-mails através do fornecedor do serviço.",
+      "secret_saved_placeholder": "Guardado. Introduza um novo valor para o substituir.",
+      "secret_remove": "Remover palavra passe guardada",
+      "secret_will_be_removed": "A palavra passe guardada será removida quando guardar.",
+      "secret_keep": "Manter",
       "smtp_port": "Porta SMTP",
       "smtp_port_description": "A porta utilizada para ligação com o seu servidor de SMTP. Portas comuns incluem 25 (padrão), 465 (SSL) e 587 (TLS).",
       "smtp_sender_address": "Endereço SMTP do Remetente",
@@ -831,7 +979,8 @@
       "dates": "Datas",
       "downloads": "Descarregamentos",
       "files": "Ficheiros",
-      "name": "Nome"
+      "name": "Nome",
+      "more_actions": "Mais ações"
     },
     "title": {
       "about": "Sobre",
@@ -855,7 +1004,10 @@
     "users": {
       "account": "Tipo de Conta",
       "actions": "Ações",
-      "active": "Ativar",
+      "activate": "Ativar",
+      "activate_failed": "Não foi possível ativar a conta",
+      "activate_success": "Conta ativada",
+      "active": "Ativa",
       "add": "Adicionar Utilizador",
       "add_user_description": "Enviaremos um e-mail ao utilizador com um link para definir a sua palavra&nbsp;passe.",
       "add_user_self_registration_tip_off": "O auto-registo está atualmente desativado para a autenticação de correio eletrónico. Active-o para permitir que os utilizadores criem as suas próprias contas em vez de as adicionarem manualmente.",
@@ -867,6 +1019,7 @@
       "admin_help_text_2": "O utilizador terá os mesmos privilégios que você.",
       "cannot_delete_yourself": "Não se pode eliminar a si próprio.",
       "close": "Cancelar",
+      "confirm_activate": "Ativar {name} ({email})? A pessoa poderá iniciar sessão de imediato, sem confirmar o endereço de e-mail.",
       "confirm_force_reset_password": "Repor realmente a palavra-passe do utilizador? O utilizador terá de criar uma nova palavra-passe antes de poder voltar a utilizar o sistema.",
       "created": "Criado",
       "current_password": "Palavra Passe Atual",
@@ -884,8 +1037,10 @@
       "leave_blank_to_keep_same_password": "Deixar vazio para manter a mesma palavra passe.",
       "link_provider_confirm": "Deseja realmente associar a sua conta a este fornecedor?",
       "linked": "Conta Ligada",
+      "manage": "Gerir",
       "must_change_password": "O utilizador tem de alterar a palavra-passe",
       "name": "Nome",
+      "not_activated": "Não ativada",
       "not_linked": "Conta Não Ligada",
       "password": "Nova Palavra Passe",
       "password_confirmation": "Confirmar a Nova Palavra Passe",
@@ -898,9 +1053,14 @@
       "profile_update_failed": "Falha ao atualizar o seu perfil",
       "profile_updated": "O seu perfil foi atualizado",
       "provider_unlink_failed": "Falha ao desvincular o fornecedor da sua conta",
+      "provider_unlink_only_method": "Esta é a sua única forma de iniciar sessão. Reponha primeiro a palavra-passe e depois desvincule o fornecedor.",
       "provider_unlinked": "O fornecedor foi desvinculado da sua conta",
+      "resend_activation": "Reenviar e-mail de ativação",
+      "resend_activation_failed": "Não foi possível enviar o e-mail de ativação",
+      "resend_activation_success": "Código de ativação enviado para {email}",
       "save_changes": "Guardar Alterações",
       "send_invite": "Enviar pedido",
+      "status": "Estado",
       "unlink_provider_confirm": "Deseja realmente desvincular a sua conta deste fornecedor?",
       "update_password": "Atualizar a Palavra Passe",
       "user": "Utilizador",
@@ -908,8 +1068,56 @@
       "user_deleted_successfully": "Utilizador eliminado com sucesso",
       "user_updated_successfully": "Utilizador atualizado com sucesso",
       "view_shares": "Ver acções",
-      "you": "Você"
-    }
+      "you": "Você",
+      "manage_registration": "Gerir registo",
+      "self_registration_on": "O registo próprio está ativo. As pessoas podem criar a sua conta.",
+      "self_registration_off": "O registo próprio está desativado.",
+      "search": "Procurar utilizadores…",
+      "filter_role": "Filtrar por tipo de conta",
+      "filter_status": "Filtrar por estado",
+      "all_roles": "Todos os tipos de conta",
+      "all_statuses": "Todos os estados",
+      "no_matches": "Nenhum utilizador corresponde à pesquisa.",
+      "count": "{count, plural, one {# utilizador} other {# utilizadores}}"
+    },
+    "nav": {
+      "settings": "Definições",
+      "personal": "Pessoal",
+      "administration": "Administração",
+      "configuration": "Configuração",
+      "system": "Sistema",
+      "back_to_upload": "Voltar ao envio",
+      "back": "Voltar",
+      "menu": "Menu",
+      "close_menu": "Fechar menu",
+      "help": "Ajuda"
+    },
+    "myShares": {
+      "search": "Procurar partilhas…",
+      "filter_status": "Filtrar por estado",
+      "status_all": "Todos os estados",
+      "status_active": "Ativa",
+      "status_expired": "Expirada",
+      "status_deleted": "Eliminada",
+      "copy_link": "Copiar ligação",
+      "link_copied": "Ligação copiada",
+      "link_copy_failed": "Não foi possível copiar a ligação",
+      "open_share": "Abrir partilha",
+      "download_all": "Transferir todos os ficheiros",
+      "add_files": "Adicionar ficheiros",
+      "replace_file": "Substituir ficheiro",
+      "clone_share": "Duplicar partilha",
+      "reverse_share": "Partilhada consigo",
+      "and_more": "e mais {count}",
+      "no_matches": "Nenhuma partilha corresponde à pesquisa.",
+      "count": "{count, plural, one {# partilha} other {# partilhas}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
+    },
+    "sections_label": "Secções",
+    "loading_content": "A carregar…",
+    "load_failed": "Não foi possível carregar esta página. Tente novamente."
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",
@@ -935,7 +1143,11 @@
   "share": {
     "button": {
       "expireNow": "Expirar Agora",
-      "extend": "Extender"
+      "extend": "Extender",
+      "requestDeletion": "Request Deletion",
+      "undoDeletion": "Undo Deletion",
+      "deleteImmediately": "Delete Immediately",
+      "removeEntry": "Remove Entry"
     },
     "contains": {
       "count": "{value, plural, one {Contém: # ficheiro} other {Contém: {value} ficheiros} }"
@@ -946,8 +1158,10 @@
     "deletes": "Eliminação",
     "download": {
       "invalid_password": "A palavra-passe de partilha é inválida",
+      "too_many_attempts": "Demasiadas palavras-passe incorretas. Tente novamente mais tarde.",
       "password_required": "É necessário introduzir a palavra-passe para descarregar esta partilha.",
-      "password_required_short": "Introduzir a palavra-passe"
+      "password_required_short": "Introduzir a palavra-passe",
+      "unlock": "Desbloquear"
     },
     "download_limit_reached": "Limite de Descarregamentos Atingido",
     "download_limit_reached.message": "A partilha que está a tentar descarregar atingiu o limite de descarregamentos. Por favor peça ao criador da partilha que aumente o limite.",
@@ -961,7 +1175,10 @@
     },
     "not_found": "A partilha que procura não foi encontrada. Poderá ser necessário iniciar sessão para a ver.",
     "passwordNotProtected": "Aberto",
-    "passwordProtected": "Protegido por palavra-passe"
+    "passwordProtected": "Protegido por palavra-passe",
+    "status": {
+      "pendingDeletion": "Pending Deletion"
+    }
   },
   "total_size": "Tamanho Total",
   "upload": {
@@ -969,6 +1186,8 @@
     "upload_mode_not_supported": "Não está selecionado nenhum modo de carregamento válido! Não temos a certeza do que sugerir porque isto não deveria ser possível."
   },
   "uploader": {
+    "copy_password": "Copiar palavra-passe",
+    "copy_password_failed": "Não foi possível copiar a palavra-passe",
     "current_mode": {
       "chunked": "Modo de carregamento por blocos",
       "direct": "Modo de carregamento direto"
@@ -982,7 +1201,9 @@
       "weeks": "Semana(s)",
       "years": "Ano(s)"
     },
+    "generate_password": "Gerar palavra-passe",
     "guest_share_created": "Obrigado! Os seus ficheiros foram enviados com sucesso. Dentro de alguns instantes, a sessão será encerrada.",
+    "hide_password": "Ocultar palavra-passe",
     "interrupted_upload": {
       "description": "Parece que tinha um carregamento em curso que foi interrompido.",
       "files": "Ficheiros",
@@ -999,7 +1220,10 @@
     "password_confirmation_required": "Confirmação da palavra-passe necessária",
     "password_mismatch": "As palavras-passe não coincidem",
     "password_required": "É necessária uma palavra-passe para proteger a partilha",
+    "show_password": "Mostrar palavra-passe",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "restantes",
     "upload_mode_swapped": "Modo de carregamento alterado para {value}"
   },
@@ -1010,5 +1234,62 @@
     "how_to_fix": "Como corrigir",
     "tusd_help_title": "Serviço de carregamento indisponível",
     "tusd_unavailable": "Serviço de carregamento indisponível. O serviço tusd não está a funcionar. Os carregamentos de ficheiros não funcionarão até que isto seja resolvido."
+  },
+  "upload_layout": {
+    "title": "Disposição da página de envio",
+    "admin_description": "Onde fica o painel de envio para todos. Cada pessoa pode escolher a sua em O meu perfil. A página de transferência de uma partilha usa a mesma disposição.",
+    "profile_tab": "Página de envio",
+    "profile_description": "Escolha onde fica o painel de envio e se as suas partilhas aparecem ao lado. Isto só muda o que vê.",
+    "profile_note": "Predefinido segue a escolha do administrador, atualmente {layout}.",
+    "use_default": "Predefinido",
+    "use_default_hint": "Atualmente {layout}",
+    "layouts": {
+      "left": "Esquerda",
+      "left_hint": "Flutuante à esquerda",
+      "right": "Direita",
+      "right_hint": "Flutuante à direita",
+      "center": "Centrado",
+      "center_hint": "No meio da página",
+      "docked_left": "Fixo à esquerda",
+      "docked_left_hint": "Altura total à esquerda, logótipo à direita",
+      "docked_right": "Fixo à direita",
+      "docked_right_hint": "Altura total à direita, logótipo à esquerda"
+    },
+    "show_my_shares": "Mostrar as minhas partilhas ao lado do painel",
+    "show_my_shares_admin_description": "Preenche o espaço livre ao lado do painel de envio com a lista de partilhas da pessoa. Precisa de um ecrã largo e não aparece na disposição centrada.",
+    "shares_default": "Predefinido ({value})",
+    "shares_on": "Mostrar",
+    "shares_off": "Ocultar",
+    "saved": "Disposição guardada",
+    "save_failed": "Não foi possível guardar a disposição",
+    "side_shares": {
+      "title": "As minhas partilhas",
+      "manage": "Gerir",
+      "active": "Ativas",
+      "expired": "Expiradas",
+      "loading": "A carregar as suas partilhas…",
+      "load_failed": "Não foi possível carregar as suas partilhas.",
+      "none": "Ainda não partilhou nada. As partilhas que criar aparecem aqui.",
+      "no_match": "Nenhuma partilha corresponde.",
+      "password": "Protegida por palavra-passe",
+      "downloads": "{value, plural, one {# transferência} other {# transferências}}",
+      "expires_on": "Expira a {date}",
+      "expired_on": "Expirou a {date}",
+      "open": "Abrir a página da partilha"
+    }
+  },
+  "custom_bandwidth": {
+    "unlimited": "Ilimitado",
+    "download_max": "Velocidade máxima de transferência agregada",
+    "download_hint": "A largura de banda selecionada é partilhada entre transferências simultâneas. Ilimitado mantém o comportamento normal do Erugo.",
+    "reverse_speed": "Velocidade de envio da partilha inversa",
+    "reverse_hint": "Este limite foi escolhido pela pessoa que criou o convite.",
+    "upload_max": "Velocidade máxima de envio",
+    "upload_hint": "O utilizador convidado usa esta velocidade média tus. Os envios podem ser retomados.",
+    "waiting_invite": "A aguardar um convite válido. Reabra a ligação se necessário.",
+    "cancel_invite": "Cancelar envio da partilha inversa",
+    "finalization_pending": "Os ficheiros foram carregados. Tente finalizar novamente sem os reenviar.",
+    "retry_finalization": "Tentar finalizar novamente",
+    "discard_retry": "Descartar tentativa"
   }
 }

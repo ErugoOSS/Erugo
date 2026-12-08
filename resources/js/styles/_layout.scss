@@ -1,0 +1,244 @@
+// Where the upload panel sits on the page. App.vue puts the layout name on
+// <body data-upload-layout="..."> for the upload and download pages. The
+// admin picks the default in Branding and users can pick their own in My
+// Profile.
+//
+//   left          the panel floats on the left (the original layout)
+//   right         the panel floats on the right
+//   center        the panel floats in the middle
+//   docked_left   the panel runs the full height of the left edge, and the
+//                 logo moves to the right
+//   docked_right  the same, on the right edge
+
+$docked-width: 500px;
+
+// The download page's panel takes two thirds of the window, where that's
+// more than the usual width. App.vue sets data-wide-panel on <body> for it.
+$wide-panel-width: max(#{$docked-width}, 66.667vw);
+// Docked, it takes half, so the background still gets a fair share.
+$wide-docked-width: max(#{$docked-width}, 50vw);
+
+// Holds the panel (.main) and, when it's switched on, My Shares beside it.
+.stage {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-grow: 1;
+  width: 100%;
+  min-height: 0;
+  gap: 40px;
+
+  > .main {
+    flex-grow: 0;
+    flex-shrink: 0;
+  }
+
+  > .main--liveshare {
+    flex-grow: 1;
+    flex-shrink: 1;
+  }
+}
+
+// Centred: everything in the middle. The panel also stops above the footer,
+// since the footer buttons sit right where its bottom would be on a narrow
+// screen.
+@media (min-width: 501px) {
+  body[data-upload-layout="center"] {
+    .stage {
+      justify-content: center;
+    }
+
+    .logo-container {
+      justify-content: center;
+    }
+
+    .main {
+      margin-bottom: 20px;
+    }
+  }
+}
+
+// On the right, floating or docked. Docked falls back to this below 900px.
+@media (min-width: 501px) {
+  body[data-upload-layout="right"],
+  body[data-upload-layout="docked_right"] {
+    .stage {
+      flex-direction: row-reverse;
+    }
+
+    .logo-container {
+      justify-content: flex-end;
+    }
+
+    // The footer buttons move to the free side so the panel doesn't cover them
+    footer {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+    }
+
+    .main-menu {
+      @media (max-width: 900px) {
+        border-radius: 0 var(--button-border-radius) 0 0;
+      }
+    }
+  }
+}
+
+// The language button goes to the free side too, out of the logo's way when
+// the logo is on the right, and off the panel when it's docked on the right.
+body[data-upload-layout="right"],
+body[data-upload-layout="docked_right"] {
+  .language-selector {
+    right: auto;
+    left: 20px;
+    transform-origin: top left;
+
+    @media (max-width: 900px) {
+      left: 5px;
+    }
+
+    .language-selector-dropdown {
+      right: auto;
+      left: 0;
+    }
+  }
+}
+
+// Docked: a grid, with the panel in its own full-height column and the logo,
+// My Shares and the footer stacked in the other. The stage wrapper steps
+// aside so its children land in the grid.
+@media (min-width: 900px) {
+  body[data-upload-layout="docked_left"],
+  body[data-upload-layout="docked_right"] {
+    #app {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      column-gap: 40px;
+      padding: 0;
+    }
+
+    .stage {
+      display: contents;
+    }
+
+    .main {
+      grid-row: 1 / -1;
+      width: $docked-width;
+      height: 100vh;
+      margin: 0;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.12);
+    }
+
+    // The panel touches the edges, so no rounded corners
+    .upload-form {
+      border-radius: 0;
+    }
+
+    .upload-button-container {
+      border-radius: 0;
+    }
+
+    // The download panel rounds its corners
+    .download-panel-content {
+      border-radius: 0;
+    }
+
+    .logo-container {
+      grid-row: 1;
+    }
+
+    .side-shares {
+      grid-row: 2;
+    }
+
+    footer {
+      grid-row: 3;
+      width: auto;
+    }
+  }
+
+  body[data-upload-layout="docked_left"] {
+    #app {
+      grid-template-columns: $docked-width minmax(0, 1fr);
+    }
+
+    .main {
+      grid-column: 1;
+    }
+
+    // Clear of the language button in the top right corner
+    .logo-container {
+      grid-column: 2;
+      justify-content: flex-end;
+      padding: 20px 90px 0 0;
+    }
+
+    .side-shares,
+    footer {
+      grid-column: 2;
+      margin-right: 20px;
+    }
+
+    footer {
+      margin-bottom: 20px;
+    }
+  }
+
+  body[data-upload-layout="docked_right"] {
+    #app {
+      grid-template-columns: minmax(0, 1fr) $docked-width;
+    }
+
+    .main {
+      grid-column: 2;
+    }
+
+    // Clear of the language button, which moves to the top left
+    .logo-container {
+      grid-column: 1;
+      justify-content: flex-start;
+      padding: 20px 0 0 90px;
+    }
+
+    .side-shares,
+    footer {
+      grid-column: 1;
+      margin-left: 20px;
+    }
+
+    footer {
+      margin-bottom: 20px;
+    }
+  }
+}
+
+// The wider panel on the download page. Below 900px the panel already fills
+// the window.
+@media (min-width: 900px) {
+  body[data-wide-panel] {
+    .main {
+      width: min(100%, #{$wide-panel-width});
+    }
+
+    &[data-upload-layout="docked_left"] {
+      #app {
+        grid-template-columns: $wide-docked-width minmax(0, 1fr);
+      }
+
+      .main {
+        width: $wide-docked-width;
+      }
+    }
+
+    &[data-upload-layout="docked_right"] {
+      #app {
+        grid-template-columns: minmax(0, 1fr) $wide-docked-width;
+      }
+
+      .main {
+        width: $wide-docked-width;
+      }
+    }
+  }
+}

@@ -18,6 +18,7 @@ docker buildx use mybuilder
 docker buildx build \
     --platform linux/amd64,linux/arm64 \
     --progress=plain \
+    --build-arg VERSION="$VERSION" \
     -t $DOCKER_HUB_USERNAME/erugo:$VERSION \
     -t $DOCKER_HUB_USERNAME/erugo:latest \
     -f docker/alpine/Dockerfile \

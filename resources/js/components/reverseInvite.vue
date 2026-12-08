@@ -10,8 +10,24 @@ const reverseInviteActive = ref(false)
 const invite = ref({
   email: '',
   name: '',
-  message: ''
+  message: '',
+  uploadSpeedLimitKbps: 0
 })
+const speedLimitOptions = [
+  { value: 0, label: 'Unlimited' },
+  { value: 1000, label: '1 Mbps' },
+  { value: 2000, label: '2 Mbps' },
+  { value: 5000, label: '5 Mbps' },
+  { value: 10000, label: '10 Mbps' },
+  { value: 20000, label: '20 Mbps' },
+  { value: 25000, label: '25 Mbps' },
+  { value: 50000, label: '50 Mbps' },
+  { value: 75000, label: '75 Mbps' },
+  { value: 100000, label: '100 Mbps' },
+  { value: 200000, label: '200 Mbps' },
+  { value: 500000, label: '500 Mbps' },
+  { value: 1000000, label: '1 Gbps' }
+]
 const errors = ref({})
 
 const reverseInviteClickOutside = (event) => {
@@ -22,8 +38,9 @@ const reverseInviteClickOutside = (event) => {
 
 const sendReverseInvite = async () => {
   try {
-    await sendReverseShareInvite(invite.value.email, invite.value.name, invite.value.message)
+    await sendReverseShareInvite(invite.value.email, invite.value.name, invite.value.message, invite.value.uploadSpeedLimitKbps)
     reverseInviteActive.value = false
+    invite.value = { email: '', name: '', message: '', uploadSpeedLimitKbps: 0 }
     toast.success(t.value('reverse_invite_send.success'))
   } catch (error) {
     console.error(error)
@@ -83,6 +100,15 @@ defineExpose({
           id="edit_user_message"
           :placeholder="$t('invite.message')"
         ></textarea>
+      </div>
+      <div class="input-container">
+        <label for="reverse_upload_speed_limit">{{ $t('custom_bandwidth.upload_max') }}</label>
+        <select id="reverse_upload_speed_limit" v-model.number="invite.uploadSpeedLimitKbps">
+          <option v-for="option in speedLimitOptions" :key="option.value" :value="option.value">
+            {{ option.value === 0 ? $t('custom_bandwidth.unlimited') : option.label }}
+          </option>
+        </select>
+        <small>{{ $t('custom_bandwidth.upload_hint') }}</small>
       </div>
       <div class="button-bar">
         <button @click="sendReverseInvite">

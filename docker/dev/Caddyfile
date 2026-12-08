@@ -1,19 +1,47 @@
+# Pass X-Forwarded-* headers on to Laravel when they come from a private
+# address, so a reverse proxy's real client IP isn't lost here. Laravel's own
+# trusted_proxies setting then decides whether to believe them.
+{
+    servers {
+        trusted_proxies static private_ranges
+    }
+
+    # The integration token is a credential, not an ordinary request header.
+    log {
+        format filter {
+            wrap json
+            request>headers>X-Erugo-Api-Token delete
+        }
+    }
+}
+
 # Development Caddyfile for Laravel with Vite HMR support
 :80 {
     root * /var/www/html/public
 
-    # Allow large file uploads (500MB)
-    request_body {
+    # Multipart integration needs room for a 20 GiB file plus form overhead.
+    @integration_upload path /api/integrations/convertx/share
+    request_body @integration_upload {
+        max_size 25GB
+    }
+    @other_uploads not path /api/integrations/convertx/share
+    request_body @other_uploads {
         max_size 500MB
     }
 
     # Enable Gzip compression
-    encode gzip
+    @compressible_responses {
+        not path /shares/* /api/shares/*/download* /api/app/*/shares/*/download* /api/app/*/shares/*/files/* /api/app/shares/*/download* /api/v1/shares/*/download*
+    }
+    encode @compressible_responses gzip
     
     # Simplified logging
     log {
         output file /var/www/html/storage/logs/caddy.log
-        format json
+        format filter {
+            wrap json
+            request>headers>X-Erugo-Api-Token delete
+        }
     }
     
     # Provide security headers
@@ -71,6 +99,18 @@
         reverse_proxy localhost:5173
     }
 
+    # Only tusd, running in this container, may call the upload hooks. It
+    # connects over loopback. remote_ip checks the TCP peer address, not
+    # X-Forwarded-For, so a forwarded header can't fake it. The regexp also
+    # catches variants Laravel would still route, such as /index.php/api/...
+    @tusd_hooks_external {
+        path_regexp (?i)tusd-hooks
+        not remote_ip 127.0.0.1 ::1
+    }
+    handle @tusd_hooks_external {
+        respond 404
+    }
+
     # Proxy tusd uploads - must be handled before Laravel catches it
     handle /files/* {
         # CORS headers for tus uploads
@@ -88,9 +128,24 @@
             respond 204
         }
         
-        reverse_proxy localhost:8080 {
+        reverse_proxy 127.0.0.1:8081 {
             header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
             header_up X-Forwarded-Host {header.X-Forwarded-Host}
+        }
+    }
+
+    # Slow scanner waits and multipart clients never consume the main pool.
+    @legacy_integration path_regexp (?i)^/(index\.php/)?api/integrations/convertx/share/?$
+    handle @legacy_integration {
+        php_fastcgi unix//run/php/php-integration.sock
+    }
+    @finalization {
+        method POST
+        path_regexp (?i)^/(index\.php/)?api/(uploads/create-share-from-uploads|app/v1/uploads/create-share|shares/[^/]+/(add-files|replace-file)|(app/v1/)?liveshares/[^/]+/files)/?$
+    }
+    handle @finalization {
+        php_fastcgi unix//run/php/php-finalization.sock {
+            request_buffers 16MiB
         }
     }
 
@@ -105,7 +160,18 @@
         try_files {path} {path}/ /index.php?{query}
         
         # Enable PHP processing
-        php_fastcgi unix//run/php/php-fpm.sock
+        # Read up to 16 MB of a request body before handing the request to
+        # PHP-FPM. Without this a client that stops sending halfway ties up
+        # an FPM worker forever, and with only 5 workers a handful of those
+        # hangs the whole site (#256). Caddy now does the waiting instead.
+        # Almost every request to PHP is far smaller than this, since share
+        # uploads go to tusd. Only a background video over 16 MB still
+        # streams straight through. A bigger buffer would let anyone make
+        # Caddy hold more memory per connection.
+        php_fastcgi unix//run/php/php-fpm.sock {
+            request_buffers 16MiB
+            flush_interval 100ms
+        }
     }
 }
 

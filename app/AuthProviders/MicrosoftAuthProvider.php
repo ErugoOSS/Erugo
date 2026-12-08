@@ -27,6 +27,18 @@ class MicrosoftAuthProvider extends BaseAuthProvider
     $this->provider = $provider;
   }
 
+  /**
+   * Microsoft doesn't say whether it checked an email address. On a
+   * multi-tenant setup ("common", "organizations" or "consumers") anyone can
+   * create a tenant and give a user any mail address they like, so those
+   * emails can't be trusted. With a single tenant, only that organisation's
+   * admins can set them.
+   */
+  private function emailsAreTrusted(): bool
+  {
+    return !in_array(strtolower((string) $this->tenant), ['common', 'organizations', 'consumers'], true);
+  }
+
   private function getConfig(bool $asArray = false)
   {
     if (!$asArray) {
@@ -99,13 +111,91 @@ class MicrosoftAuthProvider extends BaseAuthProvider
         'name' => $user->name,
         'email' => $user->email,
         'avatar' => $user->avatar ?? null,
-        'verified' => $user->user['email_verified'] ?? false
+        'verified' => $this->emailsAreTrusted()
       ]);
     } catch (Exception $e) {
       // Log the error for debugging
       Log::error('Microsoft authentication error: ' . $e->getMessage());
       throw $e;
     }
+  }
+
+  /**
+   * Get the authorization URL for the OAuth flow with explicit state and callback URL
+   * Used by the App API for native app OAuth flows
+   */
+  public function getAuthorizationUrl(string $state, string $callbackUrl): string
+  {
+    if (!$this->client_id) {
+      $this->throwMissingDataException();
+    }
+
+    $params = [
+      'client_id' => $this->client_id,
+      'redirect_uri' => $callbackUrl,
+      'response_type' => 'code',
+      'scope' => 'openid profile email User.Read',
+      'state' => $state,
+      'response_mode' => 'query',
+      'prompt' => 'select_account',
+    ];
+
+    $baseUrl = 'https://login.microsoftonline.com/' . $this->tenant . '/oauth2/v2.0/authorize';
+    return $baseUrl . '?' . http_build_query($params);
+  }
+
+  /**
+   * Exchange an authorization code for user information
+   * Used by the App API for native app OAuth flows
+   */
+  public function exchangeCodeForUser(string $code, string $callbackUrl): AuthProviderUser
+  {
+    if (!$this->client_id || !$this->client_secret) {
+      $this->throwMissingDataException();
+    }
+
+    // Exchange the code for tokens
+    $tokenUrl = 'https://login.microsoftonline.com/' . $this->tenant . '/oauth2/v2.0/token';
+    $tokenResponse = \Illuminate\Support\Facades\Http::asForm()->post($tokenUrl, [
+      'code' => $code,
+      'client_id' => $this->client_id,
+      'client_secret' => $this->client_secret,
+      'redirect_uri' => $callbackUrl,
+      'grant_type' => 'authorization_code',
+      'scope' => 'openid profile email User.Read',
+    ]);
+
+    if (!$tokenResponse->successful()) {
+      Log::error("Microsoft token exchange failed: " . $tokenResponse->body());
+      $this->throwAuthFailureException();
+    }
+
+    $tokenData = $tokenResponse->json();
+    $accessToken = $tokenData['access_token'] ?? null;
+
+    if (!$accessToken) {
+      Log::error("Microsoft token exchange returned no access token");
+      $this->throwAuthFailureException();
+    }
+
+    // Get user info using the access token
+    $userResponse = \Illuminate\Support\Facades\Http::withToken($accessToken)
+      ->get('https://graph.microsoft.com/v1.0/me');
+
+    if (!$userResponse->successful()) {
+      Log::error("Microsoft user info request failed: " . $userResponse->body());
+      $this->throwAuthFailureException();
+    }
+
+    $userInfo = $userResponse->json();
+
+    return new AuthProviderUser([
+      'sub' => $userInfo['id'],
+      'name' => $userInfo['displayName'],
+      'email' => $userInfo['mail'] ?? $userInfo['userPrincipalName'],
+      'avatar' => null, // Microsoft Graph requires a separate call for avatar
+      'verified' => $this->emailsAreTrusted()
+    ]);
   }
 
   public static function getIcon(): string

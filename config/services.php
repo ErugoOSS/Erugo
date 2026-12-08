@@ -14,13 +14,6 @@ return [
     |
     */
 
-    'mailgun' => [
-        'domain' => env('MAILGUN_DOMAIN'),
-        'secret' => env('MAILGUN_SECRET'),
-        'endpoint' => env('MAILGUN_ENDPOINT', 'api.mailgun.net'),
-        'scheme' => 'https',
-    ],
-
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],
@@ -46,6 +39,25 @@ return [
         'token' => env('CONVERTX_INTEGRATION_TOKEN'),
         'user_id' => env('CONVERTX_INTEGRATION_USER_ID'),
         'default_expiry_hours' => env('CONVERTX_DEFAULT_EXPIRY_HOURS', 168),
+    ],
+    'clamav' => [
+        'url' => env('CLAMAV_URL'),
+        'max_file_size_bytes' => env('CLAMAV_MAX_FILE_SIZE_BYTES', 1900000000),
+        'timeout' => env('CLAMAV_TIMEOUT_SECONDS', 120),
+        'finalization_wait' => env('CLAMAV_FINALIZATION_WAIT_SECONDS', 25),
+    ],
+
+    'tusd' => [
+        // Shared key that every tusd hook request must carry. Hook requests
+        // without it are refused, and if it is empty all of them are, so
+        // uploads stop working. In the Docker image, start-container makes a
+        // random key at every boot unless TUSD_HOOK_SECRET is set, and hands
+        // it to tusd as the password in the hook URL
+        // (http://tusd:<key>@127.0.0.1/api/tusd-hooks), which arrives here as
+        // HTTP basic auth. A proxy in front of Erugo can send it in a
+        // Hook-Secret header instead. Caddy also refuses /api/tusd-hooks to
+        // anything that isn't connecting from loopback.
+        'hook_secret' => env('TUSD_HOOK_SECRET'),
     ],
 
 ];

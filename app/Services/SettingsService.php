@@ -14,7 +14,10 @@ class SettingsService
    */
   protected function getAllCached(): array
   {
-    return Cache::rememberForever(self::CACHE_KEY, function () {
+    // memo() keeps the list in memory for the rest of this request or job,
+    // so reading several settings doesn't go back to the cache store (a
+    // database query, by default) each time.
+    return Cache::memo()->rememberForever(self::CACHE_KEY, function () {
       return Setting::pluck('value', 'key')->toArray();
     });
   }
@@ -24,7 +27,7 @@ class SettingsService
    */
   public function clearCache(): void
   {
-    Cache::forget(self::CACHE_KEY);
+    Cache::memo()->forget(self::CACHE_KEY);
   }
 
   public function get($key)
@@ -94,9 +97,24 @@ class SettingsService
         return $max_upload_size * 1024 * 1024;
       } else if ($max_upload_size_unit == 'GB') {
         return $max_upload_size * 1024 * 1024 * 1024;
+      } else if ($max_upload_size_unit == 'TB') {
+        return $max_upload_size * 1024 * 1024 * 1024 * 1024;
       }
     }
     return null;
+  }
+
+  /**
+   * How many connections the browser may use at once when uploading,
+   * between 1 and 8. 1 turns parallel uploads off.
+   */
+  public function getUploadParallelConnections(): int
+  {
+    $value = $this->get('upload_parallel_connections');
+    if ($value === null || $value === '') {
+      return 4;
+    }
+    return max(1, min(8, (int) $value));
   }
 
   public function getMailSettings()

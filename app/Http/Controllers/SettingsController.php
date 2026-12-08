@@ -2,25 +2,87 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\TwoFactor;
+use App\Support\UploadLayout;
+use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
 use App\Models\Setting;
+use App\Settings\SettingAccess;
+use App\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use App\Utils\FileHelper;
 use App\Services\SettingsService;
+use App\Services\LicenceService;
 class SettingsController extends Controller
 {
+    /**
+     * Content-Security-Policy for SVGs we serve. An SVG opened on its own is
+     * a page on this site, and any script in it would run with the user's
+     * cookies, so SVGs may not run or load anything.
+     */
+    public const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
+
+    private static function svgHeaders(): array
+    {
+        return [
+            'Content-Type' => 'image/svg+xml',
+            'Content-Security-Policy' => self::SVG_CSP,
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+    }
+
     public function write(Request $request)
     {
         $request->validate([
             'settings' => 'required|array',
             'settings.*.key' => 'required|string|max:255',
             'settings.*.value' => 'string|nullable|max:65535',
+            'settings.*.clear' => 'sometimes|boolean',
         ]);
 
         $errors = [];
         $savedSettings = [];
+
+        $changes = [];
+        $smtpPasswordGiven = false;
+        foreach ($request->settings as $settingData) {
+            $changes[$settingData['key']] = $settingData['value'] ?? null;
+            if ($settingData['key'] === 'smtp_password'
+                && (!empty($settingData['clear']) || (string) ($settingData['value'] ?? '') !== '')) {
+                $smtpPasswordGiven = true;
+            }
+        }
+        if (array_key_exists(TwoFactor::SETTING_REQUIRED_FOR, $changes)
+            && !in_array($changes[TwoFactor::SETTING_REQUIRED_FOR], TwoFactor::POLICIES, true)) {
+            $message = 'Two-factor policy must be one of: ' . implode(', ', TwoFactor::POLICIES);
+            return response()->json([
+                'status' => 'error',
+                'message' => $message,
+                'errors' => [['key' => TwoFactor::SETTING_REQUIRED_FOR, 'error' => $message]],
+            ], 422);
+        }
+
+        if (array_key_exists(UploadLayout::SETTING_LAYOUT, $changes)
+            && !in_array($changes[UploadLayout::SETTING_LAYOUT], UploadLayout::LAYOUTS, true)) {
+            $message = 'Upload layout must be one of: ' . implode(', ', UploadLayout::LAYOUTS);
+            return response()->json([
+                'status' => 'error',
+                'message' => $message,
+                'errors' => [['key' => UploadLayout::SETTING_LAYOUT, 'error' => $message]],
+            ], 422);
+        }
+
+        if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => SmtpPasswordGuard::MESSAGE,
+                'errors' => [['key' => 'smtp_password', 'error' => SmtpPasswordGuard::MESSAGE]],
+            ], 422);
+        }
 
         foreach ($request->settings as $settingData) {
             try {
@@ -30,16 +92,41 @@ class SettingsController extends Controller
                     throw new \Exception('Setting does not exist');
                 }
 
+                $value = $settingData['value'] ?? null;
+
+                if (in_array($setting->key, ['licence', 'licence_key', 'licence_status'], true)) {
+                    $this->writeLicenceSetting($setting->key, $value, !empty($settingData['clear']));
+                    $savedSettings[] = $setting->fresh();
+                    continue;
+                }
+
+                // Older versions of the settings screen sent empty values as
+                // the text "null". A browser tab still running that code can
+                // keep doing so, so store it as a real null.
+                if ($value === 'null') {
+                    $value = null;
+                }
+
+                // The UI never receives secret values, so an empty one means
+                // "leave it as it is". Clearing a secret has to be asked for.
+                if (SettingAccess::isSecret($setting->key)) {
+                    if (!empty($settingData['clear'])) {
+                        $value = '';
+                    } elseif ($value === null || $value === '') {
+                        continue;
+                    }
+                }
+
                 $setting->key = $settingData['key'];
                 $setting->previous_value = $setting->value;
-                $setting->value = $settingData['value'];
+                $setting->value = $value;
                 $setting->save();
 
                 $savedSettings[] = $setting;
             } catch (\Exception $e) {
                 $errors[] = [
                     'key' => $settingData['key'],
-                    'error' => $e->getMessage()
+                    'error' => 'Failed to save setting',
                 ];
             }
         }
@@ -52,6 +139,21 @@ class SettingsController extends Controller
             ], 422);
         }
 
+        // If application_url was saved, keep the CORS origin in sync unless the
+        // operator has intentionally set it to a different value.
+        $appUrlSetting = collect($savedSettings)->firstWhere('key', 'application_url');
+        if ($appUrlSetting) {
+            $newUrl      = $appUrlSetting->value ?? '';
+            $oldUrl      = $appUrlSetting->previous_value ?? '';
+            $corsEnv     = env('CORS_ORIGIN', '');
+
+            // Sync when CORS_ORIGIN was not set, or when it was already tracking
+            // application_url (i.e. they were the same value before this save).
+            if ($corsEnv === '' || $corsEnv === $oldUrl) {
+                file_put_contents(storage_path('cors.origin'), $newUrl);
+            }
+        }
+
         // Clear settings cache after successful save
         app(SettingsService::class)->clearCache();
 
@@ -59,8 +161,57 @@ class SettingsController extends Controller
             'status' => 'success',
             'message' => 'Settings saved successfully',
             'data' => [
-                'settings' => $savedSettings,
+                'settings' => SettingAccess::forResponse($savedSettings),
             ]
+        ]);
+    }
+
+    /**
+     * The licence settings go through LicenceService, which works out whether
+     * the admin pasted a licence key or a licence string and stores the key
+     * encrypted.
+     */
+    private function writeLicenceSetting(string $key, ?string $value, bool $clear): void
+    {
+        $licence = app(LicenceService::class);
+        $value = trim((string) $value);
+
+        // The licence box on the settings screen.
+        if ($key === 'licence_key') {
+            if ($clear) {
+                $licence->submit('');
+            } elseif ($value !== '') {
+                $licence->submit($value);
+            }
+            return;
+        }
+
+        // The settings screen sends "licence" back with every save. Once a key
+        // is in charge of it that copy may be out of date, so it is ignored.
+        // A screen from before licence keys can still paste one here.
+        if ($key === 'licence' && (!$licence->hasKey() || LicenceService::looksLikeKey($value))) {
+            $licence->submit($value);
+        }
+
+        // licence_status is only ever written by the server.
+    }
+
+    public function licenceStatus()
+    {
+        return response()->json([
+            'status' => 'success',
+            'data' => app(LicenceService::class)->status(),
+        ]);
+    }
+
+    public function refreshLicence()
+    {
+        $licence = app(LicenceService::class);
+        $licence->refresh();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $licence->status(),
         ]);
     }
 
@@ -73,10 +224,18 @@ class SettingsController extends Controller
                 'message' => 'Setting not found',
             ], 404);
         }
+
+        if (!SettingAccess::canRead(Auth::user(), $setting->key)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Forbidden',
+            ], 403);
+        }
+
         return response()->json([
             'status' => 'success',
             'data' => [
-                'setting' => $setting,
+                'setting' => SettingAccess::forResponse([$setting])[0],
             ]
         ]);
     }
@@ -98,12 +257,12 @@ class SettingsController extends Controller
             $query->where('group', $group);
         }
 
-        $settings = $query->get();
+        $settings = SettingAccess::filterReadable(Auth::user(), $query->get());
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'settings' => $settings,
+                'settings' => SettingAccess::forResponse($settings),
             ]
         ]);
     }
@@ -111,7 +270,7 @@ class SettingsController extends Controller
     public function writeLogo(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'logo' => 'required|image|mimes:png,svg|max:2048',
+            'logo' => 'required|image:allow_svg|mimes:png,svg|max:2048',
         ]);
 
         if ($validator->fails()) {
@@ -140,8 +299,7 @@ class SettingsController extends Controller
         $logo = $request->file('logo');
         
         try {
-            // Store the logo as logo.png in storage/app/public/images (symlinked to public/images)
-            $stored = Storage::disk('public')->put('images/logo.png', file_get_contents($logo));
+            $stored = \App\Settings\LogoStorage::store($logo);
             
             if (!$stored) {
                 Log::error('Failed to store logo file');
@@ -159,7 +317,7 @@ class SettingsController extends Controller
             Log::error('Logo upload error: ' . $e->getMessage());
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to save logo: ' . $e->getMessage(),
+                'message' => 'Failed to save logo',
             ], 500);
         }
     }
@@ -176,9 +334,7 @@ class SettingsController extends Controller
                 ], 404);
             }
             
-            // Copy the default logo to restore it
-            $defaultLogo = Storage::disk('public')->get('images/_default-logo.png');
-            Storage::disk('public')->put('images/logo.png', $defaultLogo);
+            \App\Settings\LogoStorage::reset();
 
             // Update the logo setting to show the default logo filename
             $logoSetting = Setting::where('key', 'logo')->where('group', 'ui.logo')->first();
@@ -199,7 +355,7 @@ class SettingsController extends Controller
             Log::error('Logo reset error: ' . $e->getMessage());
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to reset logo: ' . $e->getMessage(),
+                'message' => 'Failed to reset logo',
             ], 500);
         }
     }
@@ -234,7 +390,16 @@ class SettingsController extends Controller
         }
 
         $favicon = $request->file('favicon');
-        $extension = strtolower($favicon->getClientOriginalExtension());
+        $extension = FileHelper::sanitizeFileExtension($favicon->getClientOriginalName());
+        
+        // Ensure extension is one of the allowed types (extra safety after validation)
+        if (!in_array($extension, ['png', 'svg'])) {
+            return response()->json([
+                'status' => 'error',
+                'error_code' => 'invalid_file_type',
+                'message' => 'Invalid file extension',
+            ], 422);
+        }
         
         // Always store as favicon.png or favicon.svg
         $filename = 'favicon.' . $extension;
@@ -288,13 +453,13 @@ class SettingsController extends Controller
         
         if (Storage::disk('public')->exists('favicon.svg')) {
             $path = Storage::disk('public')->path('favicon.svg');
-            return response()->file($path, ['Content-Type' => 'image/svg+xml']);
+            return response()->file($path, self::svgHeaders());
         }
         
         // Fall back to default icon.svg
         $defaultPath = public_path('icon.svg');
         if (file_exists($defaultPath)) {
-            return response()->file($defaultPath, ['Content-Type' => 'image/svg+xml']);
+            return response()->file($defaultPath, self::svgHeaders());
         }
         
         abort(404);
@@ -317,6 +482,26 @@ class SettingsController extends Controller
             'data' => [
                 'has_custom_favicon' => $hasCustomFavicon,
                 'filename' => $filename,
+            ]
+        ]);
+    }
+
+    /**
+     * Report whether Erugo is receiving forwarded-IP headers from a peer that is not
+     * covered by the trusted_proxies setting. When it is, rate limiting and download
+     * logs are keyed on the peer address rather than the real client.
+     */
+    public function proxyStatus()
+    {
+        $detected = Cache::get(TrustProxies::MISCONFIGURATION_CACHE_KEY);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'trusted_proxies' => (string) (app(SettingsService::class)->get('trusted_proxies') ?? ''),
+                'untrusted_forwarded_headers' => is_array($detected),
+                'observed_peer' => $detected['peer'] ?? null,
+                'observed_at' => $detected['detected_at'] ?? null,
             ]
         ]);
     }

@@ -65,7 +65,8 @@ class AuthProvidersController extends Controller
         'enabled' => $authProvider->enabled == "true",
         'allow_registration' => (bool) $authProvider->allow_registration,
         'class' => $authProvider->provider_class,
-        'provider_config' => $authProvider->provider_config,
+        'provider_config' => $this->withoutSecrets($class, $authProvider->provider_config),
+        'secrets_set' => $this->secretsSet($class, $authProvider->provider_config),
         'icon' => $class::getIcon(),
         'information_url' => $class::getInformationUrl(),
         'uuid' => $authProvider->uuid,
@@ -145,6 +146,13 @@ class AuthProvidersController extends Controller
     // Array to store valid providers
     $okToSave = [];
 
+    // The UI never has the stored secrets, so fill them back in wherever the
+    // admin left the field empty. This happens before validation because the
+    // provider validators require client_secret.
+    foreach ($providers as $index => $provider) {
+      $providers[$index] = $this->keepStoredSecrets($provider);
+    }
+
     // Validate each provider
     foreach ($providers as $provider) {
       if ($this->validateProvider($provider, $errorBag)) {
@@ -169,13 +177,11 @@ class AuthProvidersController extends Controller
         $this->saveProvider($provider);
       }
     } catch (\Exception $e) {
-      // If any save operation fails, return error response
+      // If any save operation fails, log the details and return a generic error
+      \Log::error('Error saving auth provider: ' . $e->getMessage());
       return response()->json([
         'status' => 'error',
         'message' => 'Error saving provider',
-        'data' => [
-          'error' => $e->getMessage()
-        ]
       ], 500);
     }
 
@@ -410,6 +416,84 @@ class AuthProvidersController extends Controller
         ]
       ]
     );
+  }
+
+  /**
+   * provider_config with every secret value blanked out.
+   */
+  private function withoutSecrets(string $class, $config): object
+  {
+    $config = (array) $config;
+
+    foreach ($class::getSecretConfigKeys() as $key) {
+      if (array_key_exists($key, $config)) {
+        $config[$key] = '';
+      }
+    }
+
+    return (object) $config;
+  }
+
+  /**
+   * Which secret config keys have a value stored, e.g. ['client_secret' => true].
+   */
+  private function secretsSet(string $class, $config): object
+  {
+    $config = (array) $config;
+    $set = [];
+
+    foreach ($class::getSecretConfigKeys() as $key) {
+      $set[$key] = isset($config[$key]) && (string) $config[$key] !== '';
+    }
+
+    return (object) $set;
+  }
+
+  /**
+   * For an existing provider, put the stored value back for any secret the
+   * request left empty. A secret only changes when a new value is sent.
+   */
+  private function keepStoredSecrets(array $provider): array
+  {
+    if (!isset($provider['id'])) {
+      return $provider;
+    }
+
+    $existing = AuthProvider::find($provider['id']);
+    if (!$existing) {
+      return $provider;
+    }
+
+    // Use the stored class, not the submitted one, to decide what is secret.
+    $class = $this->getProviderClass($existing->provider_class);
+    if (!$this->classExists($class)) {
+      return $provider;
+    }
+
+    $stored = (array) $existing->provider_config;
+    $submitted = (array) ($provider['provider_config'] ?? []);
+
+    // If the address the secret gets sent to changes (base_url, tenant),
+    // the secret has to be typed in again. Otherwise an admin who can't see
+    // the secret could point the provider at their own server and have
+    // Erugo send it there on the next sign-in. The validator then asks for it.
+    foreach (['base_url', 'tenant'] as $addressKey) {
+      if (array_key_exists($addressKey, $submitted)
+        && (string) $submitted[$addressKey] !== (string) ($stored[$addressKey] ?? '')) {
+        $provider['provider_config'] = $submitted;
+        return $provider;
+      }
+    }
+
+    foreach ($class::getSecretConfigKeys() as $key) {
+      if (($submitted[$key] ?? '') === '' && isset($stored[$key])) {
+        $submitted[$key] = $stored[$key];
+      }
+    }
+
+    $provider['provider_config'] = $submitted;
+
+    return $provider;
   }
 
   private function classExists($class)

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use App\Models\File;
 use App\Models\UploadSession;
 use App\Utils\FileHelper;
@@ -17,7 +19,7 @@ class TusdHooksController extends Controller
      * tusd sends different hook types: pre-create, post-create, post-receive, post-finish, post-terminate
      * 
      * Security: This endpoint should only be called by the tusd process.
-     * We validate the request comes from localhost or internal Docker network IPs.
+     * We check the source IP and require the TUSD_HOOK_SECRET key.
      */
     public function handleHook(Request $request)
     {
@@ -43,6 +45,19 @@ class TusdHooksController extends Controller
             Log::warning('tusd hook rejected: unauthorized source IP', [
                 'ip' => $clientIp
             ]);
+            return response()->json(['ok' => false, 'message' => 'Forbidden'], 403);
+        }
+
+        // The IP check alone is not enough, because Docker's port mapping can
+        // make outside clients arrive from a 172.x address. Every hook call
+        // must also carry TUSD_HOOK_SECRET. The bundled tusd sends it as the
+        // password in its hook URL (http://tusd:<key>@127.0.0.1/...), which
+        // reaches us as HTTP basic auth. A proxy can send a Hook-Secret header
+        // instead. With no key configured, every hook call is refused.
+        $hookSecret = (string) config('services.tusd.hook_secret');
+        $providedSecret = (string) ($request->getPassword() ?? $request->header('Hook-Secret'));
+        if ($hookSecret === '' || !hash_equals($hookSecret, $providedSecret)) {
+            Log::warning('tusd hook rejected: missing or invalid hook key');
             return response()->json(['ok' => false, 'message' => 'Forbidden'], 403);
         }
 
@@ -91,7 +106,7 @@ class TusdHooksController extends Controller
             $token = str_replace('Bearer ', '', $authHeader);
 
             // Validate the JWT token
-            $user = JWTAuth::setToken($token)->authenticate();
+            $user = AuthTokens::userFromToken($token);
 
             if (!$user) {
                 Log::warning('tusd pre-create: Invalid token');
@@ -101,7 +116,41 @@ class TusdHooksController extends Controller
                 ], 401);
             }
 
-            $fileSize = $payload['Event']['Upload']['Size'] ?? 0;
+            // An upload must say how big it is up front. With a deferred
+            // length tusd reports a size of 0 here, which would get past
+            // every size check below.
+            if (!empty($payload['Event']['Upload']['SizeIsDeferred'])) {
+                Log::warning('tusd pre-create: Deferred upload length refused', [
+                    'user_id' => $user->id,
+                ]);
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'The upload size must be given when the upload starts'
+                ], 400);
+            }
+
+            $upload = $payload['Event']['Upload'] ?? [];
+            $fileSize = $upload['Size'] ?? 0;
+
+            // With parallel uploads the browser sends a file as several partial
+            // uploads, then asks tusd to join them into a final upload. tusd
+            // doesn't check who owns the partials, so make sure they are all
+            // this user's before letting the final upload go ahead.
+            $partialIds = [];
+            if (!empty($upload['IsFinal'])) {
+                $partialIds = $this->partialUploadIds($upload);
+                if (!$this->partialUploadsBelongTo($user->id, $partialIds)) {
+                    Log::warning('tusd pre-create: Final upload refers to partial uploads the user does not own', [
+                        'user_id' => $user->id,
+                        'partial_uploads' => $upload['PartialUploads'] ?? null
+                    ]);
+                    return response()->json([
+                        'ok' => false,
+                        'message' => 'Forbidden'
+                    ], 403);
+                }
+            }
+
             $settingsService = app(SettingsService::class);
             $maxUploadSize = $settingsService->getMaxUploadSize();
 
@@ -123,8 +172,11 @@ class TusdHooksController extends Controller
                 // Check cumulative size of all pending uploads for this user
                 // This prevents malicious users from bypassing frontend validation
                 // by uploading multiple files that together exceed the limit
+                // A final upload's size already includes its partial uploads,
+                // so leave those out or the file would count twice.
                 $pendingUploadsSize = UploadSession::where('user_id', $user->id)
-                    ->whereIn('status', ['pending', 'complete'])
+                    ->whereIn('status', ['pending', 'complete', 'partial'])
+                    ->whereNotIn('upload_id', $partialIds)
                     ->sum('filesize');
 
                 $totalSizeAfterUpload = $pendingUploadsSize + $fileSize;
@@ -146,7 +198,7 @@ class TusdHooksController extends Controller
 
                     return response()->json([
                         'ok' => false,
-                        'message' => "Total upload size would exceed maximum allowed size of {$maxSizeFormatted}. Current pending uploads: {$currentSizeFormatted}. All pending uploads have been cancelled."
+                        'message' => "Total upload size would exceed maximum allowed size of {$maxSizeFormatted}. Current pending uploads: {$currentSizeFormatted}. Inactive pending uploads have been cancelled; busy uploads are retained."
                     ], 413);
                 }
             }
@@ -166,7 +218,7 @@ class TusdHooksController extends Controller
 
             return response()->json([
                 'ok' => false,
-                'message' => 'Unauthorized: ' . $e->getMessage()
+                'message' => 'Unauthorized'
             ], 401);
         }
     }
@@ -176,37 +228,18 @@ class TusdHooksController extends Controller
      */
     private function cleanupPendingUploads(int $userId): void
     {
-        $sessions = UploadSession::where('user_id', $userId)
-            ->whereIn('status', ['pending', 'complete'])
-            ->get();
-
-        foreach ($sessions as $session) {
-            // Delete the uploaded file from disk
-            $uploadPath = storage_path('app/uploads/' . $session->upload_id);
-            if (file_exists($uploadPath)) {
-                unlink($uploadPath);
+        $lock = \App\Services\LocalUploadLock::acquire('user:' . $userId);
+        if (!$lock) return;
+        try {
+            if (\App\Services\PublicationJournal::protectsUser($userId)) return;
+            $sessions = UploadSession::where('user_id', $userId)
+                ->whereIn('status', ['pending', 'complete', 'partial'])->get();
+            $removed = 0;
+            foreach ($sessions as $session) {
+                if (app(\App\Services\TemporaryUploadCleanup::class)->cancelUnderUserLock($session)) $removed++;
             }
-            // Also delete the .info file that tusd creates
-            $infoPath = $uploadPath . '.info';
-            if (file_exists($infoPath)) {
-                unlink($infoPath);
-            }
-
-            // Delete associated File record if exists
-            if ($session->file_id) {
-                $file = File::find($session->file_id);
-                if ($file) {
-                    $file->delete();
-                }
-            }
-
-            $session->delete();
-        }
-
-        Log::info('tusd: Cleaned up pending uploads for user exceeding limit', [
-            'user_id' => $userId,
-            'sessions_deleted' => $sessions->count()
-        ]);
+            Log::info('tusd: Cleaned up pending uploads for user exceeding limit', ['user_id'=>$userId,'sessions_deleted'=>$removed]);
+        } finally { \App\Services\LocalUploadLock::release($lock); }
     }
 
     /**
@@ -218,7 +251,7 @@ class TusdHooksController extends Controller
             // Extract authorization header to get user
             $authHeader = $payload['Event']['HTTPRequest']['Header']['Authorization'][0] ?? null;
             $token = str_replace('Bearer ', '', $authHeader);
-            $user = JWTAuth::setToken($token)->authenticate();
+            $user = AuthTokens::userFromToken($token);
 
             // Get metadata from the upload
             $metadata = $payload['Event']['Upload']['MetaData'] ?? [];
@@ -239,12 +272,15 @@ class TusdHooksController extends Controller
             $session = UploadSession::create([
                 'upload_id' => $uploadId,
                 'user_id' => $user->id,
+                'server_upload_rate' => app(\App\Services\ReverseShareFinalization::class)->uploadRate($user),
                 'filename' => $filename,
                 'filesize' => $filesize,
                 'filetype' => $filetype,
                 'total_chunks' => 1, // tusd handles chunking internally
                 'chunks_received' => 0,
-                'status' => 'pending'
+                // Partial uploads are only kept to check ownership and size
+                // until the final upload joins them. They never become files.
+                'status' => !empty($payload['Event']['Upload']['IsPartial']) ? 'partial' : 'pending'
             ]);
 
             Log::info('tusd post-create: Upload session created', [
@@ -280,7 +316,13 @@ class TusdHooksController extends Controller
                 ]);
                 return response()->json(['ok' => true]);
             }
-            
+
+            // A finished partial upload is just one piece of a file. The final
+            // upload that joins the pieces gets the File record.
+            if (!empty($payload['Event']['Upload']['IsPartial'])) {
+                return response()->json(['ok' => true]);
+            }
+
             $metadata = $payload['Event']['Upload']['MetaData'] ?? [];
             $filename = $metadata['filename'] ?? 'unknown';
             $filesize = $payload['Event']['Upload']['Size'] ?? 0;
@@ -311,6 +353,12 @@ class TusdHooksController extends Controller
                 return response()->json(['ok' => true]);
             }
 
+            // tusd copies partial uploads into the final upload but leaves the
+            // partials on disk, so remove them now the final file exists.
+            if (!empty($payload['Event']['Upload']['IsFinal'])) {
+                $this->deletePartialUploads($session->user_id, $this->partialUploadIds($payload['Event']['Upload']));
+            }
+
             // Handle bundle uploads differently
             if ($isBundle) {
                 return $this->handleBundleUpload($uploadId, $session, $metadata);
@@ -321,11 +369,12 @@ class TusdHooksController extends Controller
 
             // Create file record
             $file = File::create([
-                'name' => $sanitizedFilename,
+                'name'          => $sanitizedFilename,
                 'original_name' => $filename,
-                'type' => $filetype,
-                'size' => $filesize,
-                'temp_path' => 'uploads/' . $uploadId // Path relative to storage/app
+                'type'          => $filetype,
+                'size'          => $filesize,
+                'temp_path'     => 'uploads/' . $uploadId, // Path relative to storage/app
+                'storage_id'    => Str::uuid()->toString(),
             ]);
 
             // Update session
@@ -350,6 +399,49 @@ class TusdHooksController extends Controller
 
             return response()->json(['ok' => true]); // Don't fail the upload
         }
+    }
+
+    /**
+     * Most files one bundle may hold.
+     */
+    private const MAX_BUNDLE_FILES = 10000;
+
+    /**
+     * The zip entries to unpack: the files the manifest lists that are really
+     * in the zip. Null if, unpacked, they would hold more files than
+     * MAX_BUNDLE_FILES or be bigger than the upload size limit.
+     */
+    protected function bundleEntriesToExtract(\ZipArchive $zip, array $manifestFiles): ?array
+    {
+        if (count($manifestFiles) > self::MAX_BUNDLE_FILES) {
+            return null;
+        }
+
+        $maxUploadSize = app(SettingsService::class)->getMaxUploadSize();
+
+        $entries = [];
+        $total = 0;
+
+        foreach ($manifestFiles as $fileInfo) {
+            $safePath = $this->sanitizeBundlePath((string) ($fileInfo['path'] ?? ''));
+            if ($safePath === null) {
+                continue;
+            }
+
+            $stat = $zip->statName($safePath);
+            if ($stat === false) {
+                continue;
+            }
+
+            $total += (int) $stat['size'];
+            if ($maxUploadSize && $total > $maxUploadSize) {
+                return null;
+            }
+
+            $entries[] = $safePath;
+        }
+
+        return array_values(array_unique($entries));
     }
 
     /**
@@ -408,9 +500,36 @@ class TusdHooksController extends Controller
                 return response()->json(['ok' => true]);
             }
 
-            // Extract all files
-            $zip->extractTo($extractDir);
+            // Only unpack the files the manifest lists, and check their real
+            // sizes first, so a small zip can't unpack into something huge.
+            $entries = $this->bundleEntriesToExtract($zip, $manifest['files']);
+            if ($entries === null) {
+                Log::warning('tusd post-finish: Bundle refused, too large or too many files when unpacked', [
+                    'upload_id' => $uploadId
+                ]);
+                $zip->close();
+                $session->status = 'failed';
+                $session->save();
+                return response()->json(['ok' => true]);
+            }
+
+            if (!empty($entries)) {
+                $zip->extractTo($extractDir, $entries);
+            }
             $zip->close();
+
+            // The sizes checked above come from the zip's own directory, which
+            // the uploader wrote. Check what actually landed on disk as well.
+            $maxUploadSize = app(SettingsService::class)->getMaxUploadSize();
+            if ($maxUploadSize && $this->directorySize($extractDir) > $maxUploadSize) {
+                Log::warning('tusd post-finish: Bundle refused, unpacked files exceed the upload size limit', [
+                    'upload_id' => $uploadId
+                ]);
+                \Illuminate\Support\Facades\File::deleteDirectory($extractDir);
+                $session->status = 'failed';
+                $session->save();
+                return response()->json(['ok' => true]);
+            }
 
             // Delete the manifest file from extracted directory
             $manifestPath = $extractDir . '/__erugo_manifest__.json';
@@ -441,7 +560,7 @@ class TusdHooksController extends Controller
                 $resolvedExtractDir = realpath($extractDir);
                 
                 if ($resolvedPath === false || $resolvedExtractDir === false ||
-                    strpos($resolvedPath, $resolvedExtractDir) !== 0) {
+                    ($resolvedPath !== $resolvedExtractDir && strpos($resolvedPath, $resolvedExtractDir . DIRECTORY_SEPARATOR) !== 0)) {
                     Log::warning('tusd post-finish: Path traversal attempt in bundle', [
                         'upload_id' => $uploadId,
                         'file_path' => $filePath,
@@ -462,11 +581,13 @@ class TusdHooksController extends Controller
 
                 // Create file record - store relative path for bundle files
                 $file = File::create([
-                    'name' => $sanitizedFilename,
+                    'name'          => $sanitizedFilename,
                     'original_name' => $fileInfo['originalName'],
-                    'type' => $fileInfo['type'] ?? 'application/octet-stream',
-                    'size' => $fileInfo['size'],
-                    'temp_path' => 'uploads/' . $uploadId . '_extracted/' . $safePath
+                    'type'          => $fileInfo['type'] ?? 'application/octet-stream',
+                    // The real size on disk, not the size the manifest claims.
+                    'size'          => filesize($extractedFilePath),
+                    'temp_path'     => 'uploads/' . $uploadId . '_extracted/' . $safePath,
+                    'storage_id'    => Str::uuid()->toString(),
                 ]);
 
                 $fileIds[] = $file->id;
@@ -532,18 +653,16 @@ class TusdHooksController extends Controller
             $session = UploadSession::where('upload_id', $uploadId)->first();
 
             if ($session) {
-                // If a file was created, delete it
-                if ($session->file_id) {
-                    $file = File::find($session->file_id);
-                    if ($file) {
-                        $file->delete();
+                $lock = \App\Services\LocalUploadLock::acquire('user:' . $session->user_id);
+                if (!$lock) return response()->json(['ok' => true]);
+                try {
+                    if (\App\Services\PublicationJournal::protectsUpload($uploadId)) return response()->json(['ok'=>true]);
+                    $fresh = UploadSession::whereKey($session->id)->first();
+                    if ($fresh) {
+                        if ($fresh->file_id) File::whereKey($fresh->file_id)->whereNull('share_id')->whereNotNull('temp_path')->delete();
+                        $fresh->delete();
                     }
-                }
-                $session->delete();
-
-                Log::info('tusd post-terminate: Upload session cleaned up', [
-                    'upload_id' => $uploadId
-                ]);
+                } finally { \App\Services\LocalUploadLock::release($lock); }
             }
 
             return response()->json(['ok' => true]);
@@ -558,9 +677,92 @@ class TusdHooksController extends Controller
     }
 
     /**
+     * The IDs of the partial uploads a final upload was joined from.
+     */
+    private function partialUploadIds(array $upload): array
+    {
+        $ids = $upload['PartialUploads'] ?? [];
+        if (!is_array($ids)) {
+            return [];
+        }
+
+        return array_values(array_filter($ids, function ($id) {
+            return is_string($id) && preg_match('/^[a-f0-9]+$/i', $id);
+        }));
+    }
+
+    /**
+     * Check that every partial upload belongs to the user. The post-create
+     * hook that records a partial can arrive late, so wait briefly for it.
+     */
+    private function partialUploadsBelongTo(int $userId, array $ids): bool
+    {
+        if (empty($ids)) {
+            return false;
+        }
+
+        $ids = array_values(array_unique($ids));
+        $maxRetries = 10;
+        for ($attempt = 0; $attempt < $maxRetries; $attempt++) {
+            $owned = UploadSession::whereIn('upload_id', $ids)
+                ->where('user_id', $userId)
+                ->where('status', 'partial')
+                ->count();
+            if ($owned === count($ids)) {
+                return true;
+            }
+            if ($attempt < $maxRetries - 1) {
+                usleep(100000); // 100ms
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Delete a user's partial uploads, both the files and their sessions.
+     */
+    private function deletePartialUploads(int $userId, array $ids): void
+    {
+        if (empty($ids)) {
+            return;
+        }
+
+        $sessions = UploadSession::whereIn('upload_id', $ids)
+            ->where('user_id', $userId)
+            ->where('status', 'partial')
+            ->get();
+
+        foreach ($sessions as $session) {
+            $uploadPath = storage_path('app/uploads/' . $session->upload_id);
+            foreach ([$uploadPath, $uploadPath . '.info'] as $path) {
+                if (file_exists($path)) {
+                    unlink($path);
+                }
+            }
+            $session->delete();
+        }
+    }
+
+    /**
      * Sanitize a bundle file path to prevent path traversal attacks
      * Returns null if the path is dangerous and should be skipped
      */
+    private function directorySize(string $dir): int
+    {
+        $total = 0;
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($files as $file) {
+            if ($file->isFile() && !$file->isLink()) {
+                $total += $file->getSize();
+            }
+        }
+
+        return $total;
+    }
+
     private function sanitizeBundlePath(string $path): ?string
     {
         // Normalize directory separators

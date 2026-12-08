@@ -12,8 +12,13 @@ class File extends Model
         'size',
         'type',
         'share_id',
-        'temp_path'
+        'temp_path',
+        'full_path',
+        'storage_id',
+        'crc32',
     ];
+
+    protected $hidden = ['antivirus_state', 'antivirus_signature', 'antivirus_retry_at'];
 
     public function share()
     {

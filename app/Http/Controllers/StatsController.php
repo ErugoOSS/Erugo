@@ -8,6 +8,7 @@ use App\Models\Download;
 use App\Models\User;
 use App\Models\File;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class StatsController extends Controller
 {
@@ -20,6 +21,7 @@ class StatsController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
+                'erugo_version' => config('app.version', '1.0.0'),
                 'php_version' => PHP_VERSION,
                 'laravel_version' => app()->version(),
                 'database_driver' => config('database.default'),
@@ -65,20 +67,22 @@ class StatsController extends Controller
     {
         $uploadMax = $this->parseSize(ini_get('upload_max_filesize'));
         $postMax = $this->parseSize(ini_get('post_max_size'));
-        $memoryLimit = $this->parseSize(ini_get('memory_limit'));
-        
-        // -1 means no limit
-        if ($memoryLimit == -1) {
-            $memoryLimit = PHP_INT_MAX;
-        }
-        
-        $maxBytes = min($uploadMax, $postMax, $memoryLimit);
-        
+        $positive = array_filter([$uploadMax,$postMax],fn ($value)=>$value > 0);
+        $multipart = $positive ? min($positive) : null;
+        $shareLimit = app(\App\Services\SettingsService::class)->getMaxUploadSize();
+        // The About page describes the configured share limit, not a PHP
+        // memory ceiling. A streamed tus upload need not fit into memory.
+        $maxBytes = $shareLimit ? (int)$shareLimit : $multipart;
         return [
             'bytes' => $maxBytes,
-            'formatted' => $this->formatBytes($maxBytes),
+            'formatted' => $maxBytes === null ? 'Unlimited' : $this->formatBytes($maxBytes),
             'upload_max_filesize' => ini_get('upload_max_filesize'),
             'post_max_size' => ini_get('post_max_size'),
+            'admin_share_limit_bytes' => $shareLimit ? (int)$shareLimit : null,
+            'tus_share_limit_bytes' => $shareLimit ? (int)$shareLimit : null,
+            'multipart_php_limit_bytes' => $multipart,
+            'php_memory_limit' => ini_get('memory_limit'),
+            'antivirus_scan_limit_bytes' => (int)config('services.clamav.max_file_size_bytes',1900000000),
         ];
     }
 
@@ -108,7 +112,7 @@ class StatsController extends Controller
 
     public function getStats(Request $request)
     {
-        $days = $request->input('days', 30);
+        $days = max(1, min(365, (int) $request->input('days', 30)));
         
         // Storage stats
         $storageStats = $this->getStorageStats();
@@ -165,19 +169,30 @@ class StatsController extends Controller
             'disk_used_formatted' => $this->formatBytes($totalDiskSpace - $freeDiskSpace),
             'disk_usage_percent' => round((($totalDiskSpace - $freeDiskSpace) / $totalDiskSpace) * 100, 1),
             'shares_usage_percent' => $totalDiskSpace > 0 ? round(($usedBytes / $totalDiskSpace) * 100, 1) : 0,
+            'logical_bytes' => (int) $usedBytes,
+            'logical_formatted' => $this->formatBytes($usedBytes),
+            'physical_bytes' => (int) Cache::get('physical_storage_bytes', $usedBytes),
+            'physical_formatted' => $this->formatBytes(Cache::get('physical_storage_bytes', $usedBytes)),
+            'physical_usage_percent' => $totalDiskSpace > 0 ? round((Cache::get('physical_storage_bytes', $usedBytes) / $totalDiskSpace) * 100, 1) : 0,
+            'dedup_savings_bytes' => (int) max(0, $usedBytes - Cache::get('physical_storage_bytes', $usedBytes)),
+            'physical_storage_calculated_at' => Cache::get('physical_storage_calculated_at'),
         ];
     }
     
     private function getShareStats()
     {
         $totalShares = Share::count();
-        $activeShares = Share::where('status', '!=', 'deleted')
-            ->where('expires_at', '>', now())
+        // A NULL expires_at means the share never expires, so it counts as
+        // active. Shares waiting for deletion count with the deleted ones.
+        $activeShares = Share::whereNotIn('status', Share::GONE_STATUSES)
+            ->where(function ($q) {
+                $q->where('expires_at', '>', now())->orWhereNull('expires_at');
+            })
             ->count();
-        $expiredShares = Share::where('status', '!=', 'deleted')
+        $expiredShares = Share::whereNotIn('status', Share::GONE_STATUSES)
             ->where('expires_at', '<=', now())
             ->count();
-        $deletedShares = Share::where('status', 'deleted')->count();
+        $deletedShares = Share::whereIn('status', Share::GONE_STATUSES)->count();
         
         // Password protected shares
         $passwordProtectedShares = Share::where('status', '!=', 'deleted')
@@ -272,7 +287,15 @@ class StatsController extends Controller
             }])
             ->orderByDesc('shares_count')
             ->limit(5)
-            ->get(['id', 'name', 'email']);
+            ->get(['id', 'name', 'email'])
+            ->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'shares_count' => $user->shares_count,
+                ];
+            });
         
         return [
             'total' => $totalUsers,

@@ -25,7 +25,8 @@ class UploadSession extends Model
         'status',
         'file_id',
         'is_bundle',
-        'bundle_file_ids'
+        'bundle_file_ids',
+        'server_upload_rate'
     ];
 
     /**
@@ -33,6 +34,8 @@ class UploadSession extends Model
      *
      * @var array
      */
+    protected $hidden = ['server_upload_rate'];
+
     protected $casts = [
         'is_bundle' => 'boolean'
     ];

@@ -12,6 +12,40 @@ const simpleUUID = () => {
   });
 }
 
+// Turns seconds into "45s", "2m 05s" or "1h 05m". The second unit is padded to
+// two digits so the text doesn't change width every tick. Pass { h, m, s } to
+// use translated unit labels.
+const niceTime = (seconds, units = {}) => {
+  const { h = 'h', m = 'm', s = 's' } = units
+  // Round once up front, otherwise 59.6s shows as "60s" and 119.6s as "1m 60s"
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0
+  const pad = n => String(n).padStart(2, '0')
+  if (total < 60) return `${total}${s}`
+  if (total < 3600) return `${Math.floor(total / 60)}${m} ${pad(total % 60)}${s}`
+  const minutes = Math.round(total / 60)
+  return `${Math.floor(minutes / 60)}${h} ${pad(minutes % 60)}${m}`
+}
+
+// Look-alike characters (0/O, 1/l/I) are left out so the password can be read
+// out or typed in by the person receiving the share.
+const PASSWORD_CHARS = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+const generatePassword = (length = 12) => {
+  // Rejection sampling: drop bytes that would make some characters more
+  // likely than others when wrapped with %.
+  const limit = 256 - (256 % PASSWORD_CHARS.length)
+  let password = ''
+  while (password.length < length) {
+    const bytes = window.crypto.getRandomValues(new Uint8Array(length * 2))
+    for (const byte of bytes) {
+      if (byte >= limit) continue
+      password += PASSWORD_CHARS[byte % PASSWORD_CHARS.length]
+      if (password.length === length) break
+    }
+  }
+  return password
+}
+
 const niceFileSize = size => {
   //return in most readable format
   if (size < 1024) return `${size} bytes`
@@ -115,4 +149,4 @@ const convertToRealType = value => {
   return value
 }
 
-export { niceFileSize, niceFileType, niceExpirationDate, timeUntilExpiration, getApiUrl, getTusdUrl, simpleUUID, niceFileName, niceDate, niceString, niceNumber, mapSettings }
+export { generatePassword, niceTime, niceFileSize, niceFileType, niceExpirationDate, timeUntilExpiration, getApiUrl, getTusdUrl, simpleUUID, niceFileName, niceDate, niceString, niceNumber, mapSettings }

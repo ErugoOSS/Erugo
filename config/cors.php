@@ -5,7 +5,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => array_filter([env('CORS_ORIGIN')]),
 
     'allowed_origins_patterns' => [],
 
@@ -13,7 +13,8 @@ return [
         'Content-Type',
         'X-Requested-With',
         'Authorization',
-        'X-XSRF-TOKEN'
+        'X-XSRF-TOKEN',
+        'X-Erugo-Api-Token'
     ],
 
     'exposed_headers' => [],

@@ -30,6 +30,7 @@
     "create_account": "Konto erstellen",
     "create_account_description": "Geben Sie Ihre Daten ein, um ein Konto zu erstellen. Sie erhalten einen Bestätigungscode per E-Mail.",
     "email": "E-Mail",
+    "email_not_verified": "Deine E-Mail-Adresse ist noch nicht bestätigt. Wir haben dir einen neuen Code geschickt.",
     "email_verified_successfully": "E-Mail erfolgreich verifiziert! Sie können sich jetzt anmelden.",
     "end_guest_session": "Gastsitzung beenden",
     "enter_6_digit_code": "6-stelligen Code eingeben",
@@ -51,6 +52,8 @@
     "name": "Vollständiger Name",
     "no_account": "Sie haben noch kein Konto?",
     "or": "Oder",
+    "use_email": "Mit E-Mail anmelden",
+    "sign_in_with_provider": "Mit {name} anmelden",
     "password": "Passwort",
     "password_reset_email_sent": "E-Mail zum Zurücksetzen des Passworts gesendet",
     "password_reset_successfully": "Passwort erfolgreich zurückgesetzt",
@@ -77,7 +80,46 @@
     "verification_failed": "Verifizierung fehlgeschlagen",
     "verify_email": "E-Mail verifizieren",
     "verifying": "Überprüfen...",
-    "welcome": "Willkommen"
+    "welcome": "Willkommen",
+    "checking_sign_in": "Anmeldung läuft…",
+    "two_factor": {
+      "title": "Zwei-Faktor-Authentifizierung",
+      "totp_description": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+      "recovery_description": "Gib einen der Wiederherstellungscodes ein, die du beim Einschalten gespeichert hast. Jeder Code funktioniert einmal.",
+      "passkey_description": "Verwende den Passkey, den du deinem Konto hinzugefügt hast.",
+      "code": "Code",
+      "recovery_code": "Wiederherstellungscode",
+      "verify": "Anmelden",
+      "use_passkey": "Meinen Passkey verwenden",
+      "app_passkey_description": "Verwende deinen Passkey, um die Anmeldung in der App abzuschließen.",
+      "app_passkey_returning": "Fertig. Du wirst zurück zur App geleitet…",
+      "app_passkey_expired": "Dieser Anmeldelink ist abgelaufen. Geh zurück zur App und melde dich erneut an.",
+      "app_passkey_unsupported": "Dieser Browser kann keine Passkeys verwenden. Geh zurück zur App und verwende stattdessen einen Code.",
+      "use_a_passkey": "Einen Passkey verwenden",
+      "use_authenticator": "Meine Authenticator-App verwenden",
+      "use_recovery_code": "Einen Wiederherstellungscode verwenden",
+      "invalid_code": "Dieser Code stimmt nicht. Versuche es erneut.",
+      "expired": "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
+      "locked": "Zu viele falsche Codes. Warte eine Weile und versuche es dann erneut.",
+      "passkey_failed": "Der Passkey hat nicht funktioniert. Versuche es erneut oder nutze eine andere Methode."
+    },
+    "passkey_login": {
+      "button": "Mit Passkey anmelden",
+      "failed": "Mit diesem Passkey ist keine Anmeldung möglich.",
+      "not_active": "Dieses Konto ist deaktiviert.",
+      "app_description": "Verwende deinen Passkey, um dich in der App anzumelden.",
+      "app_unsupported": "Dieser Browser kann keine Passkeys verwenden. Geh zurück zur App und melde dich anders an.",
+      "turned_off": "Die Anmeldung mit Passkey wurde deaktiviert."
+    },
+    "two_factor_setup": {
+      "title": "Zwei-Faktor-Authentifizierung einrichten",
+      "description": "Dein Administrator verlangt bei der Anmeldung einen zweiten Schritt. Wähle aus, wie du ihn erledigen möchtest.",
+      "use_authenticator": "Eine Authenticator-App verwenden",
+      "more_later": "Weitere Methoden kannst du später unter „Mein Konto“ hinzufügen.",
+      "another_way": "Andere Methode wählen",
+      "expired": "Die Einrichtung ist abgelaufen. Bitte melde dich erneut an.",
+      "signed_out": "Dein Administrator verlangt jetzt Zwei-Faktor-Authentifizierung. Melde dich an, um sie einzurichten."
+    }
   },
   "button": {
     "reverse_share_invite": "Erstellen Sie eine umgekehrte Freigabeanforderung",
@@ -418,10 +460,53 @@
   },
   "settings": {
     "about": {
+      "built_with": "Gebaut mit",
+      "created_by": "Erstellt und gepflegt von",
+      "credits": {
+        "laravel": "PHP-Rahmenwerk",
+        "tus": "Wiederaufnehmbare Dateiuploads",
+        "vue": "Frontend-Framework"
+      },
+      "database": "Datenbank",
       "description": "Informationen über Ihre Erugo-Installation.",
+      "discord": "Diskord",
+      "documentation": "Dokumentation",
+      "donate": "Entwicklung unterstützen",
+      "intro": "Erugo ist eine kostenlose, quelloffene, selbst gehostete File-Sharing-Plattform. Kein Tracking, keine Metriken - nur einfache, private Dateifreigabe, die Ihre Daten respektiert.",
+      "license": "Lizenz",
+      "loading": "Systeminformationen laden...",
+      "max_upload": "Maximaler Upload",
+      "of": "von",
+      "storage": "Lagerung",
+      "support_cta": "Wenn Sie Erugo nützlich finden, sollten Sie",
+      "support_link": "Unterstützung seiner Entwicklung",
+      "system_info": "System-Informationen",
       "title": "Über Erugo",
       "version": "Version",
-      "visit_website": "Besuchen Sie erugo.app"
+      "visit_github": "GitHub",
+      "visit_website": "Website",
+      "open_source": "Open Source",
+      "resources": "Ressourcen",
+      "website_desc": "Projektwebsite und Neuigkeiten",
+      "documentation_desc": "Anleitungen zur Einrichtung und Nutzung von Erugo",
+      "github_desc": "Quellcode, Issues und Releases",
+      "discord_desc": "Mit anderen Erugo-Nutzern chatten",
+      "support_title": "Erugo unterstützen",
+      "diagnostics": {
+        "button": "Diagnosedaten herunterladen",
+        "generating": "Wird gesammelt…",
+        "description": "Laden Sie ein verschlüsseltes Paket mit Protokollen und Einstellungen herunter, das Sie mitschicken können, wenn Sie um Hilfe bitten. Es enthält keine Namen, E-Mail-Adressen oder Passwörter.",
+        "ready_title": "Diagnosedaten heruntergeladen",
+        "ready_intro": "{filename} wurde heruntergeladen. Die Datei ist verschlüsselt und lässt sich nur mit diesem Passwort öffnen.",
+        "password": "Passwort",
+        "copy": "Passwort kopieren",
+        "copied": "Kopiert",
+        "warning_title": "Speichern Sie dieses Passwort jetzt. Es wird nicht noch einmal angezeigt.",
+        "warning_body": "Schicken Sie es getrennt von der ZIP-Datei. Wenn sich die Datei nicht öffnen lässt, versuchen Sie 7-Zip oder Keka. Beide unterstützen AES-verschlüsselte ZIP-Dateien.",
+        "done": "Fertig",
+        "failed": "Die Diagnosedaten konnten nicht erstellt werden",
+        "too_many": "Zu viele Diagnosepakete hintereinander. Warten Sie eine Minute und versuchen Sie es erneut."
+      }
     },
     "account": {
       "change_password": "Mein Passwort ändern",
@@ -430,7 +515,8 @@
       "linked_accounts_description": "Verknüpfen Sie Ihr Konto mit einem externen Anbieter, um sich einfacher anzumelden. Nach der Verknüpfung können Sie sich direkt anmelden, indem Sie die Schaltfläche des Anbieters auf dem Anmeldebildschirm auswählen.",
       "myProfile_description": "Aktualisieren Sie Ihre E-Mail Adresse oder ändern Sie Ihren Namen. Sie können Ihr Passwort ändern, indem Sie auf die Schaltfläche \"Mein Passwort ändern\" klicken und den Anweisungen folgen.",
       "name": "Mein vollständiger Name",
-      "unlink": "Unlink"
+      "unlink": "Unlink",
+      "no_providers": "Es gibt noch keine externen Anmeldeanbieter zum Verknüpfen. Ein Admin kann sie unter Systemeinstellungen, Authentifizierung hinzufügen."
     },
     "allShares": {
       "allUsers": "Alle Benutzer",
@@ -501,9 +587,40 @@
       "upload_background_image": "Hintergrundbild hochladen",
       "upload_favicon": "favicon.svg",
       "use_my_backgrounds": "Meine Hintergründe verwenden",
-      "use_my_backgrounds_description": "Verwenden Sie die Hintergründe, die Sie hochgeladen haben. Wenn nicht markiert, werden Unsplash-Hintergründe verwendet."
+      "use_my_backgrounds_description": "Verwenden Sie die Hintergründe, die Sie hochgeladen haben. Wenn nicht markiert, werden Unsplash-Hintergründe verwendet.",
+      "tabs": {
+        "backgrounds": "Hintergründe",
+        "logo": "Logo & Favicon",
+        "themes": "Themen",
+        "attribution": "Namensnennung",
+        "layout": "Layout"
+      },
+      "tabs_label": "Bereiche für das Branding",
+      "backgrounds_intro": "Wähle den Hintergrund für die Upload- und Download-Seiten.",
+      "background_source": "Hintergrundquelle",
+      "source_default": "Standardhintergrund",
+      "source_default_description": "Der Hintergrund, der mit Erugo geliefert wird",
+      "source_mine_description": "Wechselt zwischen deinen hochgeladenen Bildern und Videos",
+      "source_mine_empty": "Lade unten einen Hintergrund hoch, um dies zu nutzen",
+      "your_backgrounds": "Deine Hintergründe",
+      "upload_background_hint": "PNG, JPEG, WebP, MP4 oder WebM. Klicke, um eine Datei auszuwählen, oder ziehe sie hierher.",
+      "unsupported_file": "Dieser Dateityp wird nicht unterstützt.",
+      "no_backgrounds": "Noch keine Hintergründe hochgeladen.",
+      "delete_background": "Hintergrund löschen",
+      "interval_presets": "Übliche Intervalle",
+      "choose_file": "Datei auswählen",
+      "not_saved_yet": "Noch nicht gespeichert",
+      "reset_favicon_to_default": "Favicon auf Standard zurücksetzen",
+      "theme_in_use": "Aktiv",
+      "delete_theme_disabled": "Das aktive Thema und die mit Erugo gelieferten Themen können nicht gelöscht werden.",
+      "theme_name_placeholder": "Mein eigenes Thema",
+      "live_preview": "Live-Vorschau",
+      "preview_upload_page": "Upload-Seite",
+      "preview_note": "Die Vorschau zeigt deine Änderungen sofort. Klicke auf Speichern, um sie zu übernehmen.",
+      "preview_theme": "Ausgewähltes Thema"
     },
     "button": {
+      "saving": "Wird gespeichert…",
       "branding": {
         "save": "Speichern der Branding-Einstellungen"
       },
@@ -526,7 +643,8 @@
     },
     "close": "Schließen",
     "confirm": {
-      "pruneExpiredShares": "Sind Sie sicher, dass Sie Ihre abgelaufenen geteilten Dateien löschen wollen? Dies kann nicht rückgängig gemacht werden."
+      "pruneExpiredShares": "Sind Sie sicher, dass Sie Ihre abgelaufenen geteilten Dateien löschen wollen? Dies kann nicht rückgängig gemacht werden.",
+      "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
     },
     "description": {
       "about": "Informationen über Ihre Erugo-Installation",
@@ -567,7 +685,9 @@
     "error": {
       "pruneExpiredShares": "Abgelaufene geteilte Dateien konnten nicht zur Löschung eingeplant werden!",
       "shareExpired": "Geteilte Dateien konnten nicht auf \"abgelaufen\" gesetzt werden",
-      "shareExtended": "Geteilte Dateien konnten nicht auf \"verlängern\" gesetzt werden"
+      "shareExtended": "Geteilte Dateien konnten nicht auf \"verlängern\" gesetzt werden",
+      "requestDeletion": "Failed to request share deletion",
+      "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
       "auth_provider": {
@@ -584,6 +704,18 @@
     },
     "loading": "Geteilte Dateien laden...",
     "noShares": "Sie haben keine geteilten Dateien. Warum nicht eine anlegen?",
+    "pendingDeletion": {
+      "title": "Löschung ausstehend",
+      "description": "Für die folgenden Shares wurde eine Löschung beantragt. Sie können dies rückgängig machen, bevor sie dauerhaft entfernt werden.",
+      "requestedOn": "Beantragt am",
+      "deleteAll": "Alle dauerhaft löschen",
+      "confirmPrompt": "Geben Sie DELETE (Großbuchstaben) ein, um alle ausstehenden Shares und ihre Dateien dauerhaft zu entfernen. Dies kann nicht rückgängig gemacht werden.",
+      "confirmMismatch": "Bestätigung stimmte nicht überein — Sie müssen DELETE in Großbuchstaben eingeben."
+    },
+    "expiredShares": {
+      "title": "{count, plural, one {1 abgelaufener Share} other {# abgelaufene Shares}}",
+      "notice": "Diese Shares sind abgelaufen und die Dateien sind noch auf dem Datenträger gespeichert. Um sie zu entfernen, wählen Sie im Aktionsmenü des Shares 'Löschung beantragen'."
+    },
     "provider": {
       "edit": "Bearbeiten",
       "view": "Ansehen"
@@ -608,7 +740,13 @@
         "time_period": "Zeitspanne:",
         "title": "Aktivität herunterladen",
         "top_shares": "Meist heruntergeladene Aktien",
-        "unique_downloaders": "Einzigartige Downloader"
+        "unique_downloaders": "Einzigartige Downloader",
+        "card_description": "Abgeschlossene Downloads aller Freigaben.",
+        "period": "Zeitraum",
+        "download_count": "{count, plural, one {Download} other {Downloads}}",
+        "download_total": "{count, plural, one {# Download} other {# Downloads}}",
+        "in_last_days": "in den letzten {days} Tagen",
+        "help_summary": "Über diese Zahlen"
       },
       "error_loading": "Systemstatistiken konnten nicht geladen werden",
       "file_types": {
@@ -644,7 +782,9 @@
         "unique_downloaders_description": "Anzahl der eindeutigen IP-Adressen, die Aktien heruntergeladen haben.",
         "unique_downloaders_title": "Einzigartige Downloader",
         "users_description": "Überblick über die Benutzerkonten und deren Aktivitätsniveau.",
-        "users_title": "Benutzer-Statistik"
+        "users_title": "Benutzer-Statistik",
+        "physical_storage_title": "Physical vs Logical Storage",
+        "physical_storage_description": "Physical storage counts each unique file once, even when cloned via hard links. Logical storage is the sum of all share sizes."
       },
       "loading": "Laden der Statistiken...",
       "nav": {
@@ -664,7 +804,15 @@
         "protected": "Geschützt",
         "title": "Statistik teilen",
         "total_files": "Dateien insgesamt",
-        "total_shares": "Anteile insgesamt"
+        "total_shares": "Anteile insgesamt",
+        "lifecycle_title": "Lebenszyklus der Freigaben",
+        "lifecycle_description": "Alle Freigaben nach aktuellem Status.",
+        "total_label": "insgesamt",
+        "active": "Aktiv",
+        "lifecycle_summary": "{active} aktiv, {expired} abgelaufen, {deleted} gelöscht",
+        "protected_count": "{count, plural, one {# passwortgeschützte Freigabe} other {# passwortgeschützte Freigaben}}",
+        "protected_note": "Der Passwortschutz ist unabhängig vom Status.",
+        "help_summary": "Was bedeutet das?"
       },
       "storage": {
         "available_space": "Verfügbarer Platz",
@@ -674,7 +822,22 @@
         "of_disk": "der Scheibe",
         "share_storage": "Speicher teilen",
         "title": "Überblick über die Speicherung",
-        "used": "gebraucht"
+        "used": "gebraucht",
+        "logical_storage": "Logical Storage",
+        "physical_storage": "Physical Storage",
+        "dedup_savings": "Saves {amount} vs logical",
+        "dedup_savings_label": "Hard-link Deduplication",
+        "deduplicated": "deduplicated",
+        "card_title": "Speicherplatz",
+        "card_description": "Kapazität des Servers, einschließlich Dateien außerhalb von Erugo.",
+        "available_badge": "{percent} % frei",
+        "used_of": "von {total} belegt",
+        "used_legend": "{amount} belegt",
+        "free_legend": "{amount} frei",
+        "logical_label": "Logischer Freigabespeicher",
+        "physical_label": "Physischer Freigabespeicher",
+        "difference": "Differenz",
+        "help_summary": "Was ist der Unterschied?"
       },
       "users": {
         "active": "Aktiv",
@@ -684,19 +847,38 @@
         "title": "Benutzer-Statistik",
         "top_users": "Aktivste Benutzer",
         "total_users": "Benutzer insgesamt",
-        "with_shares": "Benutzer mit Anteilen"
+        "with_shares": "Benutzer mit Anteilen",
+        "card_title": "Benutzer & Aktivität",
+        "card_description": "Wer Ihre Instanz nutzt.",
+        "manage": "Benutzer verwalten",
+        "by_share_count": "Nach Anzahl der Freigaben",
+        "share_count": "{count, plural, one {# Freigabe} other {# Freigaben}}",
+        "help_summary": "Über Benutzer und Gäste"
+      },
+      "tiles": {
+        "active_shares": "Aktive Freigaben",
+        "active_shares_sub": "{total} Freigaben insgesamt",
+        "created": "Erstellte Freigaben",
+        "created_sub": "In den letzten 7 Tagen",
+        "files_sub": "{average} Dateien pro Freigabe",
+        "active_users": "Aktive Benutzer",
+        "active_users_sub": "Von {total} registrierten Benutzern"
       }
     },
     "success": {
       "pruneExpiredShares": "Abgelaufene geteilten Dateien sind zur Löschung vorgesehen und werden im Hintergrund verarbeitet.",
       "shareExpired": "Der Zeitraum zum Download der geteilten Dateien ist abgelaufen",
-      "shareExtended": "Der Zeitraum zum Download der geteilten Dateien wurde verlängert"
+      "shareExtended": "Der Zeitraum zum Download der geteilten Dateien wurde verlängert",
+      "requestDeletion": "Share deletion requested",
+      "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
       "allow_chunked_uploads": "Chunked-Upload-Modus zulassen",
       "allow_chunked_uploads_description": "Der Chunked-Upload-Modus unterteilt Dateien in kleinere Segmente, die nacheinander übertragen werden. Diese Methode ist zwar bei kleineren Dateien etwas langsamer als der direkte Upload, bietet aber bei der Übertragung großer Dateien mehr Stabilität und Zuverlässigkeit. Chunked Uploads unterstützen die Verfolgung des Fortschritts und ermöglichen es dem Benutzer, die Übertragung manuell anzuhalten und fortzusetzen. Dies ist ideal für Dateien über 100 MB oder bei instabilen Netzwerkverbindungen.",
       "allow_direct_uploads": "Direkten Upload-Modus zulassen",
       "allow_direct_uploads_description": "Beim direkten Upload werden die Dateien in einer einzigen, ununterbrochenen Anfrage übertragen. Während diese Methode für die meisten Dateien die schnellsten Übertragungsgeschwindigkeiten bietet, kann es bei extrem großen Dateien zu Stabilitätsproblemen oder Timeouts kommen. Für eine optimale Leistung bei Dateien, die größer als 100 MB sind, ist der Upload in Teilen die bessere Option.",
+      "allow_file_replacement": "Dateiersetzung erlauben",
+      "allow_file_replacement_description": "Wenn aktiviert, können Benutzer die Datei in einer Einzeldatei-Freigabe ersetzen, ohne eine neue Freigabe zu erstellen. Deaktivieren Sie dies für Audit-Szenarien, bei denen Dateien nach der Freigabe nicht geändert werden dürfen.",
       "allow_reverse_shares": "Umgekehrtes Teilen zulassen",
       "allow_reverse_shares_description": "Legt fest, ob Ihre registrierten Benutzer die Erlaubnis haben sollen, umgekehrte Freigabeanforderungen zu senden. Diese Anfragen geben externen Personen einen einmaligen Upload-Pass, der es ihnen ermöglicht, Dateien direkt an den registrierten Benutzer zu liefern, der die Anfrage initiiert hat.\n\n\n\n\n",
       "application_name": "Name der Anwendung",
@@ -746,6 +928,8 @@
       "chunked_uploads_disabled_but_default": "Sie haben den Standard-Upload-Modus auf \"in Teilen\" eingestellt, aber Uploads \"in Teilen\" sind deaktiviert!",
       "clean_files_after": "Dateien bereinigen nach",
       "clean_files_after_description": "Zeitraum zwischen dem Ablauf der geteilten Dateien bis zum Löschen dieser Dateien aus dem System",
+      "upload_parallel_connections": "Parallele Upload-Verbindungen",
+      "upload_parallel_connections_description": "Wie viele Verbindungen der Browser beim Hochladen gleichzeitig nutzt. Mehrere Dateien werden nebeneinander hochgeladen, und Dateien ab 256 MB werden in Teile aufgeteilt, die der Server am Ende zusammenfügt. Dafür braucht es freien Speicherplatz in Höhe der Dateigröße und etwas Zeit. Auf 1 setzen, wenn Uploads hinter einem Proxy mit kurzem Timeout ganz am Ende fehlschlagen. Zwischen 1 und 8.",
       "days": "Tage",
       "default_expiry_time": "Standard-Verfallszeit",
       "default_language": "Standardsprache",
@@ -835,6 +1019,11 @@
       "show_deleted_shares": "Zeige gelöschte Freigaben",
       "show_language_selector": "Sprachauswahl anzeigen",
       "show_language_selector_description": "Schalten Sie die Sichtbarkeit des Sprachauswahl-Dropdowns in der oberen rechten Ecke der Anwendung um. Wenn es aktiviert ist, können Benutzer schnell zwischen den verfügbaren Sprachen der Benutzeroberfläche wechseln.",
+      "trusted_proxies": "Vertrauenswürdige Proxys",
+      "trusted_proxies_placeholder": "z. B. 172.18.0.1, 10.0.0.0/8 oder *",
+      "trusted_proxies_description": "Erugo identifiziert jeden Besucher anhand seiner IP-Adresse, um Anmeldeversuche zu begrenzen und zu protokollieren, wer eine Freigabe heruntergeladen hat. Wenn Erugo hinter einem Reverse-Proxy läuft, scheinen alle Anfragen von diesem Proxy zu kommen, sodass die Limits für die gesamte Instanz gleichzeitig gelten und die Download-Protokolle die Adresse des Proxys zeigen. Wenn Sie den Proxy hier auflisten, vertraut Erugo seinen X-Forwarded-*-Headern und verwendet die echte Client-IP. Standardmäßig wird nur Loopback vertraut, damit andere Geräte in Ihrem Netzwerk ihre Adresse nicht fälschen können. Wenn Sie einen Reverse-Proxy wie Nginx Proxy Manager, Traefik oder einen Cloudflare-Tunnel verwenden, tragen Sie hier seine Adresse ein. Erugo zeigt oben eine Warnung mit einer Schaltfläche zum Vertrauen an, wenn weitergeleitete Header von einer nicht vertrauenswürdigen Adresse eintreffen. Fügen Sie eine öffentliche Adresse nur hinzu, wenn Ihr Proxy Erugo über das Internet erreicht, und verwenden Sie niemals * auf einer direkt erreichbaren Instanz, da Besucher dann jede beliebige IP angeben und das Rate-Limiting vollständig umgehen könnten.",
+      "trusted_proxies_untrusted_warning": "Erugo empfängt weitergeleitete IP-Header von {peer}, das nicht in Ihrer Liste vertrauenswürdiger Proxys steht. Rate-Limiting und Download-Protokolle verwenden derzeit diese Adresse anstelle der echten IP der Besucher.",
+      "trusted_proxies_trust_detected": "{peer} vertrauen",
       "smtp": "SMTP",
       "smtp_encryption": "SMTP-Verschlüsselung",
       "smtp_encryption_description": "Ob Ihr Server TLS oder SSL oder keine Verschlüsselung benötigt.",
@@ -843,6 +1032,10 @@
       "smtp_host_description": "Die Serveradresse für Ihren ausgehenden E-Mail-Dienst. Sie wird verwendet, um Benachrichtigungen und andere System-E-Mails an Benutzer zu senden.",
       "smtp_password": "SMTP-Passwort",
       "smtp_password_description": "Das Passwort, das zur Authentifizierung bei Ihrem SMTP-Server verwendet wird. Diese Anmeldeinformationen ermöglichen es Ihrer Anwendung, E-Mails über Ihren E-Mail-Dienstanbieter zu versenden.",
+      "secret_saved_placeholder": "Gespeichert. Geben Sie einen neuen Wert ein, um ihn zu ersetzen.",
+      "secret_remove": "Gespeichertes Passwort entfernen",
+      "secret_will_be_removed": "Das gespeicherte Passwort wird beim Speichern entfernt.",
+      "secret_keep": "Behalten",
       "smtp_port": "SMTP-Port",
       "smtp_port_description": "Die Portnummer, die für die Verbindung mit Ihrem SMTP-Server verwendet wird. Übliche Ports sind 25 (Standard), 465 (SSL) und 587 (TLS).",
       "smtp_sender_address": "SMTP-Absenderadresse",
@@ -852,7 +1045,25 @@
       "smtp_username": "SMTP-Benutzername",
       "smtp_username_description": "Der Benutzername, der für die Authentifizierung bei Ihrem SMTP-Server erforderlich ist. Dies ist normalerweise die E-Mail-Adresse oder der Kontoname, der mit Ihrem E-Mail-Dienst verbunden ist.",
       "upload_modes": "Upload-Modi",
-      "your_auth_providers": "Ihre Auth-Provider"
+      "your_auth_providers": "Ihre Auth-Provider",
+      "two_factor_policy": "Zwei-Faktor-Authentifizierung",
+      "two_factor_policy_description": "Nach dem Passwort wird eine Authenticator-App oder ein Passkey verlangt. Wer sie nutzen muss, sie aber noch nicht eingerichtet hat, wird innerhalb einer Stunde abgemeldet und sieht bei der nächsten Anmeldung die Einrichtung. Die mobile App kann sie nicht einrichten und schickt die Person deshalb zuerst ins Web.",
+      "two_factor_required_for": "Verpflichtend für",
+      "two_factor_required_for_none": "Nicht erforderlich",
+      "two_factor_required_for_admins": "Administratoren",
+      "two_factor_required_for_everyone": "Alle",
+      "two_factor_required_for_help": "Wer sich über einen Auth Provider anmeldet, wird nicht nach einem Code gefragt.",
+      "passkey_login_enabled": "Anmeldung nur mit Passkey erlauben",
+      "passkey_login_enabled_help": "Funktioniert mit Passkeys, die unter Mein Konto → Zwei-Faktor-Authentifizierung hinzugefügt wurden.",
+      "passkey_login": "Anmeldung mit Passkey",
+      "passkey_login_description": "Zeigt auf der Anmeldeseite die Schaltfläche „Mit Passkey anmelden“, und Browser, die es unterstützen, schlagen gespeicherte Passkeys im E-Mail-Feld vor. Der Passkey wird mit PIN, Fingerabdruck oder Gesicht entsperrt. Er zählt deshalb als Passwort und als zweiter Schritt und erfüllt die Zwei-Faktor-Regel oben. Die mobile App meldet sich weiterhin mit Passwort an.",
+      "login_page": "Anmeldeseite",
+      "login_page_mode": "Angezeigte Anmeldewege",
+      "login_page_mode_all": "Alle",
+      "login_page_mode_providers_only": "Nur Anmeldeanbieter und Passkeys",
+      "login_page_mode_providers_first": "Anmeldeanbieter und Passkeys, mit einer Schaltfläche „Mit E-Mail anmelden“",
+      "login_page_mode_help": "Ist kein Anmeldeanbieter und keine Passkey-Anmeldung aktiv, wird das E-Mail-Formular immer angezeigt. Mit ?login=email in der Adresse erscheint das E-Mail-Formular unabhängig von dieser Einstellung.",
+      "login_page_description": "Wenn sich alle über einen Anmeldeanbieter wie Microsoft oder Google anmelden, kannst du das Formular für E-Mail und Passwort ausblenden oder hinter eine Schaltfläche legen. Die Schaltfläche „Konto erstellen“ verschwindet mit ihm. Das ändert nur die Seite: Wer ein Passwort hat, kann sich weiterhin damit anmelden, und die mobile App meldet sich weiterhin mit Passwort an."
     },
     "system_auth_provider_info_link": "Über {name}",
     "table": {
@@ -860,7 +1071,8 @@
       "dates": "Daten",
       "downloads": "Herunterladen",
       "files": "Dateien",
-      "name": "Name"
+      "name": "Name",
+      "more_actions": "Weitere Aktionen"
     },
     "title": {
       "about": "Über",
@@ -879,11 +1091,15 @@
       "stats": "System-Statistiken",
       "system": "Systemeinstellungen",
       "users": "Benutzer",
-      "users.edit": "Bearbeiten {name}"
+      "users.edit": "Bearbeiten {name}",
+      "two_factor": "Zwei-Faktor-Authentifizierung"
     },
     "users": {
       "account": "Konto-Typ",
       "actions": "Aktionen",
+      "activate": "Aktivieren",
+      "activate_failed": "Das Konto konnte nicht aktiviert werden",
+      "activate_success": "Konto aktiviert",
       "active": "Aktiv",
       "add": "Benutzer hinzufügen",
       "add_user_description": "Wir senden dem Benutzer eine E-Mail mit einem Link, über den er sein Passwort festlegen kann.",
@@ -896,6 +1112,7 @@
       "admin_help_text_2": "Der Benutzer hat die gleichen Rechte wie Sie.",
       "cannot_delete_yourself": "Sie können sich nicht selbst löschen",
       "close": "Abbrechen",
+      "confirm_activate": "{name} ({email}) aktivieren? Die Person kann sich dann sofort anmelden, ohne ihre E-Mail-Adresse zu bestätigen.",
       "confirm_force_reset_password": "Das Passwort eines Benutzers wirklich zurücksetzen? Sie müssen ein neues Passwort erstellen, bevor sie das System wieder benutzen können.",
       "created": "Erstellt",
       "current_password": "Aktuelles Passwort",
@@ -913,8 +1130,10 @@
       "leave_blank_to_keep_same_password": "Leer lassen, um dasselbe Passwort beizubehalten.",
       "link_provider_confirm": "Möchten Sie Ihr Konto wirklich mit diesem Anbieter verknüpfen?",
       "linked": "Verbundenes Konto",
+      "manage": "Verwalten",
       "must_change_password": "Benutzer muss Passwort ändern",
       "name": "Name",
+      "not_activated": "Nicht aktiviert",
       "not_linked": "Konto nicht verknüpft",
       "password": "Neues Passwort",
       "password_confirmation": "Neues Passwort bestätigen",
@@ -927,9 +1146,14 @@
       "profile_update_failed": "Ihr Profil konnte nicht aktualisiert werden",
       "profile_updated": "Ihr Profil wurde aktualisiert",
       "provider_unlink_failed": "Die Verknüpfung des Anbieters mit Ihrem Konto konnte nicht aufgehoben werden",
+      "provider_unlink_only_method": "Dies ist Ihre einzige Anmeldemöglichkeit. Setzen Sie zuerst Ihr Passwort zurück und heben Sie die Verknüpfung dann auf.",
       "provider_unlinked": "Der Anbieter wurde von Ihrem Konto abgemeldet",
+      "resend_activation": "Aktivierungs-E-Mail erneut senden",
+      "resend_activation_failed": "Die Aktivierungs-E-Mail konnte nicht gesendet werden",
+      "resend_activation_success": "Aktivierungscode an {email} gesendet",
       "save_changes": "Änderungen speichern",
       "send_invite": "Anfrage senden",
+      "status": "Status",
       "unlink_provider_confirm": "Ihr Konto wirklich von diesem Anbieter abkoppeln?",
       "update_password": "Passwort aktualisieren",
       "user": "Benutzer",
@@ -937,7 +1161,115 @@
       "user_deleted_successfully": "Benutzer wurde erfolgreich gelöscht",
       "user_updated_successfully": "Benutzer erfolgreich aktualisiert",
       "view_shares": "Aktien ansehen",
-      "you": "Sie"
+      "you": "Sie",
+      "manage_registration": "Registrierung verwalten",
+      "self_registration_on": "Selbstregistrierung ist aktiviert. Benutzer können eigene Konten anlegen.",
+      "self_registration_off": "Selbstregistrierung ist deaktiviert.",
+      "search": "Benutzer suchen…",
+      "filter_role": "Nach Kontotyp filtern",
+      "filter_status": "Nach Status filtern",
+      "all_roles": "Alle Kontotypen",
+      "all_statuses": "Alle Status",
+      "no_matches": "Keine Benutzer entsprechen Ihrer Suche.",
+      "count": "{count, plural, one {# Benutzer} other {# Benutzer}}",
+      "reset_two_factor": "Zwei-Faktor ausschalten",
+      "confirm_reset_two_factor": "Zwei-Faktor-Authentifizierung für {name} ausschalten? Authenticator-App, Passkeys und Wiederherstellungscodes werden entfernt, und die Anmeldung erfolgt nur noch mit dem Passwort. Tu das nur, wenn du sicher bist, dass die Person selbst fragt.",
+      "reset_two_factor_success": "Zwei-Faktor-Authentifizierung für {name} ausgeschaltet",
+      "reset_two_factor_failed": "Zwei-Faktor-Authentifizierung konnte nicht ausgeschaltet werden",
+      "two_factor_on": "Zwei-Faktor-Authentifizierung ist eingeschaltet",
+      "two_factor_short": "2FA",
+      "confirm_reset_two_factor_required": "Zwei-Faktor-Authentifizierung für {name} ausschalten? Authenticator-App, Passkeys und Wiederherstellungscodes werden entfernt. Zwei-Faktor ist für diese Person verpflichtend, sie wird also bei der nächsten Anmeldung erneut zur Einrichtung aufgefordert. Tu das nur, wenn du sicher bist, dass die Person selbst fragt.",
+      "two_factor_not_set_up": "Keine 2FA",
+      "two_factor_not_set_up_help": "Zwei-Faktor-Authentifizierung ist für dieses Konto verpflichtend, aber noch nicht eingerichtet. Die Person wird bei der nächsten Anmeldung dazu aufgefordert."
+    },
+    "nav": {
+      "settings": "Einstellungen",
+      "personal": "Persönlich",
+      "administration": "Verwaltung",
+      "configuration": "Konfiguration",
+      "system": "System",
+      "back_to_upload": "Zurück zum Hochladen",
+      "back": "Zurück",
+      "menu": "Menü",
+      "close_menu": "Menü schließen",
+      "help": "Hilfe"
+    },
+    "myShares": {
+      "search": "Freigaben suchen…",
+      "filter_status": "Nach Status filtern",
+      "status_all": "Alle Status",
+      "status_active": "Aktiv",
+      "status_expired": "Abgelaufen",
+      "status_deleted": "Gelöscht",
+      "copy_link": "Link kopieren",
+      "link_copied": "Link kopiert",
+      "link_copy_failed": "Link konnte nicht kopiert werden",
+      "open_share": "Freigabe öffnen",
+      "download_all": "Alle Dateien herunterladen",
+      "add_files": "Dateien hinzufügen",
+      "replace_file": "Datei ersetzen",
+      "clone_share": "Freigabe duplizieren",
+      "reverse_share": "Für Sie freigegeben",
+      "and_more": "und {count} weitere",
+      "no_matches": "Keine Freigaben entsprechen Ihrer Suche.",
+      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}"
+    },
+    "liveshares": {
+      "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
+    },
+    "sections_label": "Bereiche",
+    "loading_content": "Wird geladen…",
+    "load_failed": "Diese Seite konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "two_factor": {
+      "description": "Nach dem Passwort wird bei der Anmeldung ein zweiter Schritt abgefragt. Wer nur dein Passwort kennt, kommt so nicht hinein. Nutze eine Authenticator-App, einen Passkey oder beides.",
+      "app_note": "Bei der Anmeldung über einen externen Anbieter wird nicht danach gefragt, der Anbieter prüft selbst. Die mobile App akzeptiert Codes aus einer Authenticator-App und Wiederherstellungscodes, aber noch keine Passkeys.",
+      "load_failed": "Die Zwei-Faktor-Einstellungen konnten nicht geladen werden",
+      "not_used": "Noch nicht verwendet",
+      "state_on": "Zwei-Faktor-Authentifizierung ist eingeschaltet.",
+      "state_off": "Zwei-Faktor-Authentifizierung ist ausgeschaltet.",
+      "totp_title": "Authenticator-App",
+      "totp_hint": "Codes aus einer App wie 1Password, Google Authenticator oder Microsoft Authenticator",
+      "on": "Ein",
+      "set_up": "Einrichten",
+      "turn_off": "Ausschalten",
+      "turn_on": "Einschalten",
+      "passkeys_title": "Passkeys",
+      "passkeys_hint": "Fingerabdruck, Gesicht oder Sicherheitsschlüssel, gespeichert auf diesem Gerät oder im Passwortmanager",
+      "passkeys_unsupported": "Dieser Browser unterstützt keine Passkeys",
+      "add_passkey": "Passkey hinzufügen",
+      "column_name": "Name",
+      "column_added": "Hinzugefügt",
+      "column_last_used": "Zuletzt verwendet",
+      "remove_passkey": "Diesen Passkey entfernen",
+      "recovery_title": "Wiederherstellungscodes",
+      "recovery_remaining": "{count, plural, one {# Code übrig} other {# Codes übrig}}",
+      "new_codes": "Neue Codes",
+      "confirm_password_title": "Passwort bestätigen",
+      "confirm_password_description": "Gib dein aktuelles Passwort ein, um die Zwei-Faktor-Einstellungen zu ändern.",
+      "continue": "Weiter",
+      "scan_description": "Scanne diesen QR-Code mit deiner Authenticator-App und gib dann den 6-stelligen Code ein, den sie anzeigt.",
+      "cant_scan": "Scannen klappt nicht? Gib stattdessen diesen Schlüssel ein",
+      "passkey_name_description": "Gib ihm einen Namen, damit du deine Passkeys unterscheiden kannst. Dein Browser fragt dich danach, ihn zu erstellen.",
+      "passkey_name": "Name",
+      "passkey_name_placeholder": "Arbeitslaptop",
+      "create_passkey": "Passkey erstellen",
+      "codes_description": "Bewahre sie sicher auf. Wenn du dein Handy oder deinen Passkey verlierst, bringt dich jeder Code einmal hinein. Du siehst sie nicht noch einmal.",
+      "copy": "Kopieren",
+      "download": "Herunterladen",
+      "saved_them": "Ich habe sie gespeichert",
+      "wrong_password": "Das Passwort stimmt nicht",
+      "failed": "Das hat nicht geklappt. Bitte versuche es erneut.",
+      "totp_turned_on": "Authenticator-App eingeschaltet",
+      "totp_turned_off": "Authenticator-App ausgeschaltet",
+      "setup_expired": "Die Einrichtung ist abgelaufen. Bitte fang neu an.",
+      "passkey_added": "Passkey hinzugefügt",
+      "passkey_removed": "Passkey entfernt",
+      "passkey_cancelled": "Die Passkey-Einrichtung wurde abgebrochen",
+      "passkey_failed": "Der Passkey konnte nicht hinzugefügt werden",
+      "codes_copied": "Wiederherstellungscodes kopiert",
+      "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
+      "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
+      "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
     }
   },
   "setup": {
@@ -964,7 +1296,11 @@
   "share": {
     "button": {
       "expireNow": "Jetzt ablaufen lassen",
-      "extend": "Verlängern"
+      "extend": "Verlängern",
+      "requestDeletion": "Request Deletion",
+      "undoDeletion": "Undo Deletion",
+      "deleteImmediately": "Delete Immediately",
+      "removeEntry": "Remove Entry"
     },
     "contains": {
       "count": "{value, plural, one {Enthält: # Datei} other {Enthält: {value} Dateien}}"
@@ -975,8 +1311,10 @@
     "deletes": "Löscht",
     "download": {
       "invalid_password": "Freigabepasswort ist ungültig",
+      "too_many_attempts": "Zu viele falsche Passwörter. Bitte versuchen Sie es später erneut.",
       "password_required": "Sie müssen das Passwort eingeben, um diese Freigabe herunterzuladen.",
-      "password_required_short": "Passwort eingeben"
+      "password_required_short": "Passwort eingeben",
+      "unlock": "Entsperren"
     },
     "download_limit_reached": "Download-Grenze erreicht",
     "download_limit_reached.message": "Die Freigabe, die Sie herunterladen möchten, hat ihr Download-Limit erreicht. Bitten Sie den Ersteller der Freigabe, das Download-Limit zu erhöhen.",
@@ -990,7 +1328,10 @@
     },
     "not_found": "Die von Ihnen gesuchte Aktie wurde nicht gefunden. Möglicherweise müssen Sie sich anmelden, um sie zu sehen.",
     "passwordNotProtected": "Öffnen Sie",
-    "passwordProtected": "Passwort geschützt"
+    "passwordProtected": "Passwort geschützt",
+    "status": {
+      "pendingDeletion": "Pending Deletion"
+    }
   },
   "total_size": "Gesamtgröße",
   "upload": {
@@ -998,6 +1339,8 @@
     "upload_mode_not_supported": "Es ist kein gültiger Upload-Modus ausgewählt! Wir sind uns nicht sicher, was wir vorschlagen sollen, da dies nicht möglich sein sollte."
   },
   "uploader": {
+    "copy_password": "Passwort kopieren",
+    "copy_password_failed": "Passwort konnte nicht kopiert werden",
     "current_mode": {
       "chunked": "Chunked-Loading-Modus",
       "direct": "Direkter Upload-Modus"
@@ -1011,7 +1354,9 @@
       "weeks": "Woche(n)",
       "years": "Jahr(e)"
     },
+    "generate_password": "Passwort generieren",
     "guest_share_created": "Dankeschön! Ihre Dateien wurden erfolgreich gesendet. In wenigen Augenblicken werden Sie abgemeldet.",
+    "hide_password": "Passwort verbergen",
     "interrupted_upload": {
       "description": "Es sieht so aus, als hätten Sie einen Upload durchgeführt, der unterbrochen wurde.",
       "files": "Dateien",
@@ -1028,7 +1373,10 @@
     "password_confirmation_required": "Passwortbestätigung erforderlich",
     "password_mismatch": "Passwörter stimmen nicht überein",
     "password_required": "Zum Schutz der Freigabe ist ein Passwort erforderlich",
+    "show_password": "Passwort anzeigen",
     "time_remaining_suffix": "s",
+    "time_remaining_hours_suffix": "h",
+    "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "verbleibende",
     "upload_mode_swapped": "Upload-Modus auf {value} geändert"
   },
@@ -1039,5 +1387,62 @@
     "how_to_fix": "Wie beheben",
     "tusd_help_title": "Upload-Dienst nicht verfügbar",
     "tusd_unavailable": "Der Upload-Dienst ist nicht verfügbar. Der tusd-Dienst läuft nicht. Datei-Uploads funktionieren nicht, bis das Problem behoben ist."
+  },
+  "upload_layout": {
+    "title": "Layout der Upload-Seite",
+    "admin_description": "Wo das Upload-Feld für alle sitzt. Jede Person kann unter Mein Profil eine eigene Wahl treffen. Die Download-Seite einer Freigabe nutzt dasselbe Layout.",
+    "profile_tab": "Upload-Seite",
+    "profile_description": "Wähle, wo das Upload-Feld sitzt und ob deine Freigaben daneben angezeigt werden. Das ändert nur deine Ansicht.",
+    "profile_note": "Standard folgt der Wahl deines Administrators, derzeit {layout}.",
+    "use_default": "Standard",
+    "use_default_hint": "Derzeit {layout}",
+    "layouts": {
+      "left": "Links",
+      "left_hint": "Schwebend links",
+      "right": "Rechts",
+      "right_hint": "Schwebend rechts",
+      "center": "Mittig",
+      "center_hint": "In der Mitte der Seite",
+      "docked_left": "Links angedockt",
+      "docked_left_hint": "Volle Höhe links, Logo rechts",
+      "docked_right": "Rechts angedockt",
+      "docked_right_hint": "Volle Höhe rechts, Logo links"
+    },
+    "show_my_shares": "Meine Freigaben neben dem Feld anzeigen",
+    "show_my_shares_admin_description": "Füllt den freien Platz neben dem Upload-Feld mit einer Liste der eigenen Freigaben. Braucht einen breiten Bildschirm und erscheint nicht im mittigen Layout.",
+    "shares_default": "Standard ({value})",
+    "shares_on": "Anzeigen",
+    "shares_off": "Ausblenden",
+    "saved": "Layout gespeichert",
+    "save_failed": "Layout konnte nicht gespeichert werden",
+    "side_shares": {
+      "title": "Meine Freigaben",
+      "manage": "Verwalten",
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "loading": "Freigaben werden geladen…",
+      "load_failed": "Freigaben konnten nicht geladen werden.",
+      "none": "Du hast noch nichts freigegeben. Neue Freigaben erscheinen hier.",
+      "no_match": "Keine passenden Freigaben.",
+      "password": "Passwortgeschützt",
+      "downloads": "{value, plural, one {# Download} other {# Downloads}}",
+      "expires_on": "Läuft ab am {date}",
+      "expired_on": "Abgelaufen am {date}",
+      "open": "Freigabeseite öffnen"
+    }
+  },
+  "custom_bandwidth": {
+    "unlimited": "Unbegrenzt",
+    "download_max": "Maximale gemeinsame Downloadgeschwindigkeit",
+    "download_hint": "Die gewählte Bandbreite wird auf gleichzeitige Downloads dieser Freigabe aufgeteilt. Unbegrenzt entspricht dem normalen Verhalten von Erugo.",
+    "reverse_speed": "Uploadgeschwindigkeit der umgekehrten Freigabe",
+    "reverse_hint": "Diese Grenze wurde vom Ersteller der Einladung festgelegt.",
+    "upload_max": "Maximale Uploadgeschwindigkeit",
+    "upload_hint": "Für den eingeladenen Benutzer gilt diese durchschnittliche tus-Uploadrate. Uploads bleiben fortsetzbar.",
+    "waiting_invite": "Warten auf eine gültige Einladung. Öffnen Sie bei Bedarf den Einladungslink erneut.",
+    "cancel_invite": "Upload über Einladung abbrechen",
+    "finalization_pending": "Die Dateien wurden hochgeladen. Erneut abschließen, ohne sie noch einmal zu übertragen.",
+    "retry_finalization": "Abschluss erneut versuchen",
+    "discard_retry": "Wiederholung verwerfen"
   }
 }

@@ -1,0 +1,6 @@
+#!/bin/sh
+# A bounded child process per batch keeps configuration fresh across restarts.
+while true; do
+    php /var/www/html/artisan scan-temporary-uploads || sleep 5
+    sleep 1
+done
