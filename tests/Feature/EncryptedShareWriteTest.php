@@ -14,6 +14,7 @@ use App\Services\SettingsService;
 use App\Services\ShareDownloads;
 use App\Services\StorageEncryption;
 use App\Services\ThumbnailService;
+use App\Support\FolderLock;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -473,6 +474,136 @@ class EncryptedShareWriteTest extends TestCase
         $this->postJson("/api/shares/{$share->id}/replace-file", ['uploadIds' => [$uploadId]], $this->bearer($user))
             ->assertStatus(422);
         $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+    }
+
+    // ── a file that can't be stored ─────────────────────────────────────────
+
+    /** Moving an upload into place fails, as on a full disk. */
+    private function failingMoves(): void
+    {
+        $this->app->instance(StorageEncryption::class, new class(app(SettingsService::class)) extends StorageEncryption {
+            public function moveUserFile(string $source, string $dest): void
+            {
+                throw new \RuntimeException('No space left on device');
+            }
+        });
+    }
+
+    public function test_a_replacement_that_cannot_be_stored_keeps_the_old_file(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $uploadId = $this->upload($user, 'b.txt', 'bbb');
+        $this->failingMoves();
+
+        $this->postJson("/api/shares/{$share->id}/replace-file", ['uploadIds' => [$uploadId]], $this->bearer($user))
+            ->assertStatus(500);
+
+        $this->assertSame(['a.txt'], $share->files()->pluck('name')->all());
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+        $this->assertNull(File::where('name', 'b.txt')->value('share_id'));
+        $this->assertFileExists(storage_path('app/uploads/' . $uploadId));
+        $this->assertSame([], glob($share->folderPath() . '/*.part-*'));
+    }
+
+    public function test_an_added_file_that_cannot_be_stored_keeps_the_file_of_that_name(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $uploadId = $this->upload($user, 'a.txt', 'new');
+        $this->failingMoves();
+
+        $this->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$uploadId]], $this->bearer($user))
+            ->assertStatus(500);
+
+        $this->assertSame(1, $share->files()->count());
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+
+        // Once it can be stored, it replaces the old one.
+        $this->app->forgetInstance(StorageEncryption::class);
+        $this->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$uploadId]], $this->bearer($user))
+            ->assertOk();
+        $this->assertSame(1, $share->files()->count());
+        $this->assertSame('new', $this->downloadFile($share, 'a.txt'));
+    }
+
+    public function test_a_share_whose_file_cannot_be_stored_is_not_created(): void
+    {
+        $user = $this->user();
+        $web = $this->upload($user, 'a.txt', 'aaa');
+        $app = $this->upload($user, 'b.txt', 'bbb');
+        $this->failingMoves();
+
+        $this->createShare($user, [$web])->assertStatus(500);
+        $this->createShareThroughApp($user, [$app])->assertStatus(500)->assertJsonPath('code', 'FILE_NOT_STORED');
+
+        $this->assertSame(0, Share::count());
+        $this->assertSame(0, File::whereNotNull('share_id')->count());
+        $this->assertFileExists(storage_path('app/uploads/' . $web));
+        $this->assertFileExists(storage_path('app/uploads/' . $app));
+    }
+
+    // ── folder locks ────────────────────────────────────────────────────────
+
+    /**
+     * Run $work while another process holds the lock of $folder for a
+     * second, and return how long $work took.
+     */
+    private function whileFolderIsLocked(string $folder, \Closure $work): float
+    {
+        $process = proc_open(
+            [PHP_BINARY, '-r', '$h = fopen($argv[1], "c"); flock($h, LOCK_EX); echo "locked\n"; usleep(1000000);', FolderLock::lockPath($folder)],
+            [1 => ['pipe', 'w']],
+            $pipes
+        );
+        $this->assertSame("locked\n", fgets($pipes[1]));
+        try {
+            $start = microtime(true);
+            $work();
+
+            return microtime(true) - $start;
+        } finally {
+            fclose($pipes[1]);
+            proc_close($process);
+        }
+    }
+
+    public function test_encryption_waits_for_the_folder_lock_before_swapping_the_file_in(): void
+    {
+        $share = $this->existingShare($this->user(), ['a.txt' => 'aaa']);
+        $path = $this->path($share, 'a.txt');
+
+        $took = $this->whileFolderIsLocked($share->folderPath(), fn () => app(StorageEncryption::class)->encryptFile($path));
+
+        $this->assertGreaterThan(0.8, $took);
+        $this->assertTrue(StorageEncryption::isEncrypted($path));
+    }
+
+    public function test_adding_a_file_waits_for_the_folder_lock(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $uploadId = $this->upload($user, 'a.txt', 'new');
+
+        $took = $this->whileFolderIsLocked($share->folderPath(), fn () => $this->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$uploadId]], $this->bearer($user))->assertOk());
+
+        $this->assertGreaterThan(0.8, $took);
+        $this->assertSame('new', $this->downloadFile($share, 'a.txt'));
+    }
+
+    public function test_hard_links_in_two_folders_are_locked_in_one_order(): void
+    {
+        $user = $this->user();
+        $first = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $second = $this->existingShare($user, ['b.txt' => 'bbb']);
+        link($this->path($first, 'a.txt'), $second->folderPath() . '/a.txt');
+
+        // Locked in either order by the caller, the encryption gets them.
+        FolderLock::hold([$second->folderPath(), $first->folderPath()], fn () => app(StorageEncryption::class)->encryptFile($this->path($first, 'a.txt'), [$second->folderPath() . '/a.txt']));
+
+        clearstatcache();
+        $this->assertSame(fileinode($this->path($first, 'a.txt')), fileinode($second->folderPath() . '/a.txt'));
+        $this->assertTrue(StorageEncryption::isEncrypted($second->folderPath() . '/a.txt'));
     }
 
     // ── clones and hard links ───────────────────────────────────────────────

@@ -19,6 +19,7 @@ use App\Models\UploadSession;
 use App\Models\File;
 use App\Models\User;
 use App\Services\SettingsService;
+use App\Support\FolderLock;
 use App\Support\Liveshares;
 use App\Services\ThumbnailService;
 use App\Services\AutoTaggingService;
@@ -962,26 +963,37 @@ class AppLivesharesController extends Controller
         }
 
         $createdFiles = [];
+        $failed = null;
+        $placedIds = [];
 
         foreach ($uploadedFiles as $file) {
             $sourcePath = storage_path('app/' . $file->temp_path);
             $sanitizedFilename = FileHelper::sanitizeFilename($file->original_name ?? $file->name);
+            $destFile = null;
 
-            // Handle name collisions
-            $destFile = $completePath . '/' . $sanitizedFilename;
-            if (file_exists($destFile)) {
-                $ext = pathinfo($sanitizedFilename, PATHINFO_EXTENSION);
-                $name = pathinfo($sanitizedFilename, PATHINFO_FILENAME);
-                $counter = 1;
-                while (file_exists($destFile)) {
-                    $sanitizedFilename = $name . '_' . $counter . ($ext ? '.' . $ext : '');
-                    $destFile = $completePath . '/' . $sanitizedFilename;
-                    $counter++;
+            // Move file from temp to liveshare storage. The name is picked
+            // while the folder is locked, so two uploads never take the same.
+            $placed = $this->placeUpload($sourcePath, $completePath, function (string $tmp) use ($completePath, &$sanitizedFilename, &$destFile) {
+                // Handle name collisions by appending a counter
+                $destFile = $completePath . '/' . $sanitizedFilename;
+                if (file_exists($destFile) || is_link($destFile)) {
+                    $ext = pathinfo($sanitizedFilename, PATHINFO_EXTENSION);
+                    $name = pathinfo($sanitizedFilename, PATHINFO_FILENAME);
+                    $counter = 1;
+                    while (file_exists($destFile) || is_link($destFile)) {
+                        $sanitizedFilename = $name . '_' . $counter . ($ext ? '.' . $ext : '');
+                        $destFile = $completePath . '/' . $sanitizedFilename;
+                        $counter++;
+                    }
                 }
-            }
 
-            // Move file from temp to liveshare storage
-            $this->moveUploadIntoShare($sourcePath, $destFile);
+                return rename($tmp, $destFile);
+            });
+            if (!$placed) {
+                $failed = $file;
+                break;
+            }
+            $placedIds[] = $file->id;
 
             // Clean up tusd .info file
             $infoPath = $sourcePath . '.info';
@@ -1019,8 +1031,12 @@ class AppLivesharesController extends Controller
             $createdFiles[] = $liveshareFile;
         }
 
-        // Clean up upload sessions and bundle extraction directories
+        // Clean up upload sessions and bundle extraction directories.
+        // After a failure, those of uploads that weren't stored are kept.
         foreach ($sessions as $session) {
+            if ($failed && ($session->is_bundle || !in_array($session->file_id, $placedIds))) {
+                continue;
+            }
             if ($session->is_bundle) {
                 $extractDir = storage_path('app/uploads/' . $session->upload_id . '_extracted');
                 if (is_dir($extractDir)) {
@@ -1036,6 +1052,15 @@ class AppLivesharesController extends Controller
         // Encrypt the new files in the background if encryption is on.
         // They are tagged above while they are still plain.
         EncryptLiveshareFiles::afterFilesAdded($liveshare->id);
+
+        if ($failed) {
+            // The files before it are in; it and the ones after are not.
+            return response()->json([
+                'status' => 'error',
+                'code' => 'FILE_NOT_STORED',
+                'message' => $this->unstoredUploadMessage($failed)
+            ], 500);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -1094,7 +1119,7 @@ class AppLivesharesController extends Controller
         $realFile = realpath($filePath);
 
         if ($realBase && $realFile && str_starts_with($realFile, $realBase . '/') && file_exists($realFile)) {
-            unlink($realFile);
+            FolderLock::hold([dirname($realFile)], fn () => unlink($realFile));
         }
         $liveshare->deleteFileThumbnails($file->id);
 

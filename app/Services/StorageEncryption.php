@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\FolderLock;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -314,9 +315,20 @@ class StorageEncryption
      * $links that still are that file at it too. A name that has been
      * replaced or removed since is left alone.
      *
+     * The folders of $path and $links are locked (FolderLock) from the
+     * check to the rename, so a file put at one of those names meanwhile by
+     * an upload is not overwritten.
+     *
      * @param list<string> $links
      */
     private static function swapIn(string $tmp, string $path, array $stat, array $links): void
+    {
+        $folders = array_map('dirname', array_merge([$path], $links));
+        FolderLock::hold($folders, static fn () => self::swapInLocked($tmp, $path, $stat, $links));
+    }
+
+    /** @param list<string> $links */
+    private static function swapInLocked(string $tmp, string $path, array $stat, array $links): void
     {
         if (!self::sameFile($path, $stat)) {
             @unlink($tmp);

@@ -355,7 +355,13 @@ class UploadsController extends Controller
       // Move file to share directory
       // rename() is instant on same filesystem (common case in containers);
       // falls back to copy+unlink on EXDEV (cross-filesystem volume mounts).
-      $this->moveUploadIntoShare($sourcePath, $destFile);
+      if (!$this->moveUploadIntoShare($sourcePath, $destFile)) {
+        $this->discardNewShare($share);
+        return response()->json([
+          'status' => 'error',
+          'message' => $this->unstoredUploadMessage($file)
+        ], 500);
+      }
       
       // Clean up tusd .info file (only for non-bundle files)
       if (!$isBundleUpload) {
@@ -543,21 +549,25 @@ class UploadsController extends Controller
       $sourcePath = storage_path('app/' . $file->temp_path);
       $destFile   = $destPath . '/' . $file->name;
 
-      // A file with the same name and folder replaces the old one. Remove the
-      // old directory entry first: if a clone hard-links it, writing through
-      // it (copy() below truncates) would change the clone's file too.
-      if (file_exists($destFile) || is_link($destFile)) {
-        unlink($destFile);
-        $share->files()
-          ->where('name', $file->name)
-          ->where(function ($q) use ($originalPath) {
-            $originalPath ? $q->where('full_path', $originalPath) : $q->whereNull('full_path')->orWhere('full_path', '');
-          })
-          ->where('id', '!=', $file->id)
-          ->delete();
+      // A file with the same name and folder replaces the old one, once the
+      // new one is complete. The rename replaces the directory entry: if a
+      // clone hard-links the old file, the clone keeps it.
+      $placed = $this->placeUpload($sourcePath, $destPath, fn (string $tmp) => rename($tmp, $destFile));
+      if (!$placed) {
+        $share->size       = $share->files()->sum('size');
+        $share->file_count = $share->files()->count();
+        $share->save();
+        EncryptShareFiles::afterFilesAdded($share->id);
+        return response()->json(['status' => 'error', 'message' => $this->unstoredUploadMessage($file)], 500);
       }
+      $share->files()
+        ->where('name', $file->name)
+        ->where(function ($q) use ($originalPath) {
+          $originalPath ? $q->where('full_path', $originalPath) : $q->whereNull('full_path')->orWhere('full_path', '');
+        })
+        ->where('id', '!=', $file->id)
+        ->delete();
 
-      $this->moveUploadIntoShare($sourcePath, $destFile);
       if (!$isBundleUpload) {
         $infoPath = $sourcePath . '.info';
         if (file_exists($infoPath)) unlink($infoPath);
@@ -645,21 +655,25 @@ class UploadsController extends Controller
       return response()->json(['status' => 'error', 'message' => $this->refusedUploadMessage($newFile)], 422);
     }
 
-    // Remove the old file's directory entry. If a clone hard-links it, the
-    // clone keeps its own link and its data.
+    // The new file goes into the share directory root, renamed over
+    // anything already at its name, and only then is the old file's
+    // directory entry removed. If a clone hard-links either, the clone
+    // keeps its own link and its data.
     $oldFile      = $share->files()->first();
     $shareDirPath = storage_path('app/shares/' . $share->path);
-    $oldFileFull  = PathGuard::singleShareFile($shareDirPath, $oldFile->full_path, $oldFile->name);
-    if ($oldFileFull) unlink($oldFileFull);
-    $oldFile->delete();
-
-    // Move new file into share directory root. Unlink anything already at
-    // that name first, for the same hard-link reason.
     if (!is_dir($shareDirPath)) mkdir($shareDirPath, 0750, true);
+    $oldFileFull  = PathGuard::singleShareFile($shareDirPath, $oldFile->full_path, $oldFile->name);
     $sourcePath = storage_path('app/' . $newFile->temp_path);
     $destFile   = $shareDirPath . '/' . $newFile->name;
-    if (file_exists($destFile) || is_link($destFile)) unlink($destFile);
-    $this->moveUploadIntoShare($sourcePath, $destFile);
+    $placed = $this->placeUpload($sourcePath, $shareDirPath, function (string $tmp) use ($destFile, $oldFileFull) {
+      if (!rename($tmp, $destFile)) return false;
+      if ($oldFileFull && $oldFileFull !== $destFile) @unlink($oldFileFull);
+      return true;
+    }, $oldFileFull ? [dirname($oldFileFull)] : []);
+    if (!$placed) {
+      return response()->json(['status' => 'error', 'message' => $this->unstoredUploadMessage($newFile)], 500);
+    }
+    $oldFile->delete();
     $infoPath = $sourcePath . '.info';
     if (file_exists($infoPath)) unlink($infoPath);
 

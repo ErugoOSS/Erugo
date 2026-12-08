@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\File;
+use App\Models\Share;
 use App\Services\StorageEncryption;
+use App\Support\FolderLock;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -43,8 +45,9 @@ trait MovesUploadsIntoShares
     }
 
     /**
-     * Move an upload into place. False, logged, if it couldn't be; the
-     * upload is then left where it was.
+     * Move an upload into place, at a name where nothing is (a new share's
+     * folder). False, logged, if it couldn't be; the upload is then left
+     * where it was.
      */
     protected function moveUploadIntoShare(string $source, string $dest): bool
     {
@@ -59,5 +62,61 @@ trait MovesUploadsIntoShares
             Log::error('Could not move an upload into its share', ['dest' => $dest, 'error' => $e->getMessage()]);
             return false;
         }
+    }
+
+    /**
+     * Put an upload into $folder, where a file may already be at its name.
+     *
+     * The upload is moved into $folder under a temporary name first. Then,
+     * holding the lock of $folder and of $alsoLock (FolderLock), $place gets
+     * that name and renames it to where it goes, which replaces what was
+     * there in one step (a clone's hard link keeps the old file). It returns
+     * false if it couldn't. So nothing that is there is removed before the
+     * new file is complete.
+     *
+     * False, logged, if the upload couldn't be put in place: the files of
+     * the folder are left as they were.
+     *
+     * @param \Closure(string): bool $place
+     * @param list<string> $alsoLock
+     */
+    protected function placeUpload(string $source, string $folder, \Closure $place, array $alsoLock = []): bool
+    {
+        if (!file_exists($source)) {
+            Log::error('Upload to put into a share is missing', ['source' => $source]);
+            return false;
+        }
+
+        $tmp = $folder . '/upload.part-' . bin2hex(random_bytes(4));
+        try {
+            app(StorageEncryption::class)->moveUserFile($source, $tmp);
+            if (FolderLock::hold(array_merge([$folder], $alsoLock), fn () => $place($tmp))) {
+                return true;
+            }
+            Log::error('Could not put an upload into place', ['folder' => $folder]);
+        } catch (\Throwable $e) {
+            Log::error('Could not put an upload into place', ['folder' => $folder, 'error' => $e->getMessage()]);
+        }
+        @unlink($tmp);
+
+        return false;
+    }
+
+    /**
+     * Undo a share being created whose files couldn't all be put in place:
+     * its folder, its file records and itself go. Uploads not moved yet are
+     * left where they are.
+     */
+    protected function discardNewShare(Share $share): void
+    {
+        $share->cleanFiles(true);
+        $share->files()->delete();
+        $share->delete();
+    }
+
+    /** The error for a file that couldn't be put into its share. */
+    protected function unstoredUploadMessage(File $file): string
+    {
+        return 'The file "' . $file->name . '" could not be stored';
     }
 }

@@ -363,7 +363,14 @@ class AppUploadsController extends Controller
             $sanitizedFilename = $file->name;
             $destFile = $destPath . '/' . $sanitizedFilename;
 
-            $this->moveUploadIntoShare($sourcePath, $destFile);
+            if (!$this->moveUploadIntoShare($sourcePath, $destFile)) {
+                $this->discardNewShare($share);
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'FILE_NOT_STORED',
+                    'message' => $this->unstoredUploadMessage($file)
+                ], 500);
+            }
 
             // Clean up TUS .info file (only for non-bundle files)
             if (!$isBundleUpload) {

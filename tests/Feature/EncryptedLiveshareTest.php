@@ -267,6 +267,28 @@ class EncryptedLiveshareTest extends TestCase
         $this->assertDirectoryDoesNotExist(storage_path('app/liveshares/' . $liveshare->id));
     }
 
+    #[DataProvider('apis')]
+    public function test_an_upload_that_cannot_be_stored_is_not_added(string $api): void
+    {
+        $user = User::factory()->create();
+        $liveshare = $this->liveshare($user);
+        $stored = $this->upload($user, 'a.txt', 'aaa');
+        $this->assertSame(201, $this->addFiles($api, $liveshare, $user, [$stored])->status());
+        $uploadId = $this->upload($user, 'b.txt', 'bbb');
+        $this->app->instance(StorageEncryption::class, new class(app(SettingsService::class)) extends StorageEncryption {
+            public function moveUserFile(string $source, string $dest): void
+            {
+                throw new \RuntimeException('No space left on device');
+            }
+        });
+
+        $this->addFiles($api, $liveshare, $user, [$uploadId])->assertStatus(500);
+
+        $this->assertSame(['a.txt'], LiveshareFile::pluck('original_name')->all());
+        $this->assertSame(['a.txt'], array_map('basename', glob(storage_path('app/liveshares/' . $liveshare->id) . '/*')));
+        $this->assertFileExists(storage_path('app/uploads/' . $uploadId));
+    }
+
     public function test_size_limit_counts_the_content_not_the_encrypted_file(): void
     {
         $this->setEnabled(true);
