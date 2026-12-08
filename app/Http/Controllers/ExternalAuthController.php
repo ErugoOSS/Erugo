@@ -15,6 +15,7 @@ use App\Models\AuthProvider;
 use App\Models\UserAuthProvider;
 use App\Models\AppAuthState;
 use App\Support\AppCallbackScheme;
+use App\Support\AuthProviderCallbackUrl;
 use Jumbojett\OpenIDConnectClient;
 
 /**
@@ -29,6 +30,11 @@ class ExternalAuthController extends Controller
      * @var SettingsService
      */
     private $settings;
+
+    /**
+     * Query parameter set on the redirect to the Application URL's login route.
+     */
+    private const APPLICATION_URL_REDIRECT_MARKER = 'via_application_url';
 
     /**
      * Get the fully qualified class name for an auth provider
@@ -68,9 +74,54 @@ class ExternalAuthController extends Controller
             return redirect('/')->with('error', 'Provider not found');
         }
 
+        // The provider sends the browser back to the Application URL, so the
+        // flow has to start there too: the state lives in a session cookie
+        // that only exists on the address it was set on.
+        $applicationUrlLogin = $this->applicationUrlLogin($provider);
+        if ($applicationUrlLogin !== null) {
+            return redirect()->away($applicationUrlLogin);
+        }
+
         // Instantiate the provider class and redirect to the provider's login page
         $providerClass = $this->instantiateProviderClass($provider);
         return $providerClass->redirect();
+    }
+
+    /**
+     * The login URL on the Application URL when this request came in through
+     * another address, or null when the flow can start here.
+     *
+     * The target is always the configured Application URL plus this route, so
+     * it can't point anywhere else. Behind a proxy that doesn't pass on the
+     * original host, the request still looks like another address after the
+     * redirect; the marker parameter stops a second redirect so that can't
+     * loop.
+     *
+     * @param AuthProvider $provider The provider model
+     * @return string|null
+     */
+    private function applicationUrlLogin($provider)
+    {
+        $request = request();
+        if ($request->query(self::APPLICATION_URL_REDIRECT_MARKER)) {
+            return null;
+        }
+
+        $applicationUrl = AuthProviderCallbackUrl::applicationUrl();
+        if ($applicationUrl === null) {
+            return null;
+        }
+
+        $applicationOrigin = AuthProviderCallbackUrl::origin($applicationUrl);
+        if ($applicationOrigin === null
+            || $applicationOrigin === AuthProviderCallbackUrl::origin($request->getSchemeAndHttpHost())) {
+            return null;
+        }
+
+        $query = $request->query();
+        $query[self::APPLICATION_URL_REDIRECT_MARKER] = '1';
+
+        return $applicationUrl . '/auth/provider/' . $provider->id . '/login?' . http_build_query($query);
     }
 
     /**

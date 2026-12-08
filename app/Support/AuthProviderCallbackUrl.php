@@ -24,14 +24,50 @@ class AuthProviderCallbackUrl
      */
     public static function for(string $providerUuid): string
     {
-        $applicationUrl = rtrim((string) app(SettingsService::class)->get('application_url'), '/');
+        $applicationUrl = self::applicationUrl();
 
-        if ($applicationUrl !== ''
-            && $applicationUrl !== self::SEEDED_PLACEHOLDER
-            && filter_var($applicationUrl, FILTER_VALIDATE_URL)) {
+        if ($applicationUrl !== null) {
             return $applicationUrl . '/auth/provider/' . $providerUuid . '/callback';
         }
 
         return route('social.provider.callback', ['provider' => $providerUuid]);
+    }
+
+    /**
+     * The Application URL without a trailing slash, or null while it is
+     * empty, not a URL, or still the seeder's placeholder.
+     */
+    public static function applicationUrl(): ?string
+    {
+        $applicationUrl = rtrim((string) app(SettingsService::class)->get('application_url'), '/');
+
+        if ($applicationUrl === ''
+            || $applicationUrl === self::SEEDED_PLACEHOLDER
+            || !filter_var($applicationUrl, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+
+        return $applicationUrl;
+    }
+
+    /**
+     * scheme://host[:port] of a URL, lower-case, default ports left out, so
+     * two spellings of the same origin compare equal.
+     */
+    public static function origin(string $url): ?string
+    {
+        $parts = parse_url($url);
+        if (empty($parts['scheme']) || empty($parts['host'])) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $origin = $scheme . '://' . strtolower($parts['host']);
+        $port = $parts['port'] ?? null;
+        if ($port !== null && !(($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443))) {
+            $origin .= ':' . $port;
+        }
+
+        return $origin;
     }
 }
