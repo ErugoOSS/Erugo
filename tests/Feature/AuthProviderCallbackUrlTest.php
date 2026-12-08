@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\AuthProvider;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use Tests\TestCase;
 
 /**
@@ -79,10 +81,70 @@ class AuthProviderCallbackUrlTest extends TestCase
             'https://files.example.com/auth/provider/' . $this->provider->id . '/login?via_application_url=1',
             $this->loginLocation('http://192.168.1.50:9998')
         );
+        // Same host on another (non-default) port is another address too.
         $this->assertSame(
             'https://files.example.com/auth/provider/' . $this->provider->id . '/login?via_application_url=1',
-            $this->loginLocation('http://files.example.com')
+            $this->loginLocation('https://files.example.com:8443')
         );
+    }
+
+    public function test_login_on_the_application_host_over_another_scheme_is_not_redirected(): void
+    {
+        // A TLS proxy that doesn't pass on the protocol makes an https
+        // request look like http, even with the port it came in on.
+        $this->setApplicationUrl('https://files.example.com/');
+        $callback = 'https://files.example.com/auth/provider/' . $this->provider->uuid . '/callback';
+
+        $this->assertSame($callback, $this->redirectUri('http://files.example.com'));
+        $this->assertSame($callback, $this->redirectUri('http://files.example.com:443'));
+
+        $this->setApplicationUrl('http://files.example.com:80');
+        $this->assertSame($callback, $this->redirectUri('https://files.example.com'));
+    }
+
+    public function test_callback_is_https_even_when_the_application_url_is_http(): void
+    {
+        $this->setApplicationUrl('http://files.example.com:8080/');
+
+        $this->assertSame(
+            'https://files.example.com:8080/auth/provider/' . $this->provider->uuid . '/callback',
+            $this->redirectUri('http://files.example.com:8080')
+        );
+    }
+
+    public function test_app_flow_sends_the_same_https_callback(): void
+    {
+        $this->setApplicationUrl('http://files.example.com/');
+
+        $authorizationUrl = $this->postJson('http://192.168.1.50:9998/api/app/v1/auth/external/initiate', [
+            'provider_id' => $this->provider->id,
+            'callback_scheme' => 'erugo',
+        ])->assertOk()->json('data.authorization_url');
+        parse_str((string) parse_url((string) $authorizationUrl, PHP_URL_QUERY), $query);
+
+        $this->assertSame('https://files.example.com/auth/provider/' . $this->provider->uuid . '/callback', $query['redirect_uri'] ?? null);
+    }
+
+    public function test_settings_page_shows_the_callback_url_that_is_sent(): void
+    {
+        $this->setApplicationUrl('http://files.example.com/');
+        $admin = User::createAccount([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'password' => 'password',
+        ], ['active' => true, 'admin' => true]);
+        $auth = ['Authorization' => 'Bearer ' . JWTAuth::fromUser($admin)];
+
+        $sent = $this->redirectUri('http://files.example.com');
+        $this->assertSame('https://files.example.com/auth/provider/' . $this->provider->uuid . '/callback', $sent);
+
+        $listed = collect($this->getJson('/api/auth-providers', $auth)->assertOk()->json('data.authProviders'))
+            ->firstWhere('uuid', $this->provider->uuid);
+        $this->assertSame($sent, $listed['callback_url'] ?? null);
+
+        $this->getJson('/api/auth-providers/' . $this->provider->uuid . '/callback-url', $auth)
+            ->assertOk()
+            ->assertJsonPath('data.callbackUrl', $sent);
     }
 
     public function test_linking_through_another_address_starts_again_on_the_application_url(): void

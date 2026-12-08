@@ -20,17 +20,19 @@ class AuthProviderCallbackUrl
      * now use the Application URL. route() remains the fallback while that
      * setting is empty, not a URL, or still the placeholder the database
      * seeder writes, so installs that never set it keep the callback URL
-     * they had.
+     * they had. Host, port and path come from there; the scheme is always
+     * https, as it was before (see withHttps()). The settings page shows the
+     * result of this method too, so admins register the URL that is sent.
      */
     public static function for(string $providerUuid): string
     {
         $applicationUrl = self::applicationUrl();
 
-        if ($applicationUrl !== null) {
-            return $applicationUrl . '/auth/provider/' . $providerUuid . '/callback';
-        }
+        $url = $applicationUrl !== null
+            ? $applicationUrl . '/auth/provider/' . $providerUuid . '/callback'
+            : route('social.provider.callback', ['provider' => $providerUuid]);
 
-        return route('social.provider.callback', ['provider' => $providerUuid]);
+        return self::withHttps($url);
     }
 
     /**
@@ -51,23 +53,46 @@ class AuthProviderCallbackUrl
     }
 
     /**
-     * scheme://host[:port] of a URL, lower-case, default ports left out, so
-     * two spellings of the same origin compare equal.
+     * Host and port of a URL, lower-case, to tell whether a request came in
+     * on the Application URL.
+     *
+     * The scheme is left out: behind a TLS proxy that doesn't pass on the
+     * protocol, Erugo sees http for an https address, and session cookies
+     * belong to the host, not the scheme. Ports 80 and 443 count as no port
+     * whatever the scheme, so http://host:80, https://host:443, https://host
+     * and a proxied http://host:443 all give "host". Any other port is kept
+     * and has to match.
      */
-    public static function origin(string $url): ?string
+    public static function hostAndPort(string $url): ?string
     {
         $parts = parse_url($url);
-        if (empty($parts['scheme']) || empty($parts['host'])) {
+        if ($parts === false || empty($parts['host'])) {
             return null;
         }
 
-        $scheme = strtolower($parts['scheme']);
-        $origin = $scheme . '://' . strtolower($parts['host']);
         $port = $parts['port'] ?? null;
-        if ($port !== null && !(($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443))) {
-            $origin .= ':' . $port;
+
+        return strtolower($parts['host']) . ($port !== null && $port !== 80 && $port !== 443 ? ':' . $port : '');
+    }
+
+    /**
+     * The callback URL with https, as Erugo has always sent it: providers
+     * expect https callbacks, and Erugo is normally served behind TLS even
+     * when the Application URL or the request says http. An explicit port 80
+     * or 443 is dropped with the scheme; any other port stays.
+     */
+    private static function withHttps(string $url): string
+    {
+        $parts = parse_url($url);
+        if ($parts === false || empty($parts['host'])) {
+            return $url;
         }
 
-        return $origin;
+        $port = $parts['port'] ?? null;
+
+        return 'https://' . $parts['host']
+            . ($port !== null && $port !== 80 && $port !== 443 ? ':' . $port : '')
+            . ($parts['path'] ?? '')
+            . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 }
