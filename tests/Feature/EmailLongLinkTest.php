@@ -23,6 +23,27 @@ class EmailLongLinkTest extends TestCase
 
     public function test_fallback_link_can_wrap(): void
     {
+        $token = str_repeat('a', 1000);
+        $html = $this->renderInvite($token);
+
+        $this->assertMatchesRegularExpression(
+            '/<p class="f-fallback sub" style="[^"]*word-break: break-all[^"]*">[^<]*invite_token=' . $token . '/',
+            $html
+        );
+    }
+
+    // "and(max-width: 600px)" without the space is not a valid media query, so
+    // the whole block was dropped and the narrow-screen padding never applied.
+    public function test_mobile_media_query_is_valid(): void
+    {
+        $html = $this->renderInvite('token');
+
+        $this->assertStringContainsString('@media only screen and (max-width: 600px) {', $html);
+        $this->assertDoesNotMatchRegularExpression('/@media[^{]*\\band\\(/', $html);
+    }
+
+    private function renderInvite(string $token): string
+    {
         $sender = User::createAccount([
             'name' => 'Sender',
             'email' => 'sender@example.com',
@@ -36,12 +57,6 @@ class EmailLongLinkTest extends TestCase
             'expires_at' => now()->addDays(7),
         ]);
 
-        $token = str_repeat('a', 1000);
-        $html = (new reverseShareInviteMail($sender, $invite, $token))->render();
-
-        $this->assertMatchesRegularExpression(
-            '/<p class="f-fallback sub" style="[^"]*word-break: break-all[^"]*">[^<]*invite_token=' . $token . '/',
-            $html
-        );
+        return (new reverseShareInviteMail($sender, $invite, $token))->render();
     }
 }
