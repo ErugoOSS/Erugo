@@ -347,4 +347,77 @@ class EncryptedShareReadTest extends TestCase
 
         $this->assertFalse(StorageEncryption::isEncrypted(storage_path('app/shares/thumbs/' . $share->id . '/' . $file->id . '.webp')));
     }
+
+    // ── content from a user that looks encrypted ────────────────────────────
+
+    private function setEnabled(bool $on): void
+    {
+        \App\Models\Setting::where('key', StorageEncryption::SETTING_ENABLED)->update(['value' => $on ? 'true' : 'false']);
+        app(\App\Services\SettingsService::class)->clearCache();
+    }
+
+    /** An Erugo ciphertext of $secret, as someone who copied it off the disk has it. */
+    private function stolenCiphertext(string $secret): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'erugo-stolen');
+        file_put_contents($path, $secret);
+        app(StorageEncryption::class)->encryptFile($path);
+        $bytes = file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
+
+    public function test_an_uploaded_ciphertext_is_wrapped_and_sent_back_as_uploaded(): void
+    {
+        $this->setEnabled(false);
+        $stolen = $this->stolenCiphertext('the secret');
+        $share = $this->makeShare(['upload.bin' => $stolen]);
+        $path = $share->folderPath() . '/upload.bin';
+
+        app(StorageEncryption::class)->protectUserFile($path);
+
+        $this->assertSame(strlen($stolen), StorageEncryption::plainSize($path));
+        $response = $this->get("/api/shares/{$share->long_id}/download");
+        $this->assertSame($stolen, $response->streamedContent());
+
+        // Turning encryption off leaves it wrapped.
+        $this->assertFalse(app(StorageEncryption::class)->decryptFile($path));
+        $this->assertSame($stolen, $this->get("/api/shares/{$share->long_id}/download")->streamedContent());
+    }
+
+    public function test_an_uploaded_ciphertext_without_a_key_is_refused(): void
+    {
+        $stolen = $this->stolenCiphertext('the secret');
+        $share = $this->makeShare(['upload.bin' => $stolen, 'plain.txt' => 'plain']);
+        config(['app.storage_encryption_key' => '']);
+
+        try {
+            app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/upload.bin');
+            $this->fail('A file that looks encrypted must be refused without a key');
+        } catch (\RuntimeException) {
+        }
+
+        // Other content is stored as it is.
+        app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/plain.txt');
+        $this->assertStringEqualsFile($share->folderPath() . '/plain.txt', 'plain');
+    }
+
+    public function test_other_uploaded_content_is_encrypted_only_when_encryption_is_on(): void
+    {
+        $share = $this->makeShare(['a.txt' => 'aaa', 'b.txt' => 'bbb']);
+
+        $this->setEnabled(false);
+        app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/a.txt');
+        $this->assertStringEqualsFile($share->folderPath() . '/a.txt', 'aaa');
+
+        $this->setEnabled(true);
+        app(StorageEncryption::class)->protectUserFile($share->folderPath() . '/b.txt');
+        $this->assertTrue(StorageEncryption::isEncrypted($share->folderPath() . '/b.txt'));
+        $this->assertSame('bbb', $this->get("/api/shares/{$share->long_id}/download/file/b.txt")->streamedContent());
+
+        // A file of ours decrypts as before.
+        $this->assertTrue(app(StorageEncryption::class)->decryptFile($share->folderPath() . '/b.txt'));
+        $this->assertStringEqualsFile($share->folderPath() . '/b.txt', 'bbb');
+    }
 }

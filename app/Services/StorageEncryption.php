@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -21,6 +22,12 @@ use RuntimeException;
  * reordering, and the plaintext size in the header fixes the chunk count, so
  * truncation is detected. Chunks are independent, which allows random access
  * (HTTP range requests, reading one file out of a share archive).
+ *
+ * A stored file is taken to be encrypted when it starts with the magic, so
+ * every stored file that starts with it must have been written here.
+ * Otherwise an Erugo ciphertext uploaded as a file would be stored as it is
+ * and sent back decrypted. Content that comes from a user goes through
+ * protectUserFile(), which encrypts such a file over again.
  */
 class StorageEncryption
 {
@@ -124,7 +131,8 @@ class StorageEncryption
 
     /**
      * Encrypt a file in place (written to a temporary file, then renamed).
-     * Already encrypted files are left alone.
+     * Already encrypted files are left alone: only for files this server
+     * wrote. Content from a user goes through protectUserFile().
      */
     public function encryptFile(string $path): void
     {
@@ -132,6 +140,38 @@ class StorageEncryption
             return;
         }
 
+        $this->encrypt($path);
+    }
+
+    /**
+     * Make a file whose content came from a user (an upload, a file taken
+     * out of an uploaded zip) safe to store, in place.
+     *
+     * Content that starts with the magic is encrypted over again whether or
+     * not encryption is on, so it is sent back exactly as it was given and
+     * never decrypted. Without a key such a file can't be stored and this
+     * throws: the caller has to refuse it. Any other content is encrypted
+     * only when encryption is on.
+     *
+     * @throws RuntimeException
+     */
+    public function protectUserFile(string $path): void
+    {
+        if (self::isEncrypted($path)) {
+            if (!$this->hasKey()) {
+                throw new RuntimeException('File content looks like an encrypted Erugo file and no STORAGE_ENCRYPTION_KEY is set to wrap it: refused');
+            }
+            $this->encrypt($path);
+            return;
+        }
+
+        if ($this->isEnabled()) {
+            $this->encrypt($path);
+        }
+    }
+
+    private function encrypt(string $path): void
+    {
         $key = $this->requireKey();
         clearstatcache(true, $path);
         $size = filesize($path);
@@ -184,14 +224,24 @@ class StorageEncryption
 
     /**
      * Decrypt a file in place (used to turn encryption off).
+     *
+     * Returns false, leaving the file encrypted, when its content itself
+     * starts with the magic (a user's file that was wrapped by
+     * protectUserFile): decrypted, it would be taken for one of ours.
      */
-    public function decryptFile(string $path): void
+    public function decryptFile(string $path): bool
     {
         if (!self::isEncrypted($path)) {
-            return;
+            return true;
         }
 
         $reader = $this->open($path);
+        if ($reader->read(0, strlen(self::MAGIC)) === self::MAGIC) {
+            $reader->close();
+            Log::warning('Left encrypted: its content starts like an encrypted Erugo file', ['path' => $path]);
+            return false;
+        }
+
         $tmp = $path . '.dec-tmp';
         $out = fopen($tmp, 'wb');
         try {
@@ -210,6 +260,8 @@ class StorageEncryption
             @unlink($tmp);
             throw new RuntimeException('Cannot replace file with its decrypted version: ' . $path);
         }
+
+        return true;
     }
 
     public function open(string $path): EncryptedFileReader
