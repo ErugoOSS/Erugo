@@ -67,5 +67,15 @@ for (const [error, key] of [
   if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
+// 8. Keys a translation doesn't have yet must show the English text, not the
+//    raw key (or a generic message passed as default). English has to be in
+//    the bundled static data so the fallback needs no extra request.
+const appJs = readFileSync('resources/js/app.js', 'utf8')
+const tolgeeInit = appJs.match(/Tolgee\(\)[\s\S]*?\.init\(\{([\s\S]*?)\n\}\)/)?.[1] ?? ''
+if (!/^\s*fallbackLanguage:\s*['"]en['"]/m.test(tolgeeInit)) fail("Tolgee is not set up with fallbackLanguage: 'en'")
+if (!/staticData:\s*\{[^}]*\ben\b/.test(tolgeeInit) || !/import\s+en\s+from\s+['"]\.\/i18n\/en\.json['"]/.test(appJs)) {
+  fail('English is not bundled as Tolgee static data')
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
