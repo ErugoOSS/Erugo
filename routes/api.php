@@ -56,10 +56,10 @@ Route::group([], function ($router) {
 
     //auth
     Route::group(['prefix' => 'auth'], function ($router) {
-        Route::post('login', [AuthController::class, 'login'])->name('auth.login')->middleware(['throttle:auth-login', RequireCaptcha::class]);
+        Route::post('login', [AuthController::class, 'login'])->name('auth.login')->middleware([RequireCaptcha::class, 'throttle:auth-login']);
         Route::post('refresh', [AuthController::class, 'refresh'])->name('auth.refresh');
         Route::post('logout', [AuthController::class, 'logout'])->name('auth.logout');
-        Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('auth.forgotPassword')->middleware(['throttle:auth-forgot-password', RequireCaptcha::class]);
+        Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->name('auth.forgotPassword')->middleware([RequireCaptcha::class, 'throttle:auth-forgot-password']);
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->name('auth.resetPassword')->middleware('throttle:auth-reset-password');
 
         //second step of a password sign-in for users with 2FA
@@ -83,9 +83,9 @@ Route::group([], function ($router) {
         Route::post('two-factor/setup/passkey', [AuthController::class, 'twoFactorSetupPasskey'])->name('auth.twoFactor.setupPasskey')->middleware('throttle:auth-two-factor');
 
         // Self-registration routes
-        Route::post('register', [SelfRegistrationController::class, 'register'])->name('auth.register')->middleware(['throttle:auth-register', RequireCaptcha::class]);
+        Route::post('register', [SelfRegistrationController::class, 'register'])->name('auth.register')->middleware([RequireCaptcha::class, 'throttle:auth-register']);
         Route::post('verify-email', [SelfRegistrationController::class, 'verifyEmail'])->name('auth.verifyEmail')->middleware('throttle:auth-verify-email');
-        Route::post('resend-verification', [SelfRegistrationController::class, 'resendCode'])->name('auth.resendVerification')->middleware(['throttle:auth-resend-verification', RequireCaptcha::class]);
+        Route::post('resend-verification', [SelfRegistrationController::class, 'resendCode'])->name('auth.resendVerification')->middleware([RequireCaptcha::class, 'throttle:auth-resend-verification']);
         Route::get('registration-settings', [SelfRegistrationController::class, 'getSettings'])->name('auth.registrationSettings');
     });
 

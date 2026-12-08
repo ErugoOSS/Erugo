@@ -34,10 +34,10 @@ use App\Http\Controllers\StatsController;
 */
 Route::group(['prefix' => 'auth'], function () {
     // Public auth routes
-    Route::post('login', 'AppAuthController@login')->name('app.auth.login')->middleware(['throttle:auth-login', \App\Http\Middleware\RefuseAppWhenCaptcha::class]);
+    Route::post('login', 'AppAuthController@login')->name('app.auth.login')->middleware([\App\Http\Middleware\RefuseAppWhenCaptcha::class, 'throttle:auth-login']);
     Route::post('refresh', 'AppAuthController@refresh')->name('app.auth.refresh');
     Route::post('logout', 'AppAuthController@logout')->name('app.auth.logout');
-    Route::post('forgot-password', 'AppAuthController@forgotPassword')->name('app.auth.forgotPassword')->middleware(['throttle:auth-forgot-password', \App\Http\Middleware\RefuseAppWhenCaptcha::class]);
+    Route::post('forgot-password', 'AppAuthController@forgotPassword')->name('app.auth.forgotPassword')->middleware([\App\Http\Middleware\RefuseAppWhenCaptcha::class, 'throttle:auth-forgot-password']);
     Route::post('reset-password', 'AppAuthController@resetPassword')->name('app.auth.resetPassword')->middleware('throttle:auth-reset-password');
     Route::post('two-factor', 'AppAuthController@twoFactor')->name('app.auth.twoFactor')->middleware('throttle:auth-two-factor');
     Route::post('two-factor/passkey/initiate', 'AppAuthController@twoFactorPasskeyInitiate')->name('app.auth.twoFactor.passkeyInitiate')->middleware('throttle:auth-two-factor');
@@ -46,9 +46,9 @@ Route::group(['prefix' => 'auth'], function () {
     Route::post('passkey/complete', 'AppAuthController@passkeyComplete')->name('app.auth.passkey.complete')->middleware('throttle:auth-two-factor');
 
     // Self-registration routes
-    Route::post('register', 'AppAuthController@register')->name('app.auth.register')->middleware(['throttle:auth-register', \App\Http\Middleware\RefuseAppWhenCaptcha::class]);
+    Route::post('register', 'AppAuthController@register')->name('app.auth.register')->middleware([\App\Http\Middleware\RefuseAppWhenCaptcha::class, 'throttle:auth-register']);
     Route::post('verify-email', 'AppAuthController@verifyEmail')->name('app.auth.verifyEmail')->middleware('throttle:auth-verify-email');
-    Route::post('resend-verification', 'AppAuthController@resendVerification')->name('app.auth.resendVerification')->middleware(['throttle:auth-resend-verification', \App\Http\Middleware\RefuseAppWhenCaptcha::class]);
+    Route::post('resend-verification', 'AppAuthController@resendVerification')->name('app.auth.resendVerification')->middleware([\App\Http\Middleware\RefuseAppWhenCaptcha::class, 'throttle:auth-resend-verification']);
     Route::get('registration-settings', 'AppAuthController@registrationSettings')->name('app.auth.registrationSettings');
 
     // External auth routes (OAuth for native apps)

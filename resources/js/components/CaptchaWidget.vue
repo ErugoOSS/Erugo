@@ -67,11 +67,15 @@ const loadExternal = async () => {
 
 onMounted(() => {
   const load = provider === 'altcha' ? loadAltcha : loadExternal
-  load().catch((error) => console.error('Failed to load the captcha', error))
+  load().catch((error) => {
+    console.error('Failed to load the captcha', error)
+    markAltchaReady() // nothing left to wait for
+  })
 })
 
 onBeforeUnmount(() => {
   gone = true
+  markAltchaReady()
   waiting.forEach((resolve) => resolve(null))
   waiting = []
   if (widgetId !== null) api.remove?.(widgetId)
@@ -90,17 +94,17 @@ const onAltchaMounted = (element) => {
 // The answer to send with a form, or null if the check isn't done. ALTCHA
 // needs no action from the user, so it is solved here if it hasn't been.
 const getToken = async () => {
-  if (token || provider !== 'altcha' || !altcha.value?.verify) return token
+  if (token || provider !== 'altcha') return token
+  // A form sent as soon as it shows can be quicker than the widget.
+  await altchaLoaded
+  if (gone || !altcha.value?.verify) return null
   const result = await altcha.value.verify()
   return result?.payload ?? null
 }
 
 // For requests the page makes by itself: wait for the check to be done.
 const waitForToken = async () => {
-  if (provider === 'altcha') {
-    await altchaLoaded
-    return getToken()
-  }
+  if (provider === 'altcha') return getToken()
   return token ?? new Promise((resolve) => waiting.push(resolve))
 }
 

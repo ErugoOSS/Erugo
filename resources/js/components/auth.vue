@@ -536,6 +536,9 @@ const attemptVerifyEmail = async () => {
 }
 
 const attemptResendCode = async ({ quiet = false } = {}) => {
+  // An answer is accepted once: don't send it twice.
+  if (isResending.value) return
+
   let token = null
   if (quiet && captchaEnabled) {
     // The page asks for this code by itself: send it once the check is done.

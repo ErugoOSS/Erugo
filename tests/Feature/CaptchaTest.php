@@ -127,6 +127,44 @@ class CaptchaTest extends TestCase
         $this->assertFalse($altcha->verify($shifted));
     }
 
+    public function test_requests_without_an_answer_do_not_use_up_someones_attempts(): void
+    {
+        $user = $this->makeUser();
+        $this->useAltcha();
+
+        for ($i = 0; $i < 15; $i++) {
+            $this->login($user)->assertStatus(422);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20']);
+        $this->login($user, $this->solve(app(Altcha::class)->createChallenge()))->assertOk();
+    }
+
+    public function test_wrong_answers_are_limited_per_address(): void
+    {
+        $user = $this->makeUser();
+        $this->useAltcha();
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->login($user)->assertStatus(422);
+        }
+
+        $this->login($user)->assertStatus(429);
+    }
+
+    public function test_refused_app_calls_do_not_use_up_someones_attempts(): void
+    {
+        $user = $this->makeUser();
+        $this->useAltcha();
+        $this->set(['captcha_block_app' => 'true']);
+
+        for ($i = 0; $i < 15; $i++) {
+            $this->login($user, null, '/api/app/v1/auth/login')->assertForbidden();
+        }
+
+        $this->login($user, $this->solve(app(Altcha::class)->createChallenge()))->assertOk();
+    }
+
     public function test_the_other_forms_are_protected(): void
     {
         $this->useAltcha();

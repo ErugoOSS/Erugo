@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureLivesharesAvailable;
+use App\Http\Middleware\RefuseAppWhenCaptcha;
+use App\Http\Middleware\RequireCaptcha;
 use App\Http\Middleware\TrustProxies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,6 +39,16 @@ return Application::configure(basePath: dirname(__DIR__))
             before: \Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests::class,
             prepend: EnsureLivesharesAvailable::class,
         );
+
+        // The captcha is checked before the sign-in rate limits, so a request
+        // without a valid answer doesn't use up the attempts counted against
+        // someone's email address. Laravel would otherwise move throttling first.
+        foreach ([RequireCaptcha::class, RefuseAppWhenCaptcha::class] as $captcha) {
+            $middleware->prependToPriorityList(
+                before: \Illuminate\Routing\Middleware\ThrottleRequests::class,
+                prepend: $captcha,
+            );
+        }
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->shouldRenderJsonWhen(function (Request $request, \Throwable $e) {
