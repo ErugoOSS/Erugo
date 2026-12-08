@@ -954,7 +954,9 @@
         "french": "Francese",
         "german": "Tedesco",
         "italian": "Italiano",
-        "portuguese": "Portoghese"
+        "portuguese": "Portoghese",
+        "portuguese_brazil": "Portoghese (Brasile)",
+        "turkish": "Turco"
       },
       "login_message": "Messaggio di accesso",
       "login_message_description": "Aggiungi un messaggio o un annuncio personalizzato che verrà visualizzato nella schermata di accesso. Può essere utilizzato per messaggi di benvenuto, notifiche importanti o annunci temporanei.",

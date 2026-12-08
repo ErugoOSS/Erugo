@@ -893,7 +893,9 @@
         "french": "Francês",
         "german": "Alemão",
         "italian": "Italiano",
-        "portuguese": "Português"
+        "portuguese": "Português",
+        "portuguese_brazil": "Português (Brasil)",
+        "turkish": "Turco"
       },
       "login_message": "Mensagem de Início de Sessão",
       "login_message_description": "Adicionar uma mensagem personalizada que será apresentada no ecrã de início de sessão. Esta pode ser utilizada como mensagem de boas-vindas, notificações importantes ou avisos temporários.",

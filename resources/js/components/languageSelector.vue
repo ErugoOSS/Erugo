@@ -20,7 +20,9 @@ const languages = [
   { code: 'fr', name: 'Français', flag: 'fr' },
   { code: 'it', name: 'Italiano', flag: 'it' },
   { code: 'nl', name: 'Nederlands', flag: 'nl' },
-  { code: 'pt', name: 'Português', flag: 'pt' }
+  { code: 'pt', name: 'Português', flag: 'pt' },
+  { code: 'pt-BR', name: 'Português (Brasil)', flag: 'br' },
+  { code: 'tr', name: 'Türkçe', flag: 'tr' }
 ]
 
 const handleClickOutside = (event) => {
