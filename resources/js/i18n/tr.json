@@ -55,7 +55,7 @@
   },
   "confirm_delete_user": "Bu kullanıcıyı silmek istediğinizden emin misiniz?",
   "download": {
-    "files": "{value, çoğul, bir {indir # file} diğer {indir {değer} dosyaları}}}"
+    "files": "{value, plural, one {# dosyayı indir} other {# dosyayı indir}}"
   },
   "email": "E -posta",
   "full_name": "Ad Soyad",
@@ -432,7 +432,7 @@
   },
   "total_size": "Toplam boyut",
   "upload": {
-    "files": "{value, çoğul, bir { # file} diğer { # dosyaları yükle}}}",
+    "files": "{value, plural, one {# dosya yükle} other {# dosya yükle}}",
     "upload_mode_not_supported": "Geçerli yükleme modu seçilmedi! "
   },
   "uploader": {
