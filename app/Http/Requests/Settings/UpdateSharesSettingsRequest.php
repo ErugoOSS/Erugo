@@ -30,7 +30,11 @@ class UpdateSharesSettingsRequest extends FormRequest
                 'nullable',
                 'string',
                 function (string $attribute, mixed $value, \Closure $fail) {
-                    $error = ShareLinks::validationError((string) $value);
+                    // Not a string: the string rule above already failed
+                    if (!is_string($value)) {
+                        return;
+                    }
+                    $error = ShareLinks::validationError($value);
                     if ($error !== null) {
                         $fail($error);
                     }

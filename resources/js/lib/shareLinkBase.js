@@ -32,14 +32,18 @@ export const shareLinkBase = (origin = window.location.origin) => {
 }
 
 // Same rules as the server (App\Support\ShareLinks): empty, or a full http(s)
-// address without ?query, #fragment or user:password@.
+// address without ?query, #fragment or user:password@, at most 255
+// characters. Like the server, only plain ASCII host names (an IDN has to be
+// typed as xn--...) and no _ in them.
 export const isValidShareLinkBase = (value) => {
   const tidied = tidy(value)
   if (tidied === '') return true
-  if (/[?#\s]/.test(tidied)) return false
+  if (tidied.length > 255) return false
+  if (/[?#\s]/.test(tidied) || /[^\x21-\x7e]/.test(tidied)) return false
   try {
     const url = new URL(tidied)
-    return ['http:', 'https:'].includes(url.protocol) && url.hostname !== '' && !url.username && !url.password
+    return ['http:', 'https:'].includes(url.protocol) && url.hostname !== '' && !url.hostname.includes('_')
+      && !url.username && !url.password
   } catch {
     return false
   }

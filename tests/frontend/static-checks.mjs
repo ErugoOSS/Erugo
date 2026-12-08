@@ -77,7 +77,7 @@ if (shareLinkBase('http://192.0.2.10:9998') !== 'http://192.0.2.10:9998') fail('
 for (const ok of ['', 'https://files.example.com', 'http://192.0.2.10:8080/', 'https://example.com/files']) {
   if (!isValidShareLinkBase(ok)) fail(`share link address ${JSON.stringify(ok)} is rejected`)
 }
-for (const bad of ['files.example.com', 'ftp://example.com', 'javascript:alert(1)', 'https://example.com/?a=1', 'https://example.com/#x', 'https://user:pw@example.com', 'https://exa mple.com']) {
+for (const bad of ['files.example.com', 'ftp://example.com', 'javascript:alert(1)', 'https://example.com/?a=1', 'https://example.com/#x', 'https://user:pw@example.com', 'https://exa mple.com', 'https://bücher.example', 'https://files_box.lan', 'https://example.com/' + 'a'.repeat(240)]) {
   if (isValidShareLinkBase(bad)) fail(`share link address ${JSON.stringify(bad)} is accepted`)
 }
 for (const file of ['resources/js/components/settings/myShares.vue', 'resources/js/components/settings/allShares.vue', 'resources/js/components/layout/sideShares.vue']) {
