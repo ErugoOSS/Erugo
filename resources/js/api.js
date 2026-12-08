@@ -348,19 +348,22 @@ export const resetPassword = async (token, email, password, password_confirmatio
   return data
 }
 
-export const forgotPassword = async (email) => {
+export const forgotPassword = async (email, captcha = null) => {
   const response = await fetch(`${apiUrl}/api/auth/forgot-password`, {
     method: 'POST',
     headers: {
       ...addJsonHeader()
     },
     body: JSON.stringify({
-      email
+      email,
+      captcha
     })
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return data
 }
@@ -380,7 +383,7 @@ export const getRegistrationSettings = async () => {
   return data.data
 }
 
-export const registerUser = async (name, email, password, password_confirmation) => {
+export const registerUser = async (name, email, password, password_confirmation, captcha = null) => {
   const response = await fetch(`${apiUrl}/api/auth/register`, {
     method: 'POST',
     headers: {
@@ -390,12 +393,14 @@ export const registerUser = async (name, email, password, password_confirmation)
       name,
       email,
       password,
-      password_confirmation
+      password_confirmation,
+      captcha
     })
   })
   const data = await response.json()
   if (!response.ok) {
     const error = new Error(data.message)
+    error.code = data.code
     error.errors = data.data?.errors
     throw error
   }
@@ -420,24 +425,27 @@ export const verifyEmail = async (email, code) => {
   return data
 }
 
-export const resendVerificationCode = async (email) => {
+export const resendVerificationCode = async (email, captcha = null) => {
   const response = await fetch(`${apiUrl}/api/auth/resend-verification`, {
     method: 'POST',
     headers: {
       ...addJsonHeader()
     },
     body: JSON.stringify({
-      email
+      email,
+      captcha
     })
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return data
 }
 
-export const login = async (email, password) => {
+export const login = async (email, password, captcha = null) => {
   const response = await fetch(`${apiUrl}/api/auth/login`, {
     method: 'POST',
     credentials: 'include',
@@ -446,7 +454,8 @@ export const login = async (email, password) => {
     },
     body: JSON.stringify({
       email,
-      password
+      password,
+      captcha
     })
   })
   const data = await response.json()

@@ -24,6 +24,8 @@
     "": "Wij zullen jou een link sturen"
   },
   "auth": {
+    "captcha_required": "Voer eerst de controle uit.",
+    "captcha_failed": "De controle is mislukt. Probeer het opnieuw.",
     "back_to_login": "Terug naar aanmelden",
     "confirm_end_guest_session": "Weet je zeker dat je deze sessie wilt beëindigen? Omdat je een gastgebruiker bent, kun je na het beëindigen van deze sessie geen extra bestanden meer uploaden.",
     "confirm_password": "Wachtwoord bevestigen",
@@ -873,6 +875,19 @@
       "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
+      "captcha": "Captcha",
+      "captcha_provider": "Aanbieder",
+      "captcha_none": "Geen",
+      "captcha_help": "Gevraagd bij inloggen, registreren en wachtwoordherstel. Bent u buitengesloten, voer dan \"php artisan disable-captcha\" uit in de container.",
+      "captcha_altcha_difficulty": "Moeilijkheid",
+      "captcha_altcha_difficulty_help": "Hoeveel getallen de browser mogelijk moet proberen. Hoger is trager voor bots en mensen. 1000 tot 10000000.",
+      "captcha_site_key": "Sitesleutel",
+      "captcha_secret_key": "Geheime sleutel",
+      "captcha_turnstile_help": "Sleutels uit het Cloudflare-dashboard. Bezoekers van de inlogpagina maken verbinding met Cloudflare.",
+      "captcha_recaptcha_help": "Sleutels voor reCAPTCHA v2 \"Ik ben geen robot\". Bezoekers van de inlogpagina maken verbinding met Google.",
+      "captcha_block_app": "Mobiele app weigeren",
+      "captcha_block_app_help": "De app kan geen captcha tonen. Uitgeschakeld blijft hij werken en kan de captcha worden omzeild (pogingen blijven beperkt). Ingeschakeld kan hij niet meer met wachtwoord inloggen, registreren of een wachtwoord herstellen.",
+      "captcha_keys_missing": "Vul de sitesleutel en de geheime sleutel in.",
       "allow_chunked_uploads": "Opgedeelde bestands upload toestaan",
       "allow_chunked_uploads_description": "De modus Chunked upload breekt bestanden op in kleinere segmenten die opeenvolgend worden overgedragen. Hoewel deze methode iets trager is dan directe upload voor kleinere bestanden, biedt ze meer stabiliteit en betrouwbaarheid bij de overdracht van grote bestanden. Chunked uploads ondersteunen het bijhouden van de voortgang en stellen gebruikers in staat om overdrachten handmatig te pauzeren en te hervatten, waardoor het ideaal is voor bestanden van meer dan 100MB of bij gebruik van onstabiele netwerkverbindingen.",
       "allow_direct_uploads": "Directe uploadmodus toestaan",

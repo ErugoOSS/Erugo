@@ -25,6 +25,7 @@ if (! function_exists('getSettings')) {
             ->orWhere('key', 'max_expiry_time')
             ->orWhere('key', 'default_expiry_time')
             ->orWhere('key', 'passkey_login_enabled')
+            ->orWhereIn('key', ['captcha_provider', 'turnstile_site_key', 'recaptcha_site_key'])
             ->orWhere('key', 'login_page_mode')
             ->get();
 

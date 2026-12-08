@@ -91,6 +91,13 @@ const settings = ref({
   self_registration_allowed_domains: '',
   mfa_required_for: 'none',
   passkey_login_enabled: false,
+  captcha_provider: 'none',
+  captcha_block_app: false,
+  altcha_max_number: '100000',
+  turnstile_site_key: '',
+  turnstile_secret_key: '',
+  recaptcha_site_key: '',
+  recaptcha_secret_key: '',
   trusted_proxies: '',
   licence: ''
 })
@@ -625,7 +632,7 @@ const saveAuthProviders = async () => {
 const saveSettings = async () => {
   console.log('saving settings')
 
-  if (!shareSettingsLookOk()) {
+  if (!shareSettingsLookOk() || !captchaSettingsLookOk()) {
     return
   }
 
@@ -671,6 +678,20 @@ const saveSettings = async () => {
 
 const shareSettingsLookOk = () => {
   return true
+}
+
+// Turnstile and reCAPTCHA need both keys, or nobody could sign in.
+const captchaSettingsLookOk = () => {
+  const provider = settings.value.captcha_provider
+  if (provider !== 'turnstile' && provider !== 'recaptcha') return true
+
+  const secretKey = `${provider}_secret_key`
+  const saved = secretSettings.value[secretKey]
+  const hasSecret = settings.value[secretKey] || (saved?.isSet && !saved.clear)
+  if (settings.value[`${provider}_site_key`] && hasSecret) return true
+
+  toast.error(t.value('settings.system.captcha_keys_missing'))
+  return false
 }
 
 const handleNavItemClicked = (item) => {
@@ -1297,6 +1318,84 @@ const handleDeleteAuthProvider = async (id) => {
                     </label>
                   </div>
                   <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
+                </div>
+
+                <hr class="my-4" />
+
+                <h5 id="captcha" class="mb-3">{{ $t('settings.system.captcha') }}</h5>
+                <div class="setting-group-body-item">
+                  <label for="captcha_provider">{{ $t('settings.system.captcha_provider') }}</label>
+                  <select id="captcha_provider" v-model="settings.captcha_provider">
+                    <option value="none">{{ $t('settings.system.captcha_none') }}</option>
+                    <option value="altcha">ALTCHA</option>
+                    <option value="turnstile">Cloudflare Turnstile</option>
+                    <option value="recaptcha">Google reCAPTCHA v2</option>
+                  </select>
+                  <p class="help-text">{{ $t('settings.system.captcha_help') }}</p>
+                </div>
+                <div class="setting-group-body-item" v-if="settings.captcha_provider === 'altcha'">
+                  <label for="altcha_max_number">{{ $t('settings.system.captcha_altcha_difficulty') }}</label>
+                  <input type="number" id="altcha_max_number" v-model="settings.altcha_max_number" min="1000" max="10000000" step="1000" />
+                  <p class="help-text">{{ $t('settings.system.captcha_altcha_difficulty_help') }}</p>
+                </div>
+                <template v-if="settings.captcha_provider === 'turnstile'">
+                  <div class="setting-group-body-item">
+                    <label for="turnstile_site_key">{{ $t('settings.system.captcha_site_key') }}</label>
+                    <input type="text" id="turnstile_site_key" v-model="settings.turnstile_site_key" autocomplete="off" />
+                  </div>
+                  <div class="setting-group-body-item">
+                    <label for="turnstile_secret_key">{{ $t('settings.system.captcha_secret_key') }}</label>
+                    <input
+                      type="password"
+                      id="turnstile_secret_key"
+                      v-model="settings.turnstile_secret_key"
+                      autocomplete="new-password"
+                      :placeholder="secretPlaceholder(secretSettings.turnstile_secret_key?.isSet && !secretSettings.turnstile_secret_key?.clear)"
+                      :disabled="secretSettings.turnstile_secret_key?.clear"
+                    />
+                    <p class="help-text" v-if="secretSettings.turnstile_secret_key?.isSet">
+                      <a v-if="secretSettings.turnstile_secret_key.clear" href="#" @click.prevent="toggleClearSecret('turnstile_secret_key')">
+                        {{ $t('settings.system.secret_keep') }}
+                      </a>
+                      <a v-else href="#" @click.prevent="toggleClearSecret('turnstile_secret_key')">
+                        {{ $t('settings.system.secret_remove') }}
+                      </a>
+                    </p>
+                    <p class="help-text">{{ $t('settings.system.captcha_turnstile_help') }}</p>
+                  </div>
+                </template>
+                <template v-if="settings.captcha_provider === 'recaptcha'">
+                  <div class="setting-group-body-item">
+                    <label for="recaptcha_site_key">{{ $t('settings.system.captcha_site_key') }}</label>
+                    <input type="text" id="recaptcha_site_key" v-model="settings.recaptcha_site_key" autocomplete="off" />
+                  </div>
+                  <div class="setting-group-body-item">
+                    <label for="recaptcha_secret_key">{{ $t('settings.system.captcha_secret_key') }}</label>
+                    <input
+                      type="password"
+                      id="recaptcha_secret_key"
+                      v-model="settings.recaptcha_secret_key"
+                      autocomplete="new-password"
+                      :placeholder="secretPlaceholder(secretSettings.recaptcha_secret_key?.isSet && !secretSettings.recaptcha_secret_key?.clear)"
+                      :disabled="secretSettings.recaptcha_secret_key?.clear"
+                    />
+                    <p class="help-text" v-if="secretSettings.recaptcha_secret_key?.isSet">
+                      <a v-if="secretSettings.recaptcha_secret_key.clear" href="#" @click.prevent="toggleClearSecret('recaptcha_secret_key')">
+                        {{ $t('settings.system.secret_keep') }}
+                      </a>
+                      <a v-else href="#" @click.prevent="toggleClearSecret('recaptcha_secret_key')">
+                        {{ $t('settings.system.secret_remove') }}
+                      </a>
+                    </p>
+                    <p class="help-text">{{ $t('settings.system.captcha_recaptcha_help') }}</p>
+                  </div>
+                </template>
+                <div class="setting-group-body-item" v-if="settings.captcha_provider !== 'none'">
+                  <div class="checkbox-container">
+                    <input type="checkbox" id="captcha_block_app" v-model="settings.captcha_block_app" />
+                    <label for="captcha_block_app">{{ $t('settings.system.captcha_block_app') }}</label>
+                  </div>
+                  <p class="help-text">{{ $t('settings.system.captcha_block_app_help') }}</p>
                 </div>
 
                 <hr class="my-4" />
