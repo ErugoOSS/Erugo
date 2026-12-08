@@ -533,8 +533,15 @@ class UploadsController extends Controller
     }
 
     $uploadIdToFile = $this->buildUploadIdToFileMap($sessions, $files);
+    $placedIds = [];
 
     foreach ($files as $file) {
+      // Already put into this share by an earlier try that stopped at a
+      // later file of the same bundle.
+      if ($file->share_id == $share->id && $file->temp_path === null) {
+        continue;
+      }
+
       $originalPath = $this->resolveOriginalPath($file, $isBundleUpload, $sessions, $uploadIdToFile, $request->filePaths ?? []);
       $originalPath = $this->sanitizePath($originalPath);
 
@@ -554,12 +561,20 @@ class UploadsController extends Controller
       // clone hard-links the old file, the clone keeps it.
       $placed = $this->placeUpload($sourcePath, $destPath, fn (string $tmp) => rename($tmp, $destFile));
       if (!$placed) {
+        // The files placed before it are in the share: their uploads are
+        // done with. The others (and a bundle's) can be tried again.
+        foreach ($sessions as $session) {
+          if (!$session->is_bundle && in_array($session->file_id, $placedIds)) {
+            $session->delete();
+          }
+        }
         $share->size       = $share->files()->sum('size');
         $share->file_count = $share->files()->count();
         $share->save();
         EncryptShareFiles::afterFilesAdded($share->id);
         return response()->json(['status' => 'error', 'message' => $this->unstoredUploadMessage($file)], 500);
       }
+      $placedIds[] = $file->id;
       $share->files()
         ->where('name', $file->name)
         ->where(function ($q) use ($originalPath) {

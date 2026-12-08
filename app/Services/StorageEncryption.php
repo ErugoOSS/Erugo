@@ -232,6 +232,46 @@ class StorageEncryption
     }
 
     /**
+     * Put a copy of a file whose content came from a user at $dest, as
+     * moveUserFile() does, and leave $source where it is: a hard link when
+     * the filesystem allows, a copy otherwise. Content that starts with the
+     * magic is wrapped on the way; $source itself is never changed, so doing
+     * this again wraps it once, not twice.
+     *
+     * @throws RuntimeException
+     */
+    public function copyUserFile(string $source, string $dest): void
+    {
+        $part = $dest . '.part-' . bin2hex(random_bytes(4));
+
+        try {
+            if (self::isEncrypted($source)) {
+                if (!$this->hasKey()) {
+                    throw new RuntimeException('File content looks like an encrypted Erugo file and no STORAGE_ENCRYPTION_KEY is set to wrap it: refused');
+                }
+                $in = fopen($source, 'rb');
+                if (!$in) {
+                    throw new RuntimeException('Cannot open file: ' . $source);
+                }
+                try {
+                    $size = fstat($in)['size'];
+                    $this->writeEncrypted($part, $size, self::chunksOf($in, $size));
+                } finally {
+                    fclose($in);
+                }
+            } elseif (!@link($source, $part) && !copy($source, $part)) {
+                throw new RuntimeException('Cannot copy file: ' . $source);
+            }
+            if (!rename($part, $dest)) {
+                throw new RuntimeException('Cannot move file into place: ' . $dest);
+            }
+        } catch (\Throwable $e) {
+            @unlink($part);
+            throw $e;
+        }
+    }
+
+    /**
      * Make a file whose content came from a user (an upload, a file taken
      * out of an uploaded zip) safe to store, in place.
      *

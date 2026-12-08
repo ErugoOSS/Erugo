@@ -280,6 +280,11 @@ class EncryptedLiveshareTest extends TestCase
             {
                 throw new \RuntimeException('No space left on device');
             }
+
+            public function copyUserFile(string $source, string $dest): void
+            {
+                throw new \RuntimeException('No space left on device');
+            }
         });
 
         $this->addFiles($api, $liveshare, $user, [$uploadId])->assertStatus(500);

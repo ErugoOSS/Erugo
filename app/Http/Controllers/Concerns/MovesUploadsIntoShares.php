@@ -67,15 +67,17 @@ trait MovesUploadsIntoShares
     /**
      * Put an upload into $folder, where a file may already be at its name.
      *
-     * The upload is moved into $folder under a temporary name first. Then,
-     * holding the lock of $folder and of $alsoLock (FolderLock), $place gets
-     * that name and renames it to where it goes, which replaces what was
-     * there in one step (a clone's hard link keeps the old file). It returns
-     * false if it couldn't. So nothing that is there is removed before the
-     * new file is complete.
+     * The upload is copied (hard-linked when it can be) into $folder under a
+     * temporary name first. Then, holding the lock of $folder and of
+     * $alsoLock (FolderLock), $place gets that name and renames it to where
+     * it goes, which replaces what was there in one step (a clone's hard
+     * link keeps the old file). It returns false if it couldn't. So nothing
+     * that is there is removed before the new file is complete, and the
+     * upload itself is only removed once it is in place.
      *
-     * False, logged, if the upload couldn't be put in place: the files of
-     * the folder are left as they were.
+     * False, logged, if the upload couldn't be put in place: the upload and
+     * the files of the folder are left as they were, and it can be tried
+     * again.
      *
      * @param \Closure(string): bool $place
      * @param list<string> $alsoLock
@@ -89,8 +91,12 @@ trait MovesUploadsIntoShares
 
         $tmp = $folder . '/upload.part-' . bin2hex(random_bytes(4));
         try {
-            app(StorageEncryption::class)->moveUserFile($source, $tmp);
+            app(StorageEncryption::class)->copyUserFile($source, $tmp);
+            // A hard link keeps the upload's time: without this, a run of
+            // encrypt-existing-files would take it for a stale temporary file.
+            touch($tmp);
             if (FolderLock::hold(array_merge([$folder], $alsoLock), fn () => $place($tmp))) {
+                @unlink($source);
                 return true;
             }
             Log::error('Could not put an upload into place', ['folder' => $folder]);

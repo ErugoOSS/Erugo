@@ -14,7 +14,9 @@ use App\Services\SettingsService;
 use App\Services\ShareDownloads;
 use App\Services\StorageEncryption;
 use App\Services\ThumbnailService;
+use App\Http\Controllers\Concerns\MovesUploadsIntoShares;
 use App\Support\FolderLock;
+use App\Support\StoredShareFiles;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -486,6 +488,11 @@ class EncryptedShareWriteTest extends TestCase
             {
                 throw new \RuntimeException('No space left on device');
             }
+
+            public function copyUserFile(string $source, string $dest): void
+            {
+                throw new \RuntimeException('No space left on device');
+            }
         });
     }
 
@@ -541,6 +548,79 @@ class EncryptedShareWriteTest extends TestCase
         $this->assertSame(0, File::whereNotNull('share_id')->count());
         $this->assertFileExists(storage_path('app/uploads/' . $web));
         $this->assertFileExists(storage_path('app/uploads/' . $app));
+    }
+
+    /** placeUpload() of the controllers, to call directly. */
+    private function placer(): object
+    {
+        return new class {
+            use MovesUploadsIntoShares;
+
+            public function place(string $source, string $folder, \Closure $place): bool
+            {
+                return $this->placeUpload($source, $folder, $place);
+            }
+        };
+    }
+
+    public function test_an_upload_that_cannot_be_put_in_place_is_kept_and_wrapped_once_when_tried_again(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $folder = $share->folderPath();
+        $stolen = $this->ciphertext('the secret');
+        $source = storage_path('app/uploads/' . $this->upload($user, 'stolen.bin', $stolen));
+
+        // The lock is taken, but the rename fails.
+        $this->assertFalse($this->placer()->place($source, $folder, fn (string $tmp) => false));
+        $this->assertSame($stolen, file_get_contents($source));
+        $this->assertSame([], glob($folder . '/*.part-*'));
+
+        $this->assertTrue($this->placer()->place($source, $folder, fn (string $tmp) => rename($tmp, $folder . '/stolen.bin')));
+        $this->assertFileDoesNotExist($source);
+        $stream = app(StorageEncryption::class)->openStream($folder . '/stolen.bin');
+        $this->assertSame($stolen, stream_get_contents($stream), 'wrapped once');
+        fclose($stream);
+    }
+
+    public function test_an_upload_being_put_in_place_is_not_taken_for_a_stale_temporary_file(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $source = storage_path('app/uploads/' . $this->upload($user, 'b.txt', 'bbb'));
+        touch($source, time() - 7200);
+        $stale = null;
+
+        $this->placer()->place($source, $share->folderPath(), function (string $tmp) use (&$stale, $share) {
+            $stale = (new StoredShareFiles(dirname($share->folderPath(), 2)))->staleTemporaryFiles();
+            return rename($tmp, $share->folderPath() . '/b.txt');
+        });
+
+        $this->assertSame([], $stale);
+        $this->assertStringEqualsFile($share->folderPath() . '/b.txt', 'bbb');
+    }
+
+    public function test_after_a_partial_failure_the_uploads_put_in_place_are_done_with(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $first = $this->upload($user, 'b.txt', 'bbb');
+        $second = $this->upload($user, 'c.txt', 'ccc');
+        // Something in the way of the second one.
+        mkdir($share->folderPath() . '/c.txt/x', 0755, true);
+
+        $this->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$first, $second]], $this->bearer($user))
+            ->assertStatus(500);
+        $this->assertFalse(UploadSession::where('upload_id', $first)->exists());
+        $this->assertTrue(UploadSession::where('upload_id', $second)->exists());
+        $this->assertFileExists(storage_path('app/uploads/' . $second));
+        $this->assertSame('bbb', $this->downloadFile($share, 'b.txt'));
+
+        $this->removeTree($share->folderPath() . '/c.txt');
+        $this->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$second]], $this->bearer($user))
+            ->assertOk();
+        $this->assertSame(['a.txt', 'b.txt', 'c.txt'], $share->files()->orderBy('name')->pluck('name')->all());
+        $this->assertSame('ccc', $this->downloadFile($share, 'c.txt'));
     }
 
     // ── folder locks ────────────────────────────────────────────────────────
