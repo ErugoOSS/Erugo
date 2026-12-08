@@ -246,18 +246,17 @@ class ShareDownloads
     }
 
     /**
-     * How StoredZip reads a file of a share: from its path when it is plain,
+     * How StoredZip reads a file of a share: as it is when it is plain,
      * through a decrypting stream when it is encrypted at rest. The size is
      * the size of the content either way.
      *
-     * @return array{size:int,path?:string,open?:\Closure,seekable?:bool}
+     * Which one is decided when the file is opened, not now: a zip can take
+     * long to send, and a plain file may be encrypted in the meantime.
+     *
+     * @return array{size:int,open:\Closure,seekable:bool}
      */
     private function storedEntry(string $path): array
     {
-        if (!StorageEncryption::isEncrypted($path)) {
-            return ['path' => $path, 'size' => StorageEncryption::plainSize($path)];
-        }
-
         return [
             'open' => fn () => $this->encryption->openStream($path),
             'seekable' => true,

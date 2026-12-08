@@ -342,6 +342,11 @@ class Share extends Model
     unlink($zipPath);
     Log::info('Unpacked share zip', ['share_id' => $this->id, 'files' => count($todo)]);
 
+    // A sibling linked just before it was encrypted is still plain here.
+    if ($todo && $encryption->isEnabled()) {
+      \App\Jobs\EncryptShareFiles::dispatch($this->id);
+    }
+
     return true;
   }
 
@@ -349,12 +354,16 @@ class Share extends Model
    * Hard-link $dest to the same file in another share, if one has it. Clones
    * share a storage_id with the file they were cloned from, so this keeps a
    * clone from taking up space of its own.
+   *
+   * With encryption on, a sibling that is still plain isn't linked: the
+   * file is unpacked and encrypted instead, so it isn't left plain here.
    */
   private function linkFromSibling(File $file, string $dest, int $size): bool
   {
     if (!$file->storage_id) {
       return false;
     }
+    $encrypt = app(StorageEncryption::class)->isEnabled();
 
     $siblings = File::where('storage_id', $file->storage_id)
       ->where('id', '!=', $file->id)
@@ -367,7 +376,10 @@ class Share extends Model
         continue;
       }
       $source = PathGuard::singleShareFile($sibling->share->folderPath(), $sibling->full_path, $sibling->name);
-      if ($source && StorageEncryption::plainSize($source) === $size && @link($source, $dest)) {
+      if (!$source || ($encrypt && !StorageEncryption::isEncrypted($source))) {
+        continue;
+      }
+      if (StorageEncryption::plainSize($source) === $size && @link($source, $dest)) {
         return true;
       }
     }

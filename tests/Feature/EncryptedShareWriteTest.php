@@ -1,0 +1,629 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\ComputeFileChecksums;
+use App\Jobs\EncryptShareFiles;
+use App\Models\File;
+use App\Models\ReverseShareInvite;
+use App\Models\Setting;
+use App\Models\Share;
+use App\Models\UploadSession;
+use App\Models\User;
+use App\Services\SettingsService;
+use App\Services\ShareDownloads;
+use App\Services\StorageEncryption;
+use App\Services\ThumbnailService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Imagick\Driver;
+use Intervention\Image\ImageManager;
+use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
+use Tests\TestCase;
+use ZipArchive;
+
+/**
+ * Every way content gets into a share: plain content is encrypted once it
+ * is in place when encryption is on, and content that looks like an Erugo
+ * ciphertext is wrapped before it is in the share (or refused without a
+ * key), so it downloads exactly as it was sent.
+ */
+class EncryptedShareWriteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const HOOK_KEY = 'test-hook-key';
+
+    /** Upload ids this test wrote into storage/app/uploads. */
+    private array $uploads = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+        Mail::fake();
+        $this->seed();
+        config(['app.storage_encryption_key' => base64_encode(str_repeat('W', 32))]);
+        config(['services.tusd.hook_secret' => self::HOOK_KEY]);
+        Setting::where('key', 'allow_reverse_shares')->update(['value' => 'true']);
+        Setting::whereIn('key', ['emails_share_deleted_enabled', 'emails_share_downloaded_enabled'])->update(['value' => 'false']);
+        $this->setEnabled(false);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (Share::all() as $share) {
+            $this->removeTree($share->folderPath());
+            $this->removeTree($share->folderPath() . '.zip');
+            $this->removeTree(storage_path('app/shares/thumbs/' . $share->id));
+        }
+        foreach ($this->uploads as $uploadId) {
+            foreach (['', '.info', '_extracted'] as $suffix) {
+                $this->removeTree(storage_path('app/uploads/' . $uploadId . $suffix));
+            }
+        }
+        parent::tearDown();
+    }
+
+    private function removeTree(string $dir): void
+    {
+        if (is_link($dir) || is_file($dir)) {
+            unlink($dir);
+            return;
+        }
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (array_diff(scandir($dir), ['.', '..']) as $item) {
+            $this->removeTree($dir . '/' . $item);
+        }
+        rmdir($dir);
+    }
+
+    private function setEnabled(bool $on): void
+    {
+        Setting::where('key', StorageEncryption::SETTING_ENABLED)->update(['value' => $on ? 'true' : 'false']);
+        app(SettingsService::class)->clearCache();
+    }
+
+    private function withoutKey(): void
+    {
+        config(['app.storage_encryption_key' => '']);
+        $this->app->forgetInstance(StorageEncryption::class);
+    }
+
+    private function user(): User
+    {
+        return User::factory()->create();
+    }
+
+    private function bearer(User $user): array
+    {
+        $this->app['auth']->forgetGuards();
+        $this->app['tymon.jwt']->unsetToken();
+        $this->app['tymon.jwt.auth']->unsetToken();
+
+        return ['Authorization' => 'Bearer ' . JWTAuth::fromUser($user->fresh())];
+    }
+
+    /** An Erugo ciphertext of $secret, as someone who copied it off a disk has it. */
+    private function ciphertext(string $secret): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'erugo-ct');
+        file_put_contents($path, $secret);
+        app(StorageEncryption::class)->encryptFile($path);
+        $bytes = file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
+
+    /** A finished tusd upload, as the post-finish hook leaves it. */
+    private function upload(User $user, string $name, string $content): string
+    {
+        $uploadId = $this->uploads[] = bin2hex(random_bytes(8));
+        @mkdir(storage_path('app/uploads'), 0755, true);
+        file_put_contents(storage_path('app/uploads/' . $uploadId), $content);
+        file_put_contents(storage_path('app/uploads/' . $uploadId . '.info'), '{}');
+
+        $file = File::create([
+            'name' => $name,
+            'original_name' => $name,
+            'size' => strlen($content),
+            'type' => 'application/octet-stream',
+            'temp_path' => 'uploads/' . $uploadId,
+            'storage_id' => (string) Str::uuid(),
+        ]);
+        UploadSession::create([
+            'upload_id' => $uploadId,
+            'user_id' => $user->id,
+            'filename' => $name,
+            'filesize' => strlen($content),
+            'filetype' => 'application/octet-stream',
+            'total_chunks' => 1,
+            'chunks_received' => 1,
+            'status' => 'complete',
+            'file_id' => $file->id,
+        ]);
+
+        return $uploadId;
+    }
+
+    /** A bundle upload of $files (path => content), run through post-finish. */
+    private function bundle(User $user, array $files): string
+    {
+        $uploadId = $this->uploads[] = bin2hex(random_bytes(8));
+        $zipPath = storage_path('app/uploads/' . $uploadId);
+        @mkdir(dirname($zipPath), 0755, true);
+
+        $manifest = [];
+        $zip = new ZipArchive();
+        $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        foreach ($files as $path => $content) {
+            $zip->addFromString($path, $content);
+            $manifest[] = ['path' => $path, 'originalName' => basename($path), 'size' => strlen($content), 'type' => 'application/octet-stream'];
+        }
+        $zip->addFromString('__erugo_manifest__.json', json_encode(['files' => $manifest]));
+        $zip->close();
+
+        UploadSession::create([
+            'upload_id' => $uploadId,
+            'user_id' => $user->id,
+            'filename' => 'bundle.zip',
+            'filesize' => filesize($zipPath),
+            'filetype' => 'application/zip',
+            'total_chunks' => 1,
+            'chunks_received' => 0,
+            'status' => 'pending',
+        ]);
+
+        $this->postJson('/api/tusd-hooks', [
+            'Type' => 'post-finish',
+            'Event' => [
+                'Upload' => ['ID' => $uploadId, 'Size' => filesize($zipPath), 'MetaData' => ['filename' => 'bundle.zip', 'isBundle' => 'true']],
+                'HTTPRequest' => ['Header' => ['Authorization' => ['Bearer ' . JWTAuth::fromUser($user)]]],
+            ],
+        ], ['Hook-Secret' => self::HOOK_KEY])->assertOk();
+        $this->assertSame('complete', UploadSession::where('upload_id', $uploadId)->value('status'));
+
+        return $uploadId;
+    }
+
+    private function createShare(User $user, array $uploadIds)
+    {
+        return $this->postJson('/api/uploads/create-share-from-uploads', [
+            'upload_id' => $uploadIds[0],
+            'uploadIds' => $uploadIds,
+            'name' => 'New share',
+            'expiry_date' => Carbon::now()->addDays(3)->toIso8601String(),
+        ], $this->bearer($user));
+    }
+
+    private function createShareThroughApp(User $user, array $uploadIds)
+    {
+        return $this->postJson('/api/app/v1/uploads/create-share', [
+            'upload_ids' => $uploadIds,
+            'name' => 'New share',
+        ], $this->bearer($user));
+    }
+
+    private function path(Share $share, string $name): string
+    {
+        $file = $share->files()->where('name', $name)->firstOrFail();
+
+        return $share->folderPath() . '/' . ($file->full_path ? $file->full_path . '/' : '') . $name;
+    }
+
+    private function downloadFile(Share $share, string $relative): string
+    {
+        return $this->get("/api/shares/{$share->long_id}/download/file/{$relative}")->assertOk()->streamedContent();
+    }
+
+    private function unzip(string $bytes): array
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'erugo-zip-test');
+        file_put_contents($tmp, $bytes);
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($tmp, ZipArchive::CHECKCONS) === true, 'zip should open and be consistent');
+        $entries = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $entries[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+        }
+        $zip->close();
+        unlink($tmp);
+        ksort($entries);
+
+        return $entries;
+    }
+
+    // ── web upload ──────────────────────────────────────────────────────────
+
+    public function test_web_upload_is_encrypted_when_encryption_is_on(): void
+    {
+        $this->setEnabled(true);
+        $user = $this->user();
+        $big = random_bytes(StorageEncryption::CHUNK_SIZE + 100);
+
+        $this->createShare($user, [$this->upload($user, 'a.txt', 'aaa'), $this->upload($user, 'big.bin', $big)])->assertOk();
+
+        $share = Share::sole();
+        foreach (['a.txt', 'big.bin'] as $name) {
+            $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, $name)), $name);
+        }
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+        $this->assertSame(['a.txt' => 'aaa', 'big.bin' => $big], $this->unzip($this->get("/api/shares/{$share->long_id}/download")->streamedContent()));
+
+        // The CRC32s were worked out while encrypting.
+        $this->assertSame(hexdec(hash('crc32b', 'aaa')), (int) $share->files()->where('name', 'a.txt')->value('crc32'));
+        $this->assertSame(hexdec(hash('crc32b', $big)), (int) $share->files()->where('name', 'big.bin')->value('crc32'));
+        foreach ($this->uploads as $uploadId) {
+            $this->assertFileDoesNotExist(storage_path('app/uploads/' . $uploadId));
+        }
+    }
+
+    public function test_web_upload_stays_plain_when_encryption_is_off(): void
+    {
+        $user = $this->user();
+
+        $this->createShare($user, [$this->upload($user, 'a.txt', 'aaa')])->assertOk();
+
+        $this->assertStringEqualsFile($this->path(Share::sole(), 'a.txt'), 'aaa');
+    }
+
+    public function test_web_upload_of_a_ciphertext_is_wrapped_and_comes_back_as_sent(): void
+    {
+        $user = $this->user();
+        $stolen = $this->ciphertext('the secret');
+
+        $this->createShare($user, [$this->upload($user, 'stolen.bin', $stolen), $this->upload($user, 'b.txt', 'bbb')])->assertOk();
+
+        $share = Share::sole();
+        $path = $this->path($share, 'stolen.bin');
+        $this->assertNotSame($stolen, file_get_contents($path));
+        $this->assertSame(strlen($stolen), StorageEncryption::plainSize($path));
+        $this->assertSame($stolen, $this->downloadFile($share, 'stolen.bin'));
+        $this->assertSame(['b.txt' => 'bbb', 'stolen.bin' => $stolen], $this->unzip($this->get("/api/shares/{$share->long_id}/download")->streamedContent()));
+        $this->assertStringEqualsFile($this->path($share, 'b.txt'), 'bbb');
+        $this->assertSame(hexdec(hash('crc32b', $stolen)), (int) $share->files()->where('name', 'stolen.bin')->value('crc32'));
+
+        // Encrypting the share afterwards doesn't wrap it a second time.
+        $this->setEnabled(true);
+        (new EncryptShareFiles($share->id))->handle(app(StorageEncryption::class));
+        $this->assertSame($stolen, $this->downloadFile($share, 'stolen.bin'));
+        $this->assertSame('bbb', $this->downloadFile($share, 'b.txt'));
+    }
+
+    public function test_web_upload_of_a_ciphertext_without_a_key_is_refused(): void
+    {
+        $user = $this->user();
+        $stolen = $this->ciphertext('the secret');
+        $uploadId = $this->upload($user, 'stolen.bin', $stolen);
+        $this->withoutKey();
+
+        $this->createShare($user, [$uploadId])->assertStatus(422);
+
+        $this->assertSame(0, Share::count());
+        $this->assertStringEqualsFile(storage_path('app/uploads/' . $uploadId), $stolen);
+    }
+
+    public function test_bundle_upload_is_encrypted_and_a_ciphertext_in_it_is_wrapped(): void
+    {
+        $this->setEnabled(true);
+        $user = $this->user();
+        $stolen = $this->ciphertext('the secret');
+
+        $this->createShare($user, [$this->bundle($user, ['dir/a.txt' => 'aaa', 'stolen.bin' => $stolen])])->assertOk();
+
+        $share = Share::sole();
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'a.txt')));
+        $this->assertSame('aaa', $this->downloadFile($share, 'dir/a.txt'));
+        $this->assertSame($stolen, $this->downloadFile($share, 'stolen.bin'));
+    }
+
+    public function test_bundle_with_a_ciphertext_and_no_key_is_refused(): void
+    {
+        $user = $this->user();
+        $stolen = $this->ciphertext('the secret');
+        $uploadId = $this->bundle($user, ['a.txt' => 'aaa', 'stolen.bin' => $stolen]);
+        $this->withoutKey();
+
+        $this->createShare($user, [$uploadId])->assertStatus(422);
+        $this->assertSame(0, Share::count());
+    }
+
+    // ── app API ─────────────────────────────────────────────────────────────
+
+    public function test_app_upload_is_encrypted_and_a_ciphertext_is_wrapped(): void
+    {
+        $this->setEnabled(true);
+        $user = $this->user();
+        $stolen = $this->ciphertext('the secret');
+
+        $this->createShareThroughApp($user, [$this->upload($user, 'a.txt', 'aaa'), $this->upload($user, 'stolen.bin', $stolen)])
+            ->assertSuccessful();
+
+        $share = Share::sole();
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'a.txt')));
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+        $this->assertSame($stolen, $this->downloadFile($share, 'stolen.bin'));
+    }
+
+    public function test_app_upload_of_a_ciphertext_without_a_key_is_refused(): void
+    {
+        $user = $this->user();
+        $uploadId = $this->upload($user, 'stolen.bin', $this->ciphertext('the secret'));
+        $this->withoutKey();
+
+        $this->createShareThroughApp($user, [$uploadId])->assertStatus(422)->assertJsonPath('code', 'FILE_REFUSED');
+        $this->assertSame(0, Share::count());
+    }
+
+    // ── reverse share guest ─────────────────────────────────────────────────
+
+    public function test_guest_upload_of_a_ciphertext_is_wrapped(): void
+    {
+        // The invite email goes through the queue.
+        \Illuminate\Support\Facades\Queue::fake();
+        $sender = User::createAccount(['name' => 'Sender', 'email' => 'sender@example.com', 'password' => 'password'], ['active' => true]);
+        $this->actingAs($sender, 'api')->postJson('/api/reverse-shares/invite', [
+            'recipient_name' => 'Guest',
+            'recipient_email' => 'guest@example.com',
+        ])->assertSuccessful();
+        $guest = User::findOrFail(ReverseShareInvite::firstOrFail()->guest_user_id);
+        $stolen = $this->ciphertext('the secret');
+
+        $this->createShare($guest, [$this->upload($guest, 'stolen.bin', $stolen)])->assertOk();
+
+        $path = $this->path(Share::sole(), 'stolen.bin');
+        $this->assertNotSame($stolen, file_get_contents($path));
+        $this->assertSame($stolen, stream_get_contents(app(StorageEncryption::class)->openStream($path)));
+    }
+
+    // ── adding and replacing files ──────────────────────────────────────────
+
+    private function existingShare(User $owner, array $files): Share
+    {
+        $longId = 'share-' . Str::random(8);
+        $share = Share::create([
+            'user_id' => $owner->id,
+            'name' => 'Existing',
+            'path' => $owner->id . '/' . $longId,
+            'long_id' => $longId,
+            'size' => array_sum(array_map('strlen', $files)),
+            'file_count' => count($files),
+            'expires_at' => Carbon::now()->addDays(7),
+            'status' => 'ready',
+        ]);
+        @mkdir($share->folderPath(), 0755, true);
+        foreach ($files as $name => $content) {
+            file_put_contents($share->folderPath() . '/' . $name, $content);
+            File::create([
+                'name' => $name,
+                'original_name' => $name,
+                'size' => strlen($content),
+                'type' => 'text/plain',
+                'share_id' => $share->id,
+                'storage_id' => (string) Str::uuid(),
+            ]);
+        }
+
+        return $share;
+    }
+
+    public function test_added_files_are_encrypted_and_a_ciphertext_is_wrapped(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $this->setEnabled(true);
+        $stolen = $this->ciphertext('the secret');
+
+        $this->postJson("/api/shares/{$share->id}/add-files", [
+            'uploadIds' => [$this->upload($user, 'b.txt', 'bbb'), $this->upload($user, 'stolen.bin', $stolen)],
+        ], $this->bearer($user))->assertOk();
+
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'b.txt')));
+        $this->assertSame('bbb', $this->downloadFile($share, 'b.txt'));
+        $this->assertSame($stolen, $this->downloadFile($share, 'stolen.bin'));
+        // Files that were there before are encrypted too.
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'a.txt')));
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+    }
+
+    public function test_adding_a_ciphertext_without_a_key_is_refused(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $uploadId = $this->upload($user, 'stolen.bin', $this->ciphertext('the secret'));
+        $this->withoutKey();
+
+        $this->postJson("/api/shares/{$share->id}/add-files", ['uploadIds' => [$uploadId]], $this->bearer($user))
+            ->assertStatus(422);
+        $this->assertSame(1, $share->files()->count());
+    }
+
+    public function test_replacement_is_encrypted_and_a_ciphertext_is_wrapped(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $this->setEnabled(true);
+
+        $this->postJson("/api/shares/{$share->id}/replace-file", ['uploadIds' => [$this->upload($user, 'b.txt', 'bbb')]], $this->bearer($user))
+            ->assertOk();
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'b.txt')));
+        $this->assertSame('bbb', $this->downloadFile($share, 'b.txt'));
+
+        $this->setEnabled(false);
+        $stolen = $this->ciphertext('the secret');
+        $this->postJson("/api/shares/{$share->id}/replace-file", ['uploadIds' => [$this->upload($user, 'stolen.bin', $stolen)]], $this->bearer($user))
+            ->assertOk();
+        $this->assertSame($stolen, $this->downloadFile($share, 'stolen.bin'));
+    }
+
+    public function test_replacing_with_a_ciphertext_without_a_key_is_refused_and_keeps_the_old_file(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $uploadId = $this->upload($user, 'stolen.bin', $this->ciphertext('the secret'));
+        $this->withoutKey();
+
+        $this->postJson("/api/shares/{$share->id}/replace-file", ['uploadIds' => [$uploadId]], $this->bearer($user))
+            ->assertStatus(422);
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+    }
+
+    // ── clones and hard links ───────────────────────────────────────────────
+
+    public function test_a_clone_keeps_sharing_its_files_once_encrypted(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa', 'b.txt' => 'bbb']);
+        $this->postJson("/api/shares/{$share->id}/clone", [], $this->bearer($user))->assertOk();
+        $clone = Share::where('id', '!=', $share->id)->sole();
+        $this->assertSame(fileinode($this->path($share, 'a.txt')), fileinode($this->path($clone, 'a.txt')));
+
+        $this->setEnabled(true);
+        (new EncryptShareFiles($clone->id))->handle(app(StorageEncryption::class));
+
+        foreach (['a.txt', 'b.txt'] as $name) {
+            $original = $this->path($share, $name);
+            $copy = $this->path($clone, $name);
+            $this->assertTrue(StorageEncryption::isEncrypted($original), $name);
+            clearstatcache();
+            $this->assertSame(fileinode($original), fileinode($copy), "$name is still one file");
+        }
+        $this->assertSame('aaa', $this->downloadFile($share, 'a.txt'));
+        $this->assertSame('bbb', $this->downloadFile($clone, 'b.txt'));
+
+        // Running it again, or on the other share, changes nothing.
+        $before = file_get_contents($this->path($share, 'a.txt'));
+        (new EncryptShareFiles($share->id))->handle(app(StorageEncryption::class));
+        (new EncryptShareFiles($clone->id))->handle(app(StorageEncryption::class));
+        $this->assertSame($before, file_get_contents($this->path($share, 'a.txt')));
+        $this->assertSame('aaa', $this->downloadFile($clone, 'a.txt'));
+    }
+
+    public function test_cloning_with_encryption_on_encrypts_both_shares_files(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $this->setEnabled(true);
+
+        $this->postJson("/api/shares/{$share->id}/clone", [], $this->bearer($user))->assertOk();
+
+        $clone = Share::where('id', '!=', $share->id)->sole();
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'a.txt')));
+        $this->assertSame(fileinode($this->path($share, 'a.txt')), fileinode($this->path($clone, 'a.txt')));
+        $this->assertSame('aaa', $this->downloadFile($clone, 'a.txt'));
+    }
+
+    public function test_a_name_replaced_meanwhile_is_left_alone(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $other = $share->folderPath() . '/other.txt';
+        link($this->path($share, 'a.txt'), $other);
+        // The other name now points at another file.
+        unlink($other);
+        file_put_contents($other, 'new content');
+
+        app(StorageEncryption::class)->encryptFile($this->path($share, 'a.txt'), [$other]);
+
+        $this->assertStringEqualsFile($other, 'new content');
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($share, 'a.txt')));
+    }
+
+    public function test_an_old_zip_does_not_link_a_plain_sibling_when_encryption_is_on(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa']);
+        $storageId = $share->files()->value('storage_id');
+
+        // A clone that is still packed in a zip, made before.
+        $longId = 'share-' . Str::random(8);
+        $clone = Share::create([
+            'user_id' => $user->id, 'name' => 'Old clone', 'path' => $user->id . '/' . $longId, 'long_id' => $longId,
+            'size' => 3, 'file_count' => 1, 'expires_at' => Carbon::now()->addDays(7), 'status' => 'ready',
+        ]);
+        File::create(['name' => 'a.txt', 'original_name' => 'a.txt', 'size' => 3, 'type' => 'text/plain', 'share_id' => $clone->id, 'storage_id' => $storageId]);
+        $zip = new ZipArchive();
+        $zip->open($clone->folderPath() . '.zip', ZipArchive::CREATE);
+        $zip->addFromString('a.txt', 'aaa');
+        $zip->close();
+
+        $this->setEnabled(true);
+        $this->assertTrue($clone->unpackZip());
+
+        $this->assertTrue(StorageEncryption::isEncrypted($this->path($clone, 'a.txt')));
+        $this->assertSame('aaa', $this->downloadFile($clone, 'a.txt'));
+    }
+
+    // ── reading while a file is being encrypted ─────────────────────────────
+
+    public function test_a_stream_opened_before_encryption_keeps_reading_the_content(): void
+    {
+        // Outside the project folder: a Windows bind mount doesn't keep a
+        // renamed-over file readable through an open handle.
+        $content = random_bytes(3 * StorageEncryption::CHUNK_SIZE);
+        $path = tempnam(sys_get_temp_dir(), 'erugo-open');
+        file_put_contents($path, $content);
+
+        $stream = app(StorageEncryption::class)->openStream($path);
+        $first = fread($stream, 1000);
+        app(StorageEncryption::class)->encryptFile($path);
+        $rest = stream_get_contents($stream);
+        fclose($stream);
+
+        $this->assertSame($content, $first . $rest);
+        $this->assertTrue(StorageEncryption::isEncrypted($path));
+        unlink($path);
+    }
+
+    public function test_a_zip_planned_before_its_files_are_encrypted_still_has_their_content(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa', 'b.txt' => 'bbb']);
+        $plan = app(ShareDownloads::class)->plan($share, $share->files()->get());
+
+        $this->setEnabled(true);
+        (new EncryptShareFiles($share->id))->handle(app(StorageEncryption::class));
+
+        $response = $this->createTestResponse(($plan['respond'])(Request::create('/'), '"x"'), Request::create('/'));
+        $this->assertSame(['a.txt' => 'aaa', 'b.txt' => 'bbb'], $this->unzip($response->streamedContent()));
+    }
+
+    public function test_checksums_are_the_same_whether_the_files_are_encrypted_or_not(): void
+    {
+        $user = $this->user();
+        $share = $this->existingShare($user, ['a.txt' => 'aaa', 'b.txt' => 'bbb']);
+        $this->setEnabled(true);
+        (new EncryptShareFiles($share->id))->handle(app(StorageEncryption::class));
+        $fromEncryption = $share->files()->orderBy('id')->pluck('crc32')->all();
+
+        File::query()->update(['crc32' => null]);
+        (new ComputeFileChecksums($share->id))->handle();
+
+        $this->assertSame($fromEncryption, $share->files()->orderBy('id')->pluck('crc32')->all());
+    }
+
+    // ── thumbnails ──────────────────────────────────────────────────────────
+
+    public function test_thumbnail_of_a_file_not_yet_encrypted_is_encrypted_when_encryption_is_on(): void
+    {
+        $user = $this->user();
+        $png = (string) (new ImageManager(new Driver()))->create(400, 200)->fill('00ff00')->toPng();
+        $share = $this->existingShare($user, ['photo.png' => $png]);
+        $file = $share->files()->first();
+        $file->update(['type' => 'image/png']);
+        $this->setEnabled(true);
+
+        $thumb = app(ThumbnailService::class)->shareFileThumbnail($share, $file->fresh());
+
+        $this->assertNotNull($thumb);
+        $this->assertTrue(StorageEncryption::isEncrypted($thumb));
+        $this->assertFalse(StorageEncryption::isEncrypted($this->path($share, 'photo.png')));
+    }
+}

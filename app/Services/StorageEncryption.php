@@ -27,7 +27,7 @@ use RuntimeException;
  * every stored file that starts with it must have been written here.
  * Otherwise an Erugo ciphertext uploaded as a file would be stored as it is
  * and sent back decrypted. Content that comes from a user goes through
- * protectUserFile(), which encrypts such a file over again.
+ * protectUserFile() or moveUserFile(), which encrypt such a file over again.
  */
 class StorageEncryption
 {
@@ -114,14 +114,22 @@ class StorageEncryption
      */
     public function openStream(string $path)
     {
-        if (!self::isEncrypted($path)) {
-            $handle = fopen($path, 'rb');
-        } else {
-            EncryptedStream::register();
-            $context = stream_context_create([EncryptedStream::PROTOCOL => ['reader' => $this->open($path)]]);
-            $handle = fopen(EncryptedStream::PROTOCOL . '://file', 'rb', false, $context);
+        // Whether the file is encrypted is read from the handle that is
+        // returned: a plain file can be encrypted (replaced by a new file)
+        // at any moment, and the open handle keeps the plain one.
+        $handle = @fopen($path, 'rb');
+        if (!$handle) {
+            throw new RuntimeException('Cannot open file: ' . $path);
         }
+        if (fread($handle, strlen(self::MAGIC)) !== self::MAGIC) {
+            rewind($handle);
+            return $handle;
+        }
+        fclose($handle);
 
+        EncryptedStream::register();
+        $context = stream_context_create([EncryptedStream::PROTOCOL => ['reader' => $this->open($path)]]);
+        $handle = fopen(EncryptedStream::PROTOCOL . '://file', 'rb', false, $context);
         if (!$handle) {
             throw new RuntimeException('Cannot open file: ' . $path);
         }
@@ -130,17 +138,88 @@ class StorageEncryption
     }
 
     /**
-     * Encrypt a file in place (written to a temporary file, then renamed).
-     * Already encrypted files are left alone: only for files this server
-     * wrote. Content from a user goes through protectUserFile().
+     * Encrypt a stored file in place (written to a temporary file, then
+     * renamed). Already encrypted files are left alone: only for files this
+     * server wrote. Content from a user goes through protectUserFile().
+     *
+     * $links are other names of the same file (hard links of a cloned
+     * share). The rename would leave them on the plain file, so the ones
+     * that are still the same file are pointed at the encrypted one too.
+     *
+     * Safe to run twice at once on the same file, and against a file being
+     * replaced: nothing is encrypted twice, and a name that no longer points
+     * at the file that was read is left alone.
+     *
+     * Returns the CRC32 of the content when it was encrypted here, null when
+     * there was nothing to do.
+     *
+     * @param list<string> $links
      */
-    public function encryptFile(string $path): void
+    public function encryptFile(string $path, array $links = []): ?int
     {
-        if (self::isEncrypted($path)) {
+        return $this->encrypt($path, $links, false);
+    }
+
+    /**
+     * A file whose content came from a user that can't be stored: it starts
+     * with the magic and there is no key to wrap it with.
+     */
+    public function refusesUserFile(string $path): bool
+    {
+        return self::isEncrypted($path) && !$this->hasKey();
+    }
+
+    /**
+     * Move a file whose content came from a user (a finished upload) to
+     * $dest, in a share's folder.
+     *
+     * Content that starts with the magic is wrapped on the way, before it
+     * is at $dest, so it is never there unwrapped; without a key it is
+     * refused (throws, the source is left alone). Other content is moved as
+     * it is, and encrypted afterwards by EncryptShareFiles when encryption
+     * is on, with encryptFile().
+     *
+     * Running it again after it stopped half way gives the same result: the
+     * source is only removed once $dest is in place.
+     *
+     * @throws RuntimeException
+     */
+    public function moveUserFile(string $source, string $dest): void
+    {
+        $part = $dest . '.part-' . bin2hex(random_bytes(4));
+
+        if (self::isEncrypted($source)) {
+            if (!$this->hasKey()) {
+                throw new RuntimeException('File content looks like an encrypted Erugo file and no STORAGE_ENCRYPTION_KEY is set to wrap it: refused');
+            }
+            $in = fopen($source, 'rb');
+            if (!$in) {
+                throw new RuntimeException('Cannot open file: ' . $source);
+            }
+            try {
+                $size = fstat($in)['size'];
+                $this->writeEncrypted($part, $size, self::chunksOf($in, $size));
+            } finally {
+                fclose($in);
+            }
+            if (!rename($part, $dest)) {
+                @unlink($part);
+                throw new RuntimeException('Cannot move file into place: ' . $dest);
+            }
+            unlink($source);
             return;
         }
 
-        $this->encrypt($path);
+        // rename() is instant on the same filesystem; copy otherwise, under
+        // a temporary name so half a file is never at $dest.
+        if (@rename($source, $dest)) {
+            return;
+        }
+        if (!copy($source, $part) || !rename($part, $dest)) {
+            @unlink($part);
+            throw new RuntimeException('Cannot move file into place: ' . $dest);
+        }
+        unlink($source);
     }
 
     /**
@@ -161,44 +240,118 @@ class StorageEncryption
             if (!$this->hasKey()) {
                 throw new RuntimeException('File content looks like an encrypted Erugo file and no STORAGE_ENCRYPTION_KEY is set to wrap it: refused');
             }
-            $this->encrypt($path);
+            $this->encrypt($path, [], true);
             return;
         }
 
         if ($this->isEnabled()) {
-            $this->encrypt($path);
+            $this->encrypt($path, [], true);
         }
     }
 
-    private function encrypt(string $path): void
+    /**
+     * Encrypt $path in place, and point $links that are still the same file
+     * at the result. With $wrap, content that already starts with the magic
+     * is encrypted over again; without it, it is left alone. Returns the
+     * CRC32 of the content, or null if nothing was done.
+     *
+     * @param list<string> $links
+     */
+    private function encrypt(string $path, array $links, bool $wrap): ?int
     {
         $this->requireKey();
-        clearstatcache(true, $path);
-        $size = filesize($path);
-        if ($size === false) {
-            throw new RuntimeException('Cannot read file size: ' . $path);
-        }
 
-        $in = fopen($path, 'rb');
+        $in = @fopen($path, 'rb');
         if (!$in) {
             throw new RuntimeException('Cannot open file for encryption: ' . $path);
         }
 
-        $tmp = $path . '.enc-tmp';
-        @unlink($tmp);
+        // Another encryption of the same file waits here. Once it has the
+        // lock, the checks below see that the name now points at the
+        // encrypted file, and stop.
+        flock($in, LOCK_EX);
         try {
-            $this->writeEncrypted($tmp, $size, (static function () use ($in, $size) {
-                for ($done = 0; $done < $size; $done += self::CHUNK_SIZE) {
-                    yield self::readExactly($in, min(self::CHUNK_SIZE, $size - $done));
+            $stat = fstat($in);
+            if (!self::sameFile($path, $stat)) {
+                return null;
+            }
+            if (!$wrap && fread($in, strlen(self::MAGIC)) === self::MAGIC) {
+                return null;
+            }
+            rewind($in);
+
+            $links = array_values(array_filter($links, fn ($link) => $link !== $path && self::sameFile($link, $stat)));
+
+            $size = $stat['size'];
+            $hash = hash_init('crc32b');
+            $tmp = $path . '.enc-' . bin2hex(random_bytes(4));
+            $this->writeEncrypted($tmp, $size, (static function () use ($in, $size, $hash) {
+                foreach (self::chunksOf($in, $size) as $bytes) {
+                    hash_update($hash, $bytes);
+                    yield $bytes;
                 }
             })());
+
+            $this->swapIn($tmp, $path, $stat, $links);
+
+            return hexdec(hash_final($hash));
         } finally {
+            flock($in, LOCK_UN);
             fclose($in);
         }
+    }
 
+    /**
+     * Put $tmp at $path in place of the file described by $stat, then point
+     * $links that still are that file at it too. A name that has been
+     * replaced or removed since is left alone.
+     *
+     * @param list<string> $links
+     */
+    private static function swapIn(string $tmp, string $path, array $stat, array $links): void
+    {
+        if (!self::sameFile($path, $stat)) {
+            @unlink($tmp);
+            return;
+        }
         if (!rename($tmp, $path)) {
             @unlink($tmp);
-            throw new RuntimeException('Cannot replace file with its encrypted version: ' . $path);
+            throw new RuntimeException('Cannot replace file with its new version: ' . $path);
+        }
+
+        foreach ($links as $link) {
+            $linkTmp = $link . '.link-' . bin2hex(random_bytes(4));
+            // Same file, so same filesystem: link() works unless the
+            // filesystem has no hard links, then it is a copy.
+            if (!@link($path, $linkTmp) && !copy($path, $linkTmp)) {
+                @unlink($linkTmp);
+                throw new RuntimeException('Cannot update a hard link: ' . $link);
+            }
+            if (!self::sameFile($link, $stat) || !rename($linkTmp, $link)) {
+                @unlink($linkTmp);
+            }
+        }
+    }
+
+    /** $path names the file $stat (from fstat) describes. */
+    private static function sameFile(string $path, array $stat): bool
+    {
+        clearstatcache(true, $path);
+        $now = @stat($path);
+
+        return $now !== false && !is_link($path) && $now['ino'] === $stat['ino'] && $now['dev'] === $stat['dev'];
+    }
+
+    /**
+     * $size bytes from $handle, in pieces of up to CHUNK_SIZE.
+     *
+     * @param resource $handle
+     * @return \Generator<string>
+     */
+    private static function chunksOf($handle, int $size): \Generator
+    {
+        for ($done = 0; $done < $size; $done += self::CHUNK_SIZE) {
+            yield self::readExactly($handle, min(self::CHUNK_SIZE, $size - $done));
         }
     }
 
@@ -277,40 +430,63 @@ class StorageEncryption
      * Returns false, leaving the file encrypted, when its content itself
      * starts with the magic (a user's file that was wrapped by
      * protectUserFile): decrypted, it would be taken for one of ours.
+     *
+     * $links are other names of the same file, as for encryptFile().
+     *
+     * @param list<string> $links
      */
-    public function decryptFile(string $path): bool
+    public function decryptFile(string $path, array $links = []): bool
     {
-        if (!self::isEncrypted($path)) {
-            return true;
+        $lock = @fopen($path, 'rb');
+        if (!$lock) {
+            throw new RuntimeException('Cannot open file for decryption: ' . $path);
         }
 
-        $reader = $this->open($path);
-        if ($reader->read(0, strlen(self::MAGIC)) === self::MAGIC) {
-            $reader->close();
-            Log::warning('Left encrypted: its content starts like an encrypted Erugo file', ['path' => $path]);
-            return false;
-        }
-
-        $tmp = $path . '.dec-tmp';
-        $out = fopen($tmp, 'wb');
+        flock($lock, LOCK_EX);
         try {
-            foreach ($reader->chunks(0, $reader->size()) as $data) {
-                fwrite($out, $data);
+            $stat = fstat($lock);
+            if (!self::sameFile($path, $stat) || fread($lock, strlen(self::MAGIC)) !== self::MAGIC) {
+                return true;
             }
-        } catch (\Throwable $e) {
-            fclose($out);
-            @unlink($tmp);
-            throw $e;
-        }
-        fclose($out);
-        $reader->close();
 
-        if (!rename($tmp, $path)) {
-            @unlink($tmp);
-            throw new RuntimeException('Cannot replace file with its decrypted version: ' . $path);
-        }
+            $reader = $this->open($path);
+            try {
+                if ($reader->read(0, strlen(self::MAGIC)) === self::MAGIC) {
+                    Log::warning('Left encrypted: its content starts like an encrypted Erugo file', ['path' => $path]);
+                    return false;
+                }
 
-        return true;
+                $links = array_values(array_filter($links, fn ($link) => $link !== $path && self::sameFile($link, $stat)));
+
+                $tmp = $path . '.dec-' . bin2hex(random_bytes(4));
+                $out = @fopen($tmp, 'xb');
+                if (!$out) {
+                    throw new RuntimeException('Cannot create decrypted file: ' . $path);
+                }
+                try {
+                    foreach ($reader->chunks(0, $reader->size()) as $data) {
+                        if (fwrite($out, $data) !== strlen($data)) {
+                            throw new RuntimeException('Write failed while decrypting ' . $path);
+                        }
+                    }
+                    fflush($out);
+                } catch (\Throwable $e) {
+                    fclose($out);
+                    @unlink($tmp);
+                    throw $e;
+                }
+                fclose($out);
+            } finally {
+                $reader->close();
+            }
+
+            self::swapIn($tmp, $path, $stat, $links);
+
+            return true;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     public function open(string $path): EncryptedFileReader

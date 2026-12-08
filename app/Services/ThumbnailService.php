@@ -352,6 +352,16 @@ class ThumbnailService
                     return null;
                 }
 
+                // With encryption on, the thumbnail of a file that is still
+                // plain (EncryptShareFiles hasn't got to it yet) is encrypted
+                // too, so it isn't left plain once the file is encrypted.
+                if (!$workDir && app(StorageEncryption::class)->isEnabled()) {
+                    $workDir = $this->makeWorkDir();
+                    if (!$workDir) {
+                        return null;
+                    }
+                }
+
                 // The thumbnail of an encrypted file is made in the work folder
                 // and only moved into the cache once it is encrypted.
                 $output = $workDir ? $workDir . '/thumb.webp' : $thumbPath;

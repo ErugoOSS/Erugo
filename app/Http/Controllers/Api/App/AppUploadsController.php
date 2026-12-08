@@ -8,7 +8,8 @@ use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
 use App\Models\Setting;
-use App\Jobs\ComputeFileChecksums;
+use App\Http\Controllers\Concerns\MovesUploadsIntoShares;
+use App\Jobs\EncryptShareFiles;
 use App\Jobs\RecalculatePhysicalStorage;
 use App\Mail\shareCreatedMail;
 use App\Jobs\sendEmail;
@@ -23,6 +24,8 @@ use Carbon\Carbon;
 
 class AppUploadsController extends Controller
 {
+    use MovesUploadsIntoShares;
+
     /**
      * Verify if an upload session exists and is valid for resuming
      * This is used by the app to check if a previous TUS upload can be resumed
@@ -259,6 +262,14 @@ class AppUploadsController extends Controller
             ], 400);
         }
 
+        if ($refused = $this->refusedUpload($files)) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'FILE_REFUSED',
+                'message' => $this->refusedUploadMessage($refused)
+            ], 422);
+        }
+
         Log::info('AppUploadsController::createShare: Processing files', [
             'file_count' => $files->count(),
             'is_bundle' => $isBundleUpload
@@ -352,13 +363,7 @@ class AppUploadsController extends Controller
             $sanitizedFilename = $file->name;
             $destFile = $destPath . '/' . $sanitizedFilename;
 
-            if (file_exists($sourcePath)) {
-                if (copy($sourcePath, $destFile)) {
-                    unlink($sourcePath);
-                } else {
-                    rename($sourcePath, $destFile);
-                }
-            }
+            $this->moveUploadIntoShare($sourcePath, $destFile);
 
             // Clean up TUS .info file (only for non-bundle files)
             if (!$isBundleUpload) {
@@ -386,9 +391,10 @@ class AppUploadsController extends Controller
             $session->delete();
         }
 
-        // Work out the files' CRC32s in the background, so a zip of them
-        // can resume if the download breaks.
-        ComputeFileChecksums::dispatch($share->id);
+        // Encrypt the files if encryption is on, and work out their CRC32s,
+        // in the background, so a zip of them can resume if the download
+        // breaks.
+        EncryptShareFiles::afterFilesAdded($share->id);
         RecalculatePhysicalStorage::dispatch();
 
         // Handle guest user flow

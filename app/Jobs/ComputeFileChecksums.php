@@ -67,16 +67,13 @@ class ComputeFileChecksums implements ShouldQueue
     /** CRC32 of a stored file's content, or null if it can't be read. */
     private function crc32(string $path): ?int
     {
-        if (!StorageEncryption::isEncrypted($path)) {
-            $hash = @hash_file('crc32b', $path);
-
-            return $hash === false ? null : hexdec($hash);
-        }
-
+        // openStream() decides plain or encrypted on the handle it reads
+        // from, so a file encrypted meanwhile (EncryptShareFiles) is still
+        // hashed as its content.
         try {
             $stream = app(StorageEncryption::class)->openStream($path);
         } catch (\Throwable $e) {
-            Log::warning('Cannot read encrypted share file for its checksum', ['path' => $path, 'error' => $e->getMessage()]);
+            Log::warning('Cannot read share file for its checksum', ['path' => $path, 'error' => $e->getMessage()]);
             return null;
         }
 
@@ -86,7 +83,7 @@ class ComputeFileChecksums implements ShouldQueue
 
             return hexdec(hash_final($hash));
         } catch (\Throwable $e) {
-            Log::warning('Cannot read encrypted share file for its checksum', ['path' => $path, 'error' => $e->getMessage()]);
+            Log::warning('Cannot read share file for its checksum', ['path' => $path, 'error' => $e->getMessage()]);
             return null;
         } finally {
             fclose($stream);

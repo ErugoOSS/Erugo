@@ -30,6 +30,6 @@ class CreateShareZip implements ShouldQueue
       $this->share->save();
     }
 
-    ComputeFileChecksums::dispatch($this->share->id);
+    EncryptShareFiles::afterFilesAdded($this->share->id);
   }
 }
