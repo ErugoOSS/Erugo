@@ -94,5 +94,22 @@ for (const [error, key] of [
   }
 }
 
+// 5. Erugo's own dialogs use Bootstrap's .modal-header, .modal-body and
+// .modal-footer inside a .modal-box, not a .modal. Bootstrap reads their
+// padding and borders from --bs-modal-* variables that it only sets on .modal,
+// so .modal-box has to set every one of them (needs npm ci for Bootstrap's CSS).
+{
+  const bootstrap = readFileSync('node_modules/bootstrap/dist/css/bootstrap.css', 'utf8')
+  const needed = new Set()
+  for (const [, selectors, body] of bootstrap.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectors.split(',').some((s) => /^\.modal-(header|body|footer)(\s*>\s*\*)?$/.test(s.trim()))) continue
+    for (const [, name] of body.matchAll(/var\((--bs-modal-[\w-]+)\)/g)) needed.add(name)
+  }
+  const box = readFileSync('resources/js/style.scss', 'utf8').match(/\n\.modal-box\s*\{([^}]*)\}/)
+  const missing = [...needed].filter((name) => !box || !new RegExp(`${name}\\s*:`).test(box[1]))
+  if (!needed.size) fail('found no --bs-modal-* variables in Bootstrap\'s .modal-header/.modal-body/.modal-footer rules')
+  else if (missing.length) fail(`.modal-box in style.scss does not set ${missing.join(', ')} (the Clone, Extend and Add files dialogs lose their padding and dividers)`)
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
