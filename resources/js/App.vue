@@ -26,7 +26,7 @@ import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
 
 //1st party
-import { domData, domError, domSuccess } from './domData'
+import { domData, domError, domErrorKey, domSuccess } from './domData'
 import { emitter, store } from './store'
 import { logout } from './api'
 import {
@@ -116,7 +116,12 @@ onMounted(() => {
   if (domError().length > 0) {
     console.log('error', domError())
     nextTick(() => {
-      toast.error(domError())
+      // A translated message when the server sent a key (the page is on the
+      // address it refers to); the server's English text if this language
+      // doesn't have the key yet.
+      const key = domErrorKey()
+      const translated = key ? t.value(key, { url: window.location.origin }) : ''
+      toast.error(translated && translated !== key ? translated : domError())
     })
   }
 

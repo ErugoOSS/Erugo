@@ -151,6 +151,14 @@ class ExternalAuthController extends Controller
         // Validate user is authenticated
         $user = $this->getUserFromRefreshToken();
         if (!$user) {
+            if (request()->query(self::APPLICATION_URL_REDIRECT_MARKER)) {
+                // Sent here from another address, where the user is signed
+                // in; the sign-in doesn't carry over, so say what to do.
+                $here = AuthProviderCallbackUrl::onApplicationUrl('') ?? url('/');
+                return redirect('/')
+                    ->with('error', 'Sign in at ' . $here . ' to link accounts.')
+                    ->with('error_key', 'auth.sign_in_here_to_link_accounts');
+            }
             return redirect('/')->with('error', 'Authentication failed. Please try again.');
         }
 

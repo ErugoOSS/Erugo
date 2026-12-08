@@ -11,6 +11,12 @@ export const domError = () => {
   return error || ''
 }
 
+// Translation key for the error above, when the server sent one.
+export const domErrorKey = () => {
+  const key = document.body.getAttribute('data-error-key')
+  return key || ''
+}
+
 export const domSuccess = () => {
   const success = document.body.getAttribute('data-success')
   return success || ''

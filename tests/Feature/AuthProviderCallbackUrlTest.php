@@ -179,6 +179,23 @@ class AuthProviderCallbackUrlTest extends TestCase
             ->assertRedirect('https://files.example.com/auth/provider/' . $this->provider->id . '/link?via_application_url=1');
     }
 
+    public function test_linking_without_a_sign_in_on_the_application_url_says_where_to_sign_in(): void
+    {
+        $this->setApplicationUrl('http://files.example.com/');
+
+        // Sent here from another address: the sign-in there doesn't carry over.
+        $this->get('https://files.example.com/auth/provider/' . $this->provider->id . '/link?via_application_url=1')
+            ->assertRedirect('/')
+            ->assertSessionHas('error', 'Sign in at https://files.example.com to link accounts.')
+            ->assertSessionHas('error_key', 'auth.sign_in_here_to_link_accounts');
+
+        // Opened here directly: the generic message as before.
+        $this->get('https://files.example.com/auth/provider/' . $this->provider->id . '/link')
+            ->assertRedirect('/')
+            ->assertSessionHas('error', 'Authentication failed. Please try again.')
+            ->assertSessionMissing('error_key');
+    }
+
     public function test_login_on_the_application_url_is_not_redirected(): void
     {
         $this->setApplicationUrl('https://Files.Example.com:443/');
