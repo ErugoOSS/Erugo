@@ -77,9 +77,9 @@ class ExternalAuthController extends Controller
         // The provider sends the browser back to the Application URL, so the
         // flow has to start there too: the state lives in a session cookie
         // that only exists on the address it was set on.
-        $applicationUrlLogin = $this->applicationUrlLogin($provider);
-        if ($applicationUrlLogin !== null) {
-            return redirect()->away($applicationUrlLogin);
+        $onApplicationUrl = $this->sameRouteOnApplicationUrl($provider, 'login');
+        if ($onApplicationUrl !== null) {
+            return redirect()->away($onApplicationUrl);
         }
 
         // Instantiate the provider class and redirect to the provider's login page
@@ -88,8 +88,8 @@ class ExternalAuthController extends Controller
     }
 
     /**
-     * The login URL on the Application URL when this request came in through
-     * another address, or null when the flow can start here.
+     * The same login or link route on the Application URL when this request
+     * came in through another address, or null when the flow can start here.
      *
      * The target is always the configured Application URL plus this route, so
      * it can't point anywhere else. Behind a proxy that doesn't pass on the
@@ -98,9 +98,10 @@ class ExternalAuthController extends Controller
      * loop.
      *
      * @param AuthProvider $provider The provider model
+     * @param string $action 'login' or 'link'
      * @return string|null
      */
-    private function applicationUrlLogin($provider)
+    private function sameRouteOnApplicationUrl($provider, $action)
     {
         $request = request();
         if ($request->query(self::APPLICATION_URL_REDIRECT_MARKER)) {
@@ -121,7 +122,7 @@ class ExternalAuthController extends Controller
         $query = $request->query();
         $query[self::APPLICATION_URL_REDIRECT_MARKER] = '1';
 
-        return $applicationUrl . '/auth/provider/' . $provider->id . '/login?' . http_build_query($query);
+        return $applicationUrl . '/auth/provider/' . $provider->id . '/' . $action . '?' . http_build_query($query);
     }
 
     /**
@@ -132,6 +133,18 @@ class ExternalAuthController extends Controller
      */
     public function linkAccount($providerId)
     {
+        // Like sign-in, linking has to start on the Application URL, where the
+        // provider sends the browser back. This comes before the sign-in
+        // check: the refresh token cookie belongs to the address it was set
+        // on, so someone signed in elsewhere is asked to sign in there.
+        $provider = $this->getProviderById($providerId);
+        if ($provider) {
+            $onApplicationUrl = $this->sameRouteOnApplicationUrl($provider, 'link');
+            if ($onApplicationUrl !== null) {
+                return redirect()->away($onApplicationUrl);
+            }
+        }
+
         // Validate user is authenticated
         $user = $this->getUserFromRefreshToken();
         if (!$user) {
