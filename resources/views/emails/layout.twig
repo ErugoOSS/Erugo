@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ email_language() }}">
 	<head>
 		<meta charset="utf-8"/>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -82,10 +82,10 @@
 			<div class="content"> {% block content %}{% endblock %}
 				{% if block('action_url') is defined %}
 					<div style="text-align: center">
-						<a href="{{ block('action_url') }}" class="button">{{ block('action_text')|default('Click Here') }}</a>
+						<a href="{{ block('action_url') }}" class="button">{{ block('action_text') }}</a>
 					</div>
 					<br><br>
-					<p class="f-fallback sub">{{ settings.email_template_fallback_text }}</p>
+					<p class="f-fallback sub">{{ email_fallback_text() }}</p>
 					<p class="f-fallback sub">{{ block('action_url') }}</p>
 				{% endif %}
 			</div>

@@ -121,6 +121,7 @@ return [
             // admin-edited templates a way to read config such as the app key.
             // Admin-edited templates are also sandboxed:
             [\App\Twig\EmailTemplateSandbox::class, 'make'],
+            \App\Twig\EmailExtension::class,
             // 'TwigBridge\Extension\Laravel\Gate',
 
             // 'TwigBridge\Extension\Laravel\Form',

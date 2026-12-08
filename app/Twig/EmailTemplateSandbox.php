@@ -29,7 +29,7 @@ class EmailTemplateSandbox implements SourcePolicyInterface
         'replace', 'first', 'last', 'striptags', 'abs', 'round', 'raw', 'spaceless',
     ];
 
-    public const FUNCTIONS = ['block', 'date', 'range', 'min', 'max', 'cycle'];
+    public const FUNCTIONS = ['block', 'date', 'range', 'min', 'max', 'cycle', 't'];
 
     /**
      * Fields a template may print from the objects the mails pass in. Only

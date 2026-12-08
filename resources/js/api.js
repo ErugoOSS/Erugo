@@ -1604,6 +1604,28 @@ export const getEmailTemplates = async () => {
   return data.data.templates
 }
 
+// Email languages
+const emailLanguagesRequest = async (path, method, body) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/email-languages${path}`, {
+    method,
+    headers: {
+      ...addJsonHeader()
+    },
+    ...(body && { body: JSON.stringify(body) })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+export const getEmailLanguages = () => emailLanguagesRequest('', 'GET')
+export const createEmailLanguage = (code, name) => emailLanguagesRequest('', 'POST', { code, name })
+export const saveEmailLanguage = (code, lines) => emailLanguagesRequest(`/${encodeURIComponent(code)}`, 'PUT', { lines })
+export const useEmailLanguage = (code) => emailLanguagesRequest('/active', 'PUT', { code })
+export const deleteEmailLanguage = (code) => emailLanguagesRequest(`/${encodeURIComponent(code)}`, 'DELETE')
+
 // System Stats Methods
 export const getSystemStats = async (days = 30) => {
   const response = await fetchWithAuth(`${apiUrl}/api/stats?days=${days}`, {

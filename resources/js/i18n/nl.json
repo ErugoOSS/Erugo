@@ -1270,6 +1270,31 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "emailLanguages": {
+      "title": "Talen",
+      "description": "De teksten van de e-mails. Een leeggemaakte tekst valt terug op de standaard; wat niet vertaald is, wordt in het Engels verzonden.",
+      "language": "Taal",
+      "active": "in gebruik",
+      "active_help": "E-mails volgen de taal van de installatie, tenzij u hier een andere kiest.",
+      "missing": "{count, plural, one {# tekst is niet vertaald} other {# teksten zijn niet vertaald}}",
+      "save": "Teksten opslaan",
+      "restore": "Standaardteksten herstellen",
+      "delete": "Taal verwijderen",
+      "add": "Taal toevoegen",
+      "add_help": "Geef een taalcode op en vertaal daarna de teksten.",
+      "code": "Taalcode",
+      "code_placeholder": "bijv. es",
+      "name": "Naam van de taal",
+      "name_placeholder": "bijv. Español",
+      "create": "Toevoegen",
+      "saved": "Teksten opgeslagen",
+      "created": "Taal toegevoegd",
+      "reset_done": "Klaar",
+      "error_loading": "De e-mailtalen konden niet worden geladen",
+      "error_saving": "De e-mailtaal kon niet worden opgeslagen",
+      "use": "Gebruiken voor e-mails",
+      "follow": "Taal van de installatie volgen"
     }
   },
   "setup": {
