@@ -1486,7 +1486,7 @@
       "chunked": "Modus: Upload in Blöcken",
       "direct": "Modus: Direkter Upload"
     },
-    "expiry_label": "Die Freigabe läuft in {value} {unit} ab  (ändern)",
+    "expiry_label": "Gültig für {value} {unit}  (ändern)",
     "expiry_max_value": "Max: {value}",
     "expiry_too_long": "Die eingegebene Ablaufzeit überschreitet das zulässige Maximum. Sie wurde automatisch auf den längsten erlaubten Zeitraum gesetzt.",
     "expiry_unit": {
