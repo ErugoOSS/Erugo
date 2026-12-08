@@ -113,9 +113,11 @@ class ExternalAuthController extends Controller
             return null;
         }
 
-        $applicationOrigin = AuthProviderCallbackUrl::origin($applicationUrl);
-        if ($applicationOrigin === null
-            || $applicationOrigin === AuthProviderCallbackUrl::origin($request->getSchemeAndHttpHost())) {
+        // Compared by host and port only (see hostAndPort()), so http and
+        // https on the same address don't cause a redirect.
+        $applicationHost = AuthProviderCallbackUrl::hostAndPort($applicationUrl);
+        if ($applicationHost === null
+            || $applicationHost === AuthProviderCallbackUrl::hostAndPort($request->getSchemeAndHttpHost())) {
             return null;
         }
 
