@@ -74,16 +74,19 @@ setShareLinkBase('https://files.example.com/')
 if (shareLinkBase('http://192.0.2.10:9998') !== 'https://files.example.com') fail('share links ignore the share link address')
 setShareLinkBase('')
 if (shareLinkBase('http://192.0.2.10:9998') !== 'http://192.0.2.10:9998') fail('an emptied share link address is still used')
-for (const ok of ['', 'https://files.example.com', 'http://192.0.2.10:8080/', 'https://example.com/files']) {
+for (const ok of ['', 'https://files.example.com', 'https://files.example.com/', 'http://192.0.2.10:8080/', 'http://[2001:db8::1]:8080']) {
   if (!isValidShareLinkBase(ok)) fail(`share link address ${JSON.stringify(ok)} is rejected`)
 }
-for (const bad of ['files.example.com', 'ftp://example.com', 'javascript:alert(1)', 'https://example.com/?a=1', 'https://example.com/#x', 'https://user:pw@example.com', 'https://exa mple.com', 'https://bücher.example', 'https://files_box.lan', 'https://example.com/' + 'a'.repeat(240)]) {
+for (const bad of ['files.example.com', 'ftp://example.com', 'javascript:alert(1)', 'https://example.com/?a=1', 'https://example.com/#x', 'https://user:pw@example.com', 'https://exa mple.com', 'https://bücher.example', 'https://files_box.lan', 'https://' + 'a.'.repeat(124) + 'example.com', 'https://example.com/files', 'https://example.com/files/', 'https://files.example.com//', 'https://files.example.com/.', 'https://example.com\\files']) {
   if (isValidShareLinkBase(bad)) fail(`share link address ${JSON.stringify(bad)} is accepted`)
 }
 for (const file of ['resources/js/components/settings/myShares.vue', 'resources/js/components/settings/allShares.vue', 'resources/js/components/layout/sideShares.vue']) {
   if (/window\.location\.origin\}\/shares\//.test(readFileSync(file, 'utf8'))) fail(`${file} builds share links without the share link address`)
 }
 if (!/[sS]hareLinkBase\(/.test(readFileSync('resources/js/components/uploader.vue', 'utf8'))) fail('uploader.vue ignores the share link address')
+for (const file of ['resources/js/components/settings/myShares.vue', 'resources/js/components/settings/allShares.vue']) {
+  if (/:href="`\/shares\//.test(readFileSync(file, 'utf8'))) fail(`${file} links to a share without the share link address`)
+}
 
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

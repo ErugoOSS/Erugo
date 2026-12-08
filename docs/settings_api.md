@@ -129,7 +129,7 @@ All fields are optional. Include only the fields you want to update.
 | `allow_reverse_shares` | Boolean |
 | `share_url_mode` | One of: `"haiku"`, `"pattern"` |
 | `share_url_pattern` | String, max 255 characters |
-| `share_url_base` | Empty, `null`, or an absolute `http://` or `https://` URL, max 255 characters, without query, fragment or user info. A path is allowed (see [Share link address](#share-link-address)). Surrounding spaces and trailing slashes are stripped. Empty or `null` turns it off |
+| `share_url_base` | Empty, `null`, or `http://` or `https://` with a host name and an optional port only, max 255 characters: no path, query, fragment or user info (see [Share link address](#share-link-address)). Surrounding spaces and a single trailing slash are stripped. Empty or `null` turns it off |
 | `default_upload_mode` | One of: `"chunked"`, `"direct"` |
 | `allow_direct_uploads` | Boolean |
 | `allow_chunked_uploads` | Boolean |
@@ -170,7 +170,9 @@ Returns the complete updated settings (same format as GET).
 
 By default share links start with the address Erugo is used on: the web app uses the address in the browser, emails use `application_url`, and the apps use the instance URL they connected to. An admin can set `share_url_base` (web: Settings › System › Shares › *Share link address*) so every share link starts with another address instead, for example when people upload over a LAN address but recipients need the public one, or when shares are served from a different domain than the app.
 
-When it is set, a share link is `{share_url_base}/shares/{long_id}`. The address has to lead to this instance, directly or through a reverse proxy: the share page loads its scripts and the share's files from the address it was opened on. It does so from the root of that host (`/build/…`, `/api/…`), not below a path, so with a path in the address (`https://example.com/files`) the same host also has to serve Erugo at its root.
+When it is set, a share link is `{share_url_base}/shares/{long_id}`. The address has to lead to this instance, directly or through a reverse proxy: the share page loads its scripts and the share's files from the address it was opened on.
+
+The address is only a scheme, a host name and an optional port (`https://files.example.com`, `http://192.0.2.10:8080`). An address with a path (`https://example.com/files`) is rejected, because Erugo serves its pages, scripts and API from the root of a domain (`/build/…`, `/api/…`), so a share page below a path would not load. This may be relaxed if Erugo can one day run under a path.
 
 The *Files have been shared with you* and *Your share has been downloaded* emails use it through `settings.share_url_base` (the share link address, or `application_url` when none is set). If one of those two templates was customised in Settings › Email templates before this setting existed, the saved copy keeps its old `{{ settings.application_url }}/shares/{{ share.long_id }}` link; change it to `{{ settings.share_url_base }}/shares/{{ share.long_id }}` to use the share link address there.
 

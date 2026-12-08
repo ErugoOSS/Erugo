@@ -21,8 +21,9 @@ final class ShareLinks
     public const MAX_LENGTH = 255;
 
     /**
-     * What an admin typed, tidied up: no surrounding spaces and no trailing
-     * slash. Empty (or null, or the text "null") comes back as ''.
+     * What an admin typed, tidied up: no surrounding spaces and no single
+     * trailing slash (https://files.example.com/ is fine, anything after the
+     * host is not). Empty (or null, or the text "null") comes back as ''.
      */
     public static function normalise(mixed $value): string
     {
@@ -30,7 +31,9 @@ final class ShareLinks
             return '';
         }
 
-        return rtrim(trim($value), '/');
+        $value = trim($value);
+
+        return str_ends_with($value, '/') ? substr($value, 0, -1) : $value;
     }
 
     /**
@@ -43,7 +46,7 @@ final class ShareLinks
             return null;
         }
 
-        $message = 'Share link address must be a full http:// or https:// address without ?query or #fragment, e.g. https://files.example.com';
+        $message = 'Share link address must be http:// or https:// with a host name and an optional port, e.g. https://files.example.com, without a path, ?query or #fragment.';
 
         if (strlen($value) > self::MAX_LENGTH) {
             return 'Share link address may not be longer than ' . self::MAX_LENGTH . ' characters.';
@@ -62,6 +65,13 @@ final class ShareLinks
             || isset($parts['user'])
             || isset($parts['pass'])) {
             return $message;
+        }
+
+        // Only scheme, host and port: Erugo serves its pages, scripts and API
+        // from the root of a domain, so a share page under a path would not
+        // load. This can be relaxed if Erugo learns to run under a path.
+        if (($parts['path'] ?? '') !== '') {
+            return 'Share link address can\'t contain a path: Erugo serves its pages and API from the root of a domain. Use only the scheme, host and optional port, e.g. https://files.example.com';
         }
 
         return null;

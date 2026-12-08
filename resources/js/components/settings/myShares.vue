@@ -435,7 +435,7 @@ defineExpose({
                     <div class="slide-text">
                       <strong class="content sp-name">{{ share.name }}</strong>
                     </div>
-                    <a :href="`/shares/${share.long_id}`" target="_blank" class="share-link">
+                    <a :href="shareUrl(share)" target="_blank" rel="noopener" class="share-link">
                       {{ share.long_id }}
                       <SquareArrowOutUpRight />
                     </a>

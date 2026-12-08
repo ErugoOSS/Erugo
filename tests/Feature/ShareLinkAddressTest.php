@@ -133,12 +133,13 @@ class ShareLinkAddressTest extends TestCase
             ->assertJsonPath('data.instance.share_url_base', 'https://files.example.com');
     }
 
-    public function test_a_path_is_kept(): void
+    public function test_a_port_is_kept_and_a_trailing_slash_dropped(): void
     {
-        $this->saveViaWeb('https://example.com/files/')->assertOk();
+        $this->saveViaWeb('http://192.0.2.20:8080/')->assertOk();
 
+        $this->assertSame('http://192.0.2.20:8080', $this->stored());
         $this->assertStringContainsString(
-            'https://example.com/files/shares/quiet-cloud-shrill-thunder',
+            'http://192.0.2.20:8080/shares/quiet-cloud-shrill-thunder',
             $this->mails()['shareCreatedMail']
         );
     }
@@ -177,7 +178,11 @@ class ShareLinkAddressTest extends TestCase
             'space' => ['https://files example.com'],
             'non-ASCII host' => ['https://bücher.example'],
             'underscore in host' => ['https://files_box.lan'],
-            'too long' => ['https://files.example.com/' . str_repeat('a', 250)],
+            'too long' => ['https://' . str_repeat('a.', 124) . 'example.com'],
+            'path' => ['https://example.com/files'],
+            'path with trailing slash' => ['https://example.com/files/'],
+            'two trailing slashes' => ['https://files.example.com//'],
+            'dot path' => ['https://files.example.com/.'],
         ];
     }
 
