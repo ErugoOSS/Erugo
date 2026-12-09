@@ -1283,7 +1283,8 @@
       "and_more": "und {count} weitere",
       "latest": "Die letzten {shown} von {total} Downloads.",
       "close": "Schließen",
-      "error_loading": "Der Download-Verlauf konnte nicht geladen werden"
+      "error_loading": "Der Download-Verlauf konnte nicht geladen werden",
+      "browser": "Browser"
     }
   },
   "setup": {

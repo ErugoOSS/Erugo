@@ -1130,7 +1130,8 @@
       "and_more": "e mais {count}",
       "latest": "Os últimos {shown} de {total} descarregamentos.",
       "close": "Fechar",
-      "error_loading": "Não foi possível carregar o histórico de descarregamentos"
+      "error_loading": "Não foi possível carregar o histórico de descarregamentos",
+      "browser": "Navegador"
     }
   },
   "setup": {

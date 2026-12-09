@@ -1283,7 +1283,8 @@
       "and_more": "et {count} de plus",
       "latest": "Les {shown} derniers téléchargements sur {total}.",
       "close": "Fermer",
-      "error_loading": "Impossible de charger l’historique des téléchargements"
+      "error_loading": "Impossible de charger l’historique des téléchargements",
+      "browser": "Navigateur"
     }
   },
   "setup": {

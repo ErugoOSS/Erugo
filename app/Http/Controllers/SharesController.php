@@ -637,7 +637,8 @@ class SharesController extends Controller
 
   /**
    * The downloads of a share, newest first: when, from where, and which files.
-   * Only for people who manage the share. Shows the 200 latest.
+   * Only for people who manage the share, and the IP address only for admins.
+   * Shows the 200 latest.
    */
   public function downloads($shareId)
   {
@@ -663,14 +664,19 @@ class SharesController extends Controller
     }
 
     $query = Download::where('share_id', $share->id);
+    $columns = ['id', 'created_at', 'user_agent', 'file_count', 'files'];
+    if ($user->admin) {
+      $columns[] = 'ip_address';
+    }
 
     return response()->json([
       'status' => 'success',
       'message' => 'Downloads fetched successfully',
       'data' => [
         'total' => (clone $query)->count(),
+        'ip_visible' => (bool) $user->admin,
         'downloads' => $query->orderByDesc('created_at')->orderByDesc('id')->limit(200)
-          ->get(['id', 'created_at', 'ip_address', 'user_agent', 'file_count', 'files'])
+          ->get($columns)
       ]
     ]);
   }

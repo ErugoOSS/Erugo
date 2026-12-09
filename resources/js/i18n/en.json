@@ -1399,7 +1399,8 @@
       "and_more": "and {count} more",
       "latest": "Showing the latest {shown} of {total} downloads.",
       "close": "Close",
-      "error_loading": "Could not load the download history"
+      "error_loading": "Could not load the download history",
+      "browser": "Browser"
     }
   },
   "setup": {

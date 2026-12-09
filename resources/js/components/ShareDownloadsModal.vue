@@ -12,6 +12,7 @@ const emit = defineEmits(['close'])
 const { t } = useTranslate()
 const downloads = ref([])
 const total = ref(0)
+const ipVisible = ref(false)
 const loading = ref(true)
 const error = ref(null)
 
@@ -27,6 +28,7 @@ onMounted(async () => {
     const data = await getShareDownloads(props.share.id)
     downloads.value = data.downloads
     total.value = data.total
+    ipVisible.value = data.ip_visible
   } catch (e) {
     error.value = t.value('settings.shareDownloads.error_loading')
   } finally {
@@ -66,7 +68,7 @@ const filesOf = (download) => {
             <thead>
               <tr>
                 <th>{{ $t('settings.shareDownloads.when') }}</th>
-                <th>{{ $t('settings.shareDownloads.from') }}</th>
+                <th>{{ ipVisible ? $t('settings.shareDownloads.from') : $t('settings.shareDownloads.browser') }}</th>
                 <th>{{ $t('settings.shareDownloads.files') }}</th>
               </tr>
             </thead>
@@ -74,7 +76,7 @@ const filesOf = (download) => {
               <tr v-for="download in downloads" :key="download.id">
                 <td class="nowrap">{{ when(download.created_at) }}</td>
                 <td>
-                  <span class="nowrap">{{ download.ip_address }}</span>
+                  <span v-if="ipVisible" class="nowrap">{{ download.ip_address }}</span>
                   <small :title="download.user_agent">{{ download.user_agent }}</small>
                 </td>
                 <td class="files">{{ download.file_count === null ? '—' : filesOf(download) }}</td>

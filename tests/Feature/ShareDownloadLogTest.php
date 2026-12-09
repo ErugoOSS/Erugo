@@ -134,23 +134,36 @@ class ShareDownloadLogTest extends TestCase
         $this->assertSame(['Original b.txt'], $download->files);
     }
 
-    public function test_the_owner_and_admins_can_read_the_log(): void
+    /** One reader per test: the guard keeps the first request's user for the rest of a test. */
+    private function readLog(bool $asAdmin): void
     {
         $owner = $this->user();
         $share = $this->share($owner);
         $this->get("/api/shares/{$share->long_id}/download")->assertOk();
         $this->get("/api/shares/{$share->long_id}/download/file/Original%20a.txt")->assertOk();
 
-        foreach ([$owner, $this->user(true)] as $reader) {
-            $response = $this->getJson("/api/shares/{$share->id}/downloads", $this->headers($reader))
-                ->assertOk()
-                ->assertJsonPath('data.total', 2)
-                ->assertJsonCount(2, 'data.downloads');
-            $first = $response->json('data.downloads.0');
-            $this->assertSame(['Original a.txt'], $first['files']);
-            $this->assertArrayHasKey('ip_address', $first);
-            $this->assertArrayHasKey('created_at', $first);
-        }
+        $reader = $asAdmin ? $this->user(true) : $owner;
+        $response = $this->getJson("/api/shares/{$share->id}/downloads", $this->headers($reader))
+            ->assertOk()
+            ->assertJsonPath('data.total', 2)
+            ->assertJsonPath('data.ip_visible', $asAdmin)
+            ->assertJsonCount(2, 'data.downloads');
+        $first = $response->json('data.downloads.0');
+        $this->assertSame(['Original a.txt'], $first['files']);
+        $this->assertArrayHasKey('created_at', $first);
+        $this->assertArrayHasKey('user_agent', $first);
+        // The IP address is for admins only.
+        $this->assertSame($asAdmin, array_key_exists('ip_address', $first));
+    }
+
+    public function test_the_owner_reads_the_log_without_the_ip_address(): void
+    {
+        $this->readLog(false);
+    }
+
+    public function test_an_admin_reads_the_log_with_the_ip_address(): void
+    {
+        $this->readLog(true);
     }
 
     public function test_other_people_cannot_read_the_log(): void

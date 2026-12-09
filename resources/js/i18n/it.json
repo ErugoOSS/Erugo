@@ -1283,7 +1283,8 @@
       "and_more": "e altri {count}",
       "latest": "Gli ultimi {shown} download su {total}.",
       "close": "Chiudi",
-      "error_loading": "Impossibile caricare la cronologia dei download"
+      "error_loading": "Impossibile caricare la cronologia dei download",
+      "browser": "Browser"
     }
   },
   "setup": {

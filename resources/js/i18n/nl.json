@@ -1283,7 +1283,8 @@
       "and_more": "en nog {count}",
       "latest": "De laatste {shown} van {total} downloads.",
       "close": "Sluiten",
-      "error_loading": "De downloadgeschiedenis kon niet worden geladen"
+      "error_loading": "De downloadgeschiedenis kon niet worden geladen",
+      "browser": "Browser"
     }
   },
   "setup": {
