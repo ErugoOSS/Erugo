@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useTranslate } from '@tolgee/vue'
 import { X, History } from 'lucide-vue-next'
 import { getShareDownloads } from '../api'
@@ -15,7 +15,14 @@ const total = ref(0)
 const loading = ref(true)
 const error = ref(null)
 
+const closeButton = ref(null)
+const onKeydown = (event) => {
+  if (event.key === 'Escape') emit('close')
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
+  closeButton.value?.focus()
   try {
     const data = await getShareDownloads(props.share.id)
     downloads.value = data.downloads
@@ -27,12 +34,14 @@ onMounted(async () => {
   }
 })
 
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+
 const when = (date) => new Date(date).toLocaleString()
 
 // Names kept for a download of some of the files; none means every file.
 const filesOf = (download) => {
   if (download.files === null) {
-    return t.value('settings.shareDownloads.all_files', { count: download.file_count ?? props.share.files.length })
+    return t.value('settings.shareDownloads.all_files', { count: download.file_count })
   }
   const more = download.file_count - download.files.length
   return download.files.join(', ') + (more > 0 ? ' ' + t.value('settings.shareDownloads.and_more', { count: more }) : '')
@@ -45,7 +54,7 @@ const filesOf = (download) => {
       <div class="modal-header">
         <History />
         <h3>{{ $t('settings.shareDownloads.title') }} · {{ share.name }}</h3>
-        <button class="close-btn" @click="emit('close')" :aria-label="$t('settings.shareDownloads.close')"><X /></button>
+        <button ref="closeButton" class="close-btn" @click="emit('close')" :aria-label="$t('settings.shareDownloads.close')"><X /></button>
       </div>
 
       <p v-if="loading" class="state">{{ $t('settings.shareDownloads.loading') }}</p>

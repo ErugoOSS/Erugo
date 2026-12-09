@@ -177,6 +177,22 @@ class ShareDownloadLogTest extends TestCase
             ->assertJsonCount(200, 'data.downloads');
     }
 
+    public function test_only_the_first_names_are_kept_but_the_count_is_exact(): void
+    {
+        $owner = $this->user();
+        $share = $this->share($owner);
+        $files = collect(range(1, Download::MAX_FILE_NAMES + 5))
+            ->map(fn ($i) => new File(['name' => "f{$i}.txt", 'original_name' => "f{$i}.txt"]));
+        $share->setRelation('files', $files->push(new File(['name' => 'extra.txt']))->values());
+
+        $download = Download::create(['share_id' => $share->id, 'ip_address' => '10.0.0.1', 'user_agent' => 'test']);
+        $download->recordFiles($share, $files->take(Download::MAX_FILE_NAMES + 5)->values());
+
+        $download = $download->fresh();
+        $this->assertSame(Download::MAX_FILE_NAMES + 5, $download->file_count);
+        $this->assertCount(Download::MAX_FILE_NAMES, $download->files);
+    }
+
     public function test_downloads_from_before_keep_working(): void
     {
         $owner = $this->user();
