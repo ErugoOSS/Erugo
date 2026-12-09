@@ -1212,7 +1212,9 @@
       "reverse_share": "Condivisa con te",
       "and_more": "e altri {count}",
       "no_matches": "Nessuna condivisione corrisponde alla ricerca.",
-      "count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+      "count": "{count, plural, one {# condivisione} other {# condivisioni}}",
+      "recipients": "Destinatari",
+      "recipients_only": "Solo destinatari"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshare}}"
@@ -1270,6 +1272,20 @@
       "copy_failed": "Impossibile copiare. Usa invece Scarica.",
       "required_by_admin": "L'amministratore richiede l'autenticazione a due fattori, quindi non puoi rimuovere il tuo ultimo metodo.",
       "last_method_required": "L'amministratore richiede l'autenticazione a due fattori. Aggiungi un altro metodo prima di rimuovere questo."
+    },
+    "recipients": {
+      "title": "Destinatari",
+      "close": "Chiudi",
+      "only": "Solo i destinatari possono scaricare",
+      "only_hint": "Chiunque altro apra il link deve confermare un indirizzo qui sotto con un codice inviato a quell'indirizzo.",
+      "remove": "Rimuovi destinatario",
+      "remove_last": "Disattiva «Solo i destinatari possono scaricare» prima di rimuovere l'ultimo destinatario",
+      "none": "Nessun destinatario.",
+      "email": "Indirizzo email",
+      "name": "Nome (facoltativo)",
+      "add": "Aggiungi",
+      "add_hint": "I nuovi destinatari ricevono un'email con il loro link personale.",
+      "added": "Destinatario aggiunto e avvisato via email"
     }
   },
   "setup": {
@@ -1331,6 +1347,22 @@
     "passwordProtected": "Protetto da password",
     "status": {
       "pendingDeletion": "Pending Deletion"
+    },
+    "recipients": {
+      "title": "Solo per i destinatari",
+      "explain": "Questi file possono essere scaricati solo dalle persone a cui sono stati inviati. Inserisci il tuo indirizzo email e ti invieremo un codice.",
+      "email": "Il tuo indirizzo email",
+      "send_code": "Invia codice",
+      "code_sent": "Se {email} può scaricare questi file, il codice è in arrivo. Scade tra 15 minuti.",
+      "code": "Codice a 6 cifre",
+      "continue": "Continua",
+      "resend": "Invia un nuovo codice",
+      "other_address": "Usa un altro indirizzo",
+      "email_required": "Inserisci il tuo indirizzo email.",
+      "code_required": "Inserisci il codice ricevuto via email.",
+      "invalid_code": "Il codice è errato o scaduto.",
+      "send_failed": "Impossibile inviare il codice. Riprova più tardi.",
+      "verification_required": "Conferma prima il tuo indirizzo email."
     }
   },
   "total_size": "Dimensione totale",
@@ -1378,7 +1410,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "rimanente",
-    "upload_mode_swapped": "Modalità di caricamento cambiata in {value}"
+    "upload_mode_swapped": "Modalità di caricamento cambiata in {value}",
+    "recipients_only": "Solo i destinatari possono scaricare",
+    "recipients_only_hint": "Ogni destinatario riceve un link personale. Chiunque altro apra il link deve confermare un indirizzo della lista con un codice inviato a quell'indirizzo."
   },
   "uploading": {
     "files": "{value, plural, one {Caricamento del file} other {Caricamento di # file} }"

@@ -1212,7 +1212,9 @@
       "reverse_share": "Met jou gedeeld",
       "and_more": "en nog {count}",
       "no_matches": "Geen gedeelde links gevonden voor je zoekopdracht.",
-      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}"
+      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}",
+      "recipients": "Ontvangers",
+      "recipients_only": "Alleen ontvangers"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1270,6 +1272,20 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "recipients": {
+      "title": "Ontvangers",
+      "close": "Sluiten",
+      "only": "Alleen ontvangers kunnen downloaden",
+      "only_hint": "Wie de link verder opent, moet een adres hieronder bevestigen met een code die naar dat adres wordt gestuurd.",
+      "remove": "Ontvanger verwijderen",
+      "remove_last": "Zet \"Alleen ontvangers kunnen downloaden\" uit voordat je de laatste ontvanger verwijdert",
+      "none": "Nog geen ontvangers.",
+      "email": "E-mailadres",
+      "name": "Naam (optioneel)",
+      "add": "Toevoegen",
+      "add_hint": "Nieuwe ontvangers krijgen een e-mail met hun persoonlijke link.",
+      "added": "Ontvanger toegevoegd en gemaild"
     }
   },
   "setup": {
@@ -1331,6 +1347,22 @@
     "passwordProtected": "Wachtwoord beveiligd",
     "status": {
       "pendingDeletion": "Pending Deletion"
+    },
+    "recipients": {
+      "title": "Alleen voor de ontvangers",
+      "explain": "Deze bestanden kunnen alleen worden gedownload door de mensen naar wie ze zijn gestuurd. Vul je e-mailadres in, dan sturen we je een code.",
+      "email": "Je e-mailadres",
+      "send_code": "Code versturen",
+      "code_sent": "Als {email} deze bestanden mag downloaden, is er een code onderweg. Die verloopt over 15 minuten.",
+      "code": "Code van 6 cijfers",
+      "continue": "Verder",
+      "resend": "Nieuwe code versturen",
+      "other_address": "Ander adres gebruiken",
+      "email_required": "Vul je e-mailadres in.",
+      "code_required": "Vul de code uit de e-mail in.",
+      "invalid_code": "Die code is onjuist of verlopen.",
+      "send_failed": "De code kon niet worden verstuurd. Probeer het later opnieuw.",
+      "verification_required": "Bevestig eerst je e-mailadres."
     }
   },
   "total_size": "Totale grootte",
@@ -1378,7 +1410,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "overgebleven",
-    "upload_mode_swapped": "Uploadmodus gewijzigd in {value}"
+    "upload_mode_swapped": "Uploadmodus gewijzigd in {value}",
+    "recipients_only": "Alleen ontvangers kunnen downloaden",
+    "recipients_only_hint": "Elke ontvanger krijgt een persoonlijke link. Wie de link verder opent, moet een adres op de lijst bevestigen met een code die naar dat adres wordt gestuurd."
   },
   "uploading": {
     "files": "{value, plural, one {# bestand uploaden} other {# bestanden uploaden}}"

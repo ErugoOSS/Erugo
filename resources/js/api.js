@@ -121,7 +121,8 @@ const uploadBundledFiles = async (
   passwordConfirm,
   onProgress,
   onComplete,
-  onError
+  onError,
+  recipientsOnly = false
 ) => {
   try {
     // Phase 1: Bundle the files
@@ -218,6 +219,7 @@ const uploadBundledFiles = async (
         expiry_date: expiryDate,
         password: password,
         password_confirm: passwordConfirm,
+        recipients_only: recipientsOnly,
         isBundle: true
       })
     })
@@ -1296,10 +1298,13 @@ export const cloneShare = async (shareId, name = null) => {
 // Plain fetch rather than fetchWithAuth: a wrong share password comes back
 // as 401, and fetchWithAuth would treat that as an expired login. The share
 // page only needs the refresh cookie, which the browser sends anyway.
-export const getShare = async (id, password = null) => {
+export const getShare = async (id, password = null, access = null) => {
   const headers = { ...addJsonHeader() }
   if (password) {
     headers['X-Share-Password'] = password
+  }
+  if (access) {
+    headers['X-Share-Access'] = access
   }
   const response = await fetch(`${apiUrl}/api/shares/${id}`, {
     method: 'GET',
@@ -1311,6 +1316,46 @@ export const getShare = async (id, password = null) => {
   }
   return data.data.share
 }
+
+// For a share only its recipients can download: email a code to an address.
+// The answer is the same whether or not the address is a recipient.
+export const requestShareAccessCode = async (id, email) => {
+  const response = await fetch(`${apiUrl}/api/shares/${id}/access/code`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ email })
+  })
+  return (await jsonOrThrow(response)).message
+}
+
+// Swap the code for an access token, sent with the share's requests from then on.
+export const verifyShareAccessCode = async (id, email, code) => {
+  const response = await fetch(`${apiUrl}/api/shares/${id}/access/verify`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ email, code })
+  })
+  return (await jsonOrThrow(response)).data.access
+}
+
+// The owner's side: who a share was sent to, and whether only they can
+// download it. Each call answers with { recipients_only, recipients }.
+const shareRecipientsRequest = async (shareId, path, method = 'GET', body = null) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getShareRecipients = (shareId) => shareRecipientsRequest(shareId, 'recipients')
+export const addShareRecipient = (shareId, email, name) =>
+  shareRecipientsRequest(shareId, 'recipients', 'POST', { email, name })
+export const removeShareRecipient = (shareId, recipientId) =>
+  shareRecipientsRequest(shareId, `recipients/${recipientId}`, 'DELETE')
+export const setShareRecipientsOnly = (shareId, enabled) =>
+  shareRecipientsRequest(shareId, 'recipients-only', 'POST', { enabled })
 
 // Theme Methods
 export const getThemes = async () => {
@@ -2393,6 +2438,7 @@ const clearTusFingerprint = (uploadUrl) => {
  * @param {Function} onProgress - Progress callback function
  * @param {Function} onComplete - Complete callback function
  * @param {Function} onError - Error callback function
+ * @param {boolean} recipientsOnly - Only the recipients can download the share
  */
 export const uploadFilesInChunks = async (
   files,
@@ -2405,7 +2451,8 @@ export const uploadFilesInChunks = async (
   passwordConfirm,
   onProgress,
   onComplete,
-  onError
+  onError,
+  recipientsOnly = false
 ) => {
   const connections = await loadUploadSettings()
 
@@ -2424,7 +2471,8 @@ export const uploadFilesInChunks = async (
       passwordConfirm,
       onProgress,
       onComplete,
-      onError
+      onError,
+      recipientsOnly
     )
   }
 
@@ -2604,7 +2652,8 @@ export const uploadFilesInChunks = async (
           filePaths: filePaths,
           expiry_date: expiryDate,
           password: password,
-          password_confirm: passwordConfirm
+          password_confirm: passwordConfirm,
+          recipients_only: recipientsOnly
         })
       })
 

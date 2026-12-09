@@ -7,6 +7,7 @@ use App\Models\Share;
 use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
+use App\Services\ShareRecipients;
 use App\Models\Setting;
 use App\Jobs\ComputeFileChecksums;
 use App\Jobs\RecalculatePhysicalStorage;
@@ -103,6 +104,8 @@ class AppUploadsController extends Controller
             'recipients' => ['nullable', 'array'],
             'recipients.*.name' => ['required_with:recipients', 'string'],
             'recipients.*.email' => ['required_with:recipients', 'email'],
+            // Only the recipients can download, once they've proved their address
+            'recipients_only' => ['nullable', 'boolean'],
             'file_paths' => ['nullable', 'array'],
         ]);
 
@@ -159,6 +162,25 @@ class AppUploadsController extends Controller
         }
 
         if (!$user->is_guest) {
+            $recipients = ShareRecipients::parse($request->recipients);
+            if (count($recipients) > ShareRecipients::MAX) {
+                $message = 'A share can have at most ' . ShareRecipients::MAX . ' recipients';
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => $message,
+                    'data' => ['errors' => ['recipients' => [$message]]]
+                ], 422);
+            }
+            if ($request->boolean('recipients_only') && !$recipients) {
+                return response()->json([
+                    'status' => 'error',
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'Add at least one recipient to let only recipients download',
+                    'data' => ['errors' => ['recipients' => ['Add at least one recipient to let only recipients download']]]
+                ], 422);
+            }
+
             return $this->buildShare($request, $user, $expiryDate, null);
         }
 
@@ -284,6 +306,7 @@ class AppUploadsController extends Controller
             'status' => 'ready',
             'password' => $request->password ? Hash::make($request->password) : null,
             'download_limit' => $request->download_limit,
+            'require_email' => $invite === null && !$user->is_guest && $request->boolean('recipients_only'),
         ]);
 
         // Create a mapping from upload_id to file for path lookup (for non-bundle uploads)
@@ -451,14 +474,8 @@ class AppUploadsController extends Controller
             ]);
         }
 
-        // Process recipients if provided (normal share flow)
-        if ($request->has('recipients') && is_array($request->recipients)) {
-            foreach ($request->recipients as $recipient) {
-                if (is_array($recipient) && isset($recipient['name']) && isset($recipient['email'])) {
-                    $this->sendShareCreatedEmail($share, $recipient);
-                }
-            }
-        }
+        // Keep the recipients with the share and email each their link
+        ShareRecipients::addAndNotify($share, $user, ShareRecipients::parse($request->recipients));
 
         return response()->json([
             'status' => 'success',
@@ -507,6 +524,7 @@ class AppUploadsController extends Controller
             'created_at' => $share->created_at,
             'updated_at' => $share->updated_at,
             'password_protected' => $share->password ? true : false,
+            'recipients_only' => $share->isRecipientsOnly(),
         ];
     }
 

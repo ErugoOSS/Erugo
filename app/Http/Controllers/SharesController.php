@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\SendsShareFiles;
 use App\Support\SharePasswords;
+use App\Support\ShareRecipientAccess;
+use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -69,6 +71,19 @@ class SharesController extends Controller
       ], 404);
     }
 
+    // A share only its recipients can download says no more than a protected
+    // one until a recipient's token comes in the X-Share-Access header.
+    $holder = $this->recipientHolder($share);
+    if ($holder === null) {
+      return response()->json([
+        'status' => 'success',
+        'message' => 'Recipient verification required',
+        'data' => [
+          'share' => $this->formatShareLocked($share, false)
+        ]
+      ]);
+    }
+
     // Without the password, a protected share only says that it's protected.
     // Its name, files, message and sender stay hidden until the right password
     // comes in the X-Share-Password header.
@@ -105,27 +120,30 @@ class SharesController extends Controller
       'message' => 'Share found',
       'data' => [
 
-        'share' => $this->formatSharePublic($share)
+        'share' => $this->formatSharePublic($share, $holder)
 
       ]
     ]);
   }
 
-  private function formatShareLocked(Share $share)
+  /** $recipientVerified: false while a share only its recipients can download still waits for proof. */
+  private function formatShareLocked(Share $share, bool $recipientVerified = true)
   {
     return [
       'locked' => true,
-      'password_protected' => true,
+      'password_protected' => $share->password !== null,
+      'recipients_only' => $share->isRecipientsOnly(),
+      'recipient_verified' => $recipientVerified,
       'expires_at' => $share->expires_at,
     ];
   }
 
-  private function formatSharePublic(Share $share)
+  private function formatSharePublic(Share $share, string $holder = '')
   {
     $thumbnails = app(ThumbnailService::class);
     // A protected share's thumbnails load in <img> tags, which can't send
-    // the password header, so their URLs carry a short-lived token instead.
-    $thumbQuery = $share->password ? '?t=' . SharePasswords::thumbnailToken($share) : '';
+    // the password or access header, so their URLs carry a short-lived token instead.
+    $thumbQuery = $this->needsThumbnailToken($share) ? '?t=' . SharePasswords::thumbnailToken($share, $holder) : '';
 
     return [
       'id' => $share->id,
@@ -171,22 +189,7 @@ class SharesController extends Controller
    */
   private function canManageShare(Share $share, $user): bool
   {
-    // Admins can manage any share
-    if ($user->admin) {
-      return true;
-    }
-
-    // User is the owner of the share
-    if ($share->user_id == $user->id) {
-      return true;
-    }
-
-    // User created the invite that resulted in this share
-    if ($share->invite && $share->invite->user_id == $user->id) {
-      return true;
-    }
-
-    return false;
+    return $user->admin || $share->isOwnedBy($user);
   }
 
   private function checkShareAccess(Share $share)
@@ -214,6 +217,82 @@ class SharesController extends Controller
     return true;
   }
 
+  private function needsThumbnailToken(Share $share): bool
+  {
+    return $share->password !== null || $share->isRecipientsOnly();
+  }
+
+  /**
+   * A share only its recipients can download opens for a recipient's token,
+   * and for its owner (or whoever asked for it through a reverse share)
+   * signed in on this browser, who isn't on the list but must see it.
+   */
+  /** Who the request gets in as (ShareRecipientAccess::holder), or null when it doesn't. */
+  private function recipientHolder(Share $share): ?string
+  {
+    // The owner is recognised by the refresh cookie, the only credential a page load carries
+    return ShareRecipientAccess::holder($share, request(), fn () => AuthTokens::userFromRefreshToken(request()->cookie('refresh_token')));
+  }
+
+  /**
+   * Email a download code to an address, if it's one of the share's
+   * recipients. The answer is the same either way.
+   */
+  public function requestAccessCode(Request $request, $shareId)
+  {
+    $validator = Validator::make($request->all(), ['email' => ['required', 'email', 'max:255']]);
+    if ($validator->fails()) {
+      return response()->json(['status' => 'error', 'message' => 'Validation failed', 'data' => ['errors' => $validator->errors()]], 422);
+    }
+
+    $share = $this->openRecipientsOnlyShare($shareId);
+    if ($share) {
+      ShareRecipientAccess::sendCode($share, (string) $request->email);
+    }
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'If this address may download the files, a code is on its way.'
+    ]);
+  }
+
+  /** Swap a download code for an access token. */
+  public function verifyAccessCode(Request $request, $shareId)
+  {
+    $validator = Validator::make($request->all(), [
+      'email' => ['required', 'email', 'max:255'],
+      'code' => ['required', 'string', 'max:20'],
+    ]);
+    if ($validator->fails()) {
+      return response()->json(['status' => 'error', 'message' => 'Validation failed', 'data' => ['errors' => $validator->errors()]], 422);
+    }
+
+    $share = $this->openRecipientsOnlyShare($shareId);
+    $token = $share ? ShareRecipientAccess::checkCode($share, (string) $request->email, (string) $request->code) : null;
+    if (!$token) {
+      return response()->json(['status' => 'error', 'message' => 'Invalid or expired code'], 401);
+    }
+
+    return response()->json([
+      'status' => 'success',
+      'data' => [
+        'access' => $token,
+        'expires_in' => ShareRecipientAccess::ACCESS_SECONDS,
+      ]
+    ]);
+  }
+
+  /** The share, when it can still be downloaded and only by its recipients. */
+  private function openRecipientsOnlyShare($shareId): ?Share
+  {
+    $share = Share::where('long_id', $shareId)->first();
+    if (!$share || $share->isGone() || $share->isPastExpiry() || !$share->isRecipientsOnly()) {
+      return null;
+    }
+
+    return $share;
+  }
+
   public function download($shareId)
   {
 
@@ -224,6 +303,10 @@ class SharesController extends Controller
 
     if ($share->isGone()) {
       return redirect()->to('/shares/' . $shareId);
+    }
+
+    if ($this->recipientHolder($share) === null) {
+      return redirect()->to('/shares/' . $shareId . '?error=verification_required');
     }
 
     if ($share->password) {
@@ -305,7 +388,10 @@ class SharesController extends Controller
       return $notFound;
     }
 
-    if ($share->password && !SharePasswords::checkThumbnailToken($share, (string) request()->query('t', ''))) {
+    // The token names who the page was opened for, so a recipient who has
+    // been removed since loses the thumbnails too
+    $holder = $this->needsThumbnailToken($share) ? SharePasswords::checkThumbnailToken($share, (string) request()->query('t', '')) : '';
+    if ($holder === null || !ShareRecipientAccess::stillHolds($share, $holder)) {
       return $notFound;
     }
 
@@ -328,7 +414,7 @@ class SharesController extends Controller
 
     $response = $thumbnails->fileResponseWithCaching($thumbPath, 'image/webp');
     // Only the open, public ones may sit in shared caches.
-    if ($share->password || !$share->public) {
+    if ($this->needsThumbnailToken($share) || !$share->public) {
       $response->headers->set('Cache-Control', 'private, max-age=3600');
     }
 
@@ -344,6 +430,10 @@ class SharesController extends Controller
     $share = Share::where('long_id', $shareId)->with('files')->first();
     if (!$share || $share->isGone()) {
       return response()->json(['error' => 'Share not found'], 404);
+    }
+
+    if ($this->recipientHolder($share) === null) {
+      return response()->json(['error' => 'Recipient verification required'], 403);
     }
 
     if ($share->password) {
@@ -429,6 +519,7 @@ class SharesController extends Controller
           $formatted = $this->formatSharePrivate($share);
           // Flag shares that were created for the user (reverse shares) vs by the user
           $formatted->shared_with_me = $share->invite && $share->invite->user_id == $user->id && $share->user_id != $user->id;
+          $formatted->recipients_only = $share->isRecipientsOnly();
           return $formatted;
         })
       ]
@@ -1004,6 +1095,12 @@ class SharesController extends Controller
       return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
     }
 
+    // A clone belongs to whoever made it, so an admin cloning someone's
+    // recipients-only share would get its files. Only its owner may.
+    if ($share->isRecipientsOnly() && !$share->isOwnedBy($user)) {
+      return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+    }
+
     if ($share->isGone()) {
       return response()->json(['status' => 'error', 'message' => 'Cannot clone a deleted share'], 422);
     }
@@ -1040,6 +1137,12 @@ class SharesController extends Controller
       'download_limit' => $share->download_limit,
       'password'       => $share->password,
     ]);
+
+    // The clone keeps who may download it, like its password. Nobody is
+    // emailed: the clone's link goes out however its owner chooses.
+    foreach ($share->recipients as $recipient) {
+      $clone->recipients()->create(['email' => $recipient->email, 'name' => $recipient->name]);
+    }
 
     $cloneDir = storage_path('app/shares/' . $clonePath);
     if (!is_dir($cloneDir)) {

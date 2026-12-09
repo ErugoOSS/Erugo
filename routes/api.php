@@ -9,6 +9,7 @@ use App\Http\Middleware\AdminMiddleware as Admin;
 use App\Http\Middleware\NoUsersMiddleware as NoUsers;
 use App\Http\Middleware\EnsureLivesharesAvailable as LivesharesAvailable;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ShareRecipientsController;
 use App\Http\Controllers\SharesController;
 use App\Http\Controllers\BackgroundsController;
 use App\Services\SettingsService;
@@ -203,6 +204,12 @@ Route::group([], function ($router) {
 
         //clone a share (hard-links files, preserves storage_id)
         Route::post('/{id}/clone', [SharesController::class, 'cloneShare'])->name('shares.clone');
+
+        //who the share was sent to, and whether only they can download it (owner)
+        Route::get('/{id}/recipients', [ShareRecipientsController::class, 'index'])->whereNumber('id')->name('shares.recipients');
+        Route::post('/{id}/recipients', [ShareRecipientsController::class, 'store'])->whereNumber('id')->name('shares.recipients.add');
+        Route::delete('/{id}/recipients/{recipientId}', [ShareRecipientsController::class, 'destroy'])->whereNumber('id')->whereNumber('recipientId')->name('shares.recipients.remove');
+        Route::post('/{id}/recipients-only', [ShareRecipientsController::class, 'setRecipientsOnly'])->whereNumber('id')->name('shares.recipientsOnly');
     });
 
     //all shares [auth, admin]
@@ -268,6 +275,10 @@ Route::group([], function ($router) {
 
     //read shares [public]
     Route::get('/shares/{share}', [SharesController::class, 'read'])->name('shares.read')->middleware('throttle:share-lookup');
+
+    //prove a recipient's address for a share only its recipients can download [public]
+    Route::post('/shares/{share}/access/code', [SharesController::class, 'requestAccessCode'])->name('shares.requestAccessCode')->middleware(['throttle:share-lookup', 'throttle:share-access-code']);
+    Route::post('/shares/{share}/access/verify', [SharesController::class, 'verifyAccessCode'])->name('shares.verifyAccessCode')->middleware('throttle:share-lookup');
 
     //download shares [public]
     Route::match(['GET', 'POST'], '/shares/{share}/download', [SharesController::class, 'download'])->name('shares.download')->middleware('throttle:share-download');

@@ -8,9 +8,12 @@
 
 <p>{{ sender_name }} shared {{ share.file_count }} file{{ share.file_count == 1 ? '' : 's' }} with you.</p>
 <p>Click the button below to access your files.</p>
+{% if access_token %}
+<p><small>Only the people {{ sender_name }} sent this to can download the files. This link is personal: it works for your address.</small></p>
+{% endif %}
 {% endblock %}
 
-{% block action_url %}{{ settings.application_url }}/shares/{{ share.long_id }}{% endblock %}
+{% block action_url %}{{ settings.application_url }}/shares/{{ share.long_id }}{% if access_token %}?r={{ access_token }}{% endif %}{% endblock %}
 {% block action_text %}
 	Download Files
 {% endblock %}

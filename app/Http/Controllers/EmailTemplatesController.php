@@ -39,7 +39,7 @@ class EmailTemplatesController extends Controller
         'id' => $templateName,
         'content' => $this->getTemplateContent($template_file),
         'variables' => $this->extractVariables($this->getTemplateContent($template_file)),
-        'subject' => $this->getSubject($templateName . '.twig'),
+        'subject' => $this->getSubject($displayName . '.twig'),
         'requiredVariables' => $requiredVariables
       ];
     }
@@ -165,8 +165,10 @@ class EmailTemplatesController extends Controller
     $safeId = basename($template['id']);
     
     $template_file_path = storage_path('templates/emails/' . $safeId . '.twig');
+    // The subject belongs to the mail, not to a version of its template: the
+    // mailables read email_subject_<name>.twig without the V2 suffix.
     Setting::updateOrCreate(
-      ['key' => 'email_subject_' . $safeId . '.twig'],
+      ['key' => 'email_subject_' . preg_replace('/V\d+$/', '', $safeId) . '.twig'],
       ['value' => $template['subject'], 'group' => 'system.emails.subjects']
     );
     if (!file_exists(dirname($template_file_path))) {

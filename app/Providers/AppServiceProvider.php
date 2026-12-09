@@ -142,6 +142,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by('ip:'.$request->ip());
         });
 
+        // Download codes for shares only their recipients can download. Each
+        // address also gets at most a few codes an hour (ShareRecipientAccess).
+        RateLimiter::for('share-access-code', function (Request $request) {
+            return Limit::perHour(20)->by('ip:'.$request->ip());
+        });
+
         // Downloads also show whether a share exists. Higher, because a
         // multi-file share can be downloaded one file at a time.
         RateLimiter::for('share-download', function (Request $request) {

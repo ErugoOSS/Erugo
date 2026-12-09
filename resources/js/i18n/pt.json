@@ -1110,14 +1110,30 @@
       "reverse_share": "Partilhada consigo",
       "and_more": "e mais {count}",
       "no_matches": "Nenhuma partilha corresponde à pesquisa.",
-      "count": "{count, plural, one {# partilha} other {# partilhas}}"
+      "count": "{count, plural, one {# partilha} other {# partilhas}}",
+      "recipients": "Destinatários",
+      "recipients_only": "Só destinatários"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "recipients": {
+      "title": "Destinatários",
+      "close": "Fechar",
+      "only": "Só os destinatários podem transferir",
+      "only_hint": "Qualquer outra pessoa que abra a ligação tem de confirmar um endereço abaixo com um código enviado para esse endereço.",
+      "remove": "Remover destinatário",
+      "remove_last": "Desative «Só os destinatários podem transferir» antes de remover o último destinatário",
+      "none": "Ainda sem destinatários.",
+      "email": "Endereço de email",
+      "name": "Nome (opcional)",
+      "add": "Adicionar",
+      "add_hint": "Os novos destinatários recebem um email com a sua ligação pessoal.",
+      "added": "Destinatário adicionado e avisado por email"
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",
@@ -1178,6 +1194,22 @@
     "passwordProtected": "Protegido por palavra-passe",
     "status": {
       "pendingDeletion": "Pending Deletion"
+    },
+    "recipients": {
+      "title": "Só para os destinatários",
+      "explain": "Estes ficheiros só podem ser transferidos pelas pessoas a quem foram enviados. Introduza o seu endereço de email e enviamos-lhe um código.",
+      "email": "O seu endereço de email",
+      "send_code": "Enviar código",
+      "code_sent": "Se {email} puder transferir estes ficheiros, o código está a caminho. Expira em 15 minutos.",
+      "code": "Código de 6 dígitos",
+      "continue": "Continuar",
+      "resend": "Enviar novo código",
+      "other_address": "Usar outro endereço",
+      "email_required": "Introduza o seu endereço de email.",
+      "code_required": "Introduza o código do email.",
+      "invalid_code": "O código está errado ou expirou.",
+      "send_failed": "Não foi possível enviar o código. Tente novamente mais tarde.",
+      "verification_required": "Confirme primeiro o seu endereço de email."
     }
   },
   "total_size": "Tamanho Total",
@@ -1225,7 +1257,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "restantes",
-    "upload_mode_swapped": "Modo de carregamento alterado para {value}"
+    "upload_mode_swapped": "Modo de carregamento alterado para {value}",
+    "recipients_only": "Só os destinatários podem transferir",
+    "recipients_only_hint": "Cada destinatário recebe uma ligação pessoal. Qualquer outra pessoa que abra a ligação tem de confirmar um endereço da lista com um código enviado para esse endereço."
   },
   "uploading": {
     "files": "{value, plural, one {Transferindo # ficheiro} other {Transferindo # ficheiros} }"

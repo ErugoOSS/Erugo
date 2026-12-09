@@ -55,6 +55,24 @@ class Share extends Model
     return $this->hasMany(File::class);
   }
 
+  public function recipients()
+  {
+    return $this->hasMany(ShareRecipient::class);
+  }
+
+  /** Only the recipients can download it, once they've proved their address. */
+  public function isRecipientsOnly(): bool
+  {
+    return (bool) $this->require_email;
+  }
+
+  /** The user made the share, or asked for it through a reverse share. Admins don't count. */
+  public function isOwnedBy(?User $user): bool
+  {
+    return $user !== null
+      && ($this->user_id == $user->id || ($this->invite && $this->invite->user_id == $user->id));
+  }
+
   public function getFileCountAttribute()
   {
     // Lists load the files up front, so count those rather than asking the

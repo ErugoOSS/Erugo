@@ -45,6 +45,7 @@ class EmailTemplateSandbox implements SourcePolicyInterface
             'id', 'message', 'recipient_name', 'recipient_email', 'expires_at', 'user',
         ],
         \App\Models\LiveshareInvite::class => ['id', 'email', 'role', 'expires_at'],
+        \App\Models\ShareRecipient::class => ['email', 'name'],
     ];
 
     /**
