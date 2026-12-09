@@ -121,7 +121,6 @@ class SecretSettingsTest extends TestCase
     {
         $token = $this->adminToken();
 
-        // Changing the password moves the old one into previous_value.
         $this->withToken($token)->putJson('/api/settings', [
             'settings' => [['key' => 'smtp_password', 'value' => 'new-password']],
         ])->assertOk();
@@ -131,6 +130,37 @@ class SecretSettingsTest extends TestCase
         $this->assertStringNotContainsString(self::SMTP_PASSWORD, $response->getContent());
         $this->assertStringNotContainsString('new-password', $response->getContent());
         $this->assertArrayNotHasKey('previous_value', $response->json('data.settings.0'));
+    }
+
+    public function test_a_replaced_password_is_not_kept(): void
+    {
+        $token = $this->adminToken();
+
+        $this->withToken($token)->putJson('/api/settings', [
+            'settings' => [['key' => 'smtp_password', 'value' => 'new-password']],
+        ])->assertOk();
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+
+        $this->withToken($token)->putJson('/api/settings', [
+            'settings' => [['key' => 'smtp_password', 'value' => '', 'clear' => true]],
+        ])->assertOk();
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+
+        $this->withToken($token)->putJson('/api/app/v1/settings/smtp', ['smtp_password' => 'from-the-app'])->assertOk();
+        $this->assertSame('from-the-app', $this->smtpPassword());
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+    }
+
+    public function test_migration_forgets_previous_passwords(): void
+    {
+        Setting::where('key', 'smtp_password')->update(['previous_value' => 'old-password']);
+        Setting::where('key', 'smtp_host')->update(['previous_value' => 'old.example.com']);
+
+        $migration = require database_path('migrations/2026_12_09_200000_forget_previous_secret_values.php');
+        $migration->up();
+
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+        $this->assertSame('old.example.com', Setting::where('key', 'smtp_host')->value('previous_value'));
     }
 
     public function test_saving_with_empty_password_keeps_the_stored_one(): void

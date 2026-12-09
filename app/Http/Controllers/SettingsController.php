@@ -11,6 +11,7 @@ use App\Settings\SettingAccess;
 use App\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -49,10 +50,12 @@ class SettingsController extends Controller
 
         $changes = [];
         $smtpPasswordGiven = false;
+        // Checked against the values as they will be saved, so the checks
+        // and the save below can't disagree about what was sent.
         foreach ($request->settings as $settingData) {
-            $changes[$settingData['key']] = $settingData['value'] ?? null;
+            $changes[$settingData['key']] = self::submittedValue($settingData);
             if ($settingData['key'] === 'smtp_password'
-                && (!empty($settingData['clear']) || (string) ($settingData['value'] ?? '') !== '')) {
+                && (!empty($settingData['clear']) || (string) self::submittedValue($settingData) !== '')) {
                 $smtpPasswordGiven = true;
             }
         }
@@ -84,6 +87,11 @@ class SettingsController extends Controller
             ], 422);
         }
 
+        // All or nothing: if one entry fails (a password too long for the
+        // column, say), the others mustn't be saved without it. Otherwise a
+        // new mail server could go in with the stored password still in place.
+        DB::beginTransaction();
+
         foreach ($request->settings as $settingData) {
             try {
                 $setting = Setting::where('key', $settingData['key'])->first();
@@ -100,12 +108,7 @@ class SettingsController extends Controller
                     continue;
                 }
 
-                // Older versions of the settings screen sent empty values as
-                // the text "null". A browser tab still running that code can
-                // keep doing so, so store it as a real null.
-                if ($value === 'null') {
-                    $value = null;
-                }
+                $value = self::submittedValue($settingData);
 
                 // The UI never receives secret values, so an empty one means
                 // "leave it as it is". Clearing a secret has to be asked for.
@@ -118,7 +121,8 @@ class SettingsController extends Controller
                 }
 
                 $setting->key = $settingData['key'];
-                $setting->previous_value = $setting->value;
+                // An old password has no use once it's replaced.
+                $setting->previous_value = SettingAccess::isSecret($setting->key) ? null : $setting->value;
                 $setting->value = $value;
                 $setting->save();
 
@@ -132,12 +136,14 @@ class SettingsController extends Controller
         }
 
         if (!empty($errors)) {
+            DB::rollBack();
             return response()->json([
                 'status' => 'error',
                 'message' => 'Some settings could not be saved',
                 'errors' => $errors,
             ], 422);
         }
+        DB::commit();
 
         // If application_url was saved, keep the CORS origin in sync unless the
         // operator has intentionally set it to a different value.
@@ -164,6 +170,18 @@ class SettingsController extends Controller
                 'settings' => SettingAccess::forResponse($savedSettings),
             ]
         ]);
+    }
+
+    /**
+     * The value a settings entry asks to store. Older versions of the
+     * settings screen sent empty values as the text "null", and a browser tab
+     * still running that code can keep doing so, so that means a real null.
+     */
+    private static function submittedValue(array $settingData): ?string
+    {
+        $value = $settingData['value'] ?? null;
+
+        return $value === 'null' ? null : $value;
     }
 
     /**

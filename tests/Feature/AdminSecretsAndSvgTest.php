@@ -65,6 +65,38 @@ class AdminSecretsAndSvgTest extends TestCase
         $this->assertSame('smtp.example.com', $this->storedSmtpHost());
     }
 
+    public function test_web_smtp_host_change_needs_the_password_when_it_is_sent_as_null_text(): void
+    {
+        // Older settings screens sent empty values as the text "null", which
+        // is saved as "no change". It mustn't count as a typed password.
+        $this->putJson('/api/settings', ['settings' => [
+            ['key' => 'smtp_host', 'value' => 'attacker.example'],
+            ['key' => 'smtp_password', 'value' => 'null'],
+        ]], $this->auth())->assertStatus(422);
+
+        $this->assertSame('smtp.example.com', $this->storedSmtpHost());
+        $this->assertSame(self::SMTP_PASSWORD, Setting::where('key', 'smtp_password')->value('value'));
+    }
+
+    public function test_web_smtp_host_is_not_saved_when_the_new_password_fails_to_save(): void
+    {
+        // MySQL and Postgres refuse a value longer than the column. SQLite
+        // doesn't, so make the password save fail here by hand.
+        Setting::saving(function (Setting $setting) {
+            if ($setting->key === 'smtp_password') {
+                throw new \RuntimeException('Data too long');
+            }
+        });
+
+        $this->putJson('/api/settings', ['settings' => [
+            ['key' => 'smtp_host', 'value' => 'attacker.example'],
+            ['key' => 'smtp_password', 'value' => str_repeat('A', 300)],
+        ]], $this->auth())->assertStatus(422);
+
+        $this->assertSame('smtp.example.com', $this->storedSmtpHost());
+        $this->assertSame(self::SMTP_PASSWORD, Setting::where('key', 'smtp_password')->value('value'));
+    }
+
     public function test_web_smtp_host_change_with_the_password_is_saved(): void
     {
         $this->putJson('/api/settings', ['settings' => [
