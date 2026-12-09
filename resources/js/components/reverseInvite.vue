@@ -7,6 +7,7 @@ import { useToast } from 'vue-toastification'
 import { useBusy } from '../composables/useBusy'
 import BusyButton from './busyButton.vue'
 import SlideUpSheet from './SlideUpSheet.vue'
+import { emitter } from '../store'
 
 const { t } = useTranslate()
 const toast = useToast()
@@ -22,6 +23,7 @@ const sendReverseInvite = () => run(async () => {
     open.value = false
     invite.value = emptyInvite()
     toast.success(t.value('reverse_invite_send.success'))
+    emitter.emit('reverseShareInviteSent')
   } catch {
     toast.error(t.value('reverse_invite_send.error'))
   }

@@ -3,6 +3,7 @@ import mitt from 'mitt'
 import { domData } from './domData'
 const emitter = mitt()
 const livesharesAvailable = domData().liveshares_available === true
+const reverseSharesAvailable = domData().allow_reverse_shares === true
 // The server found a valid sign-in cookie, so the first refresh will most
 // likely succeed. Until it answers, show a loading state, not the login form.
 const sessionHint = domData().session_hint === true
@@ -84,6 +85,11 @@ const store = reactive({
   // false unless the server was started with ERUGO_LIVESHARES=true
   livesharesAvailable() {
     return livesharesAvailable
+  },
+
+  // the "Allow reverse shares" setting, as it was when the page loaded
+  reverseSharesAvailable() {
+    return reverseSharesAvailable
   },
 
   setMultiple(data) {

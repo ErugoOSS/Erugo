@@ -997,6 +997,9 @@
       },
       "users": {
         "add": "Adicionar utilizador"
+      },
+      "myReverseShares": {
+        "create": "Pedir ficheiros"
       }
     },
     "close": "Fechar",
@@ -1019,7 +1022,8 @@
       "myShares": "Gira as ligações, as datas de expiração e os limites de transferências.",
       "stats": "Resumo do seu sistema Erugo.",
       "system": "Configure o funcionamento da sua instância do Erugo.",
-      "users": "Gira contas, funções e permissões de início de sessão."
+      "users": "Gira contas, funções e permissões de início de sessão.",
+      "myReverseShares": "A quem pediu ficheiros e o que já chegou."
     },
     "emailTemplates": {
       "accountCreated": "Conta criada",
@@ -1594,6 +1598,7 @@
       "system": "Definições do sistema",
       "users": "Utilizadores",
       "users.edit": "Editar {name}",
+      "myReverseShares": "Pedidos de ficheiros",
       "two_factor": "Autenticação de dois fatores",
       "api_tokens": "Tokens de API"
     },
@@ -1774,6 +1779,29 @@
     "sections_label": "Secções",
     "loading_content": "A carregar…",
     "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "reverseShares": {
+      "search": "Procurar pedidos…",
+      "filter_status": "Estado",
+      "status_all": "Todos os estados",
+      "status_open": "Pendente",
+      "status_opened": "Link aberto",
+      "status_completed": "Ficheiros recebidos",
+      "status_expired": "Expirado",
+      "status_revoked": "Retirado",
+      "recipient": "Pedido a",
+      "status": "Estado",
+      "sent": "Enviado",
+      "received": "Recebido",
+      "withdrawn_on": "Retirado",
+      "revoke": "Retirar",
+      "confirm_revoke": "Retirar o pedido enviado a {name}? O link deixa de funcionar.",
+      "revoked": "Pedido retirado",
+      "revoke_failed": "Não foi possível retirar o pedido",
+      "no_matches": "Nenhum pedido corresponde à pesquisa.",
+      "empty": "Ainda não pediu ficheiros a ninguém.",
+      "latest": "Os últimos {shown} de {total} pedidos.",
+      "count": "{count, plural, one {# pedido} other {# pedidos}}"
+    },
     "two_factor": {
       "description": "Peça um segundo passo ao iniciar sessão para impedir o acesso à sua conta mesmo que alguém descubra a sua palavra-passe. Utilize uma aplicação de autenticação, uma chave de acesso ou ambas.",
       "app_note": "Se iniciar sessão através de um fornecedor externo, este faz as suas próprias verificações e o segundo passo não é pedido. A aplicação móvel aceita códigos de uma aplicação de autenticação e códigos de recuperação, mas ainda não aceita chaves de acesso.",
