@@ -75,6 +75,21 @@ const fitShareDescription = () => {
   field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
 }
 watch(shareDescription, () => nextTick(fitShareDescription))
+// A new width wraps the text differently (window resize, phone rotation); a new height is our own doing
+let shareDescriptionWidth = 0
+const shareDescriptionResize =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === shareDescriptionWidth) return
+        shareDescriptionWidth = entry.contentRect.width
+        fitShareDescription()
+      })
+watch(shareDescriptionField, (field, previous) => {
+  if (previous) shareDescriptionResize?.unobserve(previous)
+  if (field) shareDescriptionResize?.observe(field)
+})
+onBeforeUnmount(() => shareDescriptionResize?.disconnect())
 const isPaused = ref(false)
 const pauseLabel = computed(() => isPaused.value
   ? t.value('uploader.resume', 'Resume upload')
