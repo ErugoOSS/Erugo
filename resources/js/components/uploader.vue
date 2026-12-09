@@ -43,6 +43,15 @@ const uploadedBytes = ref(0)
 const totalBytes = ref(0)
 const shareName = ref('')
 const shareDescription = ref('')
+// The message field starts at one line and grows with the text, up to its CSS max-height (#300)
+const shareDescriptionField = ref(null)
+const fitShareDescription = () => {
+  const field = shareDescriptionField.value
+  if (!field) return
+  field.style.height = 'auto'
+  field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+}
+watch(shareDescription, () => nextTick(fitShareDescription))
 const isPaused = ref(false)
 const currentFileName = ref('')
 const currentFileIndex = ref(0)
@@ -979,12 +988,13 @@ const filesByDirectory = computed(() => {
 
     <div class="input-container mt-0 mb-0">
       <textarea
+        ref="shareDescriptionField"
         v-model="shareDescription"
         :placeholder="$t('Message to share recipients (optional)')"
         required
         :class="{ error: errors.shareDescription }"
         rows="1"
-        class="mt-0 mb-0"
+        class="mt-0 mb-0 share-message"
         v-if="!store.isGuest()"
       />
       <div class="error-message" v-if="errors.shareDescription">
