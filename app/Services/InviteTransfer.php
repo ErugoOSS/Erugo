@@ -21,7 +21,9 @@ class InviteTransfer
     public static function toUser(User $user): void
     {
         try {
-            foreach (ReverseShareInvite::where('recipient_email', $user->email)->get() as $invite) {
+            // A withdrawn invite stays withdrawn: it doesn't follow the address.
+            $invites = ReverseShareInvite::where('recipient_email', $user->email)->whereNull('revoked_at')->get();
+            foreach ($invites as $invite) {
                 $guest = $invite->guestUser;
 
                 // Point the invite at the real account first. The invite's

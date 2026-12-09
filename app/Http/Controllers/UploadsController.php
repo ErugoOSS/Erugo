@@ -416,6 +416,7 @@ class UploadsController extends Controller
     $activeInvite = ReverseShareInvite::where('guest_user_id', $user->id)
       ->where('recipient_email', $user->email)
       ->whereNotNull('used_at')
+      ->whereNull('revoked_at')
       ->whereNull('completed_at')
       ->first();
 

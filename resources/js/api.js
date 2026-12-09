@@ -619,6 +619,26 @@ export const sendReverseShareInvite = async (email, name, message) => {
   return data
 }
 
+export const getReverseShareInvites = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/reverse-shares`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const revokeReverseShareInvite = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/reverse-shares/${id}`, {
+    method: 'DELETE',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  return (await jsonOrThrow(response)).data.invite
+}
+
 export const acceptReverseShareInvite = async (token) => {
   const response = await fetch(`${apiUrl}/api/reverse-shares/accept`, {
     method: 'POST',

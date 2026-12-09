@@ -578,6 +578,9 @@
       },
       "users": {
         "add": "Adicionar Utilizador"
+      },
+      "myReverseShares": {
+        "create": "Pedir ficheiros"
       }
     },
     "close": "Fechar",
@@ -595,7 +598,8 @@
       "myShares": "Gerir as suas Partilhas",
       "stats": "O seu sistema Erugo em resumo",
       "system": "Gerir o comportamento da Erugo.",
-      "users": "Gerir os seus utilizadores."
+      "users": "Gerir os seus utilizadores.",
+      "myReverseShares": "A quem pediu ficheiros e o que já chegou."
     },
     "emailTemplates": {
       "accountCreated": "Conta criada",
@@ -999,7 +1003,8 @@
       "stats": "Estatísticas do sistema",
       "system": "Definições de Sistema",
       "users": "Utilizadores",
-      "users.edit": "Editar {name}"
+      "users.edit": "Editar {name}",
+      "myReverseShares": "Pedidos de ficheiros"
     },
     "users": {
       "account": "Tipo de Conta",
@@ -1117,7 +1122,30 @@
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "reverseShares": {
+      "search": "Procurar pedidos…",
+      "filter_status": "Estado",
+      "status_all": "Todos os estados",
+      "status_open": "Pendente",
+      "status_opened": "Link aberto",
+      "status_completed": "Ficheiros recebidos",
+      "status_expired": "Expirado",
+      "status_revoked": "Retirado",
+      "recipient": "Pedido a",
+      "status": "Estado",
+      "sent": "Enviado",
+      "received": "Recebido",
+      "withdrawn_on": "Retirado",
+      "revoke": "Retirar",
+      "confirm_revoke": "Retirar o pedido enviado a {name}? O link deixa de funcionar.",
+      "revoked": "Pedido retirado",
+      "revoke_failed": "Não foi possível retirar o pedido",
+      "no_matches": "Nenhum pedido corresponde à pesquisa.",
+      "empty": "Ainda não pediu ficheiros a ninguém.",
+      "latest": "Os últimos {shown} de {total} pedidos.",
+      "count": "{count, plural, one {# pedido} other {# pedidos}}"
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",

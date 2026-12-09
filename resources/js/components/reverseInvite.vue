@@ -4,6 +4,7 @@ import { useTranslate } from '@tolgee/vue'
 import { MessageCircleMore, UserRoundCheck, CircleX } from 'lucide-vue-next'
 import { sendReverseShareInvite } from '../api'
 import { useToast } from 'vue-toastification'
+import { emitter } from '../store'
 const { t } = useTranslate()
 const toast = useToast()
 const reverseInviteActive = ref(false)
@@ -25,6 +26,7 @@ const sendReverseInvite = async () => {
     await sendReverseShareInvite(invite.value.email, invite.value.name, invite.value.message)
     reverseInviteActive.value = false
     toast.success(t.value('reverse_invite_send.success'))
+    emitter.emit('reverseShareInviteSent')
   } catch (error) {
     console.error(error)
     toast.error(t.value('reverse_invite_send.error'))

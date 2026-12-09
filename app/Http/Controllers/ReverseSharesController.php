@@ -17,6 +17,8 @@ use App\Models\Setting;
 
 class ReverseSharesController extends Controller
 {
+    private const LIST_LIMIT = 200;
+
     public function createInvite(Request $request)
     {
         // Guests (people sent an invite) and restricted accounts can't send
@@ -121,5 +123,108 @@ class ReverseSharesController extends Controller
                 'invite' => $invite
             ]
         ]);
+    }
+
+    /**
+     * The invites the signed-in user sent, newest first, with where each one
+     * stands and the share it produced. Shows the 200 latest.
+     */
+    public function index()
+    {
+        $user = Auth::user();
+        if (!$user || $user->is_guest) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized'
+            ], 401);
+        }
+
+        $query = ReverseShareInvite::where('user_id', $user->id);
+        $invites = (clone $query)
+            // Count the files in the same query: Share::file_count would ask once per row.
+            ->with(['share' => fn ($q) => $q->select('id', 'invite_id', 'long_id', 'name', 'size')->withCount('files')])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(self::LIST_LIMIT)
+            ->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'total' => $invites->count() < self::LIST_LIMIT ? $invites->count() : $query->count(),
+                'invites' => $invites->map(fn (ReverseShareInvite $invite) => $this->formatInvite($invite)),
+            ]
+        ]);
+    }
+
+    /**
+     * Withdraw an invite the signed-in user sent. Once files have arrived there
+     * is nothing to withdraw: the share is managed like any other.
+     */
+    public function revoke($inviteId)
+    {
+        $user = Auth::user();
+        if (!$user || $user->is_guest) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized'
+            ], 401);
+        }
+
+        $invite = ReverseShareInvite::where('id', $inviteId)->where('user_id', $user->id)->first();
+        if (!$invite) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invite not found'
+            ], 404);
+        }
+
+        if ($invite->isFinished()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Files have already been uploaded for this invite'
+            ], 409);
+        }
+
+        if (!$invite->isRevoked() && !$invite->revoke()) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Files are being uploaded for this invite right now'
+            ], 409);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Invite revoked',
+            'data' => [
+                // Files would have stopped the revoke above, so there is no share.
+                'invite' => $this->formatInvite($invite->setRelation('share', null))
+            ]
+        ]);
+    }
+
+    private function formatInvite(ReverseShareInvite $invite): array
+    {
+        $share = $invite->share;
+
+        return [
+            'id' => $invite->id,
+            'recipient_name' => $invite->recipient_name,
+            'recipient_email' => $invite->recipient_email,
+            'message' => $invite->message,
+            'created_at' => $invite->created_at,
+            'expires_at' => $invite->expires_at,
+            'used_at' => $invite->used_at,
+            'completed_at' => $invite->completed_at,
+            'revoked_at' => $invite->revoked_at,
+            'status' => $invite->status(),
+            'share' => $share ? [
+                'id' => $share->id,
+                'long_id' => $share->long_id,
+                'name' => $share->name,
+                'file_count' => $share->files_count ?? $share->file_count,
+                'size' => $share->size,
+            ] : null,
+        ];
     }
 }
