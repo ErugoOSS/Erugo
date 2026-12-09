@@ -180,6 +180,9 @@ Route::group([], function ($router) {
         //extend a share
         Route::post('/{id}/extend', [SharesController::class, 'extend'])->name('shares.extend');
 
+        //who downloaded a share, when and which files
+        Route::get('/{id}/downloads', [SharesController::class, 'downloads'])->name('shares.downloads');
+
         //set download limit
         Route::post('/{id}/set-download-limit', [SharesController::class, 'setDownloadLimit'])->name('shares.setDownloadLimit');
 

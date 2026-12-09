@@ -1270,6 +1270,20 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "shareDownloads": {
+      "menu": "Downloadgeschiedenis",
+      "title": "Downloads",
+      "loading": "Laden…",
+      "empty": "Niemand heeft deze share al gedownload.",
+      "when": "Wanneer",
+      "from": "Van",
+      "files": "Bestanden",
+      "all_files": "{count, plural, one {Het bestand} other {Alle {count} bestanden}}",
+      "and_more": "en nog {count}",
+      "latest": "De laatste {shown} van {total} downloads.",
+      "close": "Sluiten",
+      "error_loading": "De downloadgeschiedenis kon niet worden geladen"
     }
   },
   "setup": {

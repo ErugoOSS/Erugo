@@ -70,6 +70,7 @@ trait SendsShareFiles
             if (!$download) {
                 return 'limit';
             }
+            $download->recordFiles($share, $files);
             $etag = DownloadResume::etag($share, $plan['key'], $download->id);
         }
 

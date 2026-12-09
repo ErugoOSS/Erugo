@@ -1270,6 +1270,20 @@
       "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
       "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
       "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
+    },
+    "shareDownloads": {
+      "menu": "Historique des téléchargements",
+      "title": "Téléchargements",
+      "loading": "Chargement…",
+      "empty": "Personne n’a encore téléchargé ce partage.",
+      "when": "Date",
+      "from": "Depuis",
+      "files": "Fichiers",
+      "all_files": "{count, plural, one {Le fichier} other {Les {count} fichiers}}",
+      "and_more": "et {count} de plus",
+      "latest": "Les {shown} derniers téléchargements sur {total}.",
+      "close": "Fermer",
+      "error_loading": "Impossible de charger l’historique des téléchargements"
     }
   },
   "setup": {

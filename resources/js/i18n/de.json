@@ -1270,6 +1270,20 @@
       "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
       "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
       "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
+    },
+    "shareDownloads": {
+      "menu": "Download-Verlauf",
+      "title": "Downloads",
+      "loading": "Wird geladen…",
+      "empty": "Niemand hat diese Freigabe bisher heruntergeladen.",
+      "when": "Wann",
+      "from": "Von",
+      "files": "Dateien",
+      "all_files": "{count, plural, one {Die Datei} other {Alle {count} Dateien}}",
+      "and_more": "und {count} weitere",
+      "latest": "Die letzten {shown} von {total} Downloads.",
+      "close": "Schließen",
+      "error_loading": "Der Download-Verlauf konnte nicht geladen werden"
     }
   },
   "setup": {

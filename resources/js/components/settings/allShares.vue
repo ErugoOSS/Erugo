@@ -25,13 +25,15 @@ import {
   OctagonX,
   Folder,
   Link2,
-  Search
+  Search,
+  History
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
 import HelpTip from '../helpTip.vue'
 import ExtendShareModal from '../ExtendShareModal.vue'
 import RowMenu from './RowMenu.vue'
+import ShareDownloadsModal from '../ShareDownloadsModal.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 
@@ -48,6 +50,7 @@ const users = ref([])
 const showDeletedShares = ref(false)
 const selectedUserId = ref(null)
 const extendModalShare = ref(null)
+const downloadsModalShare = ref(null)
 const search = ref('')
 const statusFilter = ref('all')
 
@@ -154,6 +157,12 @@ const rowMenuItems = (share) => [
     icon: HardDriveDownload,
     disabled: !enableDownloadButton(share),
     action: () => downloadShare(share)
+  },
+  {
+    key: 'downloads',
+    label: t.value('settings.shareDownloads.menu'),
+    icon: History,
+    action: () => (downloadsModalShare.value = share)
   },
   {
     key: 'expire',
@@ -334,6 +343,7 @@ defineExpose({
 
 <template>
   <div class="all-shares">
+    <ShareDownloadsModal v-if="downloadsModalShare" :share="downloadsModalShare" @close="downloadsModalShare = null" />
     <ExtendShareModal
       v-if="extendModalShare"
       :share="extendModalShare"

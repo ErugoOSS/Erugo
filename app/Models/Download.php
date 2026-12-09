@@ -11,7 +11,34 @@ class Download extends Model
         'user_id',
         'ip_address',
         'user_agent',
+        'file_count',
+        'files',
     ];
+
+    protected $casts = [
+        'files' => 'array',
+    ];
+
+    /** Names kept for a download of some of a share's files; file_count has the real number. */
+    public const MAX_FILE_NAMES = 200;
+
+    /**
+     * Note which files this download sent. A download of every file keeps no
+     * names.
+     *
+     * @param \Illuminate\Support\Collection<int, File> $files
+     */
+    public function recordFiles(Share $share, \Illuminate\Support\Collection $files): void
+    {
+        $everyFile = $files->count() >= $share->files->count();
+
+        $this->forceFill([
+            'file_count' => $files->count(),
+            'files' => $everyFile
+                ? null
+                : $files->map(fn (File $file) => ($file->full_path ? trim($file->full_path, '/') . '/' : '') . $file->display_name)->take(self::MAX_FILE_NAMES)->values()->all(),
+        ])->save();
+    }
     
     public function share()
     {
