@@ -53,6 +53,13 @@
     border: none;
     border-bottom: 1px solid color-mix(in srgb, var(--panel-text-color), transparent 93%);
   }
+
+  // Grows with its text (uploader.vue), then scrolls
+  textarea.share-message {
+    box-sizing: border-box;
+    max-height: 12em;
+    overflow-y: auto;
+  }
 }
 
 .upload-basket {

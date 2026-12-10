@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import {
   CircleSlash2,
   FilePlus,
@@ -43,6 +43,30 @@ const uploadedBytes = ref(0)
 const totalBytes = ref(0)
 const shareName = ref('')
 const shareDescription = ref('')
+// The message field starts at one line and grows with the text, up to its CSS max-height (#300)
+const shareDescriptionField = ref(null)
+const fitShareDescription = () => {
+  const field = shareDescriptionField.value
+  if (!field) return
+  field.style.height = 'auto'
+  field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+}
+watch(shareDescription, () => nextTick(fitShareDescription))
+// A new width wraps the text differently (window resize, phone rotation); a new height is our own doing
+let shareDescriptionWidth = 0
+const shareDescriptionResize =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === shareDescriptionWidth) return
+        shareDescriptionWidth = entry.contentRect.width
+        fitShareDescription()
+      })
+watch(shareDescriptionField, (field, previous) => {
+  if (previous) shareDescriptionResize?.unobserve(previous)
+  if (field) shareDescriptionResize?.observe(field)
+})
+onBeforeUnmount(() => shareDescriptionResize?.disconnect())
 const isPaused = ref(false)
 const currentFileName = ref('')
 const currentFileIndex = ref(0)
@@ -979,12 +1003,13 @@ const filesByDirectory = computed(() => {
 
     <div class="input-container mt-0 mb-0">
       <textarea
+        ref="shareDescriptionField"
         v-model="shareDescription"
         :placeholder="$t('Message to share recipients (optional)')"
         required
         :class="{ error: errors.shareDescription }"
         rows="1"
-        class="mt-0 mb-0"
+        class="mt-0 mb-0 share-message"
         v-if="!store.isGuest()"
       />
       <div class="error-message" v-if="errors.shareDescription">
