@@ -13,6 +13,7 @@ use App\Jobs\RecalculatePhysicalStorage;
 use App\Mail\shareCreatedMail;
 use App\Jobs\sendEmail;
 use App\Utils\PathGuard;
+use App\Utils\UploadedFiles;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -249,7 +250,7 @@ class AppUploadsController extends Controller
         }
 
         $fileIds = array_filter($fileIds);
-        $files = File::whereIn('id', $fileIds)->get();
+        $files = UploadedFiles::dropMacMetadata(File::whereIn('id', $fileIds)->orderBy('id')->get());
 
         if ($files->count() === 0) {
             return response()->json([
@@ -349,7 +350,11 @@ class AppUploadsController extends Controller
                 continue;
             }
 
-            $sanitizedFilename = $file->name;
+            // Two uploads can end up with the same name after sanitising (e.g.
+            // "a?.txt" and "a_.txt"), so give the later one a free name instead
+            // of overwriting.
+            $sanitizedFilename = UploadedFiles::freeFilename($destPath, $file->name);
+            $file->name = $sanitizedFilename;
             $destFile = $destPath . '/' . $sanitizedFilename;
 
             if (file_exists($sourcePath)) {

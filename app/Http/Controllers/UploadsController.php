@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use App\Jobs\ComputeFileChecksums;
 use App\Jobs\RecalculatePhysicalStorage;
 use App\Utils\PathGuard;
+use App\Utils\UploadedFiles;
 use App\Mail\shareCreatedMail;
 use App\Jobs\sendEmail;
 use App\Models\Setting;
@@ -222,7 +223,7 @@ class UploadsController extends Controller
     }
 
     $fileIds = array_filter($fileIds);
-    $files = File::whereIn('id', $fileIds)->get();
+    $files = UploadedFiles::dropMacMetadata(File::whereIn('id', $fileIds)->orderBy('id')->get());
 
     if ($files->count() === 0) {
       return response()->json([
@@ -338,8 +339,11 @@ class UploadsController extends Controller
         continue;
       }
       
-      // Use sanitized filename from database for file operations
-      $sanitizedFilename = $file->name;
+      // Use sanitized filename from database for file operations. Two uploads
+      // can end up with the same name after sanitising (e.g. "a?.txt" and
+      // "a_.txt"), so give the later one a free name instead of overwriting.
+      $sanitizedFilename = UploadedFiles::freeFilename($destPath, $file->name);
+      $file->name = $sanitizedFilename;
       $destFile = $destPath . '/' . $sanitizedFilename;
       
       // Move file to share directory
@@ -503,6 +507,7 @@ class UploadsController extends Controller
     }
 
     [$files, $isBundleUpload] = $this->filesFromSessions($sessions);
+    $files = UploadedFiles::dropMacMetadata($files);
     if ($files->count() === 0) {
       return response()->json(['status' => 'error', 'message' => 'No files found for the uploads'], 400);
     }
@@ -519,6 +524,7 @@ class UploadsController extends Controller
     }
 
     $uploadIdToFile = $this->buildUploadIdToFileMap($sessions, $files);
+    $addedNow = [];
 
     foreach ($files as $file) {
       $originalPath = $this->resolveOriginalPath($file, $isBundleUpload, $sessions, $uploadIdToFile, $request->filePaths ?? []);
@@ -533,7 +539,14 @@ class UploadsController extends Controller
       }
 
       $sourcePath = storage_path('app/' . $file->temp_path);
-      $destFile   = $destPath . '/' . $file->name;
+
+      // Two files of this batch that end up with the same name (after
+      // sanitising) must not replace each other; the later one gets a free name.
+      if (isset($addedNow[$destPath . '/' . $file->name])) {
+        $file->name = UploadedFiles::freeFilename($destPath, $file->name);
+      }
+      $destFile = $destPath . '/' . $file->name;
+      $addedNow[$destFile] = true;
 
       // A file with the same name and folder replaces the old one. Remove the
       // old directory entry first: if a clone hard-links it, writing through
@@ -721,7 +734,7 @@ class UploadsController extends Controller
     }
 
     $fileIds = array_filter($fileIds);
-    return [File::whereIn('id', $fileIds)->get(), $isBundleUpload];
+    return [File::whereIn('id', $fileIds)->orderBy('id')->get(), $isBundleUpload];
   }
 
   /** Map upload_id → File for non-bundle sessions. */
