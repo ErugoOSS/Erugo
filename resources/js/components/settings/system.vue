@@ -45,6 +45,7 @@ import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
 import { mapSettings } from '../../utils'
 import { notifySettingsChanged } from '../../composables/useSetting'
+import { isValidShareLinkBase, setShareLinkBase } from '../../lib/shareLinkBase'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
@@ -77,6 +78,7 @@ const settings = ref({
   clean_files_after_days: '',
   share_url_mode: 'haiku',
   share_url_pattern: '******',
+  share_url_base: '',
   emails_share_downloaded_enabled: '',
   smtp_host: '',
   smtp_port: '',
@@ -659,7 +661,9 @@ const saveSettings = async () => {
     }
     await loadSettings()
     await loadLicenceStatus()
-    
+    // Share links in this tab start with the new address right away
+    setShareLinkBase(settings.value.share_url_base)
+
     // Notify other components that settings have changed
     notifySettingsChanged()
   } catch (error) {
@@ -670,6 +674,10 @@ const saveSettings = async () => {
 }
 
 const shareSettingsLookOk = () => {
+  if (!isValidShareLinkBase(settings.value.share_url_base)) {
+    toast.error(t.value('settings.system.share_url_base_invalid'))
+    return false
+  }
   return true
 }
 
@@ -960,6 +968,15 @@ const handleDeleteAuthProvider = async (id) => {
 
                 <h6 id="share_url_generation" class="mt-3 mb-3">{{ $t('settings.system.share_url_generation') }}</h6>
                 <div class="setting-group-body-item">
+                  <label for="share_url_base">{{ $t('settings.system.share_url_base') }}</label>
+                  <input
+                    type="url"
+                    id="share_url_base"
+                    v-model="settings.share_url_base"
+                    :placeholder="$t('settings.system.share_url_base_placeholder')"
+                  />
+                </div>
+                <div class="setting-group-body-item">
                   <label for="share_url_mode">{{ $t('settings.system.share_url_mode') }}</label>
                   <select id="share_url_mode" v-model="settings.share_url_mode">
                     <option value="haiku">{{ $t('settings.system.share_url_mode_haiku') }}</option>
@@ -1013,6 +1030,8 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.allow_file_replacement_description') }}</p>
               <h6>{{ $t('settings.system.allow_reverse_shares') }}</h6>
               <p>{{ $t('settings.system.allow_reverse_shares_description') }}</p>
+              <h6>{{ $t('settings.system.share_url_base') }}</h6>
+              <p>{{ $t('settings.system.share_url_base_description') }}</p>
               <h6>{{ $t('settings.system.share_url_mode') }}</h6>
               <p>{{ $t('settings.system.share_url_mode_description') }}</p>
               <div v-if="settings.share_url_mode === 'pattern'">

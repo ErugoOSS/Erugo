@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Support\ShareLinks;
 use Illuminate\Support\Facades\Cache;
 
 class SettingsService
@@ -85,7 +86,13 @@ class SettingsService
       'email_template_fallback_text',
     ];
 
-    return $this->getMany($required_keys);
+    $data = $this->getMany($required_keys);
+
+    // Where share links in emails start: the share link address if one is
+    // set, otherwise the application URL (see App\Support\ShareLinks).
+    $data['share_url_base'] = ShareLinks::base();
+
+    return $data;
   }
 
   public function getMaxUploadSize()

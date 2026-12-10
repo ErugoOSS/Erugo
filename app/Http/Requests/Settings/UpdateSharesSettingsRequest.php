@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Support\ShareLinks;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSharesSettingsRequest extends FormRequest
@@ -24,10 +25,34 @@ class UpdateSharesSettingsRequest extends FormRequest
             'allow_reverse_shares' => 'sometimes|boolean',
             'share_url_mode' => 'sometimes|in:haiku,pattern',
             'share_url_pattern' => 'nullable|string|max:255',
+            'share_url_base' => [
+                'sometimes',
+                'nullable',
+                'string',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    // Not a string: the string rule above already failed
+                    if (!is_string($value)) {
+                        return;
+                    }
+                    $error = ShareLinks::validationError($value);
+                    if ($error !== null) {
+                        $fail($error);
+                    }
+                },
+            ],
             'default_upload_mode' => 'sometimes|in:chunked,direct',
             'allow_direct_uploads' => 'sometimes|boolean',
             'allow_chunked_uploads' => 'sometimes|boolean',
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // Trailing slash and surrounding spaces go, as for application_url
+        $value = $this->input(ShareLinks::SETTING);
+        if (is_string($value)) {
+            $this->merge([ShareLinks::SETTING => ShareLinks::normalise($value)]);
+        }
     }
 
     public function withValidator($validator): void

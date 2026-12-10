@@ -9,6 +9,7 @@ import { getMyShares } from '../../api'
 import { emitter, store } from '../../store'
 import { niceFileSize, niceDate, niceNumber } from '../../utils'
 import { openSettings } from '../../composables/useSettingsNavigation'
+import { shareLinkBase } from '../../lib/shareLinkBase'
 
 const { t } = useTranslate()
 const toast = useToast()
@@ -66,7 +67,7 @@ const shareTitle = (share) => {
   return share.long_id
 }
 
-const shareUrl = (share) => `${window.location.origin}/shares/${share.long_id}`
+const shareUrl = (share) => `${shareLinkBase()}/shares/${share.long_id}`
 
 const copyLink = async (share) => {
   try {
