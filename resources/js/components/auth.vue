@@ -8,6 +8,8 @@ import { KeyRound, Fingerprint, UserPlus, Mail, ArrowLeft } from 'lucide-vue-nex
 import { store } from '../store'
 import TwoFactorChallenge from './TwoFactorChallenge.vue'
 import TwoFactorSetup from './TwoFactorSetup.vue'
+import CaptchaWidget from './CaptchaWidget.vue'
+import { useCaptcha } from '../composables/useCaptcha'
 import { passkeysSupported, passkeyAutofillSupported, getPasskeyAssertion } from '../webauthn'
 import {
   login,
@@ -60,6 +62,17 @@ const registrationEmail = ref('')
 const isRegistering = ref(false)
 const isVerifying = ref(false)
 const isResending = ref(false)
+
+// Captcha on the sign-in, registration and password reset forms.
+const { captcha, captchaEnabled, take: takeCaptcha, reset: resetCaptcha } = useCaptcha()
+// This component stays on the page once someone is signed in: no captcha then.
+const showCaptcha = computed(
+  () =>
+    captchaEnabled &&
+    !store.isLoggedIn() &&
+    !store.authPending &&
+    (store.mode === 'upload' || store.mode === 'liveshare')
+)
 
 // Set when the password was right but the account has two-factor
 // authentication: { two_factor_token, methods, expires_in }
@@ -175,9 +188,16 @@ const attemptLogin = async () => {
     return
   }
 
+  const token = await takeCaptcha()
+  if (token === false) return
+
   try {
-    await finishLogin(await login(email.value, password.value))
+    await finishLogin(await login(email.value, password.value, token))
   } catch (error) {
+    if (error.code === 'CAPTCHA_FAILED') {
+      toast.error(t.value('auth.captcha_failed'))
+      return
+    }
     if (error.code === 'TWO_FACTOR_REQUIRED') {
       twoFactorChallenge.value = error.data
       return
@@ -193,6 +213,8 @@ const attemptLogin = async () => {
       return
     }
     toast.error(t.value('auth.invalid_email_or_password'))
+  } finally {
+    resetCaptcha()
   }
 }
 
@@ -395,12 +417,20 @@ const attemptForgotPassword = async () => {
     toast.error(t.value('auth.please_enter_email'))
     return
   }
+  const token = await takeCaptcha()
+  if (token === false) return
   try {
-    await forgotPassword(email.value)
+    await forgotPassword(email.value, token)
     toast.success(t.value('auth.password_reset_email_sent'))
     forgotPasswordMode.value = false
   } catch (error) {
-    toast.error(t.value('auth.failed_to_send_password_reset_email'))
+    toast.error(
+      error.code === 'CAPTCHA_FAILED'
+        ? t.value('auth.captcha_failed')
+        : t.value('auth.failed_to_send_password_reset_email')
+    )
+  } finally {
+    resetCaptcha()
   }
 }
 
@@ -460,9 +490,12 @@ const attemptRegister = async () => {
     return
   }
 
+  const token = await takeCaptcha()
+  if (token === false) return
+
   isRegistering.value = true
   try {
-    const result = await registerUser(name.value, email.value, password.value, password_confirmation.value)
+    const result = await registerUser(name.value, email.value, password.value, password_confirmation.value, token)
     toast.success(t.value('auth.registration_successful'))
     registrationEmail.value = email.value
     registrationMode.value = false
@@ -472,8 +505,11 @@ const attemptRegister = async () => {
     password.value = ''
     password_confirmation.value = ''
   } catch (error) {
-    toast.error(error.message || t.value('auth.registration_failed'))
+    toast.error(
+      error.code === 'CAPTCHA_FAILED' ? t.value('auth.captcha_failed') : error.message || t.value('auth.registration_failed')
+    )
   } finally {
+    resetCaptcha()
     isRegistering.value = false
   }
 }
@@ -500,15 +536,32 @@ const attemptVerifyEmail = async () => {
 }
 
 const attemptResendCode = async ({ quiet = false } = {}) => {
+  // An answer is accepted once: don't send it twice.
+  if (isResending.value) return
+
+  let token = null
+  if (quiet && captchaEnabled) {
+    // The page asks for this code by itself: send it once the check is done.
+    await nextTick()
+    token = await captcha.value?.waitForToken()
+    if (!token) return
+  } else {
+    token = await takeCaptcha()
+    if (token === false) return
+  }
+
   isResending.value = true
   try {
-    await resendVerificationCode(registrationEmail.value)
+    await resendVerificationCode(registrationEmail.value, token)
     if (!quiet) {
       toast.success(t.value('auth.verification_code_resent'))
     }
   } catch (error) {
-    toast.error(error.message || t.value('auth.failed_to_resend_code'))
+    toast.error(
+      error.code === 'CAPTCHA_FAILED' ? t.value('auth.captcha_failed') : error.message || t.value('auth.failed_to_resend_code')
+    )
   } finally {
+    resetCaptcha()
     isResending.value = false
   }
 }
@@ -558,6 +611,7 @@ const switchToLogin = () => {
           class="verification-code-input"
         />
       </div>
+      <CaptchaWidget v-if="showCaptcha" ref="captcha" />
       <div class="row mt-3 align-items-center w-100">
         <div class="col-12 ps-0 pe-0 mb-2">
           <button class="block" @click="attemptVerifyEmail" :disabled="isVerifying">
@@ -655,6 +709,7 @@ const switchToLogin = () => {
               ref="passwordInput"
             />
           </div>
+          <CaptchaWidget v-if="showCaptcha" ref="captcha" />
           <div class="row mt-3 align-items-center w-100">
             <div class="col-6 ps-0">
               <button class="block" @click="attemptLogin">
@@ -708,6 +763,7 @@ const switchToLogin = () => {
           <label for="email">{{ $t('auth.email') }}</label>
           <input type="text" v-model="email" :placeholder="$t('auth.email')" @keyup.enter="attemptForgotPassword" />
         </div>
+        <CaptchaWidget v-if="showCaptcha" ref="captcha" />
         <div class="row mt-3 align-items-center w-100">
           <div class="col-6 ps-0">
             <button class="block" @click="attemptForgotPassword">
@@ -746,6 +802,7 @@ const switchToLogin = () => {
             @keyup.enter="attemptRegister"
           />
         </div>
+        <CaptchaWidget v-if="showCaptcha" ref="captcha" />
         <div class="row mt-3 align-items-center w-100">
           <div class="col-6 ps-0">
             <button class="block" @click="attemptRegister" :disabled="isRegistering">

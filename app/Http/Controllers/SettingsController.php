@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Captcha;
 use App\Services\TwoFactor;
 use App\Support\UploadLayout;
 use App\Settings\SmtpPasswordGuard;
@@ -48,9 +49,13 @@ class SettingsController extends Controller
         $savedSettings = [];
 
         $changes = [];
+        $cleared = [];
         $smtpPasswordGiven = false;
         foreach ($request->settings as $settingData) {
             $changes[$settingData['key']] = $settingData['value'] ?? null;
+            if (!empty($settingData['clear'])) {
+                $cleared[] = $settingData['key'];
+            }
             if ($settingData['key'] === 'smtp_password'
                 && (!empty($settingData['clear']) || (string) ($settingData['value'] ?? '') !== '')) {
                 $smtpPasswordGiven = true;
@@ -73,6 +78,14 @@ class SettingsController extends Controller
                 'status' => 'error',
                 'message' => $message,
                 'errors' => [['key' => UploadLayout::SETTING_LAYOUT, 'error' => $message]],
+            ], 422);
+        }
+
+        if ($invalid = Captcha::invalidChange($changes, $cleared)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $invalid['error'],
+                'errors' => [$invalid],
             ], 422);
         }
 

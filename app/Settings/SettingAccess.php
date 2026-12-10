@@ -105,6 +105,15 @@ final class SettingAccess
         'mfa_required_for' => SettingVisibility::Admin,
         // The sign-in screen shows the passkey button when this is on.
         'passkey_login_enabled' => SettingVisibility::Public,
+        // The sign-in screen needs the provider and the site key to show the
+        // captcha. The secret keys never leave the server.
+        'captcha_provider' => SettingVisibility::Public,
+        'captcha_block_app' => SettingVisibility::Admin,
+        'altcha_max_number' => SettingVisibility::Admin,
+        'turnstile_site_key' => SettingVisibility::Public,
+        'turnstile_secret_key' => SettingVisibility::Secret,
+        'recaptcha_site_key' => SettingVisibility::Public,
+        'recaptcha_secret_key' => SettingVisibility::Secret,
 
         // system.licence. Admin rather than Secret: the licence isn't a secret.
         // /api/app/v1/config returns it to anyone, signed in or not, because the

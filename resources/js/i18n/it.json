@@ -24,6 +24,8 @@
     "": "Ti forniremo invece un link"
   },
   "auth": {
+    "captcha_required": "Completa prima la verifica.",
+    "captcha_failed": "Verifica non riuscita. Riprova.",
     "back_to_login": "Torna al login",
     "confirm_end_guest_session": "Sei sicuro di voler terminare questa sessione? Poiché sei un utente ospite, non potrai caricare altri file dopo aver terminato questa sessione.",
     "confirm_password": "Conferma password",
@@ -873,6 +875,19 @@
       "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
+      "captcha": "Captcha",
+      "captcha_provider": "Fornitore",
+      "captcha_none": "Nessuno",
+      "captcha_help": "Richiesto nei moduli di accesso, registrazione e reimpostazione della password. Se resti chiuso fuori, esegui \"php artisan disable-captcha\" nel container.",
+      "captcha_altcha_difficulty": "Difficoltà",
+      "captcha_altcha_difficulty_help": "Quanti numeri il browser può dover provare. Un valore più alto rallenta bot e persone. Da 1000 a 10000000.",
+      "captcha_site_key": "Chiave del sito",
+      "captcha_secret_key": "Chiave segreta",
+      "captcha_turnstile_help": "Chiavi dalla dashboard di Cloudflare. I visitatori della pagina di accesso si collegano a Cloudflare.",
+      "captcha_recaptcha_help": "Chiavi per reCAPTCHA v2 \"Non sono un robot\". I visitatori della pagina di accesso si collegano a Google.",
+      "captcha_block_app": "Rifiuta l’app mobile",
+      "captcha_block_app_help": "L’app non può mostrare un captcha. Se disattivato continua a funzionare e permette di aggirare il captcha (i tentativi restano limitati). Se attivato non può più accedere con password, registrare o reimpostare una password.",
+      "captcha_keys_missing": "Inserisci la chiave del sito e la chiave segreta.",
       "allow_chunked_uploads": "Consenti la modalità di caricamento chunked",
       "allow_chunked_uploads_description": "La modalità Chunked upload suddivide i file in segmenti più piccoli che vengono trasferiti in sequenza. Sebbene sia leggermente più lenta del caricamento diretto per i file più piccoli, questa modalità offre maggiore stabilità e affidabilità durante il trasferimento di file di grandi dimensioni. I caricamenti chunked supportano il monitoraggio dell'avanzamento e consentono agli utenti di sospendere e riprendere manualmente i trasferimenti, il che li rende ideali per i file di dimensioni superiori a 100 MB o quando si utilizzano connessioni di rete instabili.",
       "allow_direct_uploads": "Consenti la modalità di caricamento diretto",

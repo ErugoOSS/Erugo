@@ -24,6 +24,8 @@
     "": "Se não tiver e-mail providenciaremos um endereço"
   },
   "auth": {
+    "captcha_required": "Conclua primeiro a verificação.",
+    "captcha_failed": "A verificação falhou. Tente novamente.",
     "back_to_login": "Voltar à autenticação",
     "confirm_end_guest_session": "Tem a certeza de que pretende terminar esta sessão? Sendo um utilizador convidado, não poderá carregar ficheiros adicionais depois de terminar esta sessão.",
     "confirm_password": "Confirme a palavra-passe",
@@ -812,6 +814,19 @@
       "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
+      "captcha": "Captcha",
+      "captcha_provider": "Fornecedor",
+      "captcha_none": "Nenhum",
+      "captcha_help": "Pedido nos formulários de início de sessão, registo e reposição da palavra-passe. Se ficar sem acesso, execute \"php artisan disable-captcha\" no contentor.",
+      "captcha_altcha_difficulty": "Dificuldade",
+      "captcha_altcha_difficulty_help": "Quantos números o navegador pode ter de experimentar. Mais alto é mais lento para robôs e pessoas. De 1000 a 10000000.",
+      "captcha_site_key": "Chave do site",
+      "captcha_secret_key": "Chave secreta",
+      "captcha_turnstile_help": "Chaves do painel da Cloudflare. Os visitantes da página de início de sessão ligam-se à Cloudflare.",
+      "captcha_recaptcha_help": "Chaves do reCAPTCHA v2 \"Não sou um robô\". Os visitantes da página de início de sessão ligam-se à Google.",
+      "captcha_block_app": "Recusar a aplicação móvel",
+      "captcha_block_app_help": "A aplicação não consegue mostrar um captcha. Desativado, continua a funcionar e permite contornar o captcha (as tentativas continuam limitadas). Ativado, deixa de poder iniciar sessão com palavra-passe, registar ou repor uma palavra-passe.",
+      "captcha_keys_missing": "Introduza a chave do site e a chave secreta.",
       "allow_chunked_uploads": "Permitir o modo de carregamento em pedaços",
       "allow_chunked_uploads_description": "O modo de carregamento em blocos divide os ficheiros em segmentos mais pequenos que são transferidos sequencialmente. Embora ligeiramente mais lento do que o carregamento direto para ficheiros mais pequenos, este método proporciona maior estabilidade e fiabilidade na transferência de ficheiros grandes. Os carregamentos fragmentados suportam o acompanhamento do progresso e permitem aos utilizadores fazer uma pausa e retomar manualmente as transferências, o que o torna ideal para ficheiros com mais de 100 MB ou quando se utilizam ligações de rede instáveis.",
       "allow_direct_uploads": "Permitir o modo de carregamento direto",

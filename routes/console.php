@@ -98,3 +98,10 @@ Artisan::command('reset-two-factor {email}', function (string $email) {
     $this->info('Two-factor authentication turned off for ' . $user->email . '.');
     return 0;
 })->purpose('Turn off two-factor authentication for a user (authenticator app, passkeys and recovery codes)');
+
+// The way back in when the captcha keys are wrong or the provider is down.
+Artisan::command('disable-captcha', function () {
+    \App\Models\Setting::where('key', \App\Services\Captcha::SETTING_PROVIDER)->update(['value' => 'none']);
+    app(\App\Services\SettingsService::class)->clearCache();
+    $this->info('Captcha turned off.');
+})->purpose('Turn off the captcha on the sign-in forms');

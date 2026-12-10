@@ -578,6 +578,64 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
 
+            // Captcha on the sign-in forms. See App\Services\Captcha.
+            [
+                'key' => 'captcha_provider',
+                'value' => 'none',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'captcha_block_app',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'altcha_max_number',
+                'value' => '100000',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'turnstile_site_key',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'turnstile_secret_key',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'recaptcha_site_key',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'recaptcha_secret_key',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
             // Liveshare invite email subject
             [
                 'key' => 'email_subject_liveshareInviteMail.twig',

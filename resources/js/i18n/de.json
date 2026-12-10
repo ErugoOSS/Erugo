@@ -24,6 +24,8 @@
     "": "Wir stellen Ihnen stattdessen einen Link zur Verfügung"
   },
   "auth": {
+    "captcha_required": "Bitte führen Sie zuerst die Überprüfung durch.",
+    "captcha_failed": "Die Überprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "back_to_login": "Zurück zur Anmeldung",
     "confirm_end_guest_session": "Sind Sie sicher, dass Sie diese Sitzung beenden möchten? Da Sie ein Gastbenutzer sind, können Sie nach Beendigung dieser Sitzung keine weiteren Dateien hochladen.",
     "confirm_password": "Bestätigen Sie Ihr Passwort",
@@ -878,6 +880,19 @@
       "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
+      "captcha": "Captcha",
+      "captcha_provider": "Anbieter",
+      "captcha_none": "Keiner",
+      "captcha_help": "Wird bei Anmeldung, Registrierung und Passwort-Zurücksetzung abgefragt. Wenn Sie ausgesperrt sind, führen Sie \"php artisan disable-captcha\" im Container aus.",
+      "captcha_altcha_difficulty": "Schwierigkeit",
+      "captcha_altcha_difficulty_help": "Wie viele Zahlen der Browser höchstens ausprobieren muss. Höher ist langsamer für Bots und Menschen. 1000 bis 10000000.",
+      "captcha_site_key": "Site-Schlüssel",
+      "captcha_secret_key": "Geheimer Schlüssel",
+      "captcha_turnstile_help": "Schlüssel aus dem Cloudflare-Dashboard. Besucher der Anmeldeseite verbinden sich mit Cloudflare.",
+      "captcha_recaptcha_help": "Schlüssel für reCAPTCHA v2 \"Ich bin kein Roboter\". Besucher der Anmeldeseite verbinden sich mit Google.",
+      "captcha_block_app": "Mobile App abweisen",
+      "captcha_block_app_help": "Die App kann kein Captcha anzeigen. Deaktiviert funktioniert sie weiter und kann das Captcha umgehen (Versuche bleiben begrenzt). Aktiviert kann sie sich nicht mehr mit Passwort anmelden, registrieren oder ein Passwort zurücksetzen.",
+      "captcha_keys_missing": "Geben Sie Site-Schlüssel und geheimen Schlüssel ein.",
       "allow_chunked_uploads": "Chunked-Upload-Modus zulassen",
       "allow_chunked_uploads_description": "Der Chunked-Upload-Modus unterteilt Dateien in kleinere Segmente, die nacheinander übertragen werden. Diese Methode ist zwar bei kleineren Dateien etwas langsamer als der direkte Upload, bietet aber bei der Übertragung großer Dateien mehr Stabilität und Zuverlässigkeit. Chunked Uploads unterstützen die Verfolgung des Fortschritts und ermöglichen es dem Benutzer, die Übertragung manuell anzuhalten und fortzusetzen. Dies ist ideal für Dateien über 100 MB oder bei instabilen Netzwerkverbindungen.",
       "allow_direct_uploads": "Direkten Upload-Modus zulassen",

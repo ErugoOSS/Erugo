@@ -24,6 +24,8 @@
     "": "Nous vous fournirons un lien à la place."
   },
   "auth": {
+    "captcha_required": "Veuillez d’abord effectuer la vérification.",
+    "captcha_failed": "La vérification a échoué. Veuillez réessayer.",
     "back_to_login": "Retour à la connexion",
     "confirm_end_guest_session": "Êtes-vous sûr de vouloir mettre fin à cette session ? Comme vous êtes un utilisateur invité, vous ne pourrez pas télécharger d'autres fichiers après avoir mis fin à cette session.",
     "confirm_password": "Confirmez le mot de passe",
@@ -873,6 +875,19 @@
       "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
+      "captcha": "Captcha",
+      "captcha_provider": "Fournisseur",
+      "captcha_none": "Aucun",
+      "captcha_help": "Demandé sur les formulaires de connexion, d’inscription et de réinitialisation du mot de passe. En cas de blocage, lancez \"php artisan disable-captcha\" dans le conteneur.",
+      "captcha_altcha_difficulty": "Difficulté",
+      "captcha_altcha_difficulty_help": "Nombre de valeurs que le navigateur peut avoir à essayer. Plus il est élevé, plus c’est lent pour les robots comme pour les personnes. De 1000 à 10000000.",
+      "captcha_site_key": "Clé de site",
+      "captcha_secret_key": "Clé secrète",
+      "captcha_turnstile_help": "Clés du tableau de bord Cloudflare. Les visiteurs de la page de connexion se connectent à Cloudflare.",
+      "captcha_recaptcha_help": "Clés reCAPTCHA v2 \"Je ne suis pas un robot\". Les visiteurs de la page de connexion se connectent à Google.",
+      "captcha_block_app": "Refuser l’application mobile",
+      "captcha_block_app_help": "L’application ne peut pas afficher de captcha. Décoché, elle continue de fonctionner et permet de contourner le captcha (les tentatives restent limitées). Coché, elle ne peut plus se connecter par mot de passe, inscrire ni réinitialiser un mot de passe.",
+      "captcha_keys_missing": "Saisissez la clé de site et la clé secrète.",
       "allow_chunked_uploads": "Autoriser le mode de téléchargement en morceaux",
       "allow_chunked_uploads_description": "Le mode de téléchargement fragmenté, ou encore \"en morceaux\", divise les fichiers en segments plus petits, transférés séquentiellement. Bien que légèrement plus lente que le téléchargement direct pour les fichiers plus petits, cette méthode offre une stabilité et une fiabilité accrues lors du transfert de fichiers volumineux. Le téléchargement fragmenté prend en charge le suivi de la progression et permet aux utilisateurs de suspendre et de reprendre manuellement les transferts, ce qui est idéal pour les fichiers de plus de 100 Mo ou en cas de connexions réseau instables.",
       "allow_direct_uploads": "Autoriser le mode téléchargement direct",

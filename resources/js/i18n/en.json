@@ -24,6 +24,8 @@
     "": "We'll provide you with a link instead"
   },
   "auth": {
+    "captcha_required": "Please complete the verification first.",
+    "captcha_failed": "The verification failed. Please try again.",
     "back_to_login": "Back to login",
     "confirm_end_guest_session": "Are you sure you want to end this session? Since you're a guest user, you won't be able to upload additional files after ending this session.",
     "confirm_password": "Confirm Password",
@@ -943,6 +945,19 @@
       "undoDeletion": "Share deletion request cancelled"
     },
     "system": {
+      "captcha": "Captcha",
+      "captcha_provider": "Provider",
+      "captcha_none": "None",
+      "captcha_help": "Asked on the sign-in, registration and password reset forms. If it locks you out, run \"php artisan disable-captcha\" in the container.",
+      "captcha_altcha_difficulty": "Difficulty",
+      "captcha_altcha_difficulty_help": "How many numbers the browser may have to try. Higher is slower for bots and for people. 1000 to 10000000.",
+      "captcha_site_key": "Site key",
+      "captcha_secret_key": "Secret key",
+      "captcha_turnstile_help": "Keys from the Cloudflare dashboard. Visitors of the sign-in page connect to Cloudflare.",
+      "captcha_recaptcha_help": "Keys for reCAPTCHA v2 \"I'm not a robot\". Visitors of the sign-in page connect to Google.",
+      "captcha_block_app": "Refuse the mobile app",
+      "captcha_block_app_help": "The app cannot show a captcha. Left off, it keeps working and can be used to get around the captcha (attempts stay limited). Turned on, it can no longer sign in with a password, register or reset a password.",
+      "captcha_keys_missing": "Enter both the site key and the secret key.",
       "allow_chunked_uploads": "Allow chunked upload mode",
       "allow_chunked_uploads_description": "Chunked upload mode breaks files into smaller segments that are transferred sequentially. While slightly slower than direct upload for smaller files, this method provides greater stability and reliability when transferring large files. Chunked uploads support progress tracking and allow users to manually pause and resume transfers, making it ideal for files over 100MB or when using unstable network connections.",
       "allow_direct_uploads": "Allow direct upload mode",

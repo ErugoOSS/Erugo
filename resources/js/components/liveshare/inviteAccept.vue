@@ -11,12 +11,15 @@ import {
   getLiveshareAvatarUrl
 } from '../../api'
 import { KeyRound, UserPlus, Loader2, AlertCircle } from 'lucide-vue-next'
+import CaptchaWidget from '../CaptchaWidget.vue'
+import { useCaptcha } from '../../composables/useCaptcha'
 
 const props = defineProps({
   token: { type: String, required: true }
 })
 
 const toast = useToast()
+const { captcha, captchaEnabled, take: takeCaptcha, reset: resetCaptcha } = useCaptcha()
 
 // Invite state
 const loading = ref(true)
@@ -138,15 +141,19 @@ const handleLogin = async () => {
     return
   }
 
+  const token = await takeCaptcha()
+  if (token === false) return
+
   loggingIn.value = true
   try {
-    const data = await login(loginEmail.value, loginPassword.value)
+    const data = await login(loginEmail.value, loginPassword.value, token)
     store.authSuccess(data)
     toast.success('Login successful')
     // Now accept the invite
     await tryAcceptInvite()
   } catch (error) {
     toast.error(error.message || 'Invalid email or password')
+    resetCaptcha()
   }
   loggingIn.value = false
 }
@@ -261,6 +268,7 @@ const handleRegister = async () => {
               <label>Password</label>
               <input type="password" v-model="loginPassword" placeholder="Password" @keyup.enter="handleLogin" />
             </div>
+            <CaptchaWidget v-if="captchaEnabled" ref="captcha" />
             <button class="block" @click="handleLogin" :disabled="loggingIn">
               <Loader2 v-if="loggingIn" class="spin" />
               <KeyRound v-else />
