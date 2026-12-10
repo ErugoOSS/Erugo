@@ -1212,7 +1212,8 @@
       "reverse_share": "Für Sie freigegeben",
       "and_more": "und {count} weitere",
       "no_matches": "Keine Freigaben entsprechen Ihrer Suche.",
-      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}"
+      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}",
+      "edit_share": "Name und Dateien bearbeiten"
     },
     "liveshares": {
       "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
@@ -1270,6 +1271,26 @@
       "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
       "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
       "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
+    },
+    "editShare": {
+      "title": "Freigabe bearbeiten",
+      "name": "Name",
+      "message": "Nachricht",
+      "files": "Dateien",
+      "rename": "Umbenennen",
+      "rename_file": "{name} umbenennen",
+      "new_name": "Neuer Name für {name}",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "saved": "Freigabe aktualisiert",
+      "link_stays": "Der Link zur Freigabe bleibt gleich. Direkte Links auf eine umbenannte Datei ändern sich mit ihrem Namen.",
+      "error": {
+        "generic": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+        "invalid_name": "Dieser Name ist nicht möglich. Ein Dateiname darf nicht leer sein und kein / oder \\ enthalten.",
+        "name_taken": "In diesem Ordner gibt es schon eine Datei mit diesem Namen.",
+        "still_zipped": "Diese Freigabe wird noch aus einer älteren Version umgewandelt. Versuchen Sie es später erneut.",
+        "busy": "Die Freigabe wird gerade geändert. Versuchen Sie es gleich noch einmal."
+      }
     }
   },
   "setup": {

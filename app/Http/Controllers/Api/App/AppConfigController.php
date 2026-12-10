@@ -73,6 +73,8 @@ class AppConfigController extends Controller
                     'external_auth_enabled' => $authProviders->isNotEmpty(),
                     'liveshares_enabled' => Liveshares::enabled(),
                     'passkey_login_enabled' => app(TwoFactor::class)->passkeyLoginEnabled(),
+                    // Shares and their files can be renamed (POST shares/{id}/details, files/{fileId}/rename).
+                    'share_editing' => true,
                 ],
                 'limits' => [
                     'max_share_size_bytes' => $settings->getMaxUploadSize(),

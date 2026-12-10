@@ -469,6 +469,23 @@ class UploadsController extends Controller
    * Add files to an existing multi-file share.
    * Moves uploaded files into the share directory and updates the DB.
    */
+  /** $name, or name-2.ext, name-3.ext, … whichever is free in $dir. */
+  private function freeDiskName(string $dir, string $name): string
+  {
+    $free = fn (string $candidate) => !file_exists($dir . '/' . $candidate) && !is_link($dir . '/' . $candidate);
+    if ($free($name)) {
+      return $name;
+    }
+    $extension = pathinfo($name, PATHINFO_EXTENSION);
+    $stem = $extension === '' ? $name : substr($name, 0, -strlen($extension) - 1);
+    for ($i = 2; ; $i++) {
+      $candidate = $stem . '-' . $i . ($extension === '' ? '' : '.' . $extension);
+      if ($free($candidate)) {
+        return $candidate;
+      }
+    }
+  }
+
   public function addFilesToShare(Request $request, $shareId)
   {
     $user = Auth::user();
@@ -533,21 +550,29 @@ class UploadsController extends Controller
       }
 
       $sourcePath = storage_path('app/' . $file->temp_path);
-      $destFile   = $destPath . '/' . $file->name;
 
-      // A file with the same name and folder replaces the old one. Remove the
-      // old directory entry first: if a clone hard-links it, writing through
-      // it (copy() below truncates) would change the clone's file too.
-      if (file_exists($destFile) || is_link($destFile)) {
-        unlink($destFile);
-        $share->files()
-          ->where('name', $file->name)
-          ->where(function ($q) use ($originalPath) {
-            $originalPath ? $q->where('full_path', $originalPath) : $q->whereNull('full_path')->orWhere('full_path', '');
-          })
-          ->where('id', '!=', $file->id)
-          ->delete();
+      // A file with the same shown name in the same folder replaces the old
+      // one. Shown names can be changed after upload (ShareEdits), so this
+      // matches on them, not on the name on disk. Remove the old directory
+      // entry first: if a clone hard-links it, writing through it (copy()
+      // below truncates) would change the clone's file too.
+      $folder = trim((string) $originalPath, '/');
+      $replaced = $share->files()->where('id', '!=', $file->id)->get()->filter(
+        fn (File $old) => trim((string) $old->full_path, '/') === $folder && $old->display_name === $file->display_name
+      );
+      foreach ($replaced as $old) {
+        $oldFile = $destPath . '/' . $old->name;
+        if (file_exists($oldFile) || is_link($oldFile)) {
+          unlink($oldFile);
+        }
+        $old->delete();
       }
+
+      // The disk name can still belong to a file shown under another name: a
+      // renamed one, or one whose name cleans up the same way (ä and ö both
+      // become _). Never write over it; take a free name instead.
+      $file->name = $this->freeDiskName($destPath, $file->name);
+      $destFile   = $destPath . '/' . $file->name;
 
       if (file_exists($sourcePath)) {
         if (!rename($sourcePath, $destFile)) {

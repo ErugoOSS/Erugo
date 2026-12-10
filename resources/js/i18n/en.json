@@ -1331,7 +1331,8 @@
       "reverse_share": "Shared with you",
       "and_more": "and {count} more",
       "no_matches": "No shares match your search.",
-      "count": "{count, plural, one {# share} other {# shares}}"
+      "count": "{count, plural, one {# share} other {# shares}}",
+      "edit_share": "Edit name and files"
     },
     "sections_label": "Sections",
     "loading_content": "Loading…",
@@ -1386,6 +1387,26 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "editShare": {
+      "title": "Edit share",
+      "name": "Name",
+      "message": "Message",
+      "files": "Files",
+      "rename": "Rename",
+      "rename_file": "Rename {name}",
+      "new_name": "New name for {name}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Share updated",
+      "link_stays": "The share link stays the same. Direct links to a renamed file change with its name.",
+      "error": {
+        "generic": "That didn't work. Try again.",
+        "invalid_name": "That name can't be used. A file name can't be empty or contain / or \\.",
+        "name_taken": "Another file in this folder already has that name.",
+        "still_zipped": "This share is still being converted from an older version. Try again later.",
+        "busy": "The share is being changed right now. Try again in a moment."
+      }
     }
   },
   "setup": {

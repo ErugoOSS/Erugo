@@ -25,12 +25,14 @@ import {
   OctagonX,
   Folder,
   Link2,
-  Search
+  Search,
+  Pencil
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
 import HelpTip from '../helpTip.vue'
 import ExtendShareModal from '../ExtendShareModal.vue'
+import EditShareModal from '../EditShareModal.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
@@ -48,6 +50,7 @@ const users = ref([])
 const showDeletedShares = ref(false)
 const selectedUserId = ref(null)
 const extendModalShare = ref(null)
+const editShareTarget = ref(null)
 const search = ref('')
 const statusFilter = ref('all')
 
@@ -154,6 +157,14 @@ const rowMenuItems = (share) => [
     icon: HardDriveDownload,
     disabled: !enableDownloadButton(share),
     action: () => downloadShare(share)
+  },
+  !share.deleted &&
+    !share.pending_deletion && {
+    key: 'edit',
+    label: t.value('settings.myShares.edit_share'),
+    icon: Pencil,
+    divider: true,
+    action: () => (editShareTarget.value = share)
   },
   {
     key: 'expire',
@@ -340,6 +351,12 @@ defineExpose({
       :is-admin="true"
       @close="extendModalShare = null"
       @extended="loadShares"
+    />
+    <EditShareModal
+      v-if="editShareTarget"
+      :share="editShareTarget"
+      @close="editShareTarget = null"
+      @done="loadShares"
     />
     <HelpTip id="download-limit-help-tip-all" :header="$t('settings.help.downloadLimit.title')">
       <p>

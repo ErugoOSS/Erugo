@@ -1212,7 +1212,8 @@
       "reverse_share": "Condivisa con te",
       "and_more": "e altri {count}",
       "no_matches": "Nessuna condivisione corrisponde alla ricerca.",
-      "count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+      "count": "{count, plural, one {# condivisione} other {# condivisioni}}",
+      "edit_share": "Modifica nome e file"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshare}}"
@@ -1270,6 +1271,26 @@
       "copy_failed": "Impossibile copiare. Usa invece Scarica.",
       "required_by_admin": "L'amministratore richiede l'autenticazione a due fattori, quindi non puoi rimuovere il tuo ultimo metodo.",
       "last_method_required": "L'amministratore richiede l'autenticazione a due fattori. Aggiungi un altro metodo prima di rimuovere questo."
+    },
+    "editShare": {
+      "title": "Modifica condivisione",
+      "name": "Nome",
+      "message": "Messaggio",
+      "files": "File",
+      "rename": "Rinomina",
+      "rename_file": "Rinomina {name}",
+      "new_name": "Nuovo nome per {name}",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "saved": "Condivisione aggiornata",
+      "link_stays": "Il link della condivisione resta lo stesso. I link diretti a un file rinominato cambiano con il suo nome.",
+      "error": {
+        "generic": "Non ha funzionato. Riprova.",
+        "invalid_name": "Questo nome non è possibile. Un nome di file non può essere vuoto né contenere / o \\.",
+        "name_taken": "Un altro file in questa cartella ha già questo nome.",
+        "still_zipped": "Questa condivisione è ancora in conversione da una versione precedente. Riprova più tardi.",
+        "busy": "La condivisione è in fase di modifica. Riprova tra un attimo."
+      }
     }
   },
   "setup": {
