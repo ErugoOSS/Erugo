@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\TwoFactor;
 use App\Support\UploadLayout;
+use App\Support\MailTransport;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
 use App\Models\Setting;
@@ -81,6 +82,25 @@ class SettingsController extends Controller
                 'status' => 'error',
                 'message' => SmtpPasswordGuard::MESSAGE,
                 'errors' => [['key' => 'smtp_password', 'error' => SmtpPasswordGuard::MESSAGE]],
+            ], 422);
+        }
+
+        if ($mailError = MailTransport::validationError($changes)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $mailError['message'],
+                'errors' => [['key' => $mailError['key'], 'error' => $mailError['message']]],
+            ], 422);
+        }
+        $graphSecretGiven = collect($request->settings)->contains(
+            fn ($s) => $s['key'] === MailTransport::GRAPH_CLIENT_SECRET
+                && (!empty($s['clear']) || (string) ($s['value'] ?? '') !== '')
+        );
+        if (MailTransport::needsClientSecret($changes, $graphSecretGiven)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => MailTransport::SECRET_REQUIRED_MESSAGE,
+                'errors' => [['key' => MailTransport::GRAPH_CLIENT_SECRET, 'error' => MailTransport::SECRET_REQUIRED_MESSAGE]],
             ], 422);
         }
 

@@ -11,6 +11,7 @@ use App\Http\Requests\Settings\UpdateSmtpSettingsRequest;
 use App\Services\LicenceService;
 use App\Services\SettingsRepository;
 use App\Settings\SettingAccess;
+use App\Support\MailTransport;
 use Illuminate\Http\JsonResponse;
 
 class AppSettingsController extends Controller
@@ -159,6 +160,8 @@ class AppSettingsController extends Controller
      *
      * The password is only changed when a new one is sent. The mask, an empty
      * value or null all leave it alone, and clear_smtp_password removes it.
+     * The Microsoft 365 client secret works the same way, with
+     * clear_mail_graph_client_secret.
      */
     public function updateSmtp(UpdateSmtpSettingsRequest $request): JsonResponse
     {
@@ -166,6 +169,8 @@ class AppSettingsController extends Controller
 
         $clearPassword = !empty($data['clear_smtp_password']);
         unset($data['clear_smtp_password']);
+        $clearGraphSecret = !empty($data['clear_mail_graph_client_secret']);
+        unset($data['clear_mail_graph_client_secret']);
 
         $data = $this->withoutUnchangedSecrets($data);
 
@@ -177,8 +182,19 @@ class AppSettingsController extends Controller
             ], 422);
         }
 
+        if (MailTransport::needsClientSecret($data, $clearGraphSecret || array_key_exists('mail_graph_client_secret', $data))) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'MAIL_GRAPH_SECRET_REQUIRED',
+                'message' => MailTransport::SECRET_REQUIRED_MESSAGE,
+            ], 422);
+        }
+
         if ($clearPassword) {
             $data['smtp_password'] = '';
+        }
+        if ($clearGraphSecret) {
+            $data['mail_graph_client_secret'] = '';
         }
 
         $this->settingsRepository->updateGroup('system.smtp', $data);

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Mail\Mailable;
+use App\Support\MailTransport;
 
 class EmailConfigService
 {
@@ -19,6 +20,16 @@ class EmailConfigService
 
   public function configureMailer()
   {
+    if ($this->usesMicrosoftGraph()) {
+      return Mail::build([
+        'transport' => 'microsoft-graph',
+        'tenant_id' => $this->settings['graph_tenant_id'],
+        'client_id' => $this->settings['graph_client_id'],
+        'client_secret' => $this->settings['graph_client_secret'],
+        'sender' => $this->settings['graph_sender'],
+      ]);
+    }
+
     $settings = $this->settings;
 
     // Laravel's SMTP transport expects null for no encryption, not an empty string
@@ -59,7 +70,19 @@ class EmailConfigService
 
   public function configureMailable(Mailable $mailable)
   {
+    // Microsoft 365 sends from the mailbox Erugo signs in to, and Exchange
+    // shows that mailbox's own display name whatever name is sent, so the
+    // SMTP sender name and address don't apply.
+    if ($this->usesMicrosoftGraph()) {
+      $mailable->from($this->settings['graph_sender']);
+      return $mailable;
+    }
     $mailable->from($this->settings['from_address'], $this->settings['from_name']);
     return $mailable;
+  }
+
+  public function usesMicrosoftGraph(): bool
+  {
+    return ($this->settings['transport'] ?? null) === MailTransport::MICROSOFT_GRAPH;
   }
 }

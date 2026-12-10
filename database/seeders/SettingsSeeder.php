@@ -270,6 +270,48 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // How mail is sent: smtp, or microsoft_graph for Microsoft 365
+            // through the Graph API. See the migration.
+            [
+                'key' => 'mail_transport',
+                'value' => 'smtp',
+                'previous_value' => null,
+                'group' => 'system.smtp',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'mail_graph_tenant_id',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.smtp',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'mail_graph_client_id',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.smtp',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'mail_graph_client_secret',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.smtp',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'mail_graph_sender',
+                'value' => '',
+                'previous_value' => null,
+                'group' => 'system.smtp',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             [
                 'key' => 'emails_share_downloaded_enabled',
                 'value' => 'true',

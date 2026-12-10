@@ -1005,6 +1005,25 @@ export const refreshLicence = async () => {
   return data.data
 }
 
+// Sends a test email to the signed-in admin with the saved mail settings. A
+// failure comes back with a code (see MicrosoftGraphTransport) and the
+// server's English explanation.
+export const sendTestEmail = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/settings/test-email`, {
+    method: 'POST',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(data.message || response.statusText)
+    error.code = data.code || null
+    throw error
+  }
+  return data.data
+}
+
 export const installCustomTheme = async (name, file) => {
   const formData = new FormData()
   formData.append('name', name)

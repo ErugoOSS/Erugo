@@ -71,6 +71,14 @@ final class SettingAccess
         'smtp_password' => SettingVisibility::Secret,
         'smtp_sender_name' => SettingVisibility::Admin,
         'smtp_sender_address' => SettingVisibility::Admin,
+        // How mail is sent (smtp or microsoft_graph) and the Microsoft 365
+        // app registration. Only the client secret is Secret, like the SMTP
+        // password.
+        'mail_transport' => SettingVisibility::Admin,
+        'mail_graph_tenant_id' => SettingVisibility::Admin,
+        'mail_graph_client_id' => SettingVisibility::Admin,
+        'mail_graph_client_secret' => SettingVisibility::Secret,
+        'mail_graph_sender' => SettingVisibility::Admin,
 
         // system.emails
         'emails_share_downloaded_enabled' => SettingVisibility::Admin,

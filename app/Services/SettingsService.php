@@ -126,9 +126,20 @@ class SettingsService
       'smtp_encryption',
       'smtp_sender_address',
       'smtp_sender_name',
+      'mail_transport',
+      'mail_graph_tenant_id',
+      'mail_graph_client_id',
+      'mail_graph_client_secret',
+      'mail_graph_sender',
     ]);
 
     return [
+      // Before the migration that adds it, every install sends with SMTP.
+      'transport' => $settings['mail_transport'] ?? 'smtp',
+      'graph_tenant_id' => $settings['mail_graph_tenant_id'] ?? null,
+      'graph_client_id' => $settings['mail_graph_client_id'] ?? null,
+      'graph_client_secret' => $settings['mail_graph_client_secret'] ?? null,
+      'graph_sender' => $settings['mail_graph_sender'] ?? null,
       'host' => $settings['smtp_host'],
       'port' => $settings['smtp_port'],
       'username' => $settings['smtp_username'],
