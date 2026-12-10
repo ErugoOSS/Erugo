@@ -17,6 +17,7 @@ use App\Models\Download;
 use App\Mail\shareDownloadedMail;
 use App\Jobs\sendEmail;
 use App\Services\SettingsService;
+use App\Services\ShareEdits;
 use App\Services\ThumbnailService;
 use Illuminate\Support\Facades\RateLimiter;
 use App\Services\PatternGenerator;
@@ -519,6 +520,93 @@ class SharesController extends Controller
         'share' => $share
       ]
     ]);
+  }
+
+  /**
+   * Change a share's name and message. Either field may be left out; an
+   * empty one clears it. The link stays the same.
+   */
+  public function updateDetails($shareId, Request $request, ShareEdits $edits)
+  {
+    [$share, $error] = $this->editableShare($shareId);
+    if ($error) {
+      return $error;
+    }
+
+    $validator = Validator::make($request->all(), [
+      'name'        => ['sometimes', 'nullable', 'string', 'max:' . ShareEdits::NAME_MAX],
+      'description' => ['sometimes', 'nullable', 'string', 'max:' . ShareEdits::DESCRIPTION_MAX],
+    ]);
+    if ($validator->fails()) {
+      return response()->json(['status' => 'error', 'message' => 'Validation failed', 'data' => ['errors' => $validator->errors()]], 422);
+    }
+
+    $edits->updateDetails($share, $request->only(['name', 'description']));
+
+    return response()->json([
+      'status'  => 'success',
+      'message' => 'Share updated',
+      'data'    => ['share' => ['id' => $share->id, 'name' => $share->name, 'description' => $share->description]],
+    ]);
+  }
+
+  /**
+   * Rename one file of a share. The share link stays the same; a direct link
+   * to the file itself changes with its name.
+   */
+  public function renameFile($shareId, $fileId, Request $request, ShareEdits $edits)
+  {
+    [$share, $error] = $this->editableShare($shareId);
+    if ($error) {
+      return $error;
+    }
+
+    $file = $share->files()->where('id', $fileId)->first();
+    if (!$file) {
+      return response()->json(['status' => 'error', 'message' => 'File not found'], 404);
+    }
+
+    $result = $edits->renameFile($share, $file, (string) $request->input('name', ''));
+    if ($result !== null) {
+      return response()->json([
+        'status'  => 'error',
+        'code'    => $result,
+        'message' => self::RENAME_MESSAGES[$result],
+      ], $result === ShareEdits::INVALID_NAME ? 422 : 409);
+    }
+
+    return response()->json([
+      'status'  => 'success',
+      'message' => 'File renamed',
+      'data'    => ['file' => ['id' => $file->id, 'name' => $file->display_name, 'full_path' => $file->full_path]],
+    ]);
+  }
+
+  private const RENAME_MESSAGES = [
+    ShareEdits::INVALID_NAME       => 'That name can\'t be used',
+    ShareEdits::NAME_TAKEN         => 'Another file in this folder has that name',
+    ShareEdits::SHARE_STILL_ZIPPED => 'This share is still being converted. Try again later',
+    ShareEdits::BUSY               => 'The share is being changed. Try again in a moment',
+  ];
+
+  /** The share, if the signed-in user may change it; else an error response. */
+  private function editableShare($shareId): array
+  {
+    $user = Auth::user();
+    if (!$user) {
+      return [null, response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401)];
+    }
+    $share = Share::where('id', $shareId)->first();
+    if (!$share) {
+      return [null, response()->json(['status' => 'error', 'message' => 'Share not found'], 404)];
+    }
+    if (!$this->canManageShare($share, $user)) {
+      return [null, response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401)];
+    }
+    if ($share->isGone()) {
+      return [null, response()->json(['status' => 'error', 'message' => 'Share is pending deletion or deleted'], 422)];
+    }
+    return [$share, null];
   }
 
   public function extend($shareId, Request $request)

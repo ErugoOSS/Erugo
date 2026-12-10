@@ -1575,7 +1575,8 @@
       "clone_name": "Nom de la copie",
       "clone_done": "Partage dupliqué",
       "clone_failed": "Impossible de dupliquer le partage",
-      "cloning": "Duplication…"
+      "cloning": "Duplication…",
+      "edit_share": "Modifier le nom et les fichiers"
     },
     "liveshares": {
       "count": "{count, plural, one {# Liveshare} other {# Liveshares}}",
@@ -1742,7 +1743,27 @@
     },
     "failedToSaveSettings": "Impossible d’enregistrer les paramètres.",
     "failedToLoadSettings": "Impossible de charger les paramètres.",
-    "help_unavailable": "Impossible de charger la documentation."
+    "help_unavailable": "Impossible de charger la documentation.",
+    "editShare": {
+      "title": "Modifier le partage",
+      "name": "Nom",
+      "message": "Message",
+      "files": "Fichiers",
+      "rename": "Renommer",
+      "rename_file": "Renommer {name}",
+      "new_name": "Nouveau nom pour {name}",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "saved": "Partage mis à jour",
+      "link_stays": "Le lien du partage reste le même. Les liens directs vers un fichier renommé changent avec son nom.",
+      "error": {
+        "generic": "Cela n'a pas fonctionné. Réessayez.",
+        "invalid_name": "Ce nom n'est pas possible. Un nom de fichier ne peut pas être vide ni contenir / ou \\.",
+        "name_taken": "Un autre fichier de ce dossier porte déjà ce nom.",
+        "still_zipped": "Ce partage est encore en cours de conversion depuis une ancienne version. Réessayez plus tard.",
+        "busy": "Le partage est en cours de modification. Réessayez dans un instant."
+      }
+    }
   },
   "setup": {
     "account_created": "Compte créé avec succès !",

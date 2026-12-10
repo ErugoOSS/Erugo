@@ -1769,7 +1769,8 @@
       "clone_name": "Nome da cópia",
       "clone_done": "Partilha duplicada",
       "clone_failed": "Não foi possível duplicar a partilha",
-      "cloning": "A duplicar…"
+      "cloning": "A duplicar…",
+      "edit_share": "Editar nome e ficheiros"
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
@@ -1892,6 +1893,26 @@
       "too_far": "A data escolhida ultrapassa o limite de dez anos.",
       "earlier": "A data escolhida é anterior à data de expiração atual.",
       "too_early": "Escolha amanhã ou uma data posterior."
+    },
+    "editShare": {
+      "title": "Editar partilha",
+      "name": "Nome",
+      "message": "Mensagem",
+      "files": "Ficheiros",
+      "rename": "Mudar o nome",
+      "rename_file": "Mudar o nome de {name}",
+      "new_name": "Novo nome para {name}",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "saved": "Partilha atualizada",
+      "link_stays": "A ligação da partilha mantém-se. As ligações diretas para um ficheiro com novo nome mudam com o nome.",
+      "error": {
+        "generic": "Não funcionou. Tente novamente.",
+        "invalid_name": "Este nome não é possível. Um nome de ficheiro não pode estar vazio nem conter / ou \\.",
+        "name_taken": "Já existe outro ficheiro com esse nome nesta pasta.",
+        "still_zipped": "Esta partilha ainda está a ser convertida de uma versão anterior. Tente mais tarde.",
+        "busy": "A partilha está a ser alterada. Tente novamente daqui a pouco."
+      }
     }
   },
   "setup": {
