@@ -245,9 +245,18 @@ class SettingsController extends Controller
 
         $query = Setting::query();
 
+        // A group and its sub-groups can be asked for as "general.*" or as
+        // "general?with_subgroups=1". The web UI uses the second form because
+        // IIS/ASP.NET rejects a `*` in the path with 400 Bad Request (#286);
+        // the first one keeps working for other clients.
+        $baseGroup = $group;
+        $withSubgroups = $request->boolean('with_subgroups');
         if (str_ends_with($group, '.*')) {
-            // For patterns like "general.*"
             $baseGroup = rtrim($group, '.*');
+            $withSubgroups = true;
+        }
+
+        if ($withSubgroups) {
             $query->where(function ($q) use ($baseGroup) {
                 $q->where('group', $baseGroup)  // Matches exact base group
                     ->orWhere('group', 'LIKE', $baseGroup . '.%');  // Matches anything with baseGroup.
