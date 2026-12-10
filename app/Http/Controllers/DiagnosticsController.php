@@ -351,6 +351,12 @@ TXT;
      */
     private function scrub(string $text): string
     {
+        // A stored password could turn up in an error message word for word.
+        $secrets = Setting::where('key', 'smtp_password')->pluck('value')
+            ->filter(fn ($value) => strlen((string) $value) >= 4)
+            ->all();
+        $text = str_replace($secrets, '[secret]', $text);
+
         return preg_replace(
             [
                 '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/',
