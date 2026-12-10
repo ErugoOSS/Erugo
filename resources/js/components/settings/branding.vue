@@ -38,6 +38,7 @@ import {
 } from '../../api'
 import FileInput from '../fileInput.vue'
 import { useToast } from 'vue-toastification'
+import { brandingErrorKey } from '../../lib/brandingErrorKey.js'
 import { niceFileName, mapSettings } from '../../utils'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
@@ -259,7 +260,11 @@ const saveSettings = async () => {
   try {
     // Upload logo if user selected a new file
     if (settings.value.logo instanceof File) {
-      await saveLogo(settings.value.logo)
+      await saveLogo(settings.value.logo).catch((error) => {
+        // Logo and favicon share error codes but not limits, so tell them apart.
+        error.upload = 'logo'
+        throw error
+      })
       logoTimestamp.value = Date.now()
       // Update the logo in the browser by forcing a cache refresh
       updateBrowserLogo()
@@ -297,10 +302,7 @@ const saveSettings = async () => {
   } catch (error) {
     saving.value = false
     // Use error code for specific translated message, fallback to generic
-    const errorKey = error.code 
-      ? `settings.branding.errors.${error.code}`
-      : 'settings.branding.failed_to_save_settings'
-    toast.error(t.value(errorKey, t.value('settings.branding.failed_to_save_settings')))
+    toast.error(t.value(brandingErrorKey(error), t.value('settings.branding.failed_to_save_settings')))
     console.error(error)
   }
 }

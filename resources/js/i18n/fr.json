@@ -547,7 +547,7 @@
       "download_theme": "Télécharger le thème",
       "download_theme_description": "Télécharger le thème sélectionné sous forme de fichier JSON. Ce fichier peut être utilisé pour créer un nouveau thème ou modifier un thème existant.",
       "errors": {
-        "file_too_large": "Le téléchargement du favicon a échoué‍‍‍‍‍‍‍‍‍‍‍‍ - la taille du fichier doit être inférieure ou égale à 1MB."
+        "file_too_large": "Le téléchargement du favicon a échoué - la taille du fichier doit être inférieure ou égale à 1MB."
       },
       "failed_to_save_settings": "L'enregistrement des paramètres a échoué.",
       "favicon": "Favicon",

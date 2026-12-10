@@ -568,7 +568,12 @@
       "download_theme": "Download Theme",
       "download_theme_description": "Download the selected theme as a JSON file. This can be used to create a new theme or modify an existing one.",
       "errors": {
-        "file_too_large": "Uploading favicon failed‌‌‍‍‌‌‌‍‌‌‌‍‍‌‌‌‌‌‌‌‍‍‌‌‌‍‌‌‌‌‌‍‌‍‌‌ - file must be 1MB or below."
+        "file_too_large": "Uploading favicon failed - file must be 1MB or below.",
+        "logo": {
+          "file_too_large": "Uploading the logo failed - the file must be 2 MB or smaller.",
+          "invalid_file_type": "Uploading the logo failed - please use a PNG or SVG file.",
+          "invalid_image": "Uploading the logo failed - the file is not a valid image."
+        }
       },
       "failed_to_save_settings": "Failed to save settings.",
       "favicon": "Favicon",
