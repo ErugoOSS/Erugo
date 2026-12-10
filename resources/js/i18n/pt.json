@@ -1110,14 +1110,35 @@
       "reverse_share": "Partilhada consigo",
       "and_more": "e mais {count}",
       "no_matches": "Nenhuma partilha corresponde à pesquisa.",
-      "count": "{count, plural, one {# partilha} other {# partilhas}}"
+      "count": "{count, plural, one {# partilha} other {# partilhas}}",
+      "edit_share": "Editar nome e ficheiros"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "editShare": {
+      "title": "Editar partilha",
+      "name": "Nome",
+      "message": "Mensagem",
+      "files": "Ficheiros",
+      "rename": "Mudar o nome",
+      "rename_file": "Mudar o nome de {name}",
+      "new_name": "Novo nome para {name}",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "saved": "Partilha atualizada",
+      "link_stays": "A ligação da partilha mantém-se. As ligações diretas para um ficheiro com novo nome mudam com o nome.",
+      "error": {
+        "generic": "Não funcionou. Tente novamente.",
+        "invalid_name": "Este nome não é possível. Um nome de ficheiro não pode estar vazio nem conter / ou \\.",
+        "name_taken": "Já existe outro ficheiro com esse nome nesta pasta.",
+        "still_zipped": "Esta partilha ainda está a ser convertida de uma versão anterior. Tente mais tarde.",
+        "busy": "A partilha está a ser alterada. Tente novamente daqui a pouco."
+      }
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",

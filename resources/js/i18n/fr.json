@@ -1212,7 +1212,8 @@
       "reverse_share": "Partagé avec vous",
       "and_more": "et {count} de plus",
       "no_matches": "Aucun partage ne correspond à votre recherche.",
-      "count": "{count, plural, one {# partage} other {# partages}}"
+      "count": "{count, plural, one {# partage} other {# partages}}",
+      "edit_share": "Modifier le nom et les fichiers"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1270,6 +1271,26 @@
       "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
       "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
       "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
+    },
+    "editShare": {
+      "title": "Modifier le partage",
+      "name": "Nom",
+      "message": "Message",
+      "files": "Fichiers",
+      "rename": "Renommer",
+      "rename_file": "Renommer {name}",
+      "new_name": "Nouveau nom pour {name}",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "saved": "Partage mis à jour",
+      "link_stays": "Le lien du partage reste le même. Les liens directs vers un fichier renommé changent avec son nom.",
+      "error": {
+        "generic": "Cela n'a pas fonctionné. Réessayez.",
+        "invalid_name": "Ce nom n'est pas possible. Un nom de fichier ne peut pas être vide ni contenir / ou \\.",
+        "name_taken": "Un autre fichier de ce dossier porte déjà ce nom.",
+        "still_zipped": "Ce partage est encore en cours de conversion depuis une ancienne version. Réessayez plus tard.",
+        "busy": "Le partage est en cours de modification. Réessayez dans un instant."
+      }
     }
   },
   "setup": {

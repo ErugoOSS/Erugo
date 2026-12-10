@@ -1293,6 +1293,36 @@ export const cloneShare = async (shareId, name = null) => {
   return data.data.share
 }
 
+// Change a share's name and message. Leave a field out to keep it; an empty
+// one clears it.
+export const updateShareDetails = async (shareId, details) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/details`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify(details)
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message)
+  return data.data.share
+}
+
+// Rename one file of a share. A refusal carries the server's code
+// (NAME_TAKEN, INVALID_NAME, ...) on the error.
+export const renameShareFile = async (shareId, fileId, name) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/files/${fileId}/rename`, {
+    method: 'POST',
+    headers: { ...addJsonHeader() },
+    body: JSON.stringify({ name })
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
+  }
+  return data.data.file
+}
+
 // Plain fetch rather than fetchWithAuth: a wrong share password comes back
 // as 401, and fetchWithAuth would treat that as an expired login. The share
 // page only needs the refresh cookie, which the browser sends anyway.

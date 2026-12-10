@@ -31,6 +31,29 @@
     "success": {
       "requestDeletion": "Share deletion requested",
       "undoDeletion": "Share deletion request cancelled"
+    },
+    "myShares": {
+      "edit_share": "Editar nome e arquivos"
+    },
+    "editShare": {
+      "title": "Editar compartilhamento",
+      "name": "Nome",
+      "message": "Mensagem",
+      "files": "Arquivos",
+      "rename": "Renomear",
+      "rename_file": "Renomear {name}",
+      "new_name": "Novo nome para {name}",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "saved": "Compartilhamento atualizado",
+      "link_stays": "O link do compartilhamento continua o mesmo. Links diretos para um arquivo renomeado mudam com o nome.",
+      "error": {
+        "generic": "Não deu certo. Tente novamente.",
+        "invalid_name": "Esse nome não é possível. Um nome de arquivo não pode ficar vazio nem conter / ou \\.",
+        "name_taken": "Outro arquivo nesta pasta já tem esse nome.",
+        "still_zipped": "Este compartilhamento ainda está sendo convertido de uma versão anterior. Tente mais tarde.",
+        "busy": "O compartilhamento está sendo alterado agora. Tente de novo em instantes."
+      }
     }
   },
   "share": {

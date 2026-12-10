@@ -21,7 +21,8 @@ import {
   Folder,
   Link2,
   Search,
-  Globe
+  Globe,
+  Pencil
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
@@ -29,6 +30,7 @@ import HelpTip from '../helpTip.vue'
 import ExtendShareModal from '../ExtendShareModal.vue'
 import ManageShareFilesModal from '../ManageShareFilesModal.vue'
 import CloneShareModal from '../CloneShareModal.vue'
+import EditShareModal from '../EditShareModal.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
@@ -49,6 +51,7 @@ const extendModalShare = ref(null)
 const manageFilesShare = ref(null)
 const replaceFileShare = ref(null)
 const cloneShareTarget = ref(null)
+const editShareTarget = ref(null)
 const search = ref('')
 const statusFilter = ref('all')
 
@@ -127,11 +130,18 @@ const rowMenuItems = (share) => [
     disabled: !enableDownloadButton(share),
     action: () => downloadShare(share)
   },
+  !share.deleted &&
+    !share.pending_deletion && {
+    key: 'edit',
+    label: t.value('settings.myShares.edit_share'),
+    icon: Pencil,
+    divider: true,
+    action: () => (editShareTarget.value = share)
+  },
   !share.deleted && {
     key: 'add-files',
     label: t.value('settings.myShares.add_files'),
     icon: FilePlus2,
-    divider: true,
     action: () => (manageFilesShare.value = share)
   },
   !share.deleted &&
@@ -343,6 +353,12 @@ defineExpose({
       :share="replaceFileShare"
       mode="replace"
       @close="replaceFileShare = null"
+      @done="loadShares"
+    />
+    <EditShareModal
+      v-if="editShareTarget"
+      :share="editShareTarget"
+      @close="editShareTarget = null"
       @done="loadShares"
     />
     <CloneShareModal

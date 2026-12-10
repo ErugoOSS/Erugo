@@ -177,6 +177,10 @@ Route::group([], function ($router) {
         //expire a share
         Route::post('/{id}/expire', [SharesController::class, 'expire'])->name('shares.expire');
 
+        //change a share's name and message, rename one of its files
+        Route::post('/{id}/details', [SharesController::class, 'updateDetails'])->whereNumber('id')->name('shares.updateDetails');
+        Route::post('/{id}/files/{fileId}/rename', [SharesController::class, 'renameFile'])->whereNumber(['id', 'fileId'])->name('shares.renameFile');
+
         //extend a share
         Route::post('/{id}/extend', [SharesController::class, 'extend'])->name('shares.extend');
 

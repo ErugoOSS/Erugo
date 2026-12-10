@@ -1212,7 +1212,8 @@
       "reverse_share": "Met jou gedeeld",
       "and_more": "en nog {count}",
       "no_matches": "Geen gedeelde links gevonden voor je zoekopdracht.",
-      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}"
+      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}",
+      "edit_share": "Naam en bestanden bewerken"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1270,6 +1271,26 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "editShare": {
+      "title": "Gedeelde link bewerken",
+      "name": "Naam",
+      "message": "Bericht",
+      "files": "Bestanden",
+      "rename": "Hernoemen",
+      "rename_file": "{name} hernoemen",
+      "new_name": "Nieuwe naam voor {name}",
+      "save": "Opslaan",
+      "cancel": "Annuleren",
+      "saved": "Gedeelde link bijgewerkt",
+      "link_stays": "De link blijft hetzelfde. Directe links naar een hernoemd bestand veranderen mee met de naam.",
+      "error": {
+        "generic": "Dat is niet gelukt. Probeer het opnieuw.",
+        "invalid_name": "Deze naam kan niet. Een bestandsnaam mag niet leeg zijn en geen / of \\ bevatten.",
+        "name_taken": "Een ander bestand in deze map heeft al die naam.",
+        "still_zipped": "Deze gedeelde link wordt nog omgezet vanuit een oudere versie. Probeer het later opnieuw.",
+        "busy": "De gedeelde link wordt nu gewijzigd. Probeer het zo opnieuw."
+      }
     }
   },
   "setup": {
