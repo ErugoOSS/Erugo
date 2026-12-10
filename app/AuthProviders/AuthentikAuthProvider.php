@@ -8,6 +8,7 @@ use App\AuthProviders\AuthProviderUser;
 use App\Models\AuthProvider as AuthProviderModel;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator;
+use App\Support\AuthProviderCallbackUrl;
 
 class AuthentikAuthProvider extends BaseAuthProvider
 {
@@ -28,7 +29,7 @@ class AuthentikAuthProvider extends BaseAuthProvider
       return new \SocialiteProviders\Manager\Config(
         $this->client_id,
         $this->client_secret,
-        route('social.provider.callback', ['provider' => $this->provider->uuid]),
+        AuthProviderCallbackUrl::for($this->provider->uuid),
         [
           'base_url' => $this->provider->provider_config->base_url,
         ]
@@ -37,7 +38,7 @@ class AuthentikAuthProvider extends BaseAuthProvider
       return [
         'client_id' => $this->client_id,
         'client_secret' => $this->client_secret,
-        'redirect' => route('social.provider.callback', ['provider' => $this->provider->uuid])
+        'redirect' => AuthProviderCallbackUrl::for($this->provider->uuid)
       ];
     }
   }

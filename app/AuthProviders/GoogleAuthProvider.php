@@ -8,6 +8,7 @@ use App\AuthProviders\AuthProviderUser;
 use App\Models\AuthProvider as AuthProviderModel;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator;
+use App\Support\AuthProviderCallbackUrl;
 
 class GoogleAuthProvider extends BaseAuthProvider
 {
@@ -35,7 +36,7 @@ class GoogleAuthProvider extends BaseAuthProvider
     $client = $socialite->buildProvider(GoogleProvider::class, [
       'client_id' => $this->client_id,
       'client_secret' => $this->client_secret,
-      'redirect' => route('social.provider.callback', ['provider' => $this->provider->uuid])
+      'redirect' => AuthProviderCallbackUrl::for($this->provider->uuid)
     ]);
 
     return $client;

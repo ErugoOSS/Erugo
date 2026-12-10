@@ -54,6 +54,7 @@
     "or": "Or",
     "use_email": "Sign in with email",
     "sign_in_with_provider": "Sign in with {name}",
+    "sign_in_here_to_link_accounts": "Sign in at {url}, then link the account again in your profile.",
     "password": "Password",
     "password_reset_email_sent": "Password reset email sent",
     "password_reset_successfully": "Password reset successfully",

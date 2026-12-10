@@ -10,6 +10,7 @@ use Illuminate\Validation\Validator;
 use App\AuthProviders\overrides\ErugoOpenIDConnectclient;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cookie;
+use App\Support\AuthProviderCallbackUrl;
 
 class OIDCAuthProvider extends BaseAuthProvider
 {
@@ -42,7 +43,7 @@ class OIDCAuthProvider extends BaseAuthProvider
     );
 
     // Set callback URL and required scopes
-    $route = route('social.provider.callback', ['provider' => $this->provider->uuid]);
+    $route = AuthProviderCallbackUrl::for($this->provider->uuid);
     $client->setRedirectURL($route);
     $client->addScope(['openid', 'email', 'profile']);
 
