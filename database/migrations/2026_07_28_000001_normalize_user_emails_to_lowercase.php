@@ -37,7 +37,7 @@ return new class extends Migration
         $collisionGroups = DB::table('users')
             ->select(DB::raw('LOWER(email) as normalized_email'), DB::raw('COUNT(*) as cnt'))
             ->groupBy(DB::raw('LOWER(email)'))
-            ->having('cnt', '>', 1)
+            ->havingRaw('COUNT(*) > 1')
             ->pluck('normalized_email');
 
         // ── Nothing to do ────────────────────────────────────────────────────
@@ -105,7 +105,7 @@ return new class extends Migration
             $tokenGroups = DB::table('password_reset_tokens')
                 ->select(DB::raw('LOWER(email) as normalized_email'), DB::raw('COUNT(*) as cnt'))
                 ->groupBy(DB::raw('LOWER(email)'))
-                ->having('cnt', '>', 1)
+                ->havingRaw('COUNT(*) > 1')
                 ->pluck('normalized_email');
 
             foreach ($tokenGroups as $normalizedEmail) {
