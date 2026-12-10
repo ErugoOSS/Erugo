@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\WorkFolders;
 use Illuminate\Support\Facades\Log;
 
 class AutoTaggingService
@@ -170,7 +171,7 @@ class AutoTaggingService
             return null;
         }
 
-        $dimensions = $this->getImageDimensions($filePath, $mimeType, $originalName);
+        $dimensions = $this->withPlainContent($filePath, $originalName, fn (string $path) => $this->getImageDimensions($path, $mimeType, $originalName));
         if (!$dimensions) {
             return null;
         }
@@ -192,6 +193,61 @@ class AutoTaggingService
     {
         $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
         return $ext !== '' ? $ext : null;
+    }
+
+    /**
+     * Run $read on the path of a file's content. A file encrypted at rest is
+     * decrypted into a temp folder that only this user can read, removed
+     * straight after; null if it can't be (no key, not readable with it, or
+     * larger than WorkFolders::maxPlainSize()).
+     */
+    private function withPlainContent(string $filePath, string $originalName, \Closure $read): mixed
+    {
+        if (!StorageEncryption::isEncrypted($filePath)) {
+            return $read($filePath);
+        }
+
+        $encryption = app(StorageEncryption::class);
+        if (!$encryption->hasKey()) {
+            return null;
+        }
+
+        $dir = WorkFolders::make(WorkFolders::TAGGING);
+        if (!$dir) {
+            return null;
+        }
+        // Keep the extension: exiftool goes by it.
+        $extension = preg_replace('/[^A-Za-z0-9]/', '', pathinfo($originalName, PATHINFO_EXTENSION));
+        $copy = $dir . '/source' . ($extension !== '' ? '.' . $extension : '');
+
+        try {
+            $in = $encryption->openStream($filePath);
+            try {
+                if (fstat($in)['size'] > WorkFolders::maxPlainSize()) {
+                    return null;
+                }
+                $out = fopen($copy, 'xb');
+                if (!$out) {
+                    return null;
+                }
+                try {
+                    if (stream_copy_to_stream($in, $out) === false) {
+                        return null;
+                    }
+                } finally {
+                    fclose($out);
+                }
+            } finally {
+                fclose($in);
+            }
+
+            return $read($copy);
+        } catch (\Throwable $e) {
+            Log::debug('Could not decrypt a file for auto-tagging', ['path' => $filePath, 'error' => $e->getMessage()]);
+            return null;
+        } finally {
+            WorkFolders::remove($dir);
+        }
     }
 
     /**

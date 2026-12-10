@@ -23,7 +23,7 @@ use App\Services\PatternGenerator;
 use App\Jobs\cleanSpecificShares;
 use App\Utils\PathGuard;
 use App\Jobs\RecalculatePhysicalStorage;
-use App\Jobs\ComputeFileChecksums;
+use App\Jobs\EncryptShareFiles;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
@@ -1081,7 +1081,9 @@ class SharesController extends Controller
     $clone->file_count = $originalFiles->count();
     $clone->save();
 
-    ComputeFileChecksums::dispatch($clone->id);
+    // A file that was still plain when it was linked is encrypted here,
+    // along with the original's name for it.
+    EncryptShareFiles::afterFilesAdded($clone->id);
     RecalculatePhysicalStorage::dispatch();
 
     return response()->json([

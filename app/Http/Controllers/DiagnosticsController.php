@@ -7,6 +7,7 @@ use App\Models\File;
 use App\Models\Setting;
 use App\Models\Share;
 use App\Models\User;
+use App\Services\StorageEncryption;
 use App\Settings\SettingAccess;
 use App\Settings\SettingVisibility;
 use Illuminate\Support\Env;
@@ -56,6 +57,7 @@ class DiagnosticsController extends Controller
         'emails_share_deletion_warning_enabled',
         'emails_share_deleted_enabled',
         'self_registration_allow_any_domain',
+        'storage_encryption_enabled',
     ];
 
     /** Environment variables that are safe to include as they are. */
@@ -271,6 +273,15 @@ TXT;
                 $info['directories'][$dir] = $this->dirStats($path);
             }
         }
+
+        // Whether STORAGE_ENCRYPTION_KEY is set, never the key. It isn't in
+        // SHAREABLE_ENV, so environment.json leaves it out too.
+        $encryption = app(StorageEncryption::class);
+        $info['encryption'] = [
+            'key_configured' => $encryption->hasKey(),
+            'enabled' => $encryption->isEnabled(),
+            'misconfigured' => $encryption->isMisconfigured(),
+        ];
 
         $total = @disk_total_space($base);
         $free = @disk_free_space($base);

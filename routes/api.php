@@ -141,6 +141,8 @@ Route::group([], function ($router) {
         Route::get('/favicon/status', [SettingsController::class, 'hasFavicon'])->name('settings.hasFavicon');
         //reverse proxy configuration status (must precede the /settings/{key} route)
         Route::get('/proxy-status', [SettingsController::class, 'proxyStatus'])->name('settings.proxyStatus');
+        //whether STORAGE_ENCRYPTION_KEY is set, never the key itself
+        Route::get('/storage-encryption-status', [SettingsController::class, 'storageEncryptionStatus'])->name('settings.storageEncryptionStatus');
         //pro app licence: what the last fetch from erugo.app came back with, and fetch again now
         Route::get('/licence-status', [SettingsController::class, 'licenceStatus'])->name('settings.licenceStatus');
         Route::post('/licence-refresh', [SettingsController::class, 'refreshLicence'])->middleware('throttle:10,1')->name('settings.refreshLicence');

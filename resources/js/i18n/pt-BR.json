@@ -3,6 +3,13 @@
     "system": {
       "allow_file_replacement": "Permitir substituição de arquivo",
       "allow_file_replacement_description": "Quando ativado, os usuários podem substituir o arquivo em um compartilhamento de arquivo único sem criar um novo compartilhamento. Desativar para cenários de auditoria onde os arquivos não devem ser alterados após o compartilhamento.",
+      "storage_encryption": "Criptografar os arquivos armazenados",
+      "storage_encryption_description": "Criptografa os arquivos compartilhados no disco (XChaCha20-Poly1305) pouco depois de cada compartilhamento ser criado, com a chave da variável de ambiente STORAGE_ENCRYPTION_KEY. Uma cópia do volume de armazenamento ou de um backup não pode ser lida sem ela. Os downloads são descriptografados durante o envio. O banco de dados e os envios em andamento não são criptografados.",
+      "storage_encryption_key_ok": "Chave de criptografia configurada.",
+      "storage_encryption_key_absent": "Sem chave de criptografia: defina primeiro STORAGE_ENCRYPTION_KEY (gere uma com php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "A criptografia está ativada, mas nenhuma chave válida está definida: os novos arquivos são armazenados sem criptografia e os arquivos criptografados não podem ser baixados.",
+      "storage_encryption_help": "Guarde uma cópia da chave fora do servidor: sem ela, os arquivos criptografados são perdidos. Os arquivos já armazenados ficam como estão; criptografe-os com php artisan encrypt-existing-files. Para parar, desmarque esta opção, execute php artisan decrypt-files e só depois remova a chave.",
+      "storage_encryption_key_missing": "Defina a variável de ambiente STORAGE_ENCRYPTION_KEY antes de ativar a criptografia.",
       "upload_parallel_connections": "Conexões de envio em paralelo",
       "upload_parallel_connections_description": "Quantas conexões o navegador usa ao mesmo tempo ao enviar arquivos. Vários arquivos são enviados lado a lado, e arquivos de 256 MB ou mais são divididos em partes que o servidor junta no final. Juntar exige espaço livre igual ao tamanho do arquivo e leva um pouco de tempo. Defina 1 se os envios falharem bem no final atrás de um proxy com tempo limite curto. Entre 1 e 8.",
       "auth_providers_description_localhost": "A configuração de autenticação externa não está disponível no localhost. Os provedores OAuth exigem um nome de domínio totalmente qualificado (FQDN) para funcionar corretamente. Aceda ao Erugo através de um domínio registado para configurar estas definições.",

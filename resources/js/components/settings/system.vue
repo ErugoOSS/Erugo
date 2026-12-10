@@ -36,6 +36,7 @@ import {
   downloadBackup,
   deleteBackup,
   getProxyStatus,
+  getStorageEncryptionStatus,
   getLicenceStatus,
   refreshLicence
 } from '../../api'
@@ -63,6 +64,8 @@ const toast = useToast()
 const confirmDialog = useConfirmDialog()
 const onLocalhost = ref(false)
 const proxyStatus = ref(null)
+// Whether STORAGE_ENCRYPTION_KEY is set. The key itself never comes down.
+const storageEncryption = ref(null)
 
 const settings = ref({
   application_name: '',
@@ -92,6 +95,7 @@ const settings = ref({
   mfa_required_for: 'none',
   passkey_login_enabled: false,
   trusted_proxies: '',
+  storage_encryption_enabled: false,
   licence: ''
 })
 
@@ -279,6 +283,7 @@ onMounted(async () => {
   await loadAuthProviders()
   await loadBackups()
   await loadProxyStatus()
+  await loadStorageEncryptionStatus()
   await loadLicenceStatus()
   onLocalhost.value = window.location.hostname === 'localhost'
 })
@@ -456,6 +461,14 @@ const licenceDetails = computed(() => {
 const loadProxyStatus = async () => {
   try {
     proxyStatus.value = await getProxyStatus()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+const loadStorageEncryptionStatus = async () => {
+  try {
+    storageEncryption.value = await getStorageEncryptionStatus()
   } catch (error) {
     console.error(error)
   }
@@ -658,13 +671,18 @@ const saveSettings = async () => {
       toast.success(t.value('settings.settingsSavedSuccessfully'))
     }
     await loadSettings()
+    await loadStorageEncryptionStatus()
     await loadLicenceStatus()
     
     // Notify other components that settings have changed
     notifySettingsChanged()
   } catch (error) {
     saving.value = false
-    toast.error(t.value('settings.failedToSaveSettings'))
+    if (error.code === 'storage_key_missing') {
+      toast.error(t.value('settings.system.storage_encryption_key_missing'))
+    } else {
+      toast.error(t.value('settings.failedToSaveSettings'))
+    }
     console.error(error)
   }
 }
@@ -958,6 +976,34 @@ const handleDeleteAuthProvider = async (id) => {
                   </div>
                 </div>
 
+                <h6 id="storage_encryption" class="mt-3 mb-3">{{ $t('settings.system.storage_encryption') }}</h6>
+                <div class="setting-group-body-item">
+                  <div class="checkbox-container">
+                    <input
+                      type="checkbox"
+                      id="storage_encryption_enabled"
+                      v-model="settings.storage_encryption_enabled"
+                      :disabled="!storageEncryption?.key_configured && !settings.storage_encryption_enabled"
+                    />
+                    <label for="storage_encryption_enabled">{{ $t('settings.system.storage_encryption') }}</label>
+                  </div>
+                  <div class="proxy-warning" v-if="storageEncryption?.misconfigured">
+                    <AlertTriangle />
+                    <div>
+                      <p>{{ $t('settings.system.storage_encryption_misconfigured') }}</p>
+                    </div>
+                  </div>
+                  <div class="proxy-warning" v-else-if="storageEncryption && !storageEncryption.key_configured">
+                    <AlertTriangle />
+                    <div>
+                      <p>{{ $t('settings.system.storage_encryption_key_absent') }}</p>
+                    </div>
+                  </div>
+                  <p class="help-text" v-else-if="storageEncryption">
+                    {{ $t('settings.system.storage_encryption_key_ok') }}
+                  </p>
+                </div>
+
                 <h6 id="share_url_generation" class="mt-3 mb-3">{{ $t('settings.system.share_url_generation') }}</h6>
                 <div class="setting-group-body-item">
                   <label for="share_url_mode">{{ $t('settings.system.share_url_mode') }}</label>
@@ -1013,6 +1059,9 @@ const handleDeleteAuthProvider = async (id) => {
               <p>{{ $t('settings.system.allow_file_replacement_description') }}</p>
               <h6>{{ $t('settings.system.allow_reverse_shares') }}</h6>
               <p>{{ $t('settings.system.allow_reverse_shares_description') }}</p>
+              <h6>{{ $t('settings.system.storage_encryption') }}</h6>
+              <p>{{ $t('settings.system.storage_encryption_description') }}</p>
+              <p>{{ $t('settings.system.storage_encryption_help') }}</p>
               <h6>{{ $t('settings.system.share_url_mode') }}</h6>
               <p>{{ $t('settings.system.share_url_mode_description') }}</p>
               <div v-if="settings.share_url_mode === 'pattern'">

@@ -11,7 +11,8 @@ use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
 use Carbon\Carbon;
-use App\Jobs\ComputeFileChecksums;
+use App\Http\Controllers\Concerns\MovesUploadsIntoShares;
+use App\Jobs\EncryptShareFiles;
 use App\Jobs\RecalculatePhysicalStorage;
 use App\Utils\PathGuard;
 use App\Mail\shareCreatedMail;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Log;
 
 class UploadsController extends Controller
 {
+  use MovesUploadsIntoShares;
+
   /**
    * Verify if an upload session exists and is valid for resuming
    * This is used by the frontend to check if a previous tus upload can be resumed
@@ -231,6 +234,13 @@ class UploadsController extends Controller
       ], 400);
     }
 
+    if ($refused = $this->refusedUpload($files)) {
+      return response()->json([
+        'status' => 'error',
+        'message' => $this->refusedUploadMessage($refused)
+      ], 422);
+    }
+
     Log::info('createShareFromUploads: Processing files', [
       'file_count' => $files->count(),
       'is_bundle' => $isBundleUpload
@@ -345,12 +355,12 @@ class UploadsController extends Controller
       // Move file to share directory
       // rename() is instant on same filesystem (common case in containers);
       // falls back to copy+unlink on EXDEV (cross-filesystem volume mounts).
-      if (file_exists($sourcePath)) {
-        if (!rename($sourcePath, $destFile)) {
-          if (copy($sourcePath, $destFile)) {
-            unlink($sourcePath);
-          }
-        }
+      if (!$this->moveUploadIntoShare($sourcePath, $destFile)) {
+        $this->discardNewShare($share);
+        return response()->json([
+          'status' => 'error',
+          'message' => $this->unstoredUploadMessage($file)
+        ], 500);
       }
       
       // Clean up tusd .info file (only for non-bundle files)
@@ -380,9 +390,9 @@ class UploadsController extends Controller
       $session->delete();
     }
 
-    // Work out the files' CRC32s in the background, so a zip of them can
-    // resume if the download breaks.
-    ComputeFileChecksums::dispatch($share->id);
+    // Encrypt the files if encryption is on, and work out their CRC32s, in
+    // the background, so a zip of them can resume if the download breaks.
+    EncryptShareFiles::afterFilesAdded($share->id);
     RecalculatePhysicalStorage::dispatch();
 
     if ($invite) {
@@ -507,6 +517,10 @@ class UploadsController extends Controller
       return response()->json(['status' => 'error', 'message' => 'No files found for the uploads'], 400);
     }
 
+    if ($refused = $this->refusedUpload($files)) {
+      return response()->json(['status' => 'error', 'message' => $this->refusedUploadMessage($refused)], 422);
+    }
+
     // A share from before zips were written on download may still be packed
     // in one. Its files have to be loose before more can be added.
     if (!$share->unpackZip()) {
@@ -519,8 +533,15 @@ class UploadsController extends Controller
     }
 
     $uploadIdToFile = $this->buildUploadIdToFileMap($sessions, $files);
+    $placedIds = [];
 
     foreach ($files as $file) {
+      // Already put into this share by an earlier try that stopped at a
+      // later file of the same bundle.
+      if ($file->share_id == $share->id && $file->temp_path === null) {
+        continue;
+      }
+
       $originalPath = $this->resolveOriginalPath($file, $isBundleUpload, $sessions, $uploadIdToFile, $request->filePaths ?? []);
       $originalPath = $this->sanitizePath($originalPath);
 
@@ -535,25 +556,33 @@ class UploadsController extends Controller
       $sourcePath = storage_path('app/' . $file->temp_path);
       $destFile   = $destPath . '/' . $file->name;
 
-      // A file with the same name and folder replaces the old one. Remove the
-      // old directory entry first: if a clone hard-links it, writing through
-      // it (copy() below truncates) would change the clone's file too.
-      if (file_exists($destFile) || is_link($destFile)) {
-        unlink($destFile);
-        $share->files()
-          ->where('name', $file->name)
-          ->where(function ($q) use ($originalPath) {
-            $originalPath ? $q->where('full_path', $originalPath) : $q->whereNull('full_path')->orWhere('full_path', '');
-          })
-          ->where('id', '!=', $file->id)
-          ->delete();
-      }
-
-      if (file_exists($sourcePath)) {
-        if (!rename($sourcePath, $destFile)) {
-          if (copy($sourcePath, $destFile)) unlink($sourcePath);
+      // A file with the same name and folder replaces the old one, once the
+      // new one is complete. The rename replaces the directory entry: if a
+      // clone hard-links the old file, the clone keeps it.
+      $placed = $this->placeUpload($sourcePath, $destPath, fn (string $tmp) => rename($tmp, $destFile));
+      if (!$placed) {
+        // The files placed before it are in the share: their uploads are
+        // done with. The others (and a bundle's) can be tried again.
+        foreach ($sessions as $session) {
+          if (!$session->is_bundle && in_array($session->file_id, $placedIds)) {
+            $session->delete();
+          }
         }
+        $share->size       = $share->files()->sum('size');
+        $share->file_count = $share->files()->count();
+        $share->save();
+        EncryptShareFiles::afterFilesAdded($share->id);
+        return response()->json(['status' => 'error', 'message' => $this->unstoredUploadMessage($file)], 500);
       }
+      $placedIds[] = $file->id;
+      $share->files()
+        ->where('name', $file->name)
+        ->where(function ($q) use ($originalPath) {
+          $originalPath ? $q->where('full_path', $originalPath) : $q->whereNull('full_path')->orWhere('full_path', '');
+        })
+        ->where('id', '!=', $file->id)
+        ->delete();
+
       if (!$isBundleUpload) {
         $infoPath = $sourcePath . '.info';
         if (file_exists($infoPath)) unlink($infoPath);
@@ -578,7 +607,7 @@ class UploadsController extends Controller
     $share->status     = 'ready';
     $share->save();
 
-    ComputeFileChecksums::dispatch($share->id);
+    EncryptShareFiles::afterFilesAdded($share->id);
     RecalculatePhysicalStorage::dispatch();
 
     return response()->json(['status' => 'success', 'message' => 'Files added to share', 'data' => ['share' => $share]]);
@@ -637,25 +666,29 @@ class UploadsController extends Controller
       return response()->json(['status' => 'error', 'message' => 'No file record found for upload'], 400);
     }
 
-    // Remove the old file's directory entry. If a clone hard-links it, the
-    // clone keeps its own link and its data.
+    if ($this->refusedUpload(collect([$newFile]))) {
+      return response()->json(['status' => 'error', 'message' => $this->refusedUploadMessage($newFile)], 422);
+    }
+
+    // The new file goes into the share directory root, renamed over
+    // anything already at its name, and only then is the old file's
+    // directory entry removed. If a clone hard-links either, the clone
+    // keeps its own link and its data.
     $oldFile      = $share->files()->first();
     $shareDirPath = storage_path('app/shares/' . $share->path);
-    $oldFileFull  = PathGuard::singleShareFile($shareDirPath, $oldFile->full_path, $oldFile->name);
-    if ($oldFileFull) unlink($oldFileFull);
-    $oldFile->delete();
-
-    // Move new file into share directory root. Unlink anything already at
-    // that name first, for the same hard-link reason.
     if (!is_dir($shareDirPath)) mkdir($shareDirPath, 0750, true);
+    $oldFileFull  = PathGuard::singleShareFile($shareDirPath, $oldFile->full_path, $oldFile->name);
     $sourcePath = storage_path('app/' . $newFile->temp_path);
     $destFile   = $shareDirPath . '/' . $newFile->name;
-    if (file_exists($destFile) || is_link($destFile)) unlink($destFile);
-    if (file_exists($sourcePath)) {
-      if (!rename($sourcePath, $destFile)) {
-        if (copy($sourcePath, $destFile)) unlink($sourcePath);
-      }
+    $placed = $this->placeUpload($sourcePath, $shareDirPath, function (string $tmp) use ($destFile, $oldFileFull) {
+      if (!rename($tmp, $destFile)) return false;
+      if ($oldFileFull && $oldFileFull !== $destFile) @unlink($oldFileFull);
+      return true;
+    }, $oldFileFull ? [dirname($oldFileFull)] : []);
+    if (!$placed) {
+      return response()->json(['status' => 'error', 'message' => $this->unstoredUploadMessage($newFile)], 500);
     }
+    $oldFile->delete();
     $infoPath = $sourcePath . '.info';
     if (file_exists($infoPath)) unlink($infoPath);
 
@@ -674,6 +707,7 @@ class UploadsController extends Controller
     }
     $share->save();
 
+    EncryptShareFiles::afterFilesAdded($share->id);
     RecalculatePhysicalStorage::dispatch();
 
     return response()->json(['status' => 'success', 'message' => 'File replaced', 'data' => ['share' => $share->fresh(['files'])]]);

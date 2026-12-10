@@ -851,7 +851,9 @@ export const saveSettingsById = async (settings, extraEntries = []) => {
   })
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.message)
+    const error = new Error(data.message)
+    error.code = data.code
+    throw error
   }
   return data.data
 }
@@ -950,6 +952,20 @@ export const resetFavicon = async () => {
 
 export const getFaviconStatus = async () => {
   const response = await fetchWithAuth(`${apiUrl}/api/settings/favicon/status`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
+export const getStorageEncryptionStatus = async () => {
+  const response = await fetchWithAuth(`${apiUrl}/api/settings/storage-encryption-status`, {
     method: 'GET',
     headers: {
       ...addJsonHeader()

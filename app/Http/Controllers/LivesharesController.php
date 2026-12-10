@@ -16,9 +16,13 @@ use App\Models\UploadSession;
 use App\Models\File;
 use App\Models\User;
 use App\Services\SettingsService;
+use App\Support\FolderLock;
 use App\Support\Liveshares;
 use App\Services\ThumbnailService;
 use App\Services\AutoTaggingService;
+use App\Services\ShareDownloads;
+use App\Http\Controllers\Concerns\MovesUploadsIntoShares;
+use App\Jobs\EncryptLiveshareFiles;
 use App\Haikunator;
 use App\Services\PatternGenerator;
 use App\Utils\FileHelper;
@@ -28,6 +32,8 @@ use Illuminate\Support\Str;
 
 class LivesharesController extends Controller
 {
+    use MovesUploadsIntoShares;
+
     // -------------------------------------------------------
     // Liveshare CRUD
     // -------------------------------------------------------
@@ -641,6 +647,13 @@ class LivesharesController extends Controller
             ], 400);
         }
 
+        if ($refused = $this->refusedUpload($uploadedFiles)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $this->refusedUploadMessage($refused)
+            ], 422);
+        }
+
         // Create the liveshare storage directory
         $completePath = storage_path('app/liveshares/' . $liveshare->id);
         if (!file_exists($completePath)) {
@@ -648,32 +661,37 @@ class LivesharesController extends Controller
         }
 
         $createdFiles = [];
+        $failed = null;
+        $placedIds = [];
 
         foreach ($uploadedFiles as $file) {
             $sourcePath = storage_path('app/' . $file->temp_path);
             $sanitizedFilename = FileHelper::sanitizeFilename($file->original_name ?? $file->name);
+            $destFile = null;
 
-            // Handle name collisions by appending a counter
-            $destFile = $completePath . '/' . $sanitizedFilename;
-            if (file_exists($destFile)) {
-                $ext = pathinfo($sanitizedFilename, PATHINFO_EXTENSION);
-                $name = pathinfo($sanitizedFilename, PATHINFO_FILENAME);
-                $counter = 1;
-                while (file_exists($destFile)) {
-                    $sanitizedFilename = $name . '_' . $counter . ($ext ? '.' . $ext : '');
-                    $destFile = $completePath . '/' . $sanitizedFilename;
-                    $counter++;
+            // Move file from temp to liveshare storage. The name is picked
+            // while the folder is locked, so two uploads never take the same.
+            $placed = $this->placeUpload($sourcePath, $completePath, function (string $tmp) use ($completePath, &$sanitizedFilename, &$destFile) {
+                // Handle name collisions by appending a counter
+                $destFile = $completePath . '/' . $sanitizedFilename;
+                if (file_exists($destFile) || is_link($destFile)) {
+                    $ext = pathinfo($sanitizedFilename, PATHINFO_EXTENSION);
+                    $name = pathinfo($sanitizedFilename, PATHINFO_FILENAME);
+                    $counter = 1;
+                    while (file_exists($destFile) || is_link($destFile)) {
+                        $sanitizedFilename = $name . '_' . $counter . ($ext ? '.' . $ext : '');
+                        $destFile = $completePath . '/' . $sanitizedFilename;
+                        $counter++;
+                    }
                 }
-            }
 
-            // Move file from temp to liveshare storage
-            if (file_exists($sourcePath)) {
-                if (copy($sourcePath, $destFile)) {
-                    unlink($sourcePath);
-                } else {
-                    rename($sourcePath, $destFile);
-                }
+                return rename($tmp, $destFile);
+            });
+            if (!$placed) {
+                $failed = $file;
+                break;
             }
+            $placedIds[] = $file->id;
 
             // Clean up tusd .info file
             $infoPath = $sourcePath . '.info';
@@ -712,8 +730,12 @@ class LivesharesController extends Controller
             $createdFiles[] = $liveshareFile;
         }
 
-        // Clean up upload sessions and bundle extraction directories
+        // Clean up upload sessions and bundle extraction directories.
+        // After a failure, those of uploads that weren't stored are kept.
         foreach ($sessions as $session) {
+            if ($failed && ($session->is_bundle || !in_array($session->file_id, $placedIds))) {
+                continue;
+            }
             if ($session->is_bundle) {
                 $extractDir = storage_path('app/uploads/' . $session->upload_id . '_extracted');
                 if (is_dir($extractDir)) {
@@ -725,6 +747,18 @@ class LivesharesController extends Controller
 
         // Recalculate stats
         $liveshare->recalculateStats();
+
+        // Encrypt the new files in the background if encryption is on.
+        // They are tagged above while they are still plain.
+        EncryptLiveshareFiles::afterFilesAdded($liveshare->id);
+
+        if ($failed) {
+            // The files before it are in; it and the ones after are not.
+            return response()->json([
+                'status' => 'error',
+                'message' => $this->unstoredUploadMessage($failed)
+            ], 500);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -775,8 +809,9 @@ class LivesharesController extends Controller
         $realFile = realpath($filePath);
 
         if ($realBase && $realFile && str_starts_with($realFile, $realBase . '/') && file_exists($realFile)) {
-            unlink($realFile);
+            FolderLock::hold([dirname($realFile)], fn () => unlink($realFile));
         }
+        $liveshare->deleteFileThumbnails($file->id);
 
         $file->delete();
         $liveshare->recalculateStats();
@@ -843,9 +878,11 @@ class LivesharesController extends Controller
             ], 404);
         }
 
-        return response()->download($realFile, $file->original_name, [
-            'Content-Type' => $file->type,
-        ]);
+        return app(ShareDownloads::class)->looseFileResponse($request, $realFile, $file->original_name, $file->type)
+            ?? response()->json([
+                'status' => 'error',
+                'message' => 'File not found on disk'
+            ], 404);
     }
 
     /**
@@ -911,7 +948,8 @@ class LivesharesController extends Controller
         $thumbCacheDir = storage_path('app/liveshares/thumbs/' . $liveshare->id);
         $thumbPath = $thumbCacheDir . '/' . $thumbnailService->thumbCacheFilename($file->id, $size);
 
-        if (file_exists($thumbPath)) {
+        // One that is encrypted and can't be read without a key is made again.
+        if (file_exists($thumbPath) && $thumbnailService->readableThumbnail($thumbPath)) {
             return $thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
@@ -934,7 +972,7 @@ class LivesharesController extends Controller
         }
 
         // Generate the thumbnail
-        if ($thumbnailService->generateThumbnailFromPath($realSource, $thumbPath, $file->type, $file->name, $width)) {
+        if ($thumbnailService->storedFileThumbnail($realSource, $thumbPath, $file->type, $file->name, $width)) {
             return $thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
@@ -1038,9 +1076,11 @@ class LivesharesController extends Controller
                 ], 404);
             }
 
-            return response()->download($realFile, $file->original_name, [
-                'Content-Type' => $file->type,
-            ]);
+            return app(ShareDownloads::class)->looseFileResponse($request, $realFile, $file->original_name, $file->type)
+                ?? response()->json([
+                    'status' => 'error',
+                    'message' => 'File not found on disk'
+                ], 404);
         }
 
         // Multiple files -- a zip written as it is sent, nothing built on disk
@@ -1071,7 +1111,11 @@ class LivesharesController extends Controller
 
         $downloadName = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $liveshare->name) . '.zip';
 
-        return app(\App\Services\ShareDownloads::class)->looseZipResponse($request, $items, $downloadName);
+        return app(ShareDownloads::class)->looseZipResponse($request, $items, $downloadName)
+            ?? response()->json([
+                'status' => 'error',
+                'message' => 'No files could be added to the archive'
+            ], 400);
     }
 
     // -------------------------------------------------------
@@ -2087,7 +2131,7 @@ class LivesharesController extends Controller
         $thumbCacheDir = storage_path('app/liveshares/thumbs/' . $liveshare->id);
         $thumbPath = $thumbCacheDir . '/' . $file->id . '.webp';
 
-        if (file_exists($thumbPath)) {
+        if (file_exists($thumbPath) && $thumbnailService->readableThumbnail($thumbPath)) {
             return $thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
@@ -2110,7 +2154,7 @@ class LivesharesController extends Controller
         }
 
         // Generate the thumbnail
-        if ($thumbnailService->generateThumbnailFromPath($realSource, $thumbPath, $file->type, $file->name)) {
+        if ($thumbnailService->storedFileThumbnail($realSource, $thumbPath, $file->type, $file->name)) {
             return $thumbnailService->fileResponseWithCaching($thumbPath, 'image/webp');
         }
 
