@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Info,
   Share2,
+  ArrowLeftRight,
   ArrowLeft,
   Menu,
   X,
@@ -31,6 +32,7 @@ import SystemStats from './settings/systemStats.vue'
 import EmailTemplates from './settings/emailTemplates.vue'
 import MyProfile from './settings/myProfile.vue'
 import MyShares from './settings/myShares.vue'
+import MyReverseShares from './settings/myReverseShares.vue'
 import AllShares from './settings/allShares.vue'
 import MyLiveshares from './settings/myLiveshares.vue'
 import AllLiveshares from './settings/allLiveshares.vue'
@@ -90,7 +92,8 @@ const canOpenTab = (tab) => {
   if (!tab) return false
   if (ADMIN_TABS.includes(tab) && !store.isAdmin()) return false
   if (LIVESHARE_TABS.includes(tab) && !store.livesharesAvailable()) return false
-  if (store.isRestricted() && ['myShares', 'about'].includes(tab)) return false
+  if (store.isRestricted() && ['myShares', 'myReverseShares', 'about'].includes(tab)) return false
+  if (tab === 'myReverseShares' && !store.reverseSharesAvailable()) return false
   return true
 }
 
@@ -172,6 +175,7 @@ const navGroups = computed(() => {
       label: t.value('settings.nav.personal'),
       items: [
         { tab: 'myShares', icon: Boxes, show: !restricted },
+        { tab: 'myReverseShares', icon: ArrowLeftRight, show: !restricted && store.reverseSharesAvailable() },
         { tab: 'myLiveshares', icon: Share2, show: liveshares },
         { tab: 'myProfile', icon: User, show: true }
       ]
@@ -215,6 +219,7 @@ const tabTitle = (tab) => {
     users: 'Users',
     myProfile: 'My Account',
     myShares: 'My Shares',
+    myReverseShares: 'File Requests',
     allShares: 'All Shares',
     myLiveshares: 'My Liveshares',
     allLiveshares: 'All Liveshares',
@@ -365,6 +370,11 @@ const runSave = async (tab, save) => {
 
 const createShare = () => {
   closeSettings()
+}
+
+// The request form lives in App.vue, next to the uploader that also opens it.
+const requestFiles = () => {
+  emitter.emit('openReverseShareInvite')
 }
 
 const createLiveshare = () => {
@@ -581,6 +591,12 @@ const onKeydown = (event) => {
                 </template>
               </ButtonWithMenu>
             </template>
+            <template v-else-if="activeTab === 'myReverseShares'">
+              <button @click="requestFiles">
+                <Plus />
+                {{ $t('settings.button.myReverseShares.create') }}
+              </button>
+            </template>
             <template v-else-if="activeTab === 'myLiveshares'">
               <button @click="createLiveshare">
                 <Plus />
@@ -661,6 +677,7 @@ const onKeydown = (event) => {
               @navItemClicked="handleNavItemClicked"
             />
             <MyShares v-else-if="activeTab === 'myShares'" key="myShares" ref="mySharesPanel" />
+            <MyReverseShares v-else-if="activeTab === 'myReverseShares'" key="myReverseShares" />
             <MyLiveshares
               v-else-if="activeTab === 'myLiveshares' && store.livesharesAvailable()"
               key="myLiveshares"

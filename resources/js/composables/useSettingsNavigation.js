@@ -18,6 +18,7 @@ const VALID_TABS = [
   'users',
   'allShares',
   'myShares',
+  'myReverseShares',
   'myLiveshares',
   'allLiveshares',
   'myProfile',

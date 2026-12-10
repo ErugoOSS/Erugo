@@ -639,6 +639,9 @@
       },
       "users": {
         "add": "Toevoegen gebruiker"
+      },
+      "myReverseShares": {
+        "create": "Bestanden opvragen"
       }
     },
     "close": "Sluit",
@@ -656,7 +659,8 @@
       "myShares": "Beheer je gedeelde links.",
       "stats": "Uw Erugo systeem in één oogopslag",
       "system": "Beheer het gedrag van je Erugo instantie.",
-      "users": "Beheer je gebruikers."
+      "users": "Beheer je gebruikers.",
+      "myReverseShares": "Aan wie je bestanden hebt gevraagd, en wat er is binnengekomen."
     },
     "emailTemplates": {
       "accountCreated": "Account aangemaakt",
@@ -1092,7 +1096,8 @@
       "system": "Systeem Instellingen",
       "users": "Gebruikers",
       "users.edit": "Bewerk {name}",
-      "two_factor": "Tweestapsverificatie"
+      "two_factor": "Tweestapsverificatie",
+      "myReverseShares": "Bestandsverzoeken"
     },
     "users": {
       "account": "Gebruikersrol",
@@ -1270,6 +1275,29 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "reverseShares": {
+      "search": "Verzoeken zoeken…",
+      "filter_status": "Status",
+      "status_all": "Alle statussen",
+      "status_open": "Wachtend",
+      "status_opened": "Link geopend",
+      "status_completed": "Bestanden ontvangen",
+      "status_expired": "Verlopen",
+      "status_revoked": "Ingetrokken",
+      "recipient": "Gevraagd aan",
+      "status": "Status",
+      "sent": "Verzonden",
+      "received": "Ontvangen",
+      "withdrawn_on": "Ingetrokken",
+      "revoke": "Intrekken",
+      "confirm_revoke": "Het verzoek aan {name} intrekken? De link werkt dan niet meer.",
+      "revoked": "Verzoek ingetrokken",
+      "revoke_failed": "Het verzoek kon niet worden ingetrokken",
+      "no_matches": "Geen verzoeken gevonden voor je zoekopdracht.",
+      "empty": "Je hebt nog bij niemand bestanden opgevraagd.",
+      "latest": "De laatste {shown} van {total} verzoeken.",
+      "count": "{count, plural, one {# verzoek} other {# verzoeken}}"
     }
   },
   "setup": {

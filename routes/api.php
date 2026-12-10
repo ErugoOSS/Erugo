@@ -251,6 +251,9 @@ Route::group([], function ($router) {
     //manage reverse shares [auth]
     Route::group(['prefix' => 'reverse-shares', 'middleware' => ['auth']], function ($router) {
         Route::post('/invite', [ReverseSharesController::class, 'createInvite'])->name('reverse-shares.createInvite');
+        //the invites the user sent, and withdrawing one
+        Route::get('/', [ReverseSharesController::class, 'index'])->name('reverse-shares.index');
+        Route::delete('/{id}', [ReverseSharesController::class, 'revoke'])->whereNumber('id')->name('reverse-shares.revoke');
         // Accept invite by ID (for existing users who must log in first)
         Route::post('/accept-by-id', [AuthController::class, 'acceptReverseShareInviteById'])->name('reverse-shares.acceptInviteById');
     });

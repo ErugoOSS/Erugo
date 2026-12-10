@@ -150,6 +150,7 @@ onMounted(() => {
 
   // Register settings navigation event listener
   emitter.on('settingsNavigate', handleSettingsNavigate)
+  emitter.on('openReverseShareInvite', openReverseShareInvite)
 
   // Back and forward move between settings pages, and in and out of settings
   window.addEventListener('popstate', handlePopState)
@@ -219,7 +220,7 @@ const openSettings = () => {
 }
 
 const openReverseShareInvite = () => {
-  reverseInvite.value.showReverseInviteForm()
+  reverseInvite.value?.showReverseInviteForm()
 }
 
 /**

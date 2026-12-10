@@ -644,6 +644,9 @@
       },
       "users": {
         "add": "Benutzer hinzufügen"
+      },
+      "myReverseShares": {
+        "create": "Dateien anfordern"
       }
     },
     "close": "Schließen",
@@ -661,7 +664,8 @@
       "myShares": "Verwalten Sie Ihre geteilten Dateien.",
       "stats": "Ihr Erugo-System auf einen Blick",
       "system": "Verwalten Sie das Verhalten Ihrer Erugo-Instanz.",
-      "users": "Verwalten Sie Ihre Benutzer."
+      "users": "Verwalten Sie Ihre Benutzer.",
+      "myReverseShares": "Bei wem Sie Dateien angefordert haben und was angekommen ist."
     },
     "emailTemplates": {
       "accountCreated": "Konto erstellt",
@@ -1097,7 +1101,8 @@
       "system": "Systemeinstellungen",
       "users": "Benutzer",
       "users.edit": "Bearbeiten {name}",
-      "two_factor": "Zwei-Faktor-Authentifizierung"
+      "two_factor": "Zwei-Faktor-Authentifizierung",
+      "myReverseShares": "Dateianforderungen"
     },
     "users": {
       "account": "Konto-Typ",
@@ -1275,6 +1280,29 @@
       "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
       "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
       "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
+    },
+    "reverseShares": {
+      "search": "Anforderungen suchen …",
+      "filter_status": "Status",
+      "status_all": "Alle Status",
+      "status_open": "Ausstehend",
+      "status_opened": "Link geöffnet",
+      "status_completed": "Dateien erhalten",
+      "status_expired": "Abgelaufen",
+      "status_revoked": "Zurückgezogen",
+      "recipient": "Angefordert bei",
+      "status": "Status",
+      "sent": "Gesendet",
+      "received": "Erhalten",
+      "withdrawn_on": "Zurückgezogen",
+      "revoke": "Zurückziehen",
+      "confirm_revoke": "Die Anforderung an {name} zurückziehen? Ihr Link funktioniert dann nicht mehr.",
+      "revoked": "Anforderung zurückgezogen",
+      "revoke_failed": "Die Anforderung konnte nicht zurückgezogen werden",
+      "no_matches": "Keine Anforderungen entsprechen Ihrer Suche.",
+      "empty": "Sie haben noch bei niemandem Dateien angefordert.",
+      "latest": "Die letzten {shown} von {total} Anforderungen.",
+      "count": "{count, plural, one {# Anforderung} other {# Anforderungen}}"
     }
   },
   "setup": {

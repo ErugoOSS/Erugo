@@ -668,6 +668,9 @@
       },
       "users": {
         "add": "Add User"
+      },
+      "myReverseShares": {
+        "create": "Request files"
       }
     },
     "close": "Close",
@@ -687,7 +690,8 @@
       "myShares": "Manage Your Shares.",
       "stats": "Your Erugo system at a glance",
       "system": "Manage the behaviour of your Erugo instance.",
-      "users": "Manage Your Users."
+      "users": "Manage Your Users.",
+      "myReverseShares": "Who you asked for files, and what has arrived."
     },
     "emailTemplates": {
       "accountCreated": "Account Created",
@@ -1216,7 +1220,8 @@
       "system": "System settings",
       "users": "Users",
       "users.edit": "Edit {name}",
-      "two_factor": "Two-factor authentication"
+      "two_factor": "Two-factor authentication",
+      "myReverseShares": "File Requests"
     },
     "users": {
       "account": "Account Type",
@@ -1391,6 +1396,29 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "reverseShares": {
+      "search": "Search requests…",
+      "filter_status": "Status",
+      "status_all": "All statuses",
+      "status_open": "Waiting",
+      "status_opened": "Link opened",
+      "status_completed": "Files received",
+      "status_expired": "Expired",
+      "status_revoked": "Withdrawn",
+      "recipient": "Requested from",
+      "status": "Status",
+      "sent": "Sent",
+      "received": "Received",
+      "withdrawn_on": "Withdrawn",
+      "revoke": "Withdraw",
+      "confirm_revoke": "Withdraw the request to {name}? Its link stops working.",
+      "revoked": "Request withdrawn",
+      "revoke_failed": "Could not withdraw the request",
+      "no_matches": "No requests match your search.",
+      "empty": "You haven't requested files from anyone yet.",
+      "latest": "The latest {shown} of {total} requests.",
+      "count": "{count, plural, one {# request} other {# requests}}"
     }
   },
   "setup": {

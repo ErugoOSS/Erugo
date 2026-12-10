@@ -639,6 +639,9 @@
       },
       "users": {
         "add": "Ajouter un utilisateur"
+      },
+      "myReverseShares": {
+        "create": "Demander des fichiers"
       }
     },
     "close": "Fermer",
@@ -656,7 +659,8 @@
       "myShares": "Gérez vos partages.",
       "stats": "Votre système Erugo en un coup d'œil",
       "system": "Gérer le comportement de votre instance Erugo.",
-      "users": "Gérez vos utilisateurs."
+      "users": "Gérez vos utilisateurs.",
+      "myReverseShares": "À qui vous avez demandé des fichiers, et ce qui est arrivé."
     },
     "emailTemplates": {
       "accountCreated": "Compte créé",
@@ -1092,7 +1096,8 @@
       "system": "Paramètres du système",
       "users": "Utilisateurs",
       "users.edit": "Modifier {name}",
-      "two_factor": "Authentification à deux facteurs"
+      "two_factor": "Authentification à deux facteurs",
+      "myReverseShares": "Demandes de fichiers"
     },
     "users": {
       "account": "Type de compte",
@@ -1270,6 +1275,29 @@
       "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
       "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
       "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
+    },
+    "reverseShares": {
+      "search": "Rechercher des demandes…",
+      "filter_status": "Statut",
+      "status_all": "Tous les statuts",
+      "status_open": "En attente",
+      "status_opened": "Lien ouvert",
+      "status_completed": "Fichiers reçus",
+      "status_expired": "Expirée",
+      "status_revoked": "Retirée",
+      "recipient": "Demandé à",
+      "status": "Statut",
+      "sent": "Envoyée",
+      "received": "Reçus",
+      "withdrawn_on": "Retirée",
+      "revoke": "Retirer",
+      "confirm_revoke": "Retirer la demande envoyée à {name} ? Son lien cessera de fonctionner.",
+      "revoked": "Demande retirée",
+      "revoke_failed": "Impossible de retirer la demande",
+      "no_matches": "Aucune demande ne correspond à votre recherche.",
+      "empty": "Vous n'avez encore demandé de fichiers à personne.",
+      "latest": "Les {shown} dernières demandes sur {total}.",
+      "count": "{count, plural, one {# demande} other {# demandes}}"
     }
   },
   "setup": {

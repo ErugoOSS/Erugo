@@ -639,6 +639,9 @@
       },
       "users": {
         "add": "Aggiungi utente"
+      },
+      "myReverseShares": {
+        "create": "Richiedi file"
       }
     },
     "close": "Chiudi",
@@ -656,7 +659,8 @@
       "myShares": "Gestisci le tue condivisioni.",
       "stats": "Il tuo sistema Erugo in sintesi",
       "system": "Gestisci il comportamento della tua istanza Erugo.",
-      "users": "Gestisci i tuoi utenti."
+      "users": "Gestisci i tuoi utenti.",
+      "myReverseShares": "A chi hai chiesto dei file e cosa è arrivato."
     },
     "emailTemplates": {
       "accountCreated": "Account creato",
@@ -1092,7 +1096,8 @@
       "system": "Impostazioni del sistema",
       "users": "Utenti",
       "users.edit": "Modifica {name}",
-      "two_factor": "Autenticazione a due fattori"
+      "two_factor": "Autenticazione a due fattori",
+      "myReverseShares": "Richieste di file"
     },
     "users": {
       "account": "Tipo di account",
@@ -1270,6 +1275,29 @@
       "copy_failed": "Impossibile copiare. Usa invece Scarica.",
       "required_by_admin": "L'amministratore richiede l'autenticazione a due fattori, quindi non puoi rimuovere il tuo ultimo metodo.",
       "last_method_required": "L'amministratore richiede l'autenticazione a due fattori. Aggiungi un altro metodo prima di rimuovere questo."
+    },
+    "reverseShares": {
+      "search": "Cerca richieste…",
+      "filter_status": "Stato",
+      "status_all": "Tutti gli stati",
+      "status_open": "In attesa",
+      "status_opened": "Link aperto",
+      "status_completed": "File ricevuti",
+      "status_expired": "Scaduta",
+      "status_revoked": "Ritirata",
+      "recipient": "Richiesto a",
+      "status": "Stato",
+      "sent": "Inviata",
+      "received": "Ricevuti",
+      "withdrawn_on": "Ritirata",
+      "revoke": "Ritira",
+      "confirm_revoke": "Ritirare la richiesta inviata a {name}? Il suo link smetterà di funzionare.",
+      "revoked": "Richiesta ritirata",
+      "revoke_failed": "Impossibile ritirare la richiesta",
+      "no_matches": "Nessuna richiesta corrisponde alla ricerca.",
+      "empty": "Non hai ancora chiesto file a nessuno.",
+      "latest": "Le ultime {shown} di {total} richieste.",
+      "count": "{count, plural, one {# richiesta} other {# richieste}}"
     }
   },
   "setup": {
