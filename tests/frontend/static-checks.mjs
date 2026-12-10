@@ -67,5 +67,49 @@ for (const [error, key] of [
   if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
+// 8. Pages load no styles, fonts or scripts from other servers (issue #233):
+// every visitor's IP would otherwise go to Google or the CDN.
+{
+  const external = /<link[^>]+href=["']https?:\/\/|<script[^>]+src=["']https?:\/\/|@import\s+url\(["']?https?:\/\//i
+  const scan = (dir, exts) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) { scan(path, exts); continue }
+      if (!exts.some((e) => name.endsWith(e))) continue
+      if (external.test(readFileSync(path, 'utf8'))) fail(`${path} loads an asset from another server`)
+    }
+  }
+  scan('resources/views', ['.blade.php'])
+  scan('resources/js', ['.scss', '.css', '.vue'])
+  // The checkbox tick is a Material Icons ligature, so the font has to come
+  // with the app now that it no longer comes from Google, and with
+  // font-display: block like Google's, or a ticked box shows the word "check"
+  // until the font has loaded.
+  const iconFace = readFileSync('resources/js/style.scss', 'utf8')
+    .match(/@font-face\s*\{[^}]*font-family:\s*["']Material Icons["'][^}]*\}/)
+  if (!iconFace || !/url\(["']?@fontsource\/material-icons\//.test(iconFace[0])) {
+    fail('style.scss does not bundle Material Icons, which the checkbox tick (styles/_inputs.scss) needs')
+  } else if (!/font-display:\s*block/.test(iconFace[0])) {
+    fail('Material Icons is not loaded with font-display: block (a ticked checkbox shows "check" while it loads)')
+  }
+}
+
+// 5. Erugo's own dialogs use Bootstrap's .modal-header, .modal-body and
+// .modal-footer inside a .modal-box, not a .modal. Bootstrap reads their
+// padding and borders from --bs-modal-* variables that it only sets on .modal,
+// so .modal-box has to set every one of them (needs npm ci for Bootstrap's CSS).
+{
+  const bootstrap = readFileSync('node_modules/bootstrap/dist/css/bootstrap.css', 'utf8')
+  const needed = new Set()
+  for (const [, selectors, body] of bootstrap.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectors.split(',').some((s) => /^\.modal-(header|body|footer)(\s*>\s*\*)?$/.test(s.trim()))) continue
+    for (const [, name] of body.matchAll(/var\((--bs-modal-[\w-]+)\)/g)) needed.add(name)
+  }
+  const box = readFileSync('resources/js/style.scss', 'utf8').match(/\n\.modal-box\s*\{([^}]*)\}/)
+  const missing = [...needed].filter((name) => !box || !new RegExp(`${name}\\s*:`).test(box[1]))
+  if (!needed.size) fail('found no --bs-modal-* variables in Bootstrap\'s .modal-header/.modal-body/.modal-footer rules')
+  else if (missing.length) fail(`.modal-box in style.scss does not set ${missing.join(', ')} (the Clone, Extend and Add files dialogs lose their padding and dividers)`)
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
