@@ -67,5 +67,30 @@ for (const [error, key] of [
   if (brandingErrorKey(error) !== key) fail(`brandingErrorKey(${JSON.stringify(error)}) is ${brandingErrorKey(error)}, expected ${key}`)
 }
 
+// 8. The upload list shows whole file names and leaves cutting them to CSS (as #345 did for the download view, #247).
+const directoryItemSrc = readFileSync('resources/js/components/directory-item.vue', 'utf8')
+if (/niceFileName\(file\.name\)/.test(directoryItemSrc)) fail('directory-item.vue cuts file names to 15 characters')
+if (!/\.name-head\s*\{[^}]*text-overflow:\s*ellipsis/.test(directoryItemSrc)) fail('directory-item.vue has no ellipsis for long names')
+const { fileNameParts } = await import('../../resources/js/lib/fileNameParts.js')
+const long = 'Concert - Magagnoli Brothers Live - 05 - Song Title Number 5.mp4'
+const parts = fileNameParts(long)
+// The space at the cut is kept as a no-break space; a plain one would vanish at the box edge.
+if (parts.head !== 'Concert - Magagnoli Brothers Live - 05 - Song Title' || parts.tail !== ' Number 5.mp4') fail(`fileNameParts splits "${long}" into ${JSON.stringify(parts)}`)
+const cut = 'Angebot_Kunde_Mustermann_2026-12-07_final_v3.pdf'
+if (fileNameParts(cut).head + fileNameParts(cut).tail !== cut) fail(`fileNameParts loses characters of "${cut}"`)
+if (fileNameParts('short.txt').tail !== '') fail('fileNameParts splits short names')
+const emoji = '\u{1F600}'.repeat(30) + 'a.txt'
+const emojiParts = fileNameParts(emoji)
+if (emojiParts.head + emojiParts.tail !== emoji || /^[\uDC00-\uDFFF]/.test(emojiParts.tail)) fail('fileNameParts splits a character outside the BMP in half')
+// Emoji sequences and combining accents stay whole: the cut would otherwise
+// fall inside the family emoji and between "u" and its U+0308.
+const family = '\u{1F468}‍\u{1F469}‍\u{1F467}'
+const familyName = 'Familienfoto_Urlaub_Sommer_2026_' + family + 'abcdefghij'
+if (!fileNameParts(familyName).tail.includes(family)) fail('fileNameParts cuts an emoji sequence apart')
+const decomposed = 'Ueberweisungsbestaetigung_final_Büroabcdefghi'
+if (/^̈/.test(fileNameParts(decomposed).tail)) fail('fileNameParts cuts a combining accent off its letter')
+// Right-to-left names aren't split: two boxes would show the halves in the wrong order.
+if (fileNameParts('דוח שנתי של החברה לשנת 2026 גרסה סופית.pdf').tail !== '') fail('fileNameParts splits a right-to-left name')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

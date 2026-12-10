@@ -1,6 +1,7 @@
 <script setup>
 import { Folder, Trash, File, Loader, Check, Clock } from 'lucide-vue-next'
-import { niceFileSize, niceFileType, niceFileName, getApiUrl } from '../utils'
+import { niceFileSize, niceFileType, getApiUrl } from '../utils'
+import { fileNameParts } from '../lib/fileNameParts'
 import { ref, computed } from 'vue'
 
 const apiUrl = getApiUrl()
@@ -151,10 +152,11 @@ function getDirectories(structure) {
         }"
         v-for="file in structure.files"
         :key="file.fullPath || file.name"
+        :title="file.name"
         @click="readOnly && shareCode && !disabled ? downloadFile(file) : null"
       >
         <div class="name">
-          {{ niceFileName(file.name) }}
+          <span class="name-text" aria-hidden="true"><span class="name-head">{{ fileNameParts(file.name).head }}</span><span class="name-tail">{{ fileNameParts(file.name).tail }}</span></span><span class="name-full">{{ file.name }}</span>
         </div>
         <div class="meta">
           <div class="size">
@@ -206,13 +208,14 @@ function getDirectories(structure) {
             }"
             v-for="file in dirContent.files"
             :key="file.fullPath || file.name"
+            :title="file.name"
             @click="readOnly && shareCode && !disabled ? downloadFile(file, dirName) : null"
           >
             <div class="name">
               <div class="icon">
                 <File />
               </div>
-              {{ niceFileName(file.name) }}
+              <span class="name-text" aria-hidden="true"><span class="name-head">{{ fileNameParts(file.name).head }}</span><span class="name-tail">{{ fileNameParts(file.name).tail }}</span></span><span class="name-full">{{ file.name }}</span>
             </div>
             <div class="meta">
               <div class="size">
@@ -266,6 +269,40 @@ function getDirectories(structure) {
 </template>
 
 <style scoped lang="scss">
+// Show as much of each file name in the upload list as fits. Names used to be
+// cut after 15 characters whatever the width, so files with a common prefix
+// all looked the same (same problem as #247 in the download view). When a name
+// doesn't fit, only its start is cut; the end, where numbers and the
+// extension usually are, stays visible. The full name is the row's tooltip
+// (on the row, because the hover actions cover it) and what screen readers
+// read (.name-full). The spans are needed because .name is a
+// flex container, where text-overflow doesn't apply to bare text.
+.name-text {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+  // Copying the name copies .name-full, in one piece.
+  user-select: none;
+}
+.name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.name-tail {
+  flex-shrink: 0;
+}
+// The name split in two is hidden from screen readers, which would read the
+// halves as separate pieces; they get the whole name from this copy instead.
+.name-full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .directory-structure {
   width: 100%;
   position: relative;
