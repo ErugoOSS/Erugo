@@ -9,7 +9,6 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Share;
-use App\Models\Setting;
 class shareDeletedWarningMail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -30,7 +29,7 @@ class shareDeletedWarningMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: Setting::where('key', 'email_subject_shareDeletedWarningMail.twig')->first()->value,
+            subject: \App\Services\EmailTranslator::subject('shareDeletedWarningMail'),
         );
     }
 

@@ -10,7 +10,6 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\User;
 use App\Models\Share;
-use App\Models\Setting;
 class shareCreatedMail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -39,7 +38,7 @@ class shareCreatedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: Setting::where('key', 'email_subject_shareCreatedMail.twig')->first()->value,
+            subject: \App\Services\EmailTranslator::subject('shareCreatedMail'),
         );
     }
 

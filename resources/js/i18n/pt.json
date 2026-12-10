@@ -1117,7 +1117,32 @@
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "emailLanguages": {
+      "title": "Idiomas",
+      "description": "Os textos dos e-mails. Um texto apagado volta ao padrão; o que não estiver traduzido é enviado em inglês.",
+      "language": "Idioma",
+      "active": "em uso",
+      "active_help": "Os e-mails seguem o idioma da instância, salvo se escolher outro aqui.",
+      "missing": "{count, plural, one {# texto não está traduzido} other {# textos não estão traduzidos}}",
+      "save": "Guardar textos",
+      "restore": "Repor textos predefinidos",
+      "delete": "Eliminar idioma",
+      "add": "Adicionar um idioma",
+      "add_help": "Indique um código de idioma e traduza os textos.",
+      "code": "Código do idioma",
+      "code_placeholder": "ex.: es",
+      "name": "Nome do idioma",
+      "name_placeholder": "ex.: Español",
+      "create": "Adicionar",
+      "saved": "Textos guardados",
+      "created": "Idioma adicionado",
+      "reset_done": "Concluído",
+      "error_loading": "Não foi possível carregar os idiomas dos e-mails",
+      "error_saving": "Não foi possível guardar o idioma dos e-mails",
+      "use": "Usar nos e-mails",
+      "follow": "Seguir o idioma da instância"
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Setting;
+use App\Services\EmailTranslator;
 use Illuminate\Support\Facades\Validator;
 use App\Utils\FileHelper;
 use App\Support\Liveshares;
@@ -39,7 +40,7 @@ class EmailTemplatesController extends Controller
         'id' => $templateName,
         'content' => $this->getTemplateContent($template_file),
         'variables' => $this->extractVariables($this->getTemplateContent($template_file)),
-        'subject' => $this->getSubject($templateName . '.twig'),
+        'subject' => EmailTranslator::subject($this->subjectName($templateName)),
         'requiredVariables' => $requiredVariables
       ];
     }
@@ -73,13 +74,10 @@ class EmailTemplatesController extends Controller
     return $variables;
   }
 
-  private function getSubject($name)
+  // reverseShareInviteMailV2.twig is sent with the reverseShareInviteMail subject.
+  private function subjectName(string $templateName): string
   {
-    $setting =  Setting::where('key', 'email_subject_' . $name)->first();
-    if ($setting) {
-      return $setting->value;
-    }
-    return null;
+    return preg_replace('/V\d+$/', '', $templateName);
   }
 
   private function treatContent($content, $name)
@@ -165,9 +163,10 @@ class EmailTemplatesController extends Controller
     $safeId = basename($template['id']);
     
     $template_file_path = storage_path('templates/emails/' . $safeId . '.twig');
+    $subjectName = $this->subjectName($safeId);
     Setting::updateOrCreate(
-      ['key' => 'email_subject_' . $safeId . '.twig'],
-      ['value' => $template['subject'], 'group' => 'system.emails.subjects']
+      ['key' => 'email_subject_' . $subjectName . '.twig'],
+      ['value' => EmailTranslator::subjectToStore($subjectName, $template['subject']), 'group' => 'system.emails.subjects']
     );
     if (!file_exists(dirname($template_file_path))) {
       mkdir(dirname($template_file_path), 0755, true);

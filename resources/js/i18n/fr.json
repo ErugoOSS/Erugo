@@ -1270,6 +1270,31 @@
       "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
       "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
       "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
+    },
+    "emailLanguages": {
+      "title": "Langues",
+      "description": "Les textes des e-mails. Un texte vidé revient à la valeur par défaut ; ce qui n’est pas traduit part en anglais.",
+      "language": "Langue",
+      "active": "utilisée",
+      "active_help": "Les e-mails suivent la langue de l’instance, sauf si vous en choisissez une autre ici.",
+      "missing": "{count, plural, one {# texte non traduit} other {# textes non traduits}}",
+      "save": "Enregistrer les textes",
+      "restore": "Rétablir les textes par défaut",
+      "delete": "Supprimer la langue",
+      "add": "Ajouter une langue",
+      "add_help": "Indiquez un code de langue, puis traduisez les textes.",
+      "code": "Code de langue",
+      "code_placeholder": "ex. es",
+      "name": "Nom de la langue",
+      "name_placeholder": "ex. Español",
+      "create": "Ajouter",
+      "saved": "Textes enregistrés",
+      "created": "Langue ajoutée",
+      "reset_done": "Terminé",
+      "error_loading": "Impossible de charger les langues des e-mails",
+      "error_saving": "Impossible d’enregistrer la langue des e-mails",
+      "use": "Utiliser pour les e-mails",
+      "follow": "Suivre la langue de l’instance"
     }
   },
   "setup": {

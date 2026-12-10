@@ -1275,6 +1275,31 @@
       "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
       "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
       "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
+    },
+    "emailLanguages": {
+      "title": "Sprachen",
+      "description": "Die Texte der E-Mails. Ein geleerter Text wird auf den Standard zurückgesetzt; nicht Übersetztes wird auf Englisch gesendet.",
+      "language": "Sprache",
+      "active": "aktiv",
+      "active_help": "E-Mails folgen der Sprache der Instanz, sofern Sie hier keine andere wählen.",
+      "missing": "{count, plural, one {# Text ist nicht übersetzt} other {# Texte sind nicht übersetzt}}",
+      "save": "Texte speichern",
+      "restore": "Standardtexte wiederherstellen",
+      "delete": "Sprache löschen",
+      "add": "Sprache hinzufügen",
+      "add_help": "Geben Sie einen Sprachcode an und übersetzen Sie dann die Texte.",
+      "code": "Sprachcode",
+      "code_placeholder": "z. B. es",
+      "name": "Name der Sprache",
+      "name_placeholder": "z. B. Español",
+      "create": "Hinzufügen",
+      "saved": "Texte gespeichert",
+      "created": "Sprache hinzugefügt",
+      "reset_done": "Erledigt",
+      "error_loading": "E-Mail-Sprachen konnten nicht geladen werden",
+      "error_saving": "E-Mail-Sprache konnte nicht gespeichert werden",
+      "use": "Für E-Mails verwenden",
+      "follow": "Sprache der Instanz verwenden"
     }
   },
   "setup": {

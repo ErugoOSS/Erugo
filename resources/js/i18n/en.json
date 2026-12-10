@@ -1391,6 +1391,31 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "emailLanguages": {
+      "title": "Languages",
+      "description": "The texts of the emails. A text left empty goes back to the default; anything not translated is sent in English.",
+      "language": "Language",
+      "active": "in use",
+      "active_help": "Emails follow the language of the instance unless you pick another one here.",
+      "missing": "{count, plural, one {# text is not translated} other {# texts are not translated}}",
+      "save": "Save texts",
+      "restore": "Restore default texts",
+      "delete": "Delete language",
+      "add": "Add a language",
+      "add_help": "Use a language code, then translate the texts.",
+      "code": "Language code",
+      "code_placeholder": "e.g. es",
+      "name": "Language name",
+      "name_placeholder": "e.g. Español",
+      "create": "Add",
+      "saved": "Texts saved",
+      "created": "Language added",
+      "reset_done": "Done",
+      "error_loading": "Could not load the email languages",
+      "error_saving": "Could not save the email language",
+      "use": "Use for emails",
+      "follow": "Follow the instance language"
     }
   },
   "setup": {

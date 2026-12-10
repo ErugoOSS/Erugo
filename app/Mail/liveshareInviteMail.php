@@ -9,7 +9,6 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\LiveshareInvite;
 use App\Models\User;
-use App\Models\Setting;
 use App\Support\Liveshares;
 
 class liveshareInviteMail extends Mailable
@@ -22,6 +21,7 @@ class liveshareInviteMail extends Mailable
     public $liveshareName;
     public $inviterName;
     public $role;
+    public string $roleName;
 
     public function __construct(LiveshareInvite $invite, User $inviter, string $inviteUrl)
     {
@@ -31,12 +31,15 @@ class liveshareInviteMail extends Mailable
         $this->liveshareName = $invite->liveshare->name;
         $this->inviterName = explode(' ', $inviter->name)[0];
         $this->role = $invite->role;
+        $this->roleName = html_entity_decode(
+            \App\Services\EmailTranslator::t("liveshare_invite.role_{$invite->role}"), ENT_QUOTES, 'UTF-8'
+        );
     }
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: Setting::where('key', 'email_subject_liveshareInviteMail.twig')->first()->value ?? 'You have been invited to a liveshare',
+            subject: \App\Services\EmailTranslator::subject('liveshareInviteMail'),
         );
     }
 

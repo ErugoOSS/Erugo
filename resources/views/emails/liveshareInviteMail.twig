@@ -1,17 +1,12 @@
 {% extends 'emails/layout' %}
 
-{% block header %} You have been invited to a liveshare
-{% endblock %}
+{% block header %}{{ t('liveshare_invite.title') }}{% endblock %}
 
 {% block content %}
-<h2>Hi there,</h2>
+<h2>{{ t('greeting') }}</h2>
 
-<p>{{ inviterName }} has invited you to join the liveshare <strong>{{ liveshareName }}</strong> as a <strong>{{ role }}</strong>.</p>
-
-<p>Click the button below to accept the invitation and start collaborating.</p>
-
+<p>{{ t('liveshare_invite.body', {sender: inviterName, liveshare: liveshareName, role: roleName}) }}</p>
 {% endblock %}
 
 {% block action_url %}{{ inviteUrl }}{% endblock %}
-
-{% block action_text %}Accept Invitation{% endblock %}
+{% block action_text %}{{ t('liveshare_invite.button') }}{% endblock %}

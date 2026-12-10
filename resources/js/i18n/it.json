@@ -1270,6 +1270,31 @@
       "copy_failed": "Impossibile copiare. Usa invece Scarica.",
       "required_by_admin": "L'amministratore richiede l'autenticazione a due fattori, quindi non puoi rimuovere il tuo ultimo metodo.",
       "last_method_required": "L'amministratore richiede l'autenticazione a due fattori. Aggiungi un altro metodo prima di rimuovere questo."
+    },
+    "emailLanguages": {
+      "title": "Lingue",
+      "description": "I testi delle e-mail. Un testo svuotato torna al valore predefinito; ciò che non è tradotto viene inviato in inglese.",
+      "language": "Lingua",
+      "active": "in uso",
+      "active_help": "Le e-mail seguono la lingua dell’istanza, a meno che non ne scegliate un’altra qui.",
+      "missing": "{count, plural, one {# testo non è tradotto} other {# testi non sono tradotti}}",
+      "save": "Salva i testi",
+      "restore": "Ripristina i testi predefiniti",
+      "delete": "Elimina lingua",
+      "add": "Aggiungi una lingua",
+      "add_help": "Indica un codice lingua, poi traduci i testi.",
+      "code": "Codice lingua",
+      "code_placeholder": "es. es",
+      "name": "Nome della lingua",
+      "name_placeholder": "es. Español",
+      "create": "Aggiungi",
+      "saved": "Testi salvati",
+      "created": "Lingua aggiunta",
+      "reset_done": "Fatto",
+      "error_loading": "Impossibile caricare le lingue delle e-mail",
+      "error_saving": "Impossibile salvare la lingua delle e-mail",
+      "use": "Usa per le e-mail",
+      "follow": "Segui la lingua dell’istanza"
     }
   },
   "setup": {

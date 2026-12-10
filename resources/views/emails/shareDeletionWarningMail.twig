@@ -1,29 +1,18 @@
 {% extends 'emails/layout' %}
 
-{% block header %}
-	Your share will be deleted soon
-{% endblock %}
+{% block header %}{{ t('share_deletion_warning.title', {delay: deletes_in}) }}{% endblock %}
 
 {% block content %}
-<h2>Hi {{ share.user.first_name }},</h2>
-<p>This is a reminder that your share ({{ share.name }}
-	/
-	{{ share.long_id }}) will be deleted in
-	{{ deletes_in }}.</p>
+<h2>{{ t('greeting', {name: share.user.first_name}) }}</h2>
+
+<p>{{ t('share_deletion_warning.body', {share: share.name, delay: deletes_in}) }}</p>
 
 {% if share.download_count > 0 %}
-	<p>The share has been downloaded
-		{{ share.download_count }}
-		time{{ share.download_count == 1 ? '' : 's' }}.</p>
+<p>{{ t('downloaded', {count: share.download_count}) }}</p>
 {% else %}
-	<p>The share wasn't downloaded.</p>
+<p>{{ t('not_downloaded') }}</p>
 {% endif %}
-
-<p>You can revive it in the "My Shares" section of the app. This will prevent it from being deleted.</p>
 {% endblock %}
 
 {% block action_url %}{{ settings.application_url }}{% endblock %}
-{% block action_text %}
-	Visit
-	{{ settings.application_name }}
-{% endblock %}
+{% block action_text %}{{ t('share_deletion_warning.button', {app: settings.application_name}) }}{% endblock %}

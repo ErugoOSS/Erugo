@@ -10,7 +10,6 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\User;
 use App\Models\ReverseShareInvite;
-use App\Models\Setting;
 
 class reverseShareInviteMail extends Mailable
 {
@@ -44,7 +43,7 @@ class reverseShareInviteMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: Setting::where('key', 'email_subject_reverseShareInviteMail.twig')->first()->value,
+            subject: \App\Services\EmailTranslator::subject('reverseShareInviteMail'),
         );
     }
 

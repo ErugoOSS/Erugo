@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, defineExpose, inject, computed } from 'vue'
 import { Check, X } from 'lucide-vue-next'
-import { getEmailTemplates, updateEmailTemplates, getSettingById, saveSettingsById } from '../../api'
+import { getEmailTemplates, updateEmailTemplates, getEmailLanguages, saveSettingsById } from '../../api'
 
 import { useToast } from 'vue-toastification'
 import { mapSettings } from '../../utils'
@@ -12,6 +12,7 @@ import SectionTabs from './SectionTabs.vue'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 import EmailTemplateEditor from '../emailTemplateEditor.vue'
+import EmailLanguages from './emailLanguages.vue'
 
 const { t } = useTranslate()
 
@@ -54,9 +55,10 @@ onMounted(async () => {
   }
 
   try {
-    const text = await getSettingById('email_template_fallback_text')
-    fallbackText.value = text.value
-    originalFallbackText.value = text.value
+    // The text that is actually sent: the admin's own, or the translation.
+    const { fallback_text: text } = await getEmailLanguages()
+    fallbackText.value = text
+    originalFallbackText.value = text
   } catch (error) {
     console.error(error)
   }
@@ -172,9 +174,30 @@ const saveEmailTemplates = async () => {
   }
 }
 
+// After a language change, refresh what has no unsaved edit. Saving a stale
+// translated subject would turn it into a fixed one.
+const refreshTranslated = async () => {
+  try {
+    const [templates, { fallback_text: text }] = await Promise.all([getEmailTemplates(), getEmailLanguages()])
+    for (const template of emailTemplates.value) {
+      const fresh = templates.find((item) => item.id === template.id)
+      const original = JSON.parse(originalTemplates.value[template.id])
+      if (!fresh) continue
+      if (template.subject === original.subject) template.subject = fresh.subject
+      originalTemplates.value[template.id] = JSON.stringify({ ...original, subject: fresh.subject })
+    }
+    if (fallbackText.value === originalFallbackText.value) fallbackText.value = text
+    originalFallbackText.value = text
+  } catch (error) {
+    console.error(error)
+    toast.error(t.value('settings.emailTemplates.error_loading_templates'))
+  }
+}
+
 const sectionTabs = computed(() => [
   { key: 'baseTemplate', label: t.value('settings.emailTemplates.baseTemplate') },
-  ...emailTemplates.value.map((template) => ({ key: template.id, label: t.value(template.name) }))
+  ...emailTemplates.value.map((template) => ({ key: template.id, label: t.value(template.name) })),
+  { key: 'languages', label: t.value('settings.emailLanguages.title') }
 ])
 const { activeSection, selectSection } = useSectionTabs('emailTemplates', sectionTabs)
 
@@ -219,6 +242,18 @@ defineExpose({
               <p>{{ $t('settings.emailTemplates.baseTemplateDescription') }}</p>
               <h6>{{ $t('settings.emailTemplates.sections.fallbackText') }}</h6>
               <p>{{ $t('settings.emailTemplates.sections.fallbackTextDescription') }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'languages'" data-section="languages" role="tabpanel" id="sp-panel-languages" aria-labelledby="sp-tab-languages">
+          <div class="col-12 col-md-8 pe-0 ps-0 ps-md-3">
+            <EmailLanguages @changed="refreshTranslated" />
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
+              <h6>{{ $t('settings.emailLanguages.title') }}</h6>
+              <p>{{ $t('settings.emailLanguages.description') }}</p>
             </div>
           </div>
         </div>
