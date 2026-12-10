@@ -1217,7 +1217,9 @@
       "reverse_share": "Für Sie freigegeben",
       "and_more": "und {count} weitere",
       "no_matches": "Keine Freigaben entsprechen Ihrer Suche.",
-      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}"
+      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}",
+      "recipients": "Empfänger",
+      "recipients_only": "Nur Empfänger"
     },
     "liveshares": {
       "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
@@ -1275,6 +1277,20 @@
       "copy_failed": "Kopieren fehlgeschlagen. Nutze stattdessen Herunterladen.",
       "required_by_admin": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung, daher kannst du deine letzte Methode nicht entfernen.",
       "last_method_required": "Dein Administrator verlangt Zwei-Faktor-Authentifizierung. Füge eine weitere Methode hinzu, bevor du diese entfernst."
+    },
+    "recipients": {
+      "title": "Empfänger",
+      "close": "Schließen",
+      "only": "Nur Empfänger können herunterladen",
+      "only_hint": "Wer den Link sonst öffnet, muss eine Adresse von unten mit einem Code bestätigen, der an sie geschickt wird.",
+      "remove": "Empfänger entfernen",
+      "remove_last": "Schalten Sie „Nur Empfänger können herunterladen“ aus, bevor Sie den letzten Empfänger entfernen",
+      "none": "Noch keine Empfänger.",
+      "email": "E-Mail-Adresse",
+      "name": "Name (optional)",
+      "add": "Hinzufügen",
+      "add_hint": "Neue Empfänger bekommen eine E-Mail mit ihrem persönlichen Link.",
+      "added": "Empfänger hinzugefügt und benachrichtigt"
     }
   },
   "setup": {
@@ -1336,6 +1352,22 @@
     "passwordProtected": "Passwort geschützt",
     "status": {
       "pendingDeletion": "Pending Deletion"
+    },
+    "recipients": {
+      "title": "Nur für die Empfänger",
+      "explain": "Diese Dateien können nur die Personen herunterladen, an die sie geschickt wurden. Geben Sie Ihre E-Mail-Adresse ein, dann senden wir Ihnen einen Code.",
+      "email": "Ihre E-Mail-Adresse",
+      "send_code": "Code senden",
+      "code_sent": "Wenn {email} diese Dateien herunterladen darf, ist ein Code unterwegs. Er ist 15 Minuten gültig.",
+      "code": "6-stelliger Code",
+      "continue": "Weiter",
+      "resend": "Neuen Code senden",
+      "other_address": "Andere Adresse verwenden",
+      "email_required": "Bitte geben Sie Ihre E-Mail-Adresse ein.",
+      "code_required": "Bitte geben Sie den Code aus der E-Mail ein.",
+      "invalid_code": "Der Code ist falsch oder abgelaufen.",
+      "send_failed": "Der Code konnte nicht gesendet werden. Bitte versuchen Sie es später noch einmal.",
+      "verification_required": "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse."
     }
   },
   "total_size": "Gesamtgröße",
@@ -1383,7 +1415,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "verbleibende",
-    "upload_mode_swapped": "Upload-Modus auf {value} geändert"
+    "upload_mode_swapped": "Upload-Modus auf {value} geändert",
+    "recipients_only": "Nur Empfänger können herunterladen",
+    "recipients_only_hint": "Jeder Empfänger bekommt einen persönlichen Link. Wer den Link sonst öffnet, muss eine Adresse auf der Liste mit einem Code bestätigen, der an sie geschickt wird."
   },
   "uploading": {
     "files": "{value, plural, one {Hochladen der Datei #} other {Hochladen von # Dateien}}"

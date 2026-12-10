@@ -21,7 +21,9 @@ import {
   Folder,
   Link2,
   Search,
-  Globe
+  Globe,
+  Users,
+  ShieldCheck
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
@@ -29,6 +31,7 @@ import HelpTip from '../helpTip.vue'
 import ExtendShareModal from '../ExtendShareModal.vue'
 import ManageShareFilesModal from '../ManageShareFilesModal.vue'
 import CloneShareModal from '../CloneShareModal.vue'
+import ShareRecipientsModal from '../ShareRecipientsModal.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
@@ -49,6 +52,7 @@ const extendModalShare = ref(null)
 const manageFilesShare = ref(null)
 const replaceFileShare = ref(null)
 const cloneShareTarget = ref(null)
+const recipientsShare = ref(null)
 const search = ref('')
 const statusFilter = ref('all')
 
@@ -142,6 +146,12 @@ const rowMenuItems = (share) => [
       icon: RefreshCcw,
       action: () => (replaceFileShare.value = share)
     },
+  !share.deleted && {
+    key: 'recipients',
+    label: t.value('settings.myShares.recipients'),
+    icon: Users,
+    action: () => (recipientsShare.value = share)
+  },
   !share.deleted && {
     key: 'clone',
     label: t.value('settings.myShares.clone_share'),
@@ -324,6 +334,12 @@ defineExpose({
 
 <template>
   <div class="my-shares">
+    <ShareRecipientsModal
+      v-if="recipientsShare"
+      :share="recipientsShare"
+      @close="recipientsShare = null"
+      @changed="(only) => (recipientsShare.recipients_only = only)"
+    />
     <ExtendShareModal
       v-if="extendModalShare"
       :share="extendModalShare"
@@ -447,12 +463,17 @@ defineExpose({
                         <Lock />
                         {{ $t('share.passwordProtected') }}
                       </template>
-                      <template v-else>
+                      <!-- "Open" would contradict the badge below -->
+                      <template v-else-if="!share.recipients_only">
                         <LockOpen />
                         {{ $t('share.passwordNotProtected') }}
                       </template>
                       <span v-if="share.shared_with_me" class="sp-pill accent small">
                         {{ $t('settings.myShares.reverse_share') }}
+                      </span>
+                      <span v-if="share.recipients_only" class="sp-pill accent small">
+                        <ShieldCheck />
+                        {{ $t('settings.myShares.recipients_only') }}
                       </span>
                     </small>
                   </div>

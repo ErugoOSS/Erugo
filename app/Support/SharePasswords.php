@@ -56,27 +56,39 @@ class SharePasswords
      * once the password has been checked. It only works for this share, for
      * a few hours, and stops working if the password is changed.
      */
-    public static function thumbnailToken(Share $share): string
+    /**
+     * $holder names who the page was opened for on a share only its
+     * recipients can download (ShareRecipientAccess::holder), so the
+     * thumbnails can be refused once that person loses access.
+     */
+    public static function thumbnailToken(Share $share, string $holder = ''): string
     {
         $expires = time() + self::THUMBNAIL_TOKEN_SECONDS;
+        $token = $expires . '.' . self::signThumbnailToken($share, $expires, $holder);
 
-        return $expires . '.' . self::signThumbnailToken($share, $expires);
+        return $holder === '' ? $token : $token . '.' . rtrim(strtr(base64_encode($holder), '+/', '-_'), '=');
     }
 
-    public static function checkThumbnailToken(Share $share, string $token): bool
+    /** The holder the token was made for ('' for none), or null when it isn't valid. */
+    public static function checkThumbnailToken(Share $share, string $token): ?string
     {
-        [$expires, $signature] = array_pad(explode('.', $token, 2), 2, '');
+        [$expires, $signature, $encodedHolder] = array_pad(explode('.', $token, 3), 3, '');
 
         if (!ctype_digit($expires) || (int) $expires < time()) {
-            return false;
+            return null;
         }
 
-        return hash_equals(self::signThumbnailToken($share, (int) $expires), $signature);
+        $holder = $encodedHolder === '' ? '' : base64_decode(strtr($encodedHolder, '-_', '+/'), true);
+        if ($holder === false || !hash_equals(self::signThumbnailToken($share, (int) $expires, $holder), $signature)) {
+            return null;
+        }
+
+        return $holder;
     }
 
-    private static function signThumbnailToken(Share $share, int $expires): string
+    private static function signThumbnailToken(Share $share, int $expires, string $holder): string
     {
-        return hash_hmac('sha256', 'share-thumb|' . $share->id . '|' . $share->password . '|' . $expires, config('app.key'));
+        return hash_hmac('sha256', 'share-thumb|' . $share->id . '|' . $share->password . '|' . $expires . '|' . $holder, config('app.key'));
     }
 
     private static function shareKey(Share $share): string

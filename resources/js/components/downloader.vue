@@ -20,10 +20,11 @@ import {
   Clock,
   User,
   Check,
-  Minus
+  Minus,
+  ShieldCheck
 } from 'lucide-vue-next'
 import { getFileIcon } from './liveshare/fileHelpers'
-import { getShare } from '../api'
+import { getShare, requestShareAccessCode, verifyShareAccessCode } from '../api'
 import { domError } from '../domData'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
@@ -45,14 +46,85 @@ const props = defineProps({
   }
 })
 
+// ── Shares only their recipients can download ─────────────────────────────
+
+// The token that shows this browser belongs to a recipient: from the link in
+// their email (?r=), or from a code they typed in. Kept for this tab only.
+const accessKey = `erugo-share-access:${props.downloadShareCode}`
+const access = ref(sessionStorage.getItem(accessKey) || '')
+watch(access, (value) => (value ? sessionStorage.setItem(accessKey, value) : sessionStorage.removeItem(accessKey)))
+
+const takeAccessFromLink = () => {
+  const url = new URL(window.location.href)
+  const fromLink = url.searchParams.get('r')
+  if (!fromLink) return
+  access.value = fromLink
+  // Out of the address bar, so it isn't copied or bookmarked along with the link
+  url.searchParams.delete('r')
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+}
+
+// Only a share waiting for a recipient's proof says recipient_verified: false
+const needsRecipientProof = computed(() => share.value?.locked && share.value.recipient_verified === false)
+
+const recipientEmail = ref('')
+const recipientCode = ref('')
+const codeSent = ref(false)
+const recipientError = ref(null)
+const recipientBusy = ref(false)
+
+const sendRecipientCode = async () => {
+  if (!recipientEmail.value.trim()) {
+    recipientError.value = t.value('share.recipients.email_required')
+    return
+  }
+  recipientBusy.value = true
+  recipientError.value = null
+  try {
+    await requestShareAccessCode(props.downloadShareCode, recipientEmail.value.trim())
+    codeSent.value = true
+    recipientCode.value = ''
+  } catch (e) {
+    recipientError.value = t.value('share.recipients.send_failed')
+  } finally {
+    recipientBusy.value = false
+  }
+}
+
+const verifyRecipientCode = async () => {
+  if (!recipientCode.value.trim()) {
+    recipientError.value = t.value('share.recipients.code_required')
+    return
+  }
+  recipientBusy.value = true
+  recipientError.value = null
+  try {
+    access.value = await verifyShareAccessCode(props.downloadShareCode, recipientEmail.value.trim(), recipientCode.value.trim())
+    await fetchShare()
+  } catch (e) {
+    recipientError.value = t.value('share.recipients.invalid_code')
+  } finally {
+    recipientBusy.value = false
+  }
+}
+
+const useAnotherAddress = () => {
+  codeSent.value = false
+  recipientCode.value = ''
+  recipientError.value = null
+}
+
 onMounted(() => {
+  takeAccessFromLink()
   fetchShare()
   setTimeout(() => {
     const urlParams = new URLSearchParams(window.location.search)
     const errorMessage = urlParams.get('error')
 
     if (errorMessage) {
-      if (errorMessage == 'password_required') {
+      if (errorMessage == 'verification_required') {
+        toast.error(t.value('share.recipients.verification_required'))
+      } else if (errorMessage == 'password_required') {
         toast.error(t.value('share.download.password_required'))
       } else if (errorMessage == 'invalid_password') {
         toast.error(t.value('share.download.invalid_password'))
@@ -65,12 +137,16 @@ onMounted(() => {
 
 const showShare = (loaded) => {
   share.value = loaded
-  document.title = loaded.locked ? t.value('share.passwordProtected') : loaded.name
+  // A token the server no longer takes (recipient removed, or it ran out)
+  if (needsRecipientProof.value) access.value = ''
+  document.title = !loaded.locked
+    ? loaded.name
+    : t.value(needsRecipientProof.value ? 'share.recipients.title' : 'share.passwordProtected')
 }
 
 const fetchShare = async () => {
   try {
-    showShare(await getShare(props.downloadShareCode))
+    showShare(await getShare(props.downloadShareCode, null, access.value))
   } catch (error) {
     console.log('error', error)
     if (error.message == 'Download limit reached') {
@@ -105,7 +181,7 @@ const unlockShare = async () => {
   unlocking.value = true
   error.value = null
   try {
-    showShare(await getShare(props.downloadShareCode, password.value))
+    showShare(await getShare(props.downloadShareCode, password.value, access.value))
   } catch (e) {
     if (e.message == 'Invalid password') {
       error.value = t.value('share.download.invalid_password')
@@ -130,9 +206,9 @@ const unlockShare = async () => {
 
 // Hand a download to the browser. An open share uses a plain link, which the
 // browser can pick up again if the connection drops. A protected share POSTs
-// its password in a form so it stays out of the URL.
+// its password and access token in a form so they stay out of the URL.
 const startDownload = (url, fields = {}) => {
-  if (!share.value.password_protected) {
+  if (!share.value.password_protected && !access.value) {
     const query = new URLSearchParams(fields).toString()
     // A very long list of files wouldn't fit in a URL, so that goes in a form too.
     if (query.length < 1500) {
@@ -144,7 +220,9 @@ const startDownload = (url, fields = {}) => {
   const form = document.createElement('form')
   form.action = url
   form.method = 'POST'
-  const values = share.value.password_protected ? { ...fields, password: password.value } : fields
+  const values = { ...fields }
+  if (share.value.password_protected) values.password = password.value
+  if (access.value) values.access = access.value
   for (const [name, value] of Object.entries(values)) {
     const input = document.createElement('input')
     input.type = 'hidden'
@@ -361,7 +439,60 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 <template>
   <div class="download-panel-content">
-    <template v-if="share && share.locked">
+    <template v-if="needsRecipientProof">
+      <div class="password-input-container">
+        <div class="lock-badge"><ShieldCheck /></div>
+        <h1>{{ $t('share.recipients.title') }}</h1>
+        <template v-if="!codeSent">
+          <p class="text-center">{{ $t('share.recipients.explain') }}</p>
+          <div class="input-container">
+            <input
+              type="email"
+              v-model="recipientEmail"
+              autocomplete="email"
+              :placeholder="$t('share.recipients.email')"
+              :aria-label="$t('share.recipients.email')"
+              :class="{ error: recipientError }"
+              @keyup.enter="sendRecipientCode"
+            />
+            <div class="error-message" v-if="recipientError">{{ recipientError }}</div>
+          </div>
+          <button class="download-button mt-3" :disabled="recipientBusy" @click="sendRecipientCode">
+            {{ $t('share.recipients.send_code') }}
+          </button>
+        </template>
+        <template v-else>
+          <p class="text-center">{{ $t('share.recipients.code_sent', { email: recipientEmail.trim() }) }}</p>
+          <div class="input-container">
+            <input
+              type="text"
+              v-model="recipientCode"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              :placeholder="$t('share.recipients.code')"
+              :aria-label="$t('share.recipients.code')"
+              :class="{ error: recipientError }"
+              @keyup.enter="verifyRecipientCode"
+            />
+            <div class="error-message" v-if="recipientError">{{ recipientError }}</div>
+          </div>
+          <button class="download-button mt-3" :disabled="recipientBusy" @click="verifyRecipientCode">
+            {{ $t('share.recipients.continue') }}
+          </button>
+          <div class="recipient-links">
+            <button class="link-button" :disabled="recipientBusy" @click="sendRecipientCode">
+              {{ $t('share.recipients.resend') }}
+            </button>
+            <button class="link-button" :disabled="recipientBusy" @click="useAnotherAddress">
+              {{ $t('share.recipients.other_address') }}
+            </button>
+          </div>
+        </template>
+      </div>
+    </template>
+
+    <template v-else-if="share && share.locked">
       <div class="password-input-container">
         <div class="lock-badge"><Lock /></div>
         <h1>{{ $t('share.passwordProtected') }}</h1>
@@ -1377,6 +1508,27 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   input {
     width: 100%;
     display: block;
+  }
+
+  .recipient-links {
+    display: flex;
+    gap: 16px;
+    margin-top: 14px;
+  }
+
+  .link-button {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    color: var(--link-color);
+    cursor: pointer;
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+      background: none;
+    }
   }
 }
 

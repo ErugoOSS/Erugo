@@ -1336,7 +1336,9 @@
       "reverse_share": "Shared with you",
       "and_more": "and {count} more",
       "no_matches": "No shares match your search.",
-      "count": "{count, plural, one {# share} other {# shares}}"
+      "count": "{count, plural, one {# share} other {# shares}}",
+      "recipients": "Recipients",
+      "recipients_only": "Only recipients"
     },
     "sections_label": "Sections",
     "loading_content": "Loading…",
@@ -1391,6 +1393,20 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "recipients": {
+      "title": "Recipients",
+      "close": "Close",
+      "only": "Only recipients can download",
+      "only_hint": "Anyone else who opens the link has to confirm an address below with a code sent to it.",
+      "remove": "Remove recipient",
+      "remove_last": "Turn off \"Only recipients can download\" before removing the last recipient",
+      "none": "No recipients yet.",
+      "email": "Email address",
+      "name": "Name (optional)",
+      "add": "Add",
+      "add_hint": "New recipients get an email with their personal link.",
+      "added": "Recipient added and emailed"
     }
   },
   "setup": {
@@ -1472,7 +1488,23 @@
     "passwordNotProtected": "Open",
     "passwordProtected": "Password protected",
     "never": "Never",
-    "never_expires": "Never expires"
+    "never_expires": "Never expires",
+    "recipients": {
+      "title": "Only for its recipients",
+      "explain": "These files can only be downloaded by the people they were sent to. Enter your email address and we'll send you a code.",
+      "email": "Your email address",
+      "send_code": "Send code",
+      "code_sent": "If {email} may download these files, a code is on its way. It expires in 15 minutes.",
+      "code": "6-digit code",
+      "continue": "Continue",
+      "resend": "Send a new code",
+      "other_address": "Use another address",
+      "email_required": "Please enter your email address.",
+      "code_required": "Please enter the code from the email.",
+      "invalid_code": "That code is wrong or has expired.",
+      "send_failed": "The code could not be sent. Please try again in a while.",
+      "verification_required": "Please confirm your email address first."
+    }
   },
   "total_size": "Total Size",
   "upload": {
@@ -1519,7 +1551,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "remaining",
-    "upload_mode_swapped": "Upload mode changed to {value}"
+    "upload_mode_swapped": "Upload mode changed to {value}",
+    "recipients_only": "Only recipients can download",
+    "recipients_only_hint": "Each recipient gets a personal link. Anyone else who opens the link has to confirm an address on the list with a code sent to it."
   },
   "uploading": {
     "files": "{value, plural, one {Uploading # file} other {Uploading # files}}"

@@ -388,6 +388,14 @@ class SettingsSeeder extends Seeder
                 'updated_at' => now()
             ],
             [
+                'key' => 'email_subject_shareAccessCodeMail.twig',
+                'value' => 'Your code to download the files',
+                'previous_value' => null,
+                'group' => 'system.emails.subjects',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
                 'key' => 'email_subject_shareDeletedWarningMail.twig',
                 'value' => 'Your share has been deleted',
                 'previous_value' => null,

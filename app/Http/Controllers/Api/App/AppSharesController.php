@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\App;
 
 use App\Support\SharePasswords;
+use App\Support\ShareRecipientAccess;
 use App\Http\Controllers\Concerns\SendsShareFiles;
 use App\Http\Controllers\Controller;
 use App\Models\Share;
@@ -169,6 +170,17 @@ class AppSharesController extends Controller
         // admins don't need it, so the app can still show people their own
         // shares.
         $user = Auth::user();
+        if (!ShareRecipientAccess::granted($share, $request, Auth::user())) {
+            return response()->json([
+                'status' => 'success',
+                'code' => 'SHARE_RECIPIENT_VERIFICATION_REQUIRED',
+                'message' => 'Recipient verification required',
+                'data' => [
+                    'share' => $this->formatShareLocked($share, false)
+                ]
+            ]);
+        }
+
         if ($share->password && !($user && $this->canManageShare($share, $user))) {
             $password = $this->sharePassword($request);
 
@@ -224,6 +236,10 @@ class AppSharesController extends Controller
                 'code' => 'SHARE_NOT_FOUND',
                 'message' => 'Share not found'
             ], 404);
+        }
+
+        if (!ShareRecipientAccess::granted($share, $request, Auth::user())) {
+            return $this->recipientVerificationRequired();
         }
 
         if ($share->password) {
@@ -316,6 +332,10 @@ class AppSharesController extends Controller
                 'code' => 'SHARE_NOT_FOUND',
                 'message' => 'Share not found'
             ], 404);
+        }
+
+        if (!ShareRecipientAccess::granted($share, $request, Auth::user())) {
+            return $this->recipientVerificationRequired();
         }
 
         if ($share->password) {
@@ -628,22 +648,7 @@ class AppSharesController extends Controller
      */
     private function canManageShare(Share $share, $user): bool
     {
-        // Admins can manage any share
-        if ($user->admin) {
-            return true;
-        }
-
-        // User is the owner of the share
-        if ($share->user_id == $user->id) {
-            return true;
-        }
-
-        // User created the invite that resulted in this share
-        if ($share->invite && $share->invite->user_id == $user->id) {
-            return true;
-        }
-
-        return false;
+        return $user->admin || $share->isOwnedBy($user);
     }
 
     /**
@@ -686,14 +691,26 @@ class AppSharesController extends Controller
     }
 
     /**
-     * What a password-protected share shows before the password is sent.
+     * What a locked share shows: before the password is sent, or (with
+     * $recipientVerified false) before a recipient has proved their address.
      */
-    private function formatShareLocked(Share $share): array
+    private function recipientVerificationRequired(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'error',
+            'code' => 'SHARE_RECIPIENT_VERIFICATION_REQUIRED',
+            'message' => 'Recipient verification required'
+        ], 403);
+    }
+
+    private function formatShareLocked(Share $share, bool $recipientVerified = true): array
     {
         return [
             'long_id' => $share->long_id,
             'locked' => true,
-            'password_protected' => true,
+            'password_protected' => $share->password !== null,
+            'recipients_only' => $share->isRecipientsOnly(),
+            'recipient_verified' => $recipientVerified,
             'expires_at' => $share->expires_at,
         ];
     }
@@ -855,7 +872,10 @@ class AppSharesController extends Controller
             ], 404);
         }
 
-        if (!$this->canManageShare($share, $user)) {
+        // Admins may see thumbnails of any share, except one only its
+        // recipients can download
+        $allowed = $share->isRecipientsOnly() ? $share->isOwnedBy($user) : $this->canManageShare($share, $user);
+        if (!$allowed) {
             return response()->json([
                 'status' => 'error',
                 'code' => 'AUTH_FORBIDDEN',

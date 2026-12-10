@@ -19,7 +19,8 @@ import {
   RotateCcw,
   Eye,
   EyeOff,
-  Dices
+  Dices,
+  ShieldCheck
 } from 'lucide-vue-next'
 import { generatePassword, niceFileSize, niceFileType, niceTime, simpleUUID } from '../utils'
 import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
@@ -117,6 +118,15 @@ const passwordFormErrors = ref({
 })
 
 const recipients = ref([])
+// Only the recipients can download: each gets a personal link, and anyone
+// else on the share page has to prove an address on the list.
+const recipientsOnly = ref(false)
+watch(
+  () => recipients.value.length,
+  (count) => {
+    if (count === 0) recipientsOnly.value = false
+  }
+)
 
 // Interrupted upload detection
 const UPLOAD_STATE_KEY = 'erugo_upload_in_progress'
@@ -504,7 +514,8 @@ const doTusUpload = async (uploadId) => {
         alert(`Upload failed: ${error.message}`)
         currentlyUploading.value = false
         resetUploadState()
-      }
+      },
+      recipientsOnly.value
     )
   } catch (error) {
     console.error('Upload error:', error)
@@ -958,6 +969,15 @@ const filesByDirectory = computed(() => {
         </template>
       </div>
     </div>
+    <label
+      class="recipients-only"
+      v-if="!store.isGuest() && recipients.length > 0"
+      :title="$t('uploader.recipients_only_hint')"
+    >
+      <input type="checkbox" v-model="recipientsOnly" />
+      <ShieldCheck />
+      {{ $t('uploader.recipients_only') }}
+    </label>
 
     <div class="input-container mb-0">
       <input
@@ -1230,6 +1250,29 @@ const filesByDirectory = computed(() => {
 </template>
 
 <style scoped lang="scss">
+.recipients-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 10px 10px;
+  font-size: 0.8rem;
+  color: var(--panel-text-color);
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    cursor: pointer;
+    width: auto;
+    height: auto;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+}
 
 @mixin blur-background($blur-amount) {
   backdrop-filter: blur($blur-amount);

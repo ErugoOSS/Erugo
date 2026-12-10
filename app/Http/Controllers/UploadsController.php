@@ -10,6 +10,7 @@ use App\Models\Share;
 use App\Models\File;
 use App\Models\UploadSession;
 use App\Models\ReverseShareInvite;
+use App\Services\ShareRecipients;
 use Carbon\Carbon;
 use App\Jobs\ComputeFileChecksums;
 use App\Jobs\RecalculatePhysicalStorage;
@@ -130,6 +131,21 @@ class UploadsController extends Controller
     }
 
     if (!$user->is_guest) {
+      // Checked before any upload is used up.
+      $recipients = ShareRecipients::parse($request->recipients);
+      if (count($recipients) > ShareRecipients::MAX) {
+        return response()->json([
+          'status' => 'error',
+          'message' => 'A share can have at most ' . ShareRecipients::MAX . ' recipients'
+        ], 422);
+      }
+      if ($request->boolean('recipients_only') && !$recipients) {
+        return response()->json([
+          'status' => 'error',
+          'message' => 'Add at least one recipient to let only recipients download'
+        ], 422);
+      }
+
       return $this->buildShareFromUploads($request, $user, $expiryDate, null);
     }
 
@@ -268,7 +284,8 @@ class UploadsController extends Controller
       // Nothing is zipped ahead of time, so the share can be downloaded as
       // soon as its files are in place.
       'status' => 'ready',
-      'password' => $password ? Hash::make($password) : null
+      'password' => $password ? Hash::make($password) : null,
+      'require_email' => $invite === null && !$user->is_guest && $request->boolean('recipients_only'),
     ]);
 
     // Create a mapping from upload_id to file for path lookup (for non-bundle uploads)
@@ -447,14 +464,8 @@ class UploadsController extends Controller
       ]);
     }
 
-    // Process recipients if provided (normal share flow)
-    if ($request->has('recipients') && is_array($request->recipients)) {
-      foreach ($request->recipients as $recipient) {
-        if (is_array($recipient) && isset($recipient['name']) && isset($recipient['email'])) {
-          $this->sendShareCreatedEmail($share, $recipient);
-        }
-      }
-    }
+    // Keep the recipients with the share and email each their link
+    ShareRecipients::addAndNotify($share, $user, ShareRecipients::parse($request->recipients));
 
     return response()->json([
       'status' => 'success',

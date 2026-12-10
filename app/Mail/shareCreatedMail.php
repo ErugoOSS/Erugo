@@ -23,9 +23,13 @@ class shareCreatedMail extends Mailable
     public $user;
     public $recipient_name;
     public $sender_name;
+    // For a share only its recipients can download: the token for this
+    // recipient's address, added to the link.
+    public $access_token;
 
-    public function __construct(User $user, Share $share, $recipient)
+    public function __construct(User $user, Share $share, $recipient, ?string $accessToken = null)
     {
+        $this->access_token = $accessToken;
         $this->user = $user;
         $this->share = $share;
         $this->recipient = $recipient;
@@ -49,7 +53,9 @@ class shareCreatedMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.shareCreatedMail',
+            // V2 since the link can carry a recipient's personal token. A copy
+            // an admin customised earlier is carried over by a migration.
+            view: 'emails.shareCreatedMailV2',
         );
     }
 

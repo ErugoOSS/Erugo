@@ -85,6 +85,7 @@ final class SettingAccess
         'email_subject_passwordResetMail.twig' => SettingVisibility::Admin,
         'email_subject_reverseShareInviteMail.twig' => SettingVisibility::Admin,
         'email_subject_shareCreatedMail.twig' => SettingVisibility::Admin,
+        'email_subject_shareAccessCodeMail.twig' => SettingVisibility::Admin,
         'email_subject_shareDeletedWarningMail.twig' => SettingVisibility::Admin,
         'email_subject_shareDeletionWarningMail.twig' => SettingVisibility::Admin,
         'email_subject_shareDownloadedMail.twig' => SettingVisibility::Admin,
