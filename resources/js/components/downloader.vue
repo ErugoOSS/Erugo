@@ -1324,6 +1324,29 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
+// On a short window (a phone on its side, a zoomed browser) the header, message
+// and toolbar leave the files a strip a row or two tall. There, the whole panel
+// scrolls instead and only the download button stays in view.
+@media (max-height: 700px) {
+  .download-panel-content {
+    overflow-y: auto;
+
+    .browser {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+
+    .download-button-container {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      padding-bottom: 16px;
+      background: var(--panel-background-color);
+      backdrop-filter: blur(10px);
+    }
+  }
+}
+
 .download-size {
   font-weight: 400;
   opacity: 0.8;
