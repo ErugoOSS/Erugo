@@ -635,6 +635,52 @@ class SharesController extends Controller
     return response()->json(['status' => 'success', 'message' => 'Share extended', 'data' => ['share' => $share]]);
   }
 
+  /**
+   * The downloads of a share, newest first: when, from where, and which files.
+   * Only for people who manage the share, and the IP address only for admins.
+   * Shows the 200 latest.
+   */
+  public function downloads($shareId)
+  {
+    $user = Auth::user();
+    if (!$user) {
+      return response()->json([
+        'status' => 'error',
+        'message' => 'Unauthorized'
+      ], 401);
+    }
+    $share = Share::with('invite')->where('id', $shareId)->first();
+    if (!$share) {
+      return response()->json([
+        'status' => 'error',
+        'message' => 'Share not found'
+      ], 404);
+    }
+    if (!$this->canManageShare($share, $user)) {
+      return response()->json([
+        'status' => 'error',
+        'message' => 'Unauthorized'
+      ], 401);
+    }
+
+    $query = Download::where('share_id', $share->id);
+    $columns = ['id', 'created_at', 'user_agent', 'file_count', 'files'];
+    if ($user->admin) {
+      $columns[] = 'ip_address';
+    }
+
+    return response()->json([
+      'status' => 'success',
+      'message' => 'Downloads fetched successfully',
+      'data' => [
+        'total' => (clone $query)->count(),
+        'ip_visible' => (bool) $user->admin,
+        'downloads' => $query->orderByDesc('created_at')->orderByDesc('id')->limit(200)
+          ->get($columns)
+      ]
+    ]);
+  }
+
   public function setDownloadLimit($shareId, Request $request)
   {
     $user = Auth::user();

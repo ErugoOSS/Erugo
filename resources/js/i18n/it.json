@@ -1270,6 +1270,21 @@
       "copy_failed": "Impossibile copiare. Usa invece Scarica.",
       "required_by_admin": "L'amministratore richiede l'autenticazione a due fattori, quindi non puoi rimuovere il tuo ultimo metodo.",
       "last_method_required": "L'amministratore richiede l'autenticazione a due fattori. Aggiungi un altro metodo prima di rimuovere questo."
+    },
+    "shareDownloads": {
+      "menu": "Cronologia dei download",
+      "title": "Download",
+      "loading": "Caricamento…",
+      "empty": "Nessuno ha ancora scaricato questa condivisione.",
+      "when": "Quando",
+      "from": "Da",
+      "files": "File",
+      "all_files": "{count, plural, one {Il file} other {Tutti i {count} file}}",
+      "and_more": "e altri {count}",
+      "latest": "Gli ultimi {shown} download su {total}.",
+      "close": "Chiudi",
+      "error_loading": "Impossibile caricare la cronologia dei download",
+      "browser": "Browser"
     }
   },
   "setup": {

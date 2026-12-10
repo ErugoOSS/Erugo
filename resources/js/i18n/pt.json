@@ -1117,7 +1117,22 @@
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "shareDownloads": {
+      "menu": "Histórico de descarregamentos",
+      "title": "Descarregamentos",
+      "loading": "A carregar…",
+      "empty": "Ninguém descarregou esta partilha ainda.",
+      "when": "Quando",
+      "from": "De",
+      "files": "Ficheiros",
+      "all_files": "{count, plural, one {O ficheiro} other {Todos os {count} ficheiros}}",
+      "and_more": "e mais {count}",
+      "latest": "Os últimos {shown} de {total} descarregamentos.",
+      "close": "Fechar",
+      "error_loading": "Não foi possível carregar o histórico de descarregamentos",
+      "browser": "Navegador"
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",

@@ -1192,6 +1192,20 @@ export const replaceShareFile = async (shareId, uploadId, filePath, name = null)
   return data.data.share
 }
 
+export const getShareDownloads = async (id) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}/downloads`, {
+    method: 'GET',
+    headers: {
+      ...addJsonHeader()
+    }
+  })
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message)
+  }
+  return data.data
+}
+
 export const setDownloadLimit = async (id, amount) => {
   const response = await fetchWithAuth(`${apiUrl}/api/shares/${id}/set-download-limit`, {
     method: 'POST',

@@ -1391,6 +1391,21 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "shareDownloads": {
+      "menu": "Download history",
+      "title": "Downloads",
+      "loading": "Loading…",
+      "empty": "Nobody has downloaded this share yet.",
+      "when": "When",
+      "from": "From",
+      "files": "Files",
+      "all_files": "{count, plural, one {The file} other {All {count} files}}",
+      "and_more": "and {count} more",
+      "latest": "Showing the latest {shown} of {total} downloads.",
+      "close": "Close",
+      "error_loading": "Could not load the download history",
+      "browser": "Browser"
     }
   },
   "setup": {

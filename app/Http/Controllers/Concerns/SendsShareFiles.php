@@ -70,6 +70,13 @@ trait SendsShareFiles
             if (!$download) {
                 return 'limit';
             }
+            // The download is already counted: a failure to note its files must
+            // not turn it into an error.
+            try {
+                $download->recordFiles($share, $files);
+            } catch (\Throwable $e) {
+                report($e);
+            }
             $etag = DownloadResume::etag($share, $plan['key'], $download->id);
         }
 

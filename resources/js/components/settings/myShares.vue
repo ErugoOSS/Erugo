@@ -21,7 +21,8 @@ import {
   Folder,
   Link2,
   Search,
-  Globe
+  Globe,
+  History
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
@@ -30,6 +31,7 @@ import ExtendShareModal from '../ExtendShareModal.vue'
 import ManageShareFilesModal from '../ManageShareFilesModal.vue'
 import CloneShareModal from '../CloneShareModal.vue'
 import RowMenu from './RowMenu.vue'
+import ShareDownloadsModal from '../ShareDownloadsModal.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 
@@ -49,6 +51,7 @@ const extendModalShare = ref(null)
 const manageFilesShare = ref(null)
 const replaceFileShare = ref(null)
 const cloneShareTarget = ref(null)
+const downloadsModalShare = ref(null)
 const search = ref('')
 const statusFilter = ref('all')
 
@@ -126,6 +129,12 @@ const rowMenuItems = (share) => [
     icon: HardDriveDownload,
     disabled: !enableDownloadButton(share),
     action: () => downloadShare(share)
+  },
+  {
+    key: 'downloads',
+    label: t.value('settings.shareDownloads.menu'),
+    icon: History,
+    action: () => (downloadsModalShare.value = share)
   },
   !share.deleted && {
     key: 'add-files',
@@ -345,6 +354,7 @@ defineExpose({
       @close="replaceFileShare = null"
       @done="loadShares"
     />
+    <ShareDownloadsModal v-if="downloadsModalShare" :share="downloadsModalShare" @close="downloadsModalShare = null" />
     <CloneShareModal
       v-if="cloneShareTarget"
       :share="cloneShareTarget"
