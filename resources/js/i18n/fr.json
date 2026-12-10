@@ -435,7 +435,8 @@
   },
   "confirm_delete_user": "Êtes-vous sûr de vouloir supprimer cet utilisateur ?",
   "download": {
-    "files": "{value, plural, one {Télécharger # fichier} other {Télécharger {value} fichiers} }"
+    "files": "{value, plural, one {Télécharger # fichier} other {Télécharger {value} fichiers} }",
+    "selected": "{value, plural, one {Télécharger # fichier sélectionné} other {Télécharger les {value} fichiers sélectionnés}}"
   },
   "email": "Adresse mail",
   "full_name": "Nom complet",
@@ -473,6 +474,26 @@
       "documentation": "Documentation",
       "donate": "Soutenir le développement",
       "intro": "Erugo est une plateforme de partage de fichiers gratuite, open-source et auto-hébergée. Pas de suivi, pas de mesures - juste un partage de fichiers simple et privé qui respecte vos données.",
+      "ios_app": {
+        "app_name": "Obtenez l'application Erugo Companion sur iOS",
+        "description": "Emportez Erugo partout. L'application iOS officielle vous permet d'envoyer des fichiers, de gérer vos partages et d'administrer votre serveur depuis votre iPhone ou iPad.",
+        "feature_1": "Envoyez des fichiers depuis n'importe quelle application grâce à l'extension de partage",
+        "feature_1_desc": "Prend en charge la fonction de partage d'iOS : envoyez vers Erugo depuis n'importe quelle application.",
+        "feature_1_title": "Partagez depuis n'importe où",
+        "feature_2": "Suivez vos envois dans le Dynamic Island avec les Activités en direct",
+        "feature_2_desc": "Notifications en direct et prise en charge de le Dynamic Island.",
+        "feature_2_title": "Suivez vos envois",
+        "feature_3": "Envois en arrière-plan qui continuent pendant que vous travaillez",
+        "feature_3_desc": "Prise en charge complète des envois en arrière-plan pour que vous puissiez passer à autre chose.",
+        "feature_3_title": "Les envois continuent en arrière-plan",
+        "feature_4": "Tableau de bord d'administration complet sur mobile",
+        "feature_4_desc": "Gérez les utilisateurs, les paramètres et consultez vos statistiques en vous promenant sur la plage !",
+        "feature_4_title": "L'administration en déplacement !",
+        "more_info": "Plus d'informations",
+        "testflight": "Télécharger la bêta sur TestFlight",
+        "tagline": "Le même Erugo, mais maintenant dans votre poche.",
+        "title": "Application iOS"
+      },
       "license": "Licence",
       "loading": "Chargement des informations système...",
       "max_upload": "Limite maximale d’upload",
@@ -630,6 +651,9 @@
       "myProfile": {
         "save": "Enregistrer les modifications du profil"
       },
+      "myLiveshares": {
+        "create": "Créer un liveshare"
+      },
       "myShares": {
         "create": "Créer un partage",
         "pruneExpired": "Supprimer les partages expirés"
@@ -644,14 +668,16 @@
     "close": "Fermer",
     "confirm": {
       "pruneExpiredShares": "Êtes-vous sûr de vouloir supprimer vos partages expirés ? Cette opération ne peut pas être annulée.",
-      "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
+      "requestDeletion": "Voulez-vous vraiment demander la suppression de ce partage ? Le lien de partage cessera de fonctionner immédiatement."
     },
     "description": {
       "about": "Informations sur votre installation Erugo",
+      "allLiveshares": "Gérer tous les liveshares du système",
       "allShares": "Visualiser et gérer les partages de tous les utilisateurs",
       "branding": "Personnalisez l'interface utilisateur et l’identité visuelle de votre instance erugo.",
       "cloudConnect": "Connectez votre instance à Erugo Cloud pour faciliter le routage des domaines",
       "emailTemplates": "Gérer les modèles",
+      "myLiveshares": "Espaces partagés persistants pour collaborer",
       "myProfile": "Gérer votre profil.",
       "myShares": "Gérez vos partages.",
       "stats": "Votre système Erugo en un coup d'œil",
@@ -686,8 +712,8 @@
       "pruneExpiredShares": "Impossible de planifier la suppression des partages expirés !",
       "shareExpired": "Échec de l'expiration du partage",
       "shareExtended": "Échec de la prolongation du partage",
-      "requestDeletion": "Failed to request share deletion",
-      "undoDeletion": "Failed to undo share deletion request"
+      "requestDeletion": "Impossible de demander la suppression du partage",
+      "undoDeletion": "Impossible d'annuler la demande de suppression du partage"
     },
     "help": {
       "auth_provider": {
@@ -701,6 +727,45 @@
     },
     "invite": {
       "message": "Message (facultatif)"
+    },
+    "liveshares": {
+      "allUsers": "Tous les propriétaires",
+      "confirmDelete": "Voulez-vous vraiment supprimer « {name} » ? Tous les fichiers seront définitivement supprimés.",
+      "create": {
+        "description": "Les liveshares sont des espaces persistants que vous pouvez partager avec d'autres personnes pour collaborer sur des fichiers.",
+        "descriptionLabel": "Description (facultatif)",
+        "descriptionPlaceholder": "Une courte description de ce liveshare...",
+        "nameLabel": "Nom",
+        "namePlaceholder": "Mon liveshare",
+        "submit": "Créer le liveshare",
+        "title": "Créer un nouveau liveshare"
+      },
+      "delete": "Supprimer le liveshare",
+      "error": {
+        "create": "Impossible de créer le liveshare",
+        "delete": "Impossible de supprimer le liveshare",
+        "load": "Impossible de charger les liveshares",
+        "nameRequired": "Le nom est obligatoire"
+      },
+      "fileCount": "{count, plural, one {# fichier} other {# fichiers}}",
+      "loading": "Chargement des liveshares...",
+      "noneAll": "Aucun liveshare n'existe pour le moment",
+      "noneMine": "Aucun liveshare pour le moment",
+      "open": "Ouvrir",
+      "openWorkspace": "Ouvrir l'espace de travail",
+      "success": {
+        "created": "Liveshare créé",
+        "deleted": "Liveshare supprimé"
+      },
+      "table": {
+        "actions": "Actions",
+        "created": "Créé le",
+        "files": "Fichiers",
+        "name": "Nom",
+        "owner": "Propriétaire",
+        "role": "Rôle"
+      },
+      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
     },
     "loading": "Chargement des partages...",
     "noShares": "Vous n'avez pas de partages. Pourquoi ne pas en créer un ?",
@@ -783,8 +848,8 @@
         "unique_downloaders_title": "Téléchargeur(s) unique(s)",
         "users_description": "Vue d'ensemble des comptes d'utilisateurs et de leurs niveaux d'activité.",
         "users_title": "Statistiques sur les utilisateurs",
-        "physical_storage_title": "Physical vs Logical Storage",
-        "physical_storage_description": "Physical storage counts each unique file once, even when cloned via hard links. Logical storage is the sum of all share sizes."
+        "physical_storage_title": "Stockage physique vs logique",
+        "physical_storage_description": "Le stockage physique compte chaque fichier unique une seule fois, même lorsqu'il est dupliqué via des liens physiques. Le stockage logique correspond à la somme des tailles de tous les partages."
       },
       "loading": "Chargement des statistiques...",
       "nav": {
@@ -823,11 +888,11 @@
         "share_storage": "Stockage utilisé par les partages\n",
         "title": "Aperçu du stockage",
         "used": "utilisé(s)",
-        "logical_storage": "Logical Storage",
-        "physical_storage": "Physical Storage",
-        "dedup_savings": "Saves {amount} vs logical",
-        "dedup_savings_label": "Hard-link Deduplication",
-        "deduplicated": "deduplicated",
+        "logical_storage": "Stockage logique",
+        "physical_storage": "Stockage physique",
+        "dedup_savings": "Économise {amount} par rapport au stockage logique",
+        "dedup_savings_label": "Déduplication par liens physiques",
+        "deduplicated": "dédupliqué",
         "card_title": "Stockage disque",
         "card_description": "Capacité du serveur, y compris les fichiers hors d'Erugo.",
         "available_badge": "{percent} % disponible",
@@ -869,8 +934,8 @@
       "pruneExpiredShares": "Les partages expirés ont été programmées pour être supprimées et seront traités en arrière-plan.",
       "shareExpired": "Partage expiré",
       "shareExtended": "Partage étendu",
-      "requestDeletion": "Share deletion requested",
-      "undoDeletion": "Share deletion request cancelled"
+      "requestDeletion": "Suppression du partage demandée",
+      "undoDeletion": "Demande de suppression du partage annulée"
     },
     "system": {
       "allow_chunked_uploads": "Autoriser le mode de téléchargement en morceaux",
@@ -955,6 +1020,57 @@
         "german": "Allemand",
         "italian": "Italien",
         "portuguese": "Portugais"
+      },
+      "licence": {
+        "add_key": "Ajouter une clé",
+        "auto_check": "Vérification automatique environ une fois par jour.",
+        "badge_action": "Action requise",
+        "badge_active": "Active",
+        "badge_check_failed": "Échec de la vérification",
+        "badge_manual": "Saisie manuellement",
+        "badge_none": "Non configurée",
+        "cancel": "Annuler",
+        "check_again": "Vérifier à nouveau",
+        "check_failed": "Impossible de vérifier la licence. Réessayez dans une minute.",
+        "check_now": "Vérifier maintenant",
+        "checking": "Vérification...",
+        "description": "La licence Pro App permet à tous les utilisateurs de votre instance Erugo d'accéder à toutes les fonctionnalités des applications mobiles Erugo sans acheter ni débloquer le mode Pro dans l'application. Lorsqu'un utilisateur se connecte à un serveur sous licence, toutes les fonctionnalités Pro sont automatiquement débloquées pour ce serveur.",
+        "description_key": "Collez la clé de licence de votre compte erugo.app. Ce serveur l'utilise pour récupérer la licence auprès d'erugo.app et la renouveler environ une fois par jour ; il doit donc pouvoir joindre erugo.app. Traitez cette clé comme un mot de passe.",
+        "details": "Détails de la licence",
+        "expires_note": "La licence sera renouvelée automatiquement",
+        "heading": "Licence Pro de l'application",
+        "key_none": "Aucune clé enregistrée",
+        "key_saved": "Clé enregistrée de façon sécurisée · masquée pour votre protection",
+        "label": "Clé de licence",
+        "learn_more": "En savoir plus et acheter",
+        "manual": "Elle ne se renouvellera pas d'elle-même. Ajoutez une clé de licence de votre compte erugo.app pour la maintenir à jour.",
+        "manual_title": "Cette licence a été saisie manuellement",
+        "open_account": "Ouvrir le compte erugo.app",
+        "placeholder": "Collez votre clé de licence ici...",
+        "refused": "Vérifiez la licence dans votre compte erugo.app.",
+        "remove": "Supprimer la licence",
+        "remove_confirmation": "Les fonctionnalités Pro ne seront plus débloquées pour les personnes utilisant l'application mobile avec ce serveur. Vous pourrez rajouter la clé plus tard.",
+        "replace_key": "Remplacer la clé",
+        "retrying": "Ce serveur réessaiera de lui-même.",
+        "retrying_kept": "La licence actuelle reste utilisée. Ce serveur réessaiera de lui-même.",
+        "row_checked": "Dernière vérification",
+        "row_domain": "Domaine sous licence",
+        "row_expires": "Expiration de la licence",
+        "row_paid_until": "Payée jusqu'au",
+        "row_server": "Ce serveur",
+        "save_key": "Enregistrer la clé",
+        "saving": "Enregistrement...",
+        "subtitle": "Les fonctionnalités Pro pour tous les utilisateurs de ce serveur.",
+        "title": "Licence Pro App",
+        "title_invalid_key": "erugo.app ne reconnaît pas cette clé",
+        "title_lapsed": "Cette licence a expiré",
+        "title_revoked": "Cette licence a été retirée",
+        "title_unavailable": "erugo.app n'a pas pu répondre",
+        "title_unreachable": "Impossible de joindre erugo.app",
+        "update_domain": "Mettre à jour le domaine sous licence",
+        "wrong_domain": "Les fonctionnalités Pro ne seront pas débloquées ici tant que le domaine de la licence ne correspondra pas à ce serveur.",
+        "wrong_domain_hint": "Modifiez le domaine dans votre compte erugo.app, puis vérifiez à nouveau.",
+        "wrong_domain_title": "Cette licence appartient à un autre serveur"
       },
       "login_message": "Message de connexion",
       "login_message_description": "Ajoutez un message personnalisé ou une annonce qui s'affichera sur l'écran de connexion. Ce message peut être utilisé pour des messages de bienvenue, des notifications importantes ou des annonces temporaires.",
@@ -1046,6 +1162,7 @@
       "smtp_username_description": "Le nom d'utilisateur requis pour s'authentifier auprès de votre serveur SMTP. Il s'agit généralement de l'adresse mail ou du nom de compte associé à votre service de messagerie.",
       "upload_modes": "Modes de téléchargement",
       "your_auth_providers": "Vos fournisseurs d'authentification",
+      "file_replacement": "Remplacement de fichiers",
       "two_factor_policy": "Authentification à deux facteurs",
       "two_factor_policy_description": "Demande une application d'authentification ou une clé d'accès après le mot de passe. Les personnes qui doivent l'utiliser mais ne l'ont pas encore configurée sont déconnectées dans l'heure et voient l'écran de configuration à leur prochaine connexion. L'application mobile ne peut pas la configurer et les renvoie d'abord vers le web.",
       "two_factor_required_for": "Obligatoire pour",
@@ -1076,12 +1193,14 @@
     },
     "title": {
       "about": "A propos de",
+      "allLiveshares": "Tous les liveshares",
       "allShares": "Tous les partages",
       "branding": "Identité visuelle et interface utilisateur",
       "cloudConnect": "Erugo Connect",
       "emailTemplates": "Modèles de mails",
       "linked_accounts": "Comptes liés",
       "manage": "Gérer",
+      "myLiveshares": "Mes liveshares",
       "myProfile": "Mon profil",
       "myShares": "Mes partages",
       "reverse_invite": "Créer une demande de partage inversé",
@@ -1214,9 +1333,6 @@
       "no_matches": "Aucun partage ne correspond à votre recherche.",
       "count": "{count, plural, one {# partage} other {# partages}}"
     },
-    "liveshares": {
-      "count": "{count, plural, one {# liveshare} other {# liveshares}}"
-    },
     "sections_label": "Sections",
     "loading_content": "Chargement…",
     "load_failed": "Impossible de charger cette page. Veuillez réessayer.",
@@ -1297,10 +1413,13 @@
     "button": {
       "expireNow": "Expirer maintenant",
       "extend": "Prolonger",
-      "requestDeletion": "Request Deletion",
-      "undoDeletion": "Undo Deletion",
-      "deleteImmediately": "Delete Immediately",
-      "removeEntry": "Remove Entry"
+      "requestDeletion": "Demander la suppression",
+      "undoDeletion": "Annuler la suppression",
+      "deleteImmediately": "Supprimer immédiatement",
+      "removeEntry": "Retirer l'entrée"
+    },
+    "status": {
+      "pendingDeletion": "Suppression en attente"
     },
     "contains": {
       "count": "{value, plural, one {Contient : fichier} other {Contient : fichiers {value}}}"
@@ -1321,6 +1440,24 @@
     "expired": "Partage expiré",
     "expired.message": "Le partage que vous essayez de télécharger a expiré. Veuillez demander au créateur du partage de créer un nouveau partage.",
     "expires": "Expiration",
+    "browse": {
+      "all_files": "Tous les fichiers",
+      "clear_selection": "Effacer",
+      "close": "Fermer",
+      "download": "Télécharger",
+      "download_file": "Télécharger {name}",
+      "grid": "Grille",
+      "list": "Liste",
+      "next": "Suivant",
+      "path": "Chemin du dossier",
+      "previous": "Précédent",
+      "select_all": "Tout sélectionner",
+      "select_item": "Sélectionner {name}",
+      "select_none": "Tout désélectionner",
+      "video_note": "Ceci est une image fixe de la vidéo. Téléchargez-la pour la regarder.",
+      "view": "Afficher"
+    },
+    "from": "De {name}",
     "expires.in": "Expire dans {days} {days, plural, one {jour} other {jours}}, {hours} {hours, plural, one {heure} other {heures}}, {minutes} {minutes, plural, one {minute} other {minutes}}",
     "files": {
       "count": "{value, plural, one {# fichier} other {# fichiers}}",
@@ -1329,9 +1466,8 @@
     "not_found": "Le partage que vous recherchez n'a pas été trouvé. Il se peut que vous deviez vous connecter pour le voir.",
     "passwordNotProtected": "Ouvert",
     "passwordProtected": "Protégé par un mot de passe",
-    "status": {
-      "pendingDeletion": "Pending Deletion"
-    }
+    "never": "Jamais",
+    "never_expires": "N'expire jamais"
   },
   "total_size": "Taille totale",
   "upload": {
