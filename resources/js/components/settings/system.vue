@@ -43,6 +43,7 @@ import HelpTip from '../helpTip.vue'
 
 import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
+import { randomUUID } from '../../lib/uuid'
 import { mapSettings } from '../../utils'
 import { notifySettingsChanged } from '../../composables/useSetting'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
@@ -714,7 +715,7 @@ const handleNewProviderButtonClicked = async () => {
     availableProviderTypes.value = await getAvailableProviderTypes()
     activateNewProviderForm.value = true
   } else {
-    const uuid = generateUUID()
+    const uuid = randomUUID()
     const newProvider = {
       name: newProviderType.value.name,
       description: newProviderType.value.description,
@@ -737,23 +738,6 @@ const handleNewProviderButtonClicked = async () => {
 const handleGetCallbackUrl = async (uuid) => {
   const callbackUrl = await getCallbackUrl(uuid)
   return callbackUrl
-}
-
-const generateUUID = () => {
-  //are we in a secure context?
-  if (typeof window !== 'undefined' && window.crypto) {
-    return window.crypto.randomUUID()
-  }
-  //fallback to a simple uuid
-  return uuidv4()
-}
-
-const uuidv4 = () => {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    var r = (Math.random() * 16) | 0,
-      v = c == 'x' ? r : (r & 0x3) | 0x8
-    return v.toString(16)
-  })
 }
 
 const disableNewProviderButton = computed(() => {
