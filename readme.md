@@ -60,6 +60,22 @@ docker compose up -d
 
 The image is also on Docker Hub as `wardy784/erugo`, with the same tags. If you already use that, you don't need to change anything, because every release goes to both.
 
+If you'd rather keep uploaded files on a separate volume from the database, set `ERUGO_SHARES_PATH` and mount that path in. The SQLite database can be moved the same way using `DB_DATABASE`.
+
+```yaml
+services:
+  app:
+    image: wardy784/erugo:latest
+    restart: unless-stopped
+    environment:
+      - ERUGO_SHARES_PATH=/data/shares
+    volumes:
+      - ./erugo-storage:/var/www/html/storage
+      - /mnt/bulk/shares:/data/shares
+    ports:
+      - "9998:80"
+```
+
 ## Screenshots
 
 ![Upload Interface](.github/images/screenshots/main-screen-with-files.png)
