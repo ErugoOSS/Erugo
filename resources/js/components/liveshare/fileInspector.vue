@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { computed, ref, watch } from 'vue'
 import { Download, Info, Loader2, Plus, Trash2, X } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
@@ -16,6 +17,7 @@ import {
   thumbnailSrc
 } from './fileHelpers'
 
+const { t } = useTranslate()
 const props = defineProps({
   liveshareLongId: { type: String, required: true },
   file: { type: Object, default: null },
@@ -68,7 +70,7 @@ const removeTag = async (tag) => {
     await removeLiveshareFileTag(props.liveshareLongId, props.file.id, tag.id)
     emit('tagsChanged')
   } catch (err) {
-    toast.error(err.message || 'Failed to remove tag')
+    toast.error(err.message || t.value('liveshare.tags.remove_failed'))
   }
   removingTagId.value = null
 }
@@ -77,8 +79,8 @@ const removeTag = async (tag) => {
 <template>
   <aside class="file-inspector">
     <div class="inspector-head">
-      <h3><Info /> Details</h3>
-      <button class="inspector-close" @click="emit('close')" title="Close details">
+      <h3><Info /> {{ $t('liveshare.files.details') }}</h3>
+      <button class="inspector-close" @click="emit('close')" :title="$t('liveshare.files.close_details')">
         <X />
       </button>
     </div>
@@ -87,11 +89,11 @@ const removeTag = async (tag) => {
     <div class="inspector-body" v-if="multi">
       <div class="multi-summary">
         <span class="multi-count">{{ selectedFiles.length }}</span>
-        <span class="multi-label">files selected</span>
+        <span class="multi-label">{{ $t('liveshare.files.selected_label') }}</span>
       </div>
       <dl class="meta">
         <div class="meta-row">
-          <dt>Total size</dt>
+          <dt>{{ $t('liveshare.files.total_size') }}</dt>
           <dd>{{ niceFileSize(selectionSize) }}</dd>
         </div>
       </dl>
@@ -99,11 +101,11 @@ const removeTag = async (tag) => {
         <button @click="emit('bulkDownload')" :disabled="downloading">
           <Loader2 v-if="downloading" class="spin" />
           <Download v-else />
-          Download all
+          {{ $t('settings.myShares.download_all') }}
         </button>
         <button class="secondary danger" v-if="canRemoveFiles" @click="emit('bulkRemove')">
           <Trash2 />
-          Remove all
+          {{ $t('liveshare.files.remove_all') }}
         </button>
       </div>
     </div>
@@ -127,28 +129,28 @@ const removeTag = async (tag) => {
 
       <dl class="meta">
         <div class="meta-row">
-          <dt>Size</dt>
+          <dt>{{ $t('liveshare.files.size') }}</dt>
           <dd>{{ niceFileSize(file.size) }}</dd>
         </div>
         <div class="meta-row">
-          <dt>Kind</dt>
-          <dd>{{ niceType(file) }}</dd>
+          <dt>{{ $t('liveshare.files.type') }}</dt>
+          <dd>{{ niceType(file) || $t('common.unknown') }}</dd>
         </div>
         <div class="meta-row">
-          <dt>Added</dt>
+          <dt>{{ $t('liveshare.files.created_at') }}</dt>
           <dd>{{ niceDateTime(file.created_at) }}</dd>
         </div>
         <div class="meta-row">
-          <dt>Added by</dt>
-          <dd>{{ file.uploader?.name || 'Unknown' }}</dd>
+          <dt>{{ $t('liveshare.files.uploader') }}</dt>
+          <dd>{{ file.uploader?.name || $t('common.unknown') }}</dd>
         </div>
       </dl>
 
       <div class="section">
         <div class="section-head">
-          <span>Tags</span>
+          <span>{{ $t('liveshare.tags.title') }}</span>
           <div class="tag-add-anchor" v-if="canTagFiles">
-            <button class="tag-add" @click.stop="tagEditorOpen = !tagEditorOpen" title="Add tag">
+            <button class="tag-add" @click.stop="tagEditorOpen = !tagEditorOpen" :title="$t('liveshare.tags.add')">
               <Plus />
             </button>
             <FileTagEditor
@@ -169,19 +171,19 @@ const removeTag = async (tag) => {
             :class="{ busy: removingTagId === tag.id }"
             :style="tag.color ? { background: tag.color, color: '#fff' } : {}"
           >
-            <span class="pill-name" @click="emit('filterByTag', tag.id)" :title="`Filter by ${tag.name}`">
+            <span class="pill-name" @click="emit('filterByTag', tag.id)" :title="$t('liveshare.tags.filter', { name: tag.name })">
               {{ tag.name }}
             </span>
-            <button v-if="canTagFiles" class="pill-remove" @click="removeTag(tag)" title="Remove tag">
+            <button v-if="canTagFiles" class="pill-remove" @click="removeTag(tag)" :title="$t('liveshare.tags.remove')">
               <X />
             </button>
           </span>
-          <span class="tag-none" v-if="customTagsOf(file).length === 0">No tags</span>
+          <span class="tag-none" v-if="customTagsOf(file).length === 0">{{ $t('liveshare.tags.empty') }}</span>
         </div>
       </div>
 
       <div class="section" v-if="autoTagsOf(file).length > 0">
-        <div class="section-head"><span>Detected</span></div>
+        <div class="section-head"><span>{{ $t('liveshare.tags.detected') }}</span></div>
         <div class="tag-cloud">
           <span v-for="tag in autoTagsOf(file)" :key="tag.id" class="pill pill--auto">
             {{ tag.name }}
@@ -192,11 +194,11 @@ const removeTag = async (tag) => {
       <div class="inspector-actions">
         <button @click="emit('download', file)">
           <Download />
-          Download
+          {{ $t('share.browse.download') }}
         </button>
         <button class="secondary danger" v-if="canRemoveFiles" @click="emit('remove', file)">
           <Trash2 />
-          Remove
+          {{ $t('uploader.remove') }}
         </button>
       </div>
     </div>
@@ -204,7 +206,7 @@ const removeTag = async (tag) => {
     <!-- Nothing selected -->
     <div class="inspector-empty" v-else>
       <Info />
-      <p>Select a file to see its details</p>
+      <p>{{ $t('liveshare.files.select_for_details') }}</p>
     </div>
   </aside>
 </template>

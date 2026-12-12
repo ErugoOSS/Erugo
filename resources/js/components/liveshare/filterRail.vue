@@ -51,13 +51,13 @@ const hasFilters = computed(() => !!props.activeTypeFilter || props.activeTagFil
           @click="emit('clearAll')"
         >
           <Files class="rail-row-icon" />
-          <span class="rail-row-name">All files</span>
+          <span class="rail-row-name">{{ $t('share.browse.all_files') }}</span>
           <span class="rail-row-count">{{ files.length }}</span>
         </div>
       </div>
 
       <div class="rail-section" v-if="typeCounts.length > 0">
-        <div class="rail-label">File types</div>
+        <div class="rail-label">{{ $t('settings.stats.nav.file_types') }}</div>
         <div
           v-for="type in typeCounts"
           :key="type.name"
@@ -66,19 +66,19 @@ const hasFilters = computed(() => !!props.activeTypeFilter || props.activeTagFil
           @click="emit('selectType', type.name)"
         >
           <component :is="type.icon" class="rail-row-icon" />
-          <span class="rail-row-name">{{ type.label }}</span>
+          <span class="rail-row-name">{{ $t(type.label) }}</span>
           <span class="rail-row-count">{{ type.count }}</span>
         </div>
       </div>
 
       <div class="rail-section">
         <div class="rail-label">
-          <span>Tags</span>
+          <span>{{ $t('liveshare.tags.title') }}</span>
           <button
             v-if="canManage"
             class="rail-label-action"
             @click="emit('manageTags')"
-            title="Manage tags"
+            :title="$t('liveshare.tags.manage')"
           >
             <Settings2 />
           </button>
@@ -86,7 +86,7 @@ const hasFilters = computed(() => !!props.activeTypeFilter || props.activeTagFil
 
         <div class="rail-tag-search" v-if="showTagSearch">
           <Search class="rail-tag-search-icon" />
-          <input v-model="tagSearch" type="text" placeholder="Find a tag..." />
+          <input v-model="tagSearch" type="text" :placeholder="$t('liveshare.tags.search')" />
           <button v-if="tagSearch" class="rail-tag-search-clear" @click="tagSearch = ''">
             <X />
           </button>
@@ -106,17 +106,17 @@ const hasFilters = computed(() => !!props.activeTypeFilter || props.activeTagFil
 
         <div class="rail-empty" v-if="customTags.length === 0">
           <Tag />
-          <span>No tags yet</span>
+          <span>{{ $t('liveshare.tags.empty') }}</span>
         </div>
         <div class="rail-empty" v-else-if="visibleTags.length === 0">
-          <span>No tags match</span>
+          <span>{{ $t('liveshare.tags.no_matches') }}</span>
         </div>
       </div>
     </div>
 
     <div class="rail-footer">
       <HardDrive />
-      <span>{{ files.length }} files &middot; {{ niceFileSize(totalSize) }}</span>
+      <span>{{ $t('settings.liveshares.fileCount', { count: files.length }) }} &middot; {{ niceFileSize(totalSize) }}</span>
     </div>
   </aside>
 </template>

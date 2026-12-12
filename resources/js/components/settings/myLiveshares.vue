@@ -155,7 +155,7 @@ defineExpose({
                 </div>
               </td>
               <td class="nowrap">
-                <span class="sp-pill role-pill" :class="{ accent: ls.my_role === 'owner' }">{{ ls.my_role }}</span>
+                <span class="sp-pill" :class="{ accent: ls.my_role === 'owner' }">{{ $t('liveshare.role.' + ls.my_role) }}</span>
               </td>
               <td class="nowrap">
                 <div class="stat-cell">
@@ -320,10 +320,6 @@ defineExpose({
 
 .nowrap {
   white-space: nowrap;
-}
-
-.role-pill {
-  text-transform: capitalize;
 }
 
 .stat-cell {

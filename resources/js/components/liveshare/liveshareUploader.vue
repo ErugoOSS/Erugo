@@ -1,9 +1,11 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { ref, computed } from 'vue'
 import { uploadFileWithTus, loadUploadSettings, addLiveshareFiles } from '../../api'
 import { Plus, Loader2 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 
+const { t } = useTranslate()
 const props = defineProps({
   liveshareLongId: { type: String, required: true }
 })
@@ -48,7 +50,7 @@ const handleFilesSelected = async (event) => {
     for (let i = 0; i < files.length; i++) {
       currentFileIndex.value = i + 1
       currentFileName.value = files[i].name
-      uploadStatus.value = `Uploading ${i + 1} of ${files.length}...`
+      uploadStatus.value = t.value('liveshare.files.uploading', { current: i + 1, total: files.length })
 
       const result = await new Promise((resolve, reject) => {
         uploadFileWithTus(
@@ -72,7 +74,7 @@ const handleFilesSelected = async (event) => {
     }
 
     // Now add the uploaded files to the liveshare
-    uploadStatus.value = 'Adding files to liveshare...'
+    uploadStatus.value = t.value('liveshare.files.adding')
     uploadProgress.value = 100
 
     // Retry logic for race condition with tusd hooks
@@ -82,7 +84,7 @@ const handleFilesSelected = async (event) => {
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
         await addLiveshareFiles(props.liveshareLongId, uploadIds)
-        toast.success(`${files.length} file(s) added`)
+        toast.success(t.value('liveshare.files.added', { count: files.length }))
         emit('filesAdded')
         break
       } catch (error) {
@@ -95,7 +97,7 @@ const handleFilesSelected = async (event) => {
       }
     }
   } catch (error) {
-    toast.error(error.message || 'Failed to upload files')
+    toast.error(error.message || t.value('liveshare.files.upload_failed'))
   }
 
   uploading.value = false
@@ -125,7 +127,7 @@ const handleFilesSelected = async (event) => {
       v-if="!uploading"
       class="fab-button"
       @click="triggerFileSelect"
-      title="Upload files"
+      :title="$t('liveshare.files.upload')"
     >
       <Plus />
     </button>

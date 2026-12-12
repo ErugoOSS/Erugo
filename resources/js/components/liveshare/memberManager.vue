@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { ref } from 'vue'
 import { addLiveshareMember, updateLiveshareMember, removeLiveshareMember } from '../../api'
 import { Trash2, User, Crown, Loader2, Send } from 'lucide-vue-next'
@@ -6,6 +7,7 @@ import { useToast } from 'vue-toastification'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import InviteManager from './inviteManager.vue'
 
+const { t } = useTranslate()
 const inviteManagerRef = ref(null)
 
 const props = defineProps({
@@ -30,13 +32,13 @@ const handleAddMember = async () => {
   adding.value = true
   try {
     await addLiveshareMember(props.liveshareLongId, newEmail.value.trim(), newRole.value)
-    toast.success('Member added')
+    toast.success(t.value('liveshare.members.added'))
     newEmail.value = ''
     newRole.value = 'collaborator'
     showAddForm.value = false
     emit('membersChanged')
   } catch (error) {
-    toast.error(error.message || 'Failed to add member')
+    toast.error(error.message || t.value('liveshare.members.add_failed'))
   }
   adding.value = false
 }
@@ -44,28 +46,28 @@ const handleAddMember = async () => {
 const handleRoleChange = async (member, newRole) => {
   try {
     await updateLiveshareMember(props.liveshareLongId, member.id, newRole)
-    toast.success('Role updated')
+    toast.success(t.value('liveshare.members.role_updated'))
     emit('membersChanged')
   } catch (error) {
-    toast.error(error.message || 'Failed to update role')
+    toast.error(error.message || t.value('liveshare.members.role_failed'))
   }
 }
 
 const handleRemoveMember = async (member) => {
   const confirmed = await confirmDialog.show({
-    title: 'Remove Member',
-    message: `Remove ${member.user?.name || 'this member'} from the liveshare?`,
-    okText: 'Remove',
-    cancelText: 'Cancel'
+    title: t.value('liveshare.members.remove'),
+    message: t.value('liveshare.members.confirm_remove', { name: member.user?.name || t.value('liveshare.members.unnamed') }),
+    okText: t.value('uploader.remove'),
+    cancelText: t.value('settings.cancel')
   })
   if (!confirmed) return
 
   try {
     await removeLiveshareMember(props.liveshareLongId, member.id)
-    toast.success('Member removed')
+    toast.success(t.value('liveshare.members.removed'))
     emit('membersChanged')
   } catch (error) {
-    toast.error(error.message || 'Failed to remove member')
+    toast.error(error.message || t.value('liveshare.members.remove_failed'))
   }
 }
 
@@ -87,7 +89,7 @@ defineExpose({ openCreateInvite })
           <span class="member-email">{{ owner.email }}</span>
         </div>
       </div>
-      <span class="role-badge role-owner">Owner</span>
+      <span class="role-badge role-owner">{{ $t('liveshare.role.owner') }}</span>
     </div> -->
 
     <!-- Members -->
@@ -95,15 +97,15 @@ defineExpose({ openCreateInvite })
     <table>
       <thead class="secondary">
         <tr>
-          <th colspan="99" style="text-align: center;">Members</th>
+          <th colspan="99" style="text-align: center;">{{ $t('liveshare.members.title') }}</th>
         </tr>
       </thead>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th v-if="canManage" width="1px">Actions</th>
+          <th>{{ $t('settings.table.name') }}</th>
+          <th>{{ $t('auth.email') }}</th>
+          <th>{{ $t('settings.liveshares.table.role') }}</th>
+          <th v-if="canManage" width="1px">{{ $t('settings.liveshares.table.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -111,12 +113,12 @@ defineExpose({ openCreateInvite })
           <td>{{ owner.name }}</td>
           <td>{{ owner.email }}</td>
           <td colspan="4" style="text-align: center">
-            <span class="role-badge role-owner">Owner</span>
+            <span class="role-badge role-owner">{{ $t('liveshare.role.owner') }}</span>
           </td>
         </tr>
 
         <tr v-for="member in members" :key="member.id">
-          <td>{{ member.user?.name || 'Unknown' }}</td>
+          <td>{{ member.user?.name || $t('common.unknown') }}</td>
           <td>{{ member.user?.email || '' }}</td>
           <td>
             <select
@@ -125,14 +127,14 @@ defineExpose({ openCreateInvite })
               v-if="canManage"
               class="role-select"
             >
-              <option value="manager">Manager</option>
-              <option value="collaborator">Collaborator</option>
-              <option value="viewer">Viewer</option>
+              <option value="manager">{{ $t('liveshare.role.manager') }}</option>
+              <option value="collaborator">{{ $t('liveshare.role.collaborator') }}</option>
+              <option value="viewer">{{ $t('liveshare.role.viewer') }}</option>
             </select>
-            <span v-else class="role-badge" :class="'role-' + member.role">{{ member.role }}</span>
+            <span v-else class="role-badge" :class="'role-' + member.role">{{ $t('liveshare.role.' + member.role) }}</span>
           </td>
           <td v-if="canManage">
-            <button class="clear-button icon-only" @click="handleRemoveMember(member)" title="Remove member">
+            <button class="clear-button icon-only" @click="handleRemoveMember(member)" :title="$t('liveshare.members.remove')">
               <Trash2 />
             </button>
           </td>
@@ -148,7 +150,7 @@ defineExpose({ openCreateInvite })
     </table>
 
     <div class="no-members" v-if="members.length === 0">
-      <p>No members yet</p>
+      <p>{{ $t('liveshare.members.empty') }}</p>
     </div>
 
     <!-- Invite section -->

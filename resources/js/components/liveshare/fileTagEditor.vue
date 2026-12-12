@@ -1,9 +1,11 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { addLiveshareFileTags, removeLiveshareFileTag } from '../../api'
 import { Search, X } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 
+const { t } = useTranslate()
 const props = defineProps({
   liveshareLongId: { type: String, required: true },
   file: { type: Object, required: true },
@@ -43,7 +45,7 @@ const toggleTag = async (tag) => {
     }
     emit('tagsChanged')
   } catch (err) {
-    toast.error(err.message || 'Failed to update tag')
+    toast.error(err.message || t.value('liveshare.tags.update_failed'))
   }
   busy.value = false
 }
@@ -78,7 +80,7 @@ onBeforeUnmount(() => {
         ref="searchInput"
         type="text"
         v-model="searchQuery"
-        placeholder="Search tags..."
+        :placeholder="$t('liveshare.tags.search')"
         class="search-input"
       />
       <button class="editor-close" @click="$emit('close')">
@@ -97,11 +99,11 @@ onBeforeUnmount(() => {
         <span class="tag-name">{{ tag.name }}</span>
       </div>
       <div class="no-results" v-if="filteredTags.length === 0">
-        No tags match your search
+        {{ $t('liveshare.tags.no_matches') }}
       </div>
     </div>
     <div class="editor-empty" v-else>
-      No custom tags yet
+      {{ $t('liveshare.tags.no_custom') }}
     </div>
   </div>
 </template>

@@ -1,7 +1,9 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Check, Copy, Download, Info, Trash2 } from 'lucide-vue-next'
 
+const { t } = useTranslate()
 const props = defineProps({
   x: { type: Number, required: true },
   y: { type: Number, required: true },
@@ -27,11 +29,11 @@ const clampToViewport = () => {
 }
 
 const downloadLabel = computed(() =>
-  props.selectedCount > 1 && props.isSelected ? `Download ${props.selectedCount} files` : 'Download'
+  props.selectedCount > 1 && props.isSelected ? t.value('download.files', { value: props.selectedCount }) : t.value('share.browse.download')
 )
 
 const removeLabel = computed(() =>
-  props.selectedCount > 1 && props.isSelected ? `Remove ${props.selectedCount} files` : 'Remove'
+  props.selectedCount > 1 && props.isSelected ? t.value('liveshare.files.remove_count', { count: props.selectedCount }) : t.value('uploader.remove')
 )
 
 const handleClickOutside = (e) => {
@@ -75,15 +77,15 @@ onBeforeUnmount(() => {
       </button>
       <button class="menu-item" @click="emit('details')">
         <Info />
-        Details
+        {{ $t('liveshare.files.details') }}
       </button>
       <button class="menu-item" @click="emit('toggleSelect')">
         <Check />
-        {{ isSelected ? 'Deselect' : 'Select' }}
+        {{ $t(isSelected ? 'liveshare.files.deselect' : 'liveshare.files.select') }}
       </button>
       <button class="menu-item" @click="emit('copyName')">
         <Copy />
-        Copy name
+        {{ $t('liveshare.files.copy_name') }}
       </button>
       <template v-if="canRemoveFiles">
         <div class="menu-divider"></div>
