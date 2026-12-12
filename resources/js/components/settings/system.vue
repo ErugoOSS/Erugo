@@ -1080,12 +1080,8 @@ const toggleClearSecret = (key) => {
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
-          <!-- The settings and their help sit side by side as on the other tabs.
-               The list of providers needs the full width, so it goes under them. -->
-          <div class="col-12 p-0">
-            <div class="row m-0">
             <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-              <div class="setting-group" id="auth">
+              <div class="setting-group h-auto mb-4" id="auth">
                 <div class="setting-group-body">
                   <!-- Which ways to sign in the login page shows -->
                   <h5 id="login_page_mode" class="mb-3">{{ $t('settings.system.login_page') }}</h5>
@@ -1177,6 +1173,9 @@ const toggleClearSecret = (key) => {
 
                 </div>
               </div>
+              <div id="auth_providers">
+                <AuthProviders />
+              </div>
             </div>
             <div class="d-none d-md-block col ps-0">
               <div class="section-help">
@@ -1200,15 +1199,10 @@ const toggleClearSecret = (key) => {
                 <p>{{ $t('settings.system.provider_trust_warning_description') }}</p>
               </div>
             </div>
-            </div>
-            <div class="ps-0 ps-md-3 mt-4" style="max-width: 1000px" id="auth_providers">
-              <AuthProviders />
-            </div>
-          </div>
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
-          <div class="col-12 pe-0 ps-0 ps-md-3" style="max-width: 1000px">
+          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group h-auto mb-4" id="notifications">
               <div class="setting-group-body">
                 <h5 class="mb-3">{{ $t('notification_channels.admin.users_title') }}</h5>
@@ -1243,8 +1237,9 @@ const toggleClearSecret = (key) => {
             <div id="instance_channels">
               <NotificationChannels scope="instance" />
             </div>
-            <!-- The list needs the full width, so the help goes under it on this tab -->
-            <div class="section-help h-auto d-none d-md-block mt-4">
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
               <h6>{{ $t('notification_channels.admin.tab') }}</h6>
               <p>{{ $t('notification_channels.description') }}</p>
               <p>{{ $t('notification_channels.webhook_help') }}</p>

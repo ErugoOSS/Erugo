@@ -395,12 +395,13 @@ const handleUnlinkProvider = async (provider) => {
         </div>
 
         <div class="row mb-5 sp-section" v-if="showNotifications" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
-          <div class="col-12 pe-0 ps-0 ps-md-3" style="max-width: 1000px">
+          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div id="notifications">
               <NotificationChannels scope="user" />
             </div>
-            <!-- The list needs the full width, so the help goes under it on this tab -->
-            <div class="section-help h-auto d-none d-md-block mt-4">
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
               <h6>{{ $t('notification_channels.title') }}</h6>
               <p>{{ $t('notification_channels.webhook_help') }}</p>
             </div>
