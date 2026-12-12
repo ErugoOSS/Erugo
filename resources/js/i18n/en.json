@@ -1100,15 +1100,7 @@
     },
     "loading": "Shares loading...",
     "noShares": "You have no shares. Why not create one?",
-    "help": {
-      "downloadLimit": {
-        "description": "You can set the download limit for any share by clicking the right-side number and typing in the new limit. Clear the box to remove the limit.",
-        "description2": "Changes will be saved automatically when you click outside the box.",
-        "title": "Download Limit Help"
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "Confirmation did not match — you must type DELETE in uppercase exactly.",
       "title": "Pending deletion",
       "description": "The following shares have been requested for deletion. You can undo this before they are permanently removed.",
       "requestedOn": "Requested On",

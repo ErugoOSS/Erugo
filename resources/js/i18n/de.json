@@ -1100,15 +1100,7 @@
     },
     "loading": "Freigaben werden geladen…",
     "noShares": "Sie haben noch keine Freigaben. Möchten Sie eine erstellen?",
-    "help": {
-      "downloadLimit": {
-        "description": "Klicken Sie auf die Zahl rechts und geben Sie das Downloadlimit ein. Lassen Sie das Feld leer, um das Limit zu entfernen.",
-        "description2": "Die Änderungen werden automatisch gespeichert, wenn Sie außerhalb des Feldes klicken.",
-        "title": "Hilfe zu Download-Limits"
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "Bestätigung stimmte nicht überein — Sie müssen DELETE in Großbuchstaben eingeben.",
       "title": "Löschung ausstehend",
       "description": "Für diese Freigaben wurde die Löschung beantragt. Bis zur endgültigen Löschung können Sie den Antrag zurückziehen.",
       "requestedOn": "Beantragt am",

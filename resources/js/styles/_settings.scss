@@ -382,8 +382,7 @@
   .sp-toolbar,
   .sp-card-actions,
   .sp-actions {
-    > button,
-    .button-with-menu > button {
+    > button {
       height: var(--sp-control-height);
       padding: 0 16px;
       margin: 0;
@@ -397,7 +396,7 @@
         margin: 0;
       }
 
-      &.icon-only {
+      &.icon-only, &.sp-row-menu-button {
         width: var(--sp-control-height);
         padding: 0;
       }
@@ -798,68 +797,6 @@
   .sp-menu-wrap {
     position: relative;
     display: inline-flex;
-  }
-
-  .sp-row-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 20;
-    min-width: 210px;
-    padding: 5px;
-    text-align: left;
-    background: var(--panel-section-background-color);
-    color: var(--panel-section-text-color);
-    border: 1px solid var(--sp-card-line);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-
-    &.up {
-      top: auto;
-      bottom: calc(100% + 6px);
-    }
-
-    button {
-      all: unset;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      cursor: pointer;
-      white-space: nowrap;
-      color: inherit;
-
-      svg {
-        width: 15px;
-        height: 15px;
-        opacity: 0.8;
-      }
-
-      &:hover,
-      &:focus-visible {
-        background: var(--sp-card-hover);
-      }
-
-      &:disabled {
-        opacity: 0.4;
-        cursor: default;
-        background: none;
-      }
-
-      &.danger {
-        color: var(--color-danger);
-      }
-    }
-
-    .sp-menu-divider {
-      height: 1px;
-      margin: 5px 4px;
-      background: var(--sp-card-line);
-    }
   }
 
   // ---------------------------------------------------------------------------

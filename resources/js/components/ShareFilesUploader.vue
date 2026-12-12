@@ -20,6 +20,7 @@ import { ref, watch, nextTick, onBeforeUnmount, useId } from 'vue'
 import { X } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
+import { shareTitle } from '../lib/shareList'
 import Uploader from './uploader.vue'
 
 const props = defineProps({
@@ -163,7 +164,7 @@ const uploadDone = (share) => {
               <p class="share-files-eyebrow">
                 {{ shownMode === 'replace' ? $t('settings.myShares.replace_file') : $t('settings.myShares.add_files') }}
               </p>
-              <h2 :id="titleId">{{ shownShare.name }}</h2>
+              <h2 :id="titleId">{{ shareTitle(shownShare) }}</h2>
             </div>
             <button
               type="button"

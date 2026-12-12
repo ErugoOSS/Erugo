@@ -18,6 +18,7 @@ import { extendShare } from '../api'
 import { domData } from '../domData'
 import { niceDate } from '../utils'
 import { expiryDateFrom, maxExpiryDays } from '../lib/expiry'
+import { shareLabel } from '../lib/shareList'
 import SlideUpSheet from './SlideUpSheet.vue'
 import BusyButton from './busyButton.vue'
 import ExpiryPicker from './ExpiryPicker.vue'
@@ -118,6 +119,19 @@ const modes = computed(() => [
   ...(props.isAdmin ? [{ key: 'never', label: t.value('settings.extendShare.mode_never') }] : [])
 ])
 
+const changeMode = (event, index) => {
+  const count = modes.value.length
+  let next = null
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index + count - 1) % count
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % count
+  if (event.key === 'Home') next = 0
+  if (event.key === 'End') next = count - 1
+  if (next === null) return
+  event.preventDefault()
+  mode.value = modes.value[next].key
+  event.currentTarget.parentElement.children[next].focus()
+}
+
 const currentExpiry = computed(() => (props.share?.expires_at ? new Date(props.share.expires_at) : null))
 const alreadyExpired = computed(() => !!currentExpiry.value && currentExpiry.value <= now.value)
 
@@ -137,18 +151,26 @@ const latestAllowed = computed(() =>
   maxDays.value === null ? tenYearsOut() : new Date(now.value.getTime() + maxDays.value * DAY)
 )
 
-const minDate = computed(() => inputDate(new Date(now.value.getTime() + DAY)))
+const minDate = computed(() => {
+  const tomorrow = new Date(now.value)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  return inputDate(tomorrow)
+})
 const maxDate = computed(() => inputDate(latestAllowed.value))
 
 // Where the share would end up. undefined while the choice isn't finished.
 const newExpiry = computed(() => {
   if (mode.value === 'never') return null
+  let date
   if (mode.value === 'date') {
-    return specificDate.value ? new Date(`${specificDate.value}T00:00:00`) : undefined
+    if (!specificDate.value) return undefined
+    date = new Date(`${specificDate.value}T00:00:00`)
+  } else {
+    const count = Number(expiryValue.value)
+    if (!Number.isFinite(count) || count < 1) return undefined
+    date = expiryDateFrom(count, expiryUnit.value, now.value)
   }
-  const count = Number(expiryValue.value)
-  if (!Number.isFinite(count) || count < 1) return undefined
-  return expiryDateFrom(count, expiryUnit.value, now.value)
+  return Number.isFinite(date.getTime()) ? date : undefined
 })
 
 // Setting a time from today can bring the expiry forward. That's allowed,
@@ -164,6 +186,10 @@ const problem = computed(() => {
   if (newExpiry.value === undefined) {
     return mode.value === 'date' ? t.value('settings.extendShare.pick_date') : t.value('settings.extendShare.invalid_amount')
   }
+  // Typing a date can bypass the native picker's disabled days.
+  if (mode.value === 'date' && newExpiry.value <= now.value) {
+    return t.value('settings.extendShare.too_early')
+  }
   if (newExpiry.value > latestAllowed.value) {
     return maxDays.value === null
       ? t.value('settings.extendShare.too_far')
@@ -178,7 +204,7 @@ const closeSheet = () => {
 }
 
 const save = async () => {
-  if (saving.value || problem.value) return
+  if (!props.share || saving.value || problem.value) return
   let payload
   if (mode.value === 'never') payload = { unlimited: true }
   else if (mode.value === 'date') payload = { expires_at: specificDate.value }
@@ -202,6 +228,7 @@ const save = async () => {
   <SlideUpSheet
     :open="open"
     :title="$t('settings.extendShare.title')"
+    :description="share ? shareLabel(share) : ''"
     :before-close="() => !saving"
     @close="emit('close')"
     @update:open="open = $event"
@@ -231,13 +258,15 @@ const save = async () => {
 
     <div class="mode-choice" role="radiogroup" :aria-label="$t('settings.extendShare.mode_label')">
       <button
-        v-for="choice in modes"
+        v-for="(choice, index) in modes"
         :key="choice.key"
         type="button"
         role="radio"
         :aria-checked="mode === choice.key"
+        :tabindex="mode === choice.key ? 0 : -1"
         :class="{ active: mode === choice.key }"
         @click="mode = choice.key"
+        @keydown="changeMode($event, index)"
       >
         {{ choice.label }}
       </button>
@@ -273,10 +302,12 @@ const save = async () => {
           :aria-label="$t('settings.extendShare.date_label')"
           :min="minDate"
           :max="maxDate"
+          :aria-invalid="!!(problem && specificDate)"
+          :aria-describedby="mode === 'date' && problem && specificDate ? 'expiry-date-error' : undefined"
           :class="{ error: problem && specificDate }"
           @keyup.enter="save"
         />
-        <p class="problem" v-if="mode === 'date' && problem && specificDate" role="alert">{{ problem }}</p>
+        <p class="problem" v-if="mode === 'date' && problem && specificDate" id="expiry-date-error" role="alert">{{ problem }}</p>
         <p class="field-hint" v-else-if="maxDays !== null">
           {{ $t('settings.extendShare.date_limit', { date: niceDate(latestAllowed) }) }}
         </p>
@@ -300,7 +331,7 @@ const save = async () => {
       </BusyButton>
       <button class="secondary close-button" @click="closeSheet" :disabled="saving">
         <CircleX />
-        {{ $t('settings.close') }}
+        {{ $t('settings.cancel') }}
       </button>
     </template>
   </SlideUpSheet>
@@ -309,7 +340,8 @@ const save = async () => {
 <style lang="scss" scoped>
 .expiry-summary {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
   gap: 10px;
   width: 100%;
   margin: 0;
@@ -358,9 +390,13 @@ const save = async () => {
   button {
     flex: 1;
     width: auto;
-    height: 34px;
+    min-width: 0;
+    min-height: 38px;
+    height: auto;
     margin: 0;
-    padding: 0 10px;
+    padding: 6px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
     font-size: 0.85rem;
     background: transparent;
     color: var(--panel-text-color);
@@ -387,6 +423,7 @@ const save = async () => {
 
 .mode-panel {
   grid-area: 1 / 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -404,22 +441,14 @@ const save = async () => {
   // The app gives fields "transition: all", which would also delay hiding
   // them, so they'd hang about after their panel had gone. Keep it to the
   // colour changes it's there for.
-  :deep(input),
-  :deep(select) {
+  input {
+    min-width: 0;
+    font-size: 16px;
+    border-radius: 9px;
     transition-property: background-color, border-color, box-shadow, color, outline-color;
   }
 
   input {
-    margin: 0;
-  }
-}
-
-// The uploader runs these fields together; here they stand apart
-.expiry-in {
-  --expiry-picker-gap: 10px;
-
-  :deep(input),
-  :deep(select) {
     margin: 0;
   }
 }

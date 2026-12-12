@@ -9,8 +9,7 @@ import {
   User,
   Boxes,
   Plus,
-  EllipsisVertical,
-  Bomb,
+  Trash2,
   Mail,
   HelpCircle,
   BarChart3,
@@ -36,7 +35,7 @@ import MyLiveshares from './settings/myLiveshares.vue'
 import AllLiveshares from './settings/allLiveshares.vue'
 import About from './settings/about.vue'
 import { getMyProfile } from '../api'
-import ButtonWithMenu from './buttonWithMenu.vue'
+import RowMenu from './settings/RowMenu.vue'
 import BusyButton from './busyButton.vue'
 import { useSetting } from '../composables/useSetting'
 import { holdBusy } from '../composables/useBusy'
@@ -357,12 +356,11 @@ const goToHelp = () => {
   window.open('https://erugo.app/docs/', '_blank')
 }
 
-const handleViewUserShares = (user) => {
+const handleViewUserShares = async (user) => {
   setActiveTab('allShares')
   // Wait for the All shares panel to mount before setting its filter
-  setTimeout(() => {
-    allSharesPanel.value?.setUserFilter(user.id)
-  }, 100)
+  await nextTick()
+  allSharesPanel.value?.setUserFilter(user.id)
 }
 
 const handleLiveshareOwnerFilterChange = (event) => {
@@ -545,19 +543,15 @@ const onKeydown = (event) => {
                 <Plus />
                 {{ $t('settings.button.myShares.create') }}
               </button>
-              <ButtonWithMenu
-                :items="[
-                  {
-                    icon: Bomb,
-                    label: t('settings.button.myShares.pruneExpired'),
-                    action: handlePruneExpiredShares
-                  }
-                ]"
-              >
-                <template #icon>
-                  <EllipsisVertical />
-                </template>
-              </ButtonWithMenu>
+              <RowMenu
+                :label="$t('settings.table.more_actions')"
+                :items="[{
+                  icon: Trash2,
+                  label: t('settings.button.myShares.pruneExpired'),
+                  action: handlePruneExpiredShares,
+                  danger: true
+                }]"
+              />
             </template>
             <template v-else-if="activeTab === 'myLiveshares'">
               <button @click="createLiveshare">

@@ -1100,15 +1100,7 @@
     },
     "loading": "Deellinks laden…",
     "noShares": "Je hebt nog geen deellinks. Wil je er een aanmaken?",
-    "help": {
-      "downloadLimit": {
-        "title": "Downloadlimiet",
-        "description": "Klik op het getal rechts en vul de downloadlimiet in. Laat het veld leeg om de limiet te verwijderen.",
-        "description2": "De wijzigingen worden opgeslagen zodra je het veld verlaat."
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "Bevestiging komt niet overeen — u moet DELETE exact in hoofdletters typen.",
       "title": "Verwijdering in behandeling",
       "description": "Voor deze deellinks is verwijdering aangevraagd. Je kunt het verzoek intrekken tot ze definitief zijn verwijderd.",
       "requestedOn": "Aangevraagd op",

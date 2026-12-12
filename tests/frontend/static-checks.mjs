@@ -102,6 +102,25 @@ const ordinary = dialog.show()
 dialog.confirm()
 if ((await ordinary) !== true) fail('ordinary confirmation no longer returns true')
 
+// 10. All three share views use the same search and availability rules.
+const { matchingShareRows, shareStatus, shareTitle, shareLabel } = await import('../../resources/js/lib/shareList.js')
+const share = {
+  name: 'Trip', long_id: 'mountain-sunset', user_name: 'Sam', user_email: 'sam@example.org',
+  files: [{ name: 'map.png', size: '40' }, { name: 'document.txt', original_name: 'Tickets.txt', size: 25 }],
+  download_count: 9, download_limit: '10'
+}
+const [result] = matchingShareRows([share], '  TICKETS ')
+if (result?.match !== 'Tickets.txt' || result?.size !== 65) fail('missing filename match or incorrect file total')
+if (matchingShareRows([share], 'sunset')[0]?.match !== share.long_id) fail('hidden link match missing')
+if (matchingShareRows([share], 'SAM').length || !matchingShareRows([share], 'example.org', true).length) fail('owner search is not scoped to All Shares')
+if (!shareLabel(share).includes(share.user_email)) fail('owner missing from admin confirmation')
+if (shareTitle({ ...share, name: '', files: [share.files[1]] }) !== 'Tickets.txt') fail('unnamed share lost its filename')
+const reached = { ...share, download_count: 10 }
+if (shareStatus(share) !== 'active' || shareStatus(reached) !== 'limit_reached') fail('incorrect download limit boundary')
+if (shareStatus({ ...reached, download_limit: null }) !== 'active') fail('unlimited share blocked')
+if (shareStatus({ ...reached, expired: true }) !== 'expired') fail('expiry should take precedence over download limits')
+if (shareStatus({ ...reached, expired: true, deleted: true }) !== 'deleted') fail('deleted share counted as expired')
+
 // 13. A folder called "files" and two files with the same name can coexist.
 // Removing a standalone file must keep the other standalone file.
 const { filesByDirectory, withoutFile } = await import('../../resources/js/lib/uploadBasket.js')
