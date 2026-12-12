@@ -6,6 +6,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use App\Services\EmailConfigService;
 use Illuminate\Mail\Mailable;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 class sendEmail implements ShouldQueue
 {
     use Queueable;
@@ -19,7 +22,44 @@ class sendEmail implements ShouldQueue
     {
         $this->to = $to;
         $this->mailableClass = $mailableClass;
-        $this->mailableData = $mailableData;
+        $this->mailableData = self::withoutSecrets($mailableData);
+    }
+
+    /** User columns no email needs, and that shouldn't sit in the jobs table. */
+    private const USER_SECRETS = [
+        'password',
+        'remember_token',
+        'totp_secret',
+        'two_factor_recovery_codes',
+    ];
+
+    /**
+     * The job is stored whole in the jobs table until it runs, and in
+     * failed_jobs if it can't be sent. Models inside this list are stored
+     * with everything on them, so users are swapped for copies without
+     * their password hash, two-factor secrets, or the API token they
+     * signed in with.
+     */
+    private static function withoutSecrets($value)
+    {
+        if (is_array($value)) {
+            return array_map(fn ($item) => self::withoutSecrets($item), $value);
+        }
+
+        if (!$value instanceof Model) {
+            return $value;
+        }
+
+        $copy = $value instanceof User
+            ? $value->newFromBuilder(array_diff_key($value->getAttributes(), array_flip(self::USER_SECRETS)))
+            : clone $value;
+
+        return $copy->setRelations(array_map(
+            fn ($related) => $related instanceof Collection
+                ? $related->map(fn ($item) => self::withoutSecrets($item))
+                : self::withoutSecrets($related),
+            $value->getRelations()
+        ));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Services\Notifications;
 
 use App\Models\NotificationChannel;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -13,6 +14,14 @@ use Illuminate\Support\Str;
 class ChannelSender
 {
     private const TIMEOUT = 10;
+
+    /**
+     * Failed sends in a row before a channel is disabled. A job tries three
+     * times, so this is five events nobody received.
+     */
+    public const MAX_FAILURES = 15;
+
+    public const DISABLED_ERROR = 'Disabled after repeated failures. Check the settings and enable it again.';
 
     private const COLOURS = [
         NotificationEvents::SHARE_CREATED => 0x4F9DDE,
@@ -35,13 +44,62 @@ class ChannelSender
     {
         $result = $this->attempt($channel, $message, $deliveryId);
 
-        $channel->forceFill([
+        $changes = [
             'last_status' => $result['ok'] ? 'ok' : 'failed',
             'last_error' => $result['ok'] ? null : Str::limit((string) $result['error'], 250, ''),
             'last_sent_at' => now(),
-        ])->saveQuietly();
+        ];
+
+        // A channel that never answers costs the queue worker ten seconds a
+        // try, and that worker also sends email. After enough failures in a
+        // row the channel is disabled until its owner looks at it.
+        if ($this->failuresInARow($channel, $result['ok']) >= self::MAX_FAILURES) {
+            $changes['enabled'] = false;
+            $changes['last_error'] = self::DISABLED_ERROR;
+            $result['retry'] = false;
+            Cache::forget($this->failuresKey($channel));
+        }
+
+        $channel->forceFill($changes)->saveQuietly();
 
         return $result;
+    }
+
+    private function failuresKey(NotificationChannel $channel): string
+    {
+        return 'channel-failures:' . $channel->id;
+    }
+
+    private function failuresInARow(NotificationChannel $channel, bool $ok): int
+    {
+        try {
+            $key = $this->failuresKey($channel);
+            if ($ok) {
+                Cache::forget($key);
+
+                return 0;
+            }
+
+            Cache::add($key, 0, now()->addDay());
+
+            return (int) Cache::increment($key);
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * An exception's message, without the address it was sent to. The HTTP
+     * client adds " for <url>" to its errors, and for Discord and Slack the
+     * URL is the secret.
+     */
+    private function withoutAddress(string $error, string $url): string
+    {
+        if ($url !== '') {
+            $error = str_replace($url, '', $error);
+        }
+
+        return trim(preg_replace('~\s*(for\s+)?https?://\S+~i', '', $error) ?? '');
     }
 
     /**
@@ -65,12 +123,14 @@ class ChannelSender
         // response could be from something inside the network that they have
         // no business reading, so they get the status and nothing more.
         $detailed = $channel->isAdminManaged();
+        $url = '';
 
         try {
             $request = $this->build($channel, $message, $deliveryId);
 
             // Checked on every send, not just when the channel was saved: DNS
             // can change, and so can the setting that allows private addresses.
+            $url = $request['url'];
             $check = AddressGuard::check($request['url'], $channel->mayTargetPrivateAddresses());
             if (!$check['ok']) {
                 return ['ok' => false, 'retry' => false, 'error' => match ($check['reason']) {
@@ -112,13 +172,13 @@ class ChannelSender
         } catch (ConnectionException $e) {
             return [
                 'ok' => false,
-                'error' => 'Connection failed' . ($detailed ? ': ' . Str::limit($e->getMessage(), 180) : ''),
+                'error' => 'Connection failed' . ($detailed ? ': ' . Str::limit($this->withoutAddress($e->getMessage(), $url), 180) : ''),
                 'retry' => true,
             ];
         } catch (\Throwable $e) {
             return [
                 'ok' => false,
-                'error' => 'Could not send' . ($detailed ? ': ' . Str::limit($e->getMessage(), 180) : ''),
+                'error' => 'Could not send' . ($detailed ? ': ' . Str::limit($this->withoutAddress($e->getMessage(), $url), 180) : ''),
                 'retry' => false,
             ];
         }
@@ -172,13 +232,13 @@ class ChannelSender
                     // can be a guest. It must not be able to ping @everyone.
                     'allowed_mentions' => ['parse' => []],
                     'embeds' => [array_filter([
-                        'title' => Str::limit($message['title'], 250),
-                        'description' => Str::limit($message['body'], 2000),
+                        'title' => Str::limit($this->noLinks($message['title']), 250),
+                        'description' => Str::limit($this->noLinks($message['body']), 2000),
                         'url' => $message['url'] ?? null,
                         'color' => self::COLOURS[$message['event']] ?? 0x808080,
                         'timestamp' => $message['created_at'],
                         'fields' => array_map(
-                            static fn (array $fact) => ['name' => $fact[0], 'value' => $fact[1], 'inline' => true],
+                            fn (array $fact) => ['name' => $fact[0], 'value' => $this->noLinks((string) $fact[1]), 'inline' => true],
                             $message['facts'] ?? []
                         ),
                     ], static fn ($value) => $value !== null && $value !== [])],
@@ -274,10 +334,26 @@ class ChannelSender
         ];
     }
 
-    /** Slack reads <...> as links and mentions, so a share's name can't be allowed to contain them. */
+    /**
+     * Slack reads <...> as links and mentions, so a share's name can't be
+     * allowed to contain them. Mattermost takes the same message and also
+     * reads a bare @channel or @all as a mention, and [text](url) as a link.
+     */
     private function slackEscape(string $text): string
     {
-        return str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text);
+        $text = str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text);
+
+        return str_replace('@', "@\u{200B}", $this->noLinks($text));
+    }
+
+    /**
+     * Stops [text](url) in a share's name from showing as a link that says
+     * one thing and goes somewhere else. An invisible space between the two
+     * halves is enough, and leaves the name reading the same.
+     */
+    private function noLinks(string $text): string
+    {
+        return str_replace('](', "]\u{200B}(", $text);
     }
 
     private function json(array $data): string

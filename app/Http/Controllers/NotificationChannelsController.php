@@ -275,7 +275,12 @@ class NotificationChannelsController extends Controller
 
         $channel = null;
         if ($request->filled('channel_id')) {
-            $channel = $this->owned($user, $instance)->find($request->input('channel_id'));
+            // find() given a list returns a list, so anything but one id is
+            // turned away here.
+            $channelId = $request->input('channel_id');
+            $channel = is_scalar($channelId) && ctype_digit((string) $channelId)
+                ? $this->owned($user, $instance)->find((int) $channelId)
+                : null;
             if (!$channel) {
                 return $this->error('Notification channel not found', 404);
             }

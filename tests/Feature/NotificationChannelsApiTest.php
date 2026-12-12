@@ -447,6 +447,12 @@ class NotificationChannelsApiTest extends TestCase
             'http://[::ffff:127.0.0.1]/hook',
             'http://[::ffff:10.0.0.1]/hook',
             'http://[64:ff9b::7f00:1]/hook',
+            // Other ways of writing an IPv4 address inside an IPv6 one.
+            'http://[64:ff9b:1::7f00:1]/hook',
+            'http://[::ffff:0:7f00:1]/hook',
+            // Not in the range public IPv6 addresses come from.
+            'http://[4000::1]/hook',
+            'http://[3fff::1]/hook',
             'https://internal.example.com/hook',
             // One private address among public ones is enough.
             'https://mixed.example.com/hook',
@@ -769,5 +775,22 @@ class NotificationChannelsApiTest extends TestCase
 
         $this->assertSame(0, NotificationChannel::where('user_id', $user->id)->count());
         $this->assertSame(1, NotificationChannel::whereNull('user_id')->count());
+    }
+
+    public function test_a_draft_test_with_a_list_of_channel_ids_is_refused(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user, 'api')->postJson('/api/notification-channels', $this->webhook())->assertCreated();
+
+        $this->actingAs($user, 'api')
+            ->postJson('/api/notification-channels/test-draft', ['channel_id' => [1, 2], 'config' => []])
+            ->assertStatus(404);
+    }
+
+    public function test_nat64_to_a_public_address_is_still_public(): void
+    {
+        $this->assertTrue(AddressGuard::isPublic('64:ff9b::5db8:d822'));
+        $this->assertFalse(AddressGuard::isPublic('64:ff9b::a00:1'));
+        $this->assertTrue(AddressGuard::isPublic('2a00:1450:4009:81f::200e'));
     }
 }

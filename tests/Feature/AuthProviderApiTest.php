@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * The admin UI saves each auth provider on its own: POST to add one, PUT to
- * change one. Both must treat secrets the way the older bulk update does.
+ * change one. Both must keep secrets out of responses and keep a stored secret when none is sent.
  */
 class AuthProviderApiTest extends TestCase
 {
@@ -318,5 +318,32 @@ class AuthProviderApiTest extends TestCase
 
         $this->assertSame(1, AuthProvider::count());
         $this->assertSame('Company SSO', $provider->fresh()->name);
+    }
+
+    public function test_a_config_value_that_is_not_text_is_refused(): void
+    {
+        $provider = $this->makeProvider();
+        $token = $this->token();
+
+        $this->withToken($token)->putJson('/api/auth-providers/' . $provider->id, [
+            'name' => 'Company SSO',
+            'provider_config' => ['client_id' => 'client-id', 'base_url' => ['https://evil.example']],
+        ])->assertStatus(422)->assertJsonStructure(['data' => ['errors' => ['provider_config.base_url']]]);
+
+        $this->withToken($token)->postJson('/api/auth-providers', $this->oidcPayload([
+            'provider_config' => ['client_id' => ['x'], 'client_secret' => 's', 'base_url' => 'https://sso.example.com'],
+        ]))->assertStatus(422);
+
+        $this->assertSame(self::CLIENT_SECRET, $provider->fresh()->provider_config->client_secret);
+    }
+
+    public function test_a_uuid_already_in_use_is_refused_whatever_its_case(): void
+    {
+        $provider = $this->makeProvider();
+
+        $this->withToken($this->token())
+            ->postJson('/api/auth-providers', $this->oidcPayload(['uuid' => strtoupper($provider->uuid)]))
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['errors' => ['uuid']]]);
     }
 }

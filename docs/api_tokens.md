@@ -22,8 +22,9 @@ A token looks like `erugo_Wq3…` and goes in the `Authorization` header.
 
 - It works on `/api/v1` and on the resumable upload endpoint (`/files/`). Nowhere else. It can't change your password, your two-factor settings or your profile, it can't read or change server settings, and it can't make or revoke tokens.
 - It only reaches your own shares. A token made by an admin has no admin rights.
-- It stops working when your account is deactivated, when an admin forces a password reset (until you have set a new password), when the admin requires two-factor authentication and you haven't set it up, and when the admin turns API tokens off.
-- Changing your password does **not** revoke your tokens. Revoke them one by one in your profile. An admin can revoke all of a user's tokens from the Users screen.
+- It stops working when your account is deactivated, when the admin requires two-factor authentication and you haven't set it up, and when the admin turns API tokens off.
+- Resetting a forgotten password deletes all of your tokens, and so does an admin forcing a password reset. Make new ones afterwards.
+- Changing your password in your profile does **not** revoke your tokens. Revoke them one by one in your profile. An admin can revoke all of a user's tokens from the Users screen.
 - You can have up to 25 tokens. Guests can't have any.
 - Creating a token asks for your current password. If you only ever sign in through an external provider and have no password, it doesn't.
 

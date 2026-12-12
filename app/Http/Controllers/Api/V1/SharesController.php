@@ -426,37 +426,52 @@ class SharesController extends Controller
         $uploadIds = [];
         $usedNames = [];
 
-        foreach ($files as $upload) {
-            $uploadId = bin2hex(random_bytes(16));
-            $originalName = $upload->getClientOriginalName();
-            $name = $this->uniqueName(FileHelper::sanitizeFilename($originalName), $usedNames);
-            $size = (int) $upload->getSize();
-            $type = $upload->getClientMimeType() ?: 'application/octet-stream';
+        $uploadId = null;
+        $file = null;
 
-            $upload->move($directory, $uploadId);
+        try {
+            foreach ($files as $upload) {
+                $file = null;
+                $uploadId = bin2hex(random_bytes(16));
+                $originalName = $upload->getClientOriginalName();
+                $name = $this->uniqueName(FileHelper::sanitizeFilename($originalName), $usedNames);
+                $size = (int) $upload->getSize();
+                $type = $upload->getClientMimeType() ?: 'application/octet-stream';
 
-            $file = File::create([
-                'name' => $name,
-                'original_name' => $originalName,
-                'type' => $type,
-                'size' => $size,
-                'temp_path' => 'uploads/' . $uploadId,
-                'storage_id' => Str::uuid()->toString(),
-            ]);
+                $upload->move($directory, $uploadId);
 
-            UploadSession::create([
-                'upload_id' => $uploadId,
-                'user_id' => $user->id,
-                'filename' => $originalName,
-                'filesize' => $size,
-                'filetype' => $type,
-                'total_chunks' => 1,
-                'chunks_received' => 1,
-                'status' => 'complete',
-                'file_id' => $file->id,
-            ]);
+                $file = File::create([
+                    'name' => $name,
+                    'original_name' => $originalName,
+                    'type' => $type,
+                    'size' => $size,
+                    'temp_path' => 'uploads/' . $uploadId,
+                    'storage_id' => Str::uuid()->toString(),
+                ]);
 
-            $uploadIds[] = $uploadId;
+                UploadSession::create([
+                    'upload_id' => $uploadId,
+                    'user_id' => $user->id,
+                    'filename' => $originalName,
+                    'filesize' => $size,
+                    'filetype' => $type,
+                    'total_chunks' => 1,
+                    'chunks_received' => 1,
+                    'status' => 'complete',
+                    'file_id' => $file->id,
+                ]);
+
+                $uploadIds[] = $uploadId;
+            }
+        } catch (\Throwable $e) {
+            // Don't leave the files that did get through lying in the
+            // uploads folder, where they would count against the user.
+            if ($uploadId !== null) {
+                @unlink($directory . '/' . $uploadId);
+            }
+            $file?->delete();
+            $this->discardStaged($user, $uploadIds);
+            throw $e;
         }
 
         return $uploadIds;

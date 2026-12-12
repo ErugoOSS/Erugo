@@ -8,6 +8,7 @@ use App\Models\ReverseShareInvite;
 use App\Models\Share;
 use App\Models\User;
 use App\Services\SettingsService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -49,8 +50,23 @@ class NotificationEvents
         ]);
     }
 
+    /** Seconds between two "downloaded" notifications for the same share. */
+    public const DOWNLOAD_INTERVAL = 60;
+
     public static function shareDownloaded(Share $share): void
     {
+        // Downloads need no account and can be repeated as fast as the rate
+        // limit allows. One notification a minute for a share keeps that
+        // from filling the queue, which email shares. The next one carries
+        // the up-to-date download count.
+        try {
+            if (!Cache::add('channel-download:' . $share->id, 1, self::DOWNLOAD_INTERVAL)) {
+                return;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not check the download notification interval: ' . $e->getMessage());
+        }
+
         self::raise(self::SHARE_DOWNLOADED, $share, fn () => [
             'title' => 'Share downloaded',
             'body' => self::quoted($share) . ' was downloaded',

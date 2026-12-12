@@ -48,13 +48,19 @@ class AddressGuard
         '::1/128',          // loopback
         '100::/64',         // discard
         '2001::/32',        // Teredo
+        '2001:2::/48',      // benchmarking
+        '2001:10::/28',     // ORCHID
+        '2001:20::/28',     // ORCHIDv2
         '2001:db8::/32',    // documentation
+        '3fff::/20',        // documentation
         '2002::/16',        // 6to4
         'fc00::/7',         // unique local
         'fe80::/10',        // link-local
         'fec0::/10',        // site-local (old)
         'ff00::/8',         // multicast
     ];
+
+    private const PUBLIC_IPV6 = '2000::/3';
 
     /** IPv6 ranges that carry an IPv4 address in their last four bytes. */
     private const WRAPS_IPV4 = [
@@ -207,6 +213,15 @@ class AddressGuard
                     return self::isPublic(inet_ntop(substr($packed, 12)));
                 }
             }
+        }
+
+        // Public IPv6 addresses are all handed out from 2000::/3. Anything
+        // outside it is refused without needing to be on the list below,
+        // which covers ranges such as 64:ff9b:1::/48 (NAT64 for local use)
+        // and ::ffff:0:0:0/96 that can lead to an IPv4 address inside the
+        // network.
+        if (strlen($packed) === 16 && !self::inRange($packed, self::PUBLIC_IPV6)) {
+            return false;
         }
 
         foreach (self::NOT_PUBLIC as $range) {

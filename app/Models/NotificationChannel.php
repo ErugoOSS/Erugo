@@ -84,11 +84,19 @@ class NotificationChannel extends Model
 
     public static function userMayUseChannels(User $user): bool
     {
-        if ($user->is_guest || $user->isRestricted()) {
+        if (!$user->active || $user->is_guest || $user->isRestricted()) {
             return false;
         }
 
-        return $user->admin || app(SettingsService::class)->get(self::SETTING_USER_ENABLED) !== false;
+        if ($user->admin) {
+            return true;
+        }
+
+        // On when the setting is true, or isn't there at all. Any other
+        // stored value counts as off.
+        $value = app(SettingsService::class)->get(self::SETTING_USER_ENABLED);
+
+        return $value === null || $value === true;
     }
 
     public function subscribesTo(string $event): bool

@@ -48,11 +48,14 @@ final class ApiTokens
     public const REQUEST_FLAG = 'via_api_token';
 
     /**
-     * Whether the admin allows API tokens. On unless it was turned off.
+     * Whether the admin allows API tokens. On when the setting is true, or
+     * isn't there at all. Any other stored value counts as off.
      */
     public static function enabled(): bool
     {
-        return app(SettingsService::class)->get(self::SETTING_ENABLED) !== false;
+        $value = app(SettingsService::class)->get(self::SETTING_ENABLED);
+
+        return $value === null || $value === true;
     }
 
     public static function looksLikeToken(?string $token): bool

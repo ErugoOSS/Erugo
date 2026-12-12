@@ -114,15 +114,12 @@ class AdminSecretsAndSvgTest extends TestCase
 
     private function saveProvider(AuthProvider $provider, array $config)
     {
-        return $this->putJson('/api/auth-providers/bulk-update', ['providers' => [[
-            'id' => $provider->id,
+        return $this->putJson('/api/auth-providers/' . $provider->id, [
             'name' => $provider->name,
-            'class' => 'OIDC',
             'enabled' => true,
             'allow_registration' => false,
-            'uuid' => $provider->uuid,
             'provider_config' => $config,
-        ]]], $this->auth());
+        ], $this->auth());
     }
 
     public function test_sso_base_url_change_needs_the_secret(): void
