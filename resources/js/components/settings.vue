@@ -19,8 +19,7 @@ import {
   Share2,
   ArrowLeft,
   Menu,
-  X,
-  ArrowUpRight
+  X
 } from 'lucide-vue-next'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Users from './settings/users.vue'
@@ -37,10 +36,8 @@ import About from './settings/about.vue'
 import { getMyProfile } from '../api'
 import RowMenu from './settings/RowMenu.vue'
 import BusyButton from './busyButton.vue'
-import { useSetting } from '../composables/useSetting'
 import { holdBusy } from '../composables/useBusy'
 import {
-  useSettingsNavigation,
   updateSettingsUrl,
   buildSettingsPath,
   closeSettings,
@@ -51,7 +48,6 @@ import { setPageTitle } from '../pageTitle'
 import { useTranslate } from '@tolgee/vue'
 
 const { t } = useTranslate()
-const { navigateTo } = useSettingsNavigation()
 
 //settings panels
 const usersPanel = ref(null)
@@ -65,9 +61,6 @@ const liveshareOwners = ref([])
 const selectedLiveshareOwnerId = ref(null)
 const mobileNavOpen = ref(false)
 const profile = ref(null)
-
-// Subscribe to self_registration_enabled setting - auto-updates when settings change
-const { value: selfRegistrationEnabled } = useSetting('self_registration_enabled', 'system.auth', false)
 
 const logoUrl = `/images/logo.png?t=${Date.now()}`
 
@@ -573,24 +566,6 @@ const onKeydown = (event) => {
                 </option>
               </select>
             </template>
-          </div>
-
-          <div
-            v-if="activeTab === 'users' && store.isAdmin()"
-            class="sp-notice"
-          >
-            <Info />
-            <span>
-              {{
-                selfRegistrationEnabled
-                  ? $t('settings.users.self_registration_on')
-                  : $t('settings.users.self_registration_off')
-              }}
-            </span>
-            <button class="sp-link-button" type="button" @click="navigateTo('system.auth.self_registration')">
-              {{ $t('settings.users.manage_registration') }}
-              <ArrowUpRight />
-            </button>
           </div>
 
           <!-- Tabs mount only while settings is open, so each visit loads fresh data -->

@@ -121,6 +121,27 @@ if (shareStatus({ ...reached, download_limit: null }) !== 'active') fail('unlimi
 if (shareStatus({ ...reached, expired: true }) !== 'expired') fail('expiry should take precedence over download limits')
 if (shareStatus({ ...reached, expired: true, deleted: true }) !== 'deleted') fail('deleted share counted as expired')
 
+// 11. Filter the directory by the same roles that appear in each row. An edit
+// must not alter the row before Save or send unrelated account flags back.
+const { matchingUsers, normalizeUser, userDraft, userRole } = await import('../../resources/js/lib/userList.js')
+const accounts = [
+  { id: 1, name: 'Sam Lee', email: 'admin@example.org', admin: '1', active: 1 },
+  { id: 10, name: 'Sam Grey', email: 'sam@example.org', admin: '0', active: '0', must_change_password: true },
+  { id: 11, name: 'Alex', is_restricted: true },
+  { id: 12, name: 'Robin', is_guest: 1 }
+].map(normalizeUser)
+if (accounts.map(userRole).join() !== 'admin,user,restricted,guest') fail('incorrect account type')
+if (accounts[1].active || !accounts[0].active) fail('incorrect activation status')
+if (matchingUsers(accounts, 'all', ' #1 ').length !== 1) fail('user ID search is not exact')
+if (matchingUsers(accounts, 'user', ' SAM ')[0]?.id !== 10) fail('search ignored the account type')
+if (matchingUsers(accounts, 'admin', 'admin@EXAMPLE')[0]?.id !== 1) fail('user email search is not case insensitive')
+const draft = userDraft(accounts[1])
+draft.name = 'Draft'
+draft.admin = true
+if (accounts[1].name !== 'Sam Grey' || accounts[1].admin) fail('editing mutated the displayed user')
+if ('must_change_password' in draft || 'active' in draft) fail('edit includes unrelated account flags')
+if (userDraft().admin) fail('new accounts should not default to admin')
+
 // 13. A folder called "files" and two files with the same name can coexist.
 // Removing a standalone file must keep the other standalone file.
 const { filesByDirectory, withoutFile } = await import('../../resources/js/lib/uploadBasket.js')
