@@ -497,10 +497,10 @@ const onKeydown = (event) => {
             :class="{ 'is-sticky': hasStickyTabs }"
           >
             <template v-if="activeTab === 'stats'">
-              <button class="secondary" @click="$refs['systemStats'].refreshStats()">
-                <RefreshCw />
+              <BusyButton type="button" class="secondary" :busy="systemStats?.loading" :disabled="!systemStats || systemStats.loading" @click="systemStats.refreshStats()">
+                <template #icon><RefreshCw aria-hidden="true" /></template>
                 {{ $t('settings.stats.refresh') }}
-              </button>
+              </BusyButton>
             </template>
             <template v-else-if="activeTab === 'branding'">
               <BusyButton

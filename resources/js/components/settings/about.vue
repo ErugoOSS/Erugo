@@ -275,7 +275,7 @@ const OpenExternalLink = (url) => {
                 <div class="storage-heading">
                   <strong>{{ $t('settings.about.storage') }}</strong>
                   <span>
-                    {{ systemInfo.storage.used_formatted }} {{ $t('settings.about.of') }}
+                    {{ systemInfo.storage.disk_used_formatted }} {{ $t('settings.about.of') }}
                     {{ systemInfo.storage.disk_total_formatted }}
                   </span>
                 </div>

@@ -1,9 +1,11 @@
 <script setup>
+import { formatLocale } from '../../lib/languages'
 import { ref, onMounted, computed, watch } from 'vue'
 import { FolderOpen, BarChart3, Layers, Users, Lock } from 'lucide-vue-next'
 import { getSystemStats } from '../../api'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
+import SettingsDisclosure from './SettingsDisclosure.vue'
 import SectionTabs from './SectionTabs.vue'
 import SettingsLoading from './SettingsLoading.vue'
 import { useSectionTabs } from '../../composables/useSectionTabs'
@@ -16,7 +18,6 @@ const { navigateTo } = useSettingsNavigation()
 const stats = ref(null)
 const loading = ref(true)
 const selectedDays = ref(30)
-const refreshing = ref(false)
 
 const daysOptions = computed(() => [
   { label: t.value('settings.stats.downloads.days_option', { days: 7 }), value: 7 },
@@ -54,17 +55,16 @@ const loadStats = async () => {
     console.error(error)
   } finally {
     loading.value = false
-    refreshing.value = false
   }
 }
 
 const refreshStats = async () => {
-  refreshing.value = true
-  await loadStats()
+  if (!loading.value) await loadStats()
 }
 
 //define exposed methods
 defineExpose({
+  loading,
   refreshStats
 })
 
@@ -117,7 +117,7 @@ const chartDays = computed(() => {
   if (!stats.value?.downloads?.by_day) return []
   return Object.entries(stats.value.downloads.by_day).map(([date, count]) => ({
     date,
-    label: new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    label: new Date(`${date}T00:00:00`).toLocaleDateString(formatLocale.value, { month: 'short', day: 'numeric' }),
     count
   }))
 })
@@ -248,12 +248,11 @@ const initials = (name) =>
             </div>
           </div>
 
-          <details class="stats-help">
-            <summary>{{ $t('settings.stats.storage.help_summary') }}</summary>
+          <SettingsDisclosure :label="$t('settings.stats.storage.help_summary')">
             <p>{{ $t('settings.stats.help.physical_storage_description') }}</p>
             <p>{{ $t('settings.stats.help.storage_description') }}</p>
             <p>{{ $t('settings.stats.help.disk_usage_description') }}</p>
-          </details>
+          </SettingsDisclosure>
         </section>
 
         <!-- Share lifecycle -->
@@ -305,11 +304,10 @@ const initials = (name) =>
             </span>
           </div>
 
-          <details class="stats-help">
-            <summary>{{ $t('settings.stats.shares.help_summary') }}</summary>
+          <SettingsDisclosure :label="$t('settings.stats.shares.help_summary')">
             <p>{{ $t('settings.stats.help.shares_description') }}</p>
             <p>{{ $t('settings.stats.help.active_vs_expired_description') }}</p>
-          </details>
+          </SettingsDisclosure>
         </section>
       </div>
 
@@ -322,7 +320,7 @@ const initials = (name) =>
           </div>
           <label class="stats-period">
             <span>{{ $t('settings.stats.downloads.period') }}</span>
-            <select v-model="selectedDays" class="sp-select">
+            <select v-model="selectedDays" :disabled="loading" class="sp-select">
               <option v-for="opt in daysOptions" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </option>
@@ -385,10 +383,9 @@ const initials = (name) =>
           </div>
         </div>
 
-        <details class="stats-help">
-          <summary>{{ $t('settings.stats.downloads.help_summary') }}</summary>
+        <SettingsDisclosure :label="$t('settings.stats.downloads.help_summary')">
           <p>{{ $t('settings.stats.help.downloads_description') }}</p>
-        </details>
+        </SettingsDisclosure>
       </section>
 
       <!-- Users -->
@@ -441,11 +438,10 @@ const initials = (name) =>
           </div>
         </div>
 
-        <details class="stats-help">
-          <summary>{{ $t('settings.stats.users.help_summary') }}</summary>
+        <SettingsDisclosure :label="$t('settings.stats.users.help_summary')">
           <p>{{ $t('settings.stats.help.users_description') }}</p>
           <p>{{ $t('settings.stats.help.guest_users_description') }}</p>
-        </details>
+        </SettingsDisclosure>
       </section>
     </SettingsLoading>
   </div>
@@ -552,26 +548,6 @@ const initials = (name) =>
   .sp-link-button {
     flex-shrink: 0;
     font-size: 13px;
-  }
-}
-
-.stats-help {
-  border-top: 1px solid var(--sp-card-line);
-  margin-top: 22px;
-  padding-top: 14px;
-
-  summary {
-    cursor: pointer;
-    font-size: 12px;
-    color: var(--sp-accent);
-    width: fit-content;
-  }
-
-  p {
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--sp-card-muted);
-    margin: 10px 0 0;
   }
 }
 
