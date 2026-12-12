@@ -936,10 +936,6 @@
       "confirmPrompt": "Type DELETE (uppercase) to permanently remove all pending shares and their files. This cannot be undone.",
       "confirmMismatch": "Confirmation did not match — you must type DELETE in uppercase exactly."
     },
-    "expiredShares": {
-      "title": "{count, plural, one {1 expired share} other {# expired shares}}",
-      "notice": "These shares have expired and their files are still stored on disk. To remove them, select 'Request Deletion' from the share's action menu."
-    },
     "provider": {
       "edit": "Edit",
       "view": "View"

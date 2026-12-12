@@ -866,10 +866,6 @@
       "confirmPrompt": "Digita DELETE (maiuscolo) per rimuovere definitivamente tutte le condivisioni in attesa e i relativi file. Questa azione non può essere annullata.",
       "confirmMismatch": "La conferma non corrisponde — devi digitare DELETE in maiuscolo esattamente."
     },
-    "expiredShares": {
-      "title": "{count, plural, one {1 condivisione scaduta} other {# condivisioni scadute}}",
-      "notice": "Queste condivisioni sono scadute e i loro file sono ancora memorizzati sul disco. Per rimuoverli, seleziona 'Richiedi eliminazione' dal menu azioni della condivisione."
-    },
     "provider": {
       "edit": "Modifica",
       "view": "Visualizza"

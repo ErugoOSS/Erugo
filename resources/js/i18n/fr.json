@@ -866,10 +866,6 @@
       "confirmPrompt": "Saisissez DELETE (en majuscules) pour supprimer définitivement tous les partages en attente et leurs fichiers. Cette action est irréversible.",
       "confirmMismatch": "La confirmation ne correspond pas — vous devez saisir DELETE en majuscules exactement."
     },
-    "expiredShares": {
-      "title": "{count, plural, one {1 partage expiré} other {# partages expirés}}",
-      "notice": "Ces partages ont expiré et leurs fichiers sont toujours stockés sur le disque. Pour les supprimer, sélectionnez 'Demander la suppression' dans le menu d'actions du partage."
-    },
     "provider": {
       "edit": "Editer",
       "view": "Voir"

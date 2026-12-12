@@ -191,10 +191,6 @@ const pendingDeletionShares = computed(() =>
   shares.value.filter(s => s.status === 'pending_deletion')
 )
 
-const expiredShares = computed(() =>
-  shares.value.filter(s => s.expired && !s.deleted && s.status !== 'pending_deletion')
-)
-
 const handleExpireShareClick = async (share) => {
   expireShare(share.id)
     .then(() => {
@@ -348,15 +344,6 @@ defineExpose({
     </HelpTip>
 
     <SettingsLoading :ready="loadedShares" :loading="loadingShares" variant="table">
-    <!-- Expired shares notice (informational) -->
-    <div v-if="expiredShares.length > 0" class="sp-notice warning">
-      <CalendarX2 />
-      <div>
-        <strong>{{ $t('settings.expiredShares.title', { count: expiredShares.length }) }}</strong>
-        <p class="notice-text">{{ $t('settings.expiredShares.notice') }}</p>
-      </div>
-    </div>
-
     <section class="sp-card">
       <div class="sp-toolbar">
         <label class="sp-search">
@@ -592,12 +579,6 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-.notice-text {
-  margin: 2px 0 0;
-  font-size: 13px;
-  opacity: 0.85;
-}
-
 .share-cell {
   min-width: 240px;
   max-width: 340px;
