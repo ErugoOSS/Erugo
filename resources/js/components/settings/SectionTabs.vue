@@ -53,12 +53,15 @@ const revealSelected = () => {
   const index = props.tabs.findIndex((tab) => tab.key === props.modelValue)
   const button = buttons.value[index]
   if (!el || !button) return
+  // Leave the selected label clear of the fades on scrollable edges.
+  const fade = parseFloat(getComputedStyle(el).getPropertyValue('--tab-fade')) || 0
+  const inset = Math.max(0, Math.min(fade, (el.clientWidth - button.offsetWidth) / 2))
   const left = button.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft
   const right = left + button.offsetWidth
-  if (left < el.scrollLeft) {
-    el.scrollLeft = left
-  } else if (right > el.scrollLeft + el.clientWidth) {
-    el.scrollLeft = right - el.clientWidth
+  if (left < el.scrollLeft + inset) {
+    el.scrollLeft = left - inset
+  } else if (right > el.scrollLeft + el.clientWidth - inset) {
+    el.scrollLeft = right - el.clientWidth + inset
   }
 }
 

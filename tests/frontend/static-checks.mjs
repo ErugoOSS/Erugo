@@ -142,6 +142,15 @@ if (accounts[1].name !== 'Sam Grey' || accounts[1].admin) fail('editing mutated 
 if ('must_change_password' in draft || 'active' in draft) fail('edit includes unrelated account flags')
 if (userDraft().admin) fail('new accounts should not default to admin')
 
+// 12. Editing the proxy pills must keep the existing settings format and order.
+const { listItems, updateList } = await import('../../resources/js/lib/settingsList.js')
+const proxies = '127.0.0.1,::1,10.0.0.0/8'
+if (listItems(null).length || listItems(' 127.0.0.1, ::1,,10.0.0.0/8, ').join(',') !== proxies) fail('proxy list parsing')
+if (updateList(proxies, '::1, 2001:db8::/32\r\n192.0.2.1,192.0.2.1') !== proxies + ',2001:db8::/32,192.0.2.1') fail('pasted proxies were split or duplicated')
+if (updateList(proxies, '::2', '::1') !== '127.0.0.1,::2,10.0.0.0/8') fail('editing a proxy changed the list order')
+if (updateList(proxies, '', '::1') !== '127.0.0.1,10.0.0.0/8' || updateList('::1', '', '::1') !== '') fail('proxy removal')
+if (updateList('', '*') !== '*') fail('existing wildcard format lost')
+
 // 13. A folder called "files" and two files with the same name can coexist.
 // Removing a standalone file must keep the other standalone file.
 const { filesByDirectory, withoutFile } = await import('../../resources/js/lib/uploadBasket.js')
