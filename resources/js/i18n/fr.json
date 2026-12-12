@@ -1517,20 +1517,18 @@
       "current_expiry": "Expiration actuelle",
       "new_expiry": "Nouvelle expiration",
       "mode_label": "Comment modifier l'expiration",
-      "mode_relative": "Prolonger de",
+      "mode_in": "Expire dans",
       "mode_date": "Choisir une date",
       "mode_never": "Pas d'expiration",
-      "amount_label": "Combien",
-      "unit_label": "Jours, semaines ou mois",
-      "from_current": "Ajouté à la date d'expiration actuelle.",
-      "from_today": "Compté à partir d'aujourd'hui, car le partage a expiré.",
+      "from_today": "Compté à partir d'aujourd'hui.",
       "date_label": "Nouvelle date d'expiration",
       "date_limit": "Vous pouvez choisir une date jusqu'au {date}.",
       "never_description": "Le partage n'expirera jamais et ne sera pas supprimé automatiquement.",
       "pick_date": "Choisissez une date.",
       "invalid_amount": "Saisissez un nombre d'au moins 1.",
-      "too_late": "Cela dépasse la limite de {days} jours.",
-      "too_far": "Cela dépasse dix ans."
+      "too_late": "La date la plus tardive autorisée est le {date}.",
+      "too_far": "Cela dépasse dix ans.",
+      "earlier": "C'est plus tôt que l'expiration actuelle."
     }
   },
   "setup": {
@@ -1641,7 +1639,9 @@
     "time_remaining_text": "restante(s)",
     "upload_mode_swapped": "Le mode de téléchargement est passé à {value}\n",
     "choose_file": "Choisir un fichier",
-    "add_to_share": "{value, plural, one {Ajouter # fichier au partage} other {Ajouter # fichiers au partage}}"
+    "add_to_share": "{value, plural, one {Ajouter # fichier au partage} other {Ajouter # fichiers au partage}}",
+    "expiry_amount": "Combien",
+    "expiry_unit_label": "Jours, semaines, mois ou années"
   },
   "uploading": {
     "files": "{value, plural, one {Téléchargement du fichier #.} other {Téléchargement des fichiers #.} }"

@@ -1364,20 +1364,18 @@
       "current_expiry": "Expiração atual",
       "new_expiry": "Nova expiração",
       "mode_label": "Como alterar a expiração",
-      "mode_relative": "Prolongar por",
+      "mode_in": "Expira em",
       "mode_date": "Escolher uma data",
       "mode_never": "Sem expiração",
-      "amount_label": "Quantos",
-      "unit_label": "Dias, semanas ou meses",
-      "from_current": "Somado à data de expiração atual.",
-      "from_today": "Contado a partir de hoje, porque a partilha expirou.",
+      "from_today": "Contado a partir de hoje.",
       "date_label": "Nova data de expiração",
       "date_limit": "Pode escolher uma data até {date}.",
       "never_description": "A partilha nunca expira e não será limpa automaticamente.",
       "pick_date": "Escolha uma data.",
       "invalid_amount": "Introduza um número de pelo menos 1.",
-      "too_late": "Isso ultrapassa o limite de {days} dias.",
-      "too_far": "Isso é mais de dez anos no futuro."
+      "too_late": "A data mais tardia permitida é {date}.",
+      "too_far": "Isso é mais de dez anos no futuro.",
+      "earlier": "Isso é mais cedo do que a expiração atual."
     }
   },
   "setup": {
@@ -1488,7 +1486,9 @@
     "time_remaining_text": "restantes",
     "upload_mode_swapped": "Modo de carregamento alterado para {value}",
     "choose_file": "Escolher ficheiro",
-    "add_to_share": "{value, plural, one {Adicionar # ficheiro à partilha} other {Adicionar # ficheiros à partilha}}"
+    "add_to_share": "{value, plural, one {Adicionar # ficheiro à partilha} other {Adicionar # ficheiros à partilha}}",
+    "expiry_amount": "Quantos",
+    "expiry_unit_label": "Dias, semanas, meses ou anos"
   },
   "uploading": {
     "files": "{value, plural, one {Transferindo # ficheiro} other {Transferindo # ficheiros} }"

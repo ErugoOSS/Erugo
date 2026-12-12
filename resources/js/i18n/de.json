@@ -1522,20 +1522,18 @@
       "current_expiry": "Aktueller Ablauf",
       "new_expiry": "Neuer Ablauf",
       "mode_label": "Wie der Ablauf geändert wird",
-      "mode_relative": "Verlängern um",
+      "mode_in": "Läuft ab in",
       "mode_date": "Datum wählen",
       "mode_never": "Kein Ablauf",
-      "amount_label": "Anzahl",
-      "unit_label": "Tage, Wochen oder Monate",
-      "from_current": "Wird zum aktuellen Ablaufdatum addiert.",
-      "from_today": "Wird ab heute gerechnet, da die Freigabe abgelaufen ist.",
+      "from_today": "Ab heute gerechnet.",
       "date_label": "Neues Ablaufdatum",
       "date_limit": "Sie können ein Datum bis zum {date} wählen.",
       "never_description": "Die Freigabe läuft nie ab und wird nicht automatisch bereinigt.",
       "pick_date": "Wählen Sie ein Datum.",
       "invalid_amount": "Geben Sie eine Zahl ab 1 ein.",
-      "too_late": "Das liegt nach dem Limit von {days} Tagen.",
-      "too_far": "Das liegt mehr als zehn Jahre in der Zukunft."
+      "too_late": "Spätestens möglich ist der {date}.",
+      "too_far": "Das liegt mehr als zehn Jahre in der Zukunft.",
+      "earlier": "Das ist früher als der aktuelle Ablauf."
     }
   },
   "setup": {
@@ -1646,7 +1644,9 @@
     "time_remaining_text": "verbleibende",
     "upload_mode_swapped": "Upload-Modus auf {value} geändert",
     "choose_file": "Datei auswählen",
-    "add_to_share": "{value, plural, one {# Datei zur Freigabe hinzufügen} other {# Dateien zur Freigabe hinzufügen}}"
+    "add_to_share": "{value, plural, one {# Datei zur Freigabe hinzufügen} other {# Dateien zur Freigabe hinzufügen}}",
+    "expiry_amount": "Anzahl",
+    "expiry_unit_label": "Tage, Wochen, Monate oder Jahre"
   },
   "uploading": {
     "files": "{value, plural, one {Hochladen der Datei #} other {Hochladen von # Dateien}}"

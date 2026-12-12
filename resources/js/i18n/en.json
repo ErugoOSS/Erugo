@@ -1638,20 +1638,18 @@
       "current_expiry": "Current expiry",
       "new_expiry": "New expiry",
       "mode_label": "How to change the expiry",
-      "mode_relative": "Extend by",
+      "mode_in": "Expire in",
       "mode_date": "Pick a date",
       "mode_never": "No expiry",
-      "amount_label": "How many",
-      "unit_label": "Days, weeks or months",
-      "from_current": "Added to the current expiry date.",
-      "from_today": "Counted from today, since the share has expired.",
+      "from_today": "Counted from today.",
       "date_label": "New expiry date",
       "date_limit": "You can pick a date up to {date}.",
       "never_description": "The share will never expire and won't be cleaned up automatically.",
       "pick_date": "Pick a date.",
       "invalid_amount": "Enter a number of at least 1.",
-      "too_late": "That's later than the {days}-day limit.",
-      "too_far": "That's more than ten years away."
+      "too_late": "The latest allowed is {date}.",
+      "too_far": "That's more than ten years away.",
+      "earlier": "That's earlier than it expires now."
     }
   },
   "setup": {
@@ -1782,7 +1780,9 @@
     "time_remaining_text": "remaining",
     "upload_mode_swapped": "Upload mode changed to {value}",
     "choose_file": "Choose File",
-    "add_to_share": "{value, plural, one {Add # file to share} other {Add # files to share}}"
+    "add_to_share": "{value, plural, one {Add # file to share} other {Add # files to share}}",
+    "expiry_amount": "How many",
+    "expiry_unit_label": "Days, weeks, months or years"
   },
   "uploading": {
     "files": "{value, plural, one {Uploading # file} other {Uploading # files}}"

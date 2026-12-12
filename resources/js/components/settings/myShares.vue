@@ -27,6 +27,7 @@ import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
 import HelpTip from '../helpTip.vue'
 import ExtendShareSheet from '../ExtendShareSheet.vue'
+import { store } from '../../store'
 import ShareFilesUploader from '../ShareFilesUploader.vue'
 import CloneShareSheet from '../CloneShareSheet.vue'
 import RowMenu from './RowMenu.vue'
@@ -326,7 +327,7 @@ defineExpose({
   <div class="my-shares">
     <ExtendShareSheet
       :share="extendModalShare"
-      :is-admin="false"
+      :is-admin="store.isAdmin()"
       @close="extendModalShare = null"
       @extended="loadShares"
     />

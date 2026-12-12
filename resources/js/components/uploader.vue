@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import {
   CircleSlash2,
   FilePlus,
@@ -30,6 +30,8 @@ import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
 import { store, emitter } from '../store'
 import DirectoryItem from './directory-item.vue'
+import ExpiryPicker from './ExpiryPicker.vue'
+import { expiryDateFrom, maxExpiryDays } from '../lib/expiry'
 
 const props = defineProps({
   // A share that already exists, for the files to go into. Without one the
@@ -118,7 +120,6 @@ const timeRemainingText = computed(() =>
 )
 const expiryValue = ref(domData().default_expiry_time)
 const expiryUnit = ref('days')
-const maxExpiryTime = ref(domData().max_expiry_time)
 const errors = ref({
   shareName: null
 })
@@ -438,32 +439,6 @@ const uploadFiles = async () => {
   await doTusUpload(uploadId)
 }
 
-const calculateExpiryDate = () => {
-  const now = new Date()
-  const expiryDate = new Date(now)
-  const currentTimestamp = now.getTime()
-  const multiplier = multiplierFromUnit(expiryUnit.value)
-  const expiryTimestamp = currentTimestamp + expiryValue.value * multiplier
-  expiryDate.setTime(expiryTimestamp)
-  return expiryDate
-}
-
-const multiplierFromUnit = (unit) => {
-  const baseMultiplier = 1000 * 60 * 60 * 24 //1 day in milliseconds
-  switch (unit) {
-    case 'days':
-      return 1 * baseMultiplier
-    case 'weeks':
-      return 7 * baseMultiplier
-    case 'months':
-      return 30 * baseMultiplier
-    case 'years':
-      return 365 * baseMultiplier
-    default:
-      throw new Error('Invalid expiry unit')
-  }
-}
-
 // Into a new share, or into targetShare. Either way the progress and the end
 // come back the same.
 const startUpload = (uploadId, onProgress, onComplete, onError) => {
@@ -485,7 +460,7 @@ const startUpload = (uploadId, onProgress, onComplete, onError) => {
     shareName.value,
     shareDescription.value,
     recipients.value,
-    calculateExpiryDate(),
+    expiryDateFrom(expiryValue.value, expiryUnit.value),
     sharePassword.value,
     sharePasswordConfirm.value,
     onProgress,
@@ -686,98 +661,6 @@ const showExpirySettings = ref(false)
 const toggleExpirySettings = () => {
   showExpirySettings.value = !showExpirySettings.value
 }
-
-const expiryValueWatchEnabled = ref(true)
-watch(expiryValue, () => {
-  if (expiryValueWatchEnabled.value) {
-    checkExpiryValue()
-  }
-})
-
-const timeUnitConversions = {
-  days: 1,
-  weeks: 7,
-  months: 30,
-  years: 365
-}
-
-// Single watch function with cleaner conversion logic
-watch(expiryUnit, (newUnit, oldUnit) => {
-  // Skip if units are the same
-  if (newUnit === oldUnit) return
-
-  // Get the conversion factor between old and new units
-  const oldUnitValue = timeUnitConversions[oldUnit]
-  const newUnitValue = timeUnitConversions[newUnit]
-  const conversionFactor = oldUnitValue / newUnitValue
-
-  // Apply conversion with a minimum value of 1
-  const newValue = Math.round(expiryValue.value * conversionFactor)
-  expiryValue.value = Math.max(1, newValue)
-
-  // Check if the new value exceeds maximum allowed time
-  checkExpiryValue(false)
-})
-
-const checkExpiryValue = (showError = true) => {
-  if (maxExpiryTime.value == null) {
-    return
-  }
-  const currentTimestamp = new Date().getTime()
-  const selectedUnitMultiplier = multiplierFromUnit(expiryUnit.value)
-  const expiryTimestamp = currentTimestamp + expiryValue.value * selectedUnitMultiplier
-
-  const maxExpiryTimeStamp = currentTimestamp + maxExpiryTime.value * 1000 * 60 * 60 * 24 //days in milliseconds (this setting is always in days)
-  if (expiryTimestamp > maxExpiryTimeStamp) {
-    if (showError) {
-      toast.error(t.value('uploader.expiry_too_long', { value: maxExpiryTimeInSelectedUnit.value }))
-    }
-    console.log('max expiry time in selected unit', maxExpiryTimeInSelectedUnit.value)
-    setNewExpiryValueWithoutLoop(maxExpiryTimeInSelectedUnit.value)
-  }
-}
-
-const maxExpiryTimeInSelectedUnit = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return null
-  }
-  const maxExpiryTimeInMilliseconds = maxExpiryTime.value * 1000 * 60 * 60 * 24
-  const maxExpiryTimeInSelectedUnit = maxExpiryTimeInMilliseconds / multiplierFromUnit(expiryUnit.value)
-  return maxExpiryTimeInSelectedUnit
-})
-
-const RoundedMaxExpiryTimeInSelectedUnit = computed(() => {
-  return Math.max(1, Math.floor(maxExpiryTimeInSelectedUnit.value))
-})
-
-const setNewExpiryValueWithoutLoop = (value) => {
-  expiryValueWatchEnabled.value = false
-  nextTick(() => {
-    expiryValue.value = Math.floor(value)
-    expiryValueWatchEnabled.value = true
-  })
-}
-
-const canExpireInWeeks = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 7
-})
-
-const canExpireInMonths = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 30
-})
-
-const canExpireInYears = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 365
-})
 
 const showPasswordForm = ref(false)
 const passwordFormClickOutside = (e) => {
@@ -998,16 +881,7 @@ const filesByDirectory = computed(() => {
       {{ $t('uploader.expiry_label', { value: expiryValue, unit: t('uploader.expiry_unit.' + expiryUnit) }) }}
     </span>
     <div class="expiry-settings" :class="{ visible: showExpirySettings }">
-      <input type="number" v-model="expiryValue" />
-      <span class="maxValueOverlay" v-if="maxExpiryTimeInSelectedUnit != null">
-        {{ t('uploader.expiry_max_value', { value: RoundedMaxExpiryTimeInSelectedUnit }) }}
-      </span>
-      <select v-model="expiryUnit">
-        <option value="days">{{ $t('uploader.expiry_unit.days') }}</option>
-        <option value="weeks" v-if="canExpireInWeeks">{{ $t('uploader.expiry_unit.weeks') }}</option>
-        <option value="months" v-if="canExpireInMonths">{{ $t('uploader.expiry_unit.months') }}</option>
-        <option value="years" v-if="canExpireInYears">{{ $t('uploader.expiry_unit.years') }}</option>
-      </select>
+      <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxExpiryDays()" />
     </div>
   </div>
   <div class="upload-basket-details pt-2" v-if="!addingToShare || replacing">

@@ -2,14 +2,14 @@
 // Changes when a share expires. Slides up from the bottom like the app's
 // other small forms.
 //
-//   <ExtendShareSheet :share="share" :is-admin="false" @close="share = null" @extended="reload" />
+//   <ExtendShareSheet :share="share" :is-admin="store.isAdmin()" @close="share = null" @extended="reload" />
 //
 // Shown while `share` is set; set it to null to close it.
 //
-// Three ways to change it: push it back by some days, weeks or months, pick
-// a date, or (admins only) take the expiry off. The sheet shows the date the
-// share will end up with before it is saved, worked out the way the server
-// does it, and stops a date past the limits the server would turn down.
+// Three ways to set it: a time from today, picked the same way as in the
+// uploader; a date; or (admins only) no expiry. The sheet shows the date the
+// share will end up with before it is saved. Non-admins can't go past the
+// Maximum Expiry Time from today, and nobody past ten years.
 import { ref, computed, watch } from 'vue'
 import { CalendarPlus, CircleX } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
@@ -17,12 +17,14 @@ import { useToast } from 'vue-toastification'
 import { extendShare } from '../api'
 import { domData } from '../domData'
 import { niceDate } from '../utils'
+import { expiryDateFrom, maxExpiryDays } from '../lib/expiry'
 import SlideUpSheet from './SlideUpSheet.vue'
 import BusyButton from './busyButton.vue'
+import ExpiryPicker from './ExpiryPicker.vue'
 
 const props = defineProps({
   share: { type: Object, default: null },
-  // Admins have no maximum and can take the expiry off
+  // Admins have no maximum and can take the expiry off, as the server allows
   isAdmin: { type: Boolean, default: false }
 })
 const emit = defineEmits(['close', 'extended'])
@@ -32,17 +34,25 @@ const toast = useToast()
 
 const DAY = 24 * 60 * 60 * 1000
 
-// Days from today a non-admin can go to. null is no limit.
-const maxExpiryDays = computed(() => {
-  if (props.isAdmin) return null
-  const days = parseInt(domData().max_expiry_time)
-  return Number.isFinite(days) && days > 0 ? days : null
-})
+// Days from today the share can be set to. null is no limit.
+const maxDays = computed(() => (props.isAdmin ? null : maxExpiryDays()))
+
+// Where the picker starts: the uploader's default for a new share, or the
+// days the share has left if that's longer, so opening the sheet never
+// suggests an earlier date. Kept inside the maximum.
+const startingDays = (share) => {
+  let days = parseInt(domData().default_expiry_time) || 7
+  if (share.expires_at) {
+    const left = Math.ceil((new Date(share.expires_at) - Date.now()) / DAY)
+    days = Math.max(days, left)
+  }
+  return maxDays.value === null ? days : Math.min(days, maxDays.value)
+}
 
 const open = ref(false)
-const mode = ref('relative')
-const amount = ref(7)
-const unit = ref('days')
+const mode = ref('in')
+const expiryValue = ref(7)
+const expiryUnit = ref('days')
 const specificDate = ref('')
 const saving = ref(false)
 
@@ -51,9 +61,9 @@ watch(
   (share) => {
     open.value = !!share
     if (share) {
-      mode.value = 'relative'
-      amount.value = 7
-      unit.value = 'days'
+      mode.value = 'in'
+      expiryValue.value = startingDays(share)
+      expiryUnit.value = 'days'
       specificDate.value = ''
     }
   },
@@ -61,7 +71,7 @@ watch(
 )
 
 const modes = computed(() => [
-  { key: 'relative', label: t.value('settings.extendShare.mode_relative') },
+  { key: 'in', label: t.value('settings.extendShare.mode_in') },
   { key: 'date', label: t.value('settings.extendShare.mode_date') },
   ...(props.isAdmin ? [{ key: 'never', label: t.value('settings.extendShare.mode_never') }] : [])
 ])
@@ -82,37 +92,40 @@ const tenYearsOut = () => {
 }
 
 const latestAllowed = computed(() =>
-  maxExpiryDays.value === null ? tenYearsOut() : new Date(Date.now() + maxExpiryDays.value * DAY)
+  maxDays.value === null ? tenYearsOut() : new Date(Date.now() + maxDays.value * DAY)
 )
 
 const minDate = computed(() => inputDate(new Date(Date.now() + DAY)))
 const maxDate = computed(() => inputDate(latestAllowed.value))
 
-// Where the share would end up. Extending adds to the current expiry, or to
-// now if the share has already expired or never did.
+// Where the share would end up. undefined while the choice isn't finished.
 const newExpiry = computed(() => {
   if (mode.value === 'never') return null
   if (mode.value === 'date') {
     return specificDate.value ? new Date(`${specificDate.value}T00:00:00`) : undefined
   }
-  const count = parseInt(amount.value)
+  const count = Number(expiryValue.value)
   if (!Number.isFinite(count) || count < 1) return undefined
-  const base = currentExpiry.value && !alreadyExpired.value ? new Date(currentExpiry.value) : new Date()
-  if (unit.value === 'months') base.setMonth(base.getMonth() + count)
-  else base.setDate(base.getDate() + count * (unit.value === 'weeks' ? 7 : 1))
-  return base
+  return expiryDateFrom(count, expiryUnit.value)
 })
 
+// Setting a time from today can bring the expiry forward. That's allowed,
+// but the sheet says so.
+const earlierThanNow = computed(
+  () => !!newExpiry.value && !!currentExpiry.value && !alreadyExpired.value && newExpiry.value < currentExpiry.value
+)
+
 // What's wrong with the choice, if anything. Saving waits until it's fixed.
+// The picker already keeps a time from today inside the maximum.
 const problem = computed(() => {
   if (mode.value === 'never') return null
   if (newExpiry.value === undefined) {
     return mode.value === 'date' ? t.value('settings.extendShare.pick_date') : t.value('settings.extendShare.invalid_amount')
   }
   if (newExpiry.value > latestAllowed.value) {
-    return maxExpiryDays.value === null
+    return maxDays.value === null
       ? t.value('settings.extendShare.too_far')
-      : t.value('settings.extendShare.too_late', { days: maxExpiryDays.value })
+      : t.value('settings.extendShare.too_late', { date: niceDate(latestAllowed.value) })
   }
   return null
 })
@@ -127,7 +140,7 @@ const save = async () => {
   let payload
   if (mode.value === 'never') payload = { unlimited: true }
   else if (mode.value === 'date') payload = { expires_at: specificDate.value }
-  else payload = { amount: parseInt(amount.value), unit: unit.value }
+  else payload = { expires_at: newExpiry.value.toISOString() }
 
   saving.value = true
   try {
@@ -188,25 +201,11 @@ const save = async () => {
       </button>
     </div>
 
-    <div class="input-container" v-if="mode === 'relative'">
-      <div class="relative-fields">
-        <input
-          type="number"
-          v-model="amount"
-          min="1"
-          :aria-label="$t('settings.extendShare.amount_label')"
-          :class="{ error: problem }"
-          data-autofocus
-          @keyup.enter="save"
-        />
-        <select v-model="unit" :aria-label="$t('settings.extendShare.unit_label')">
-          <option value="days">{{ $t('uploader.expiry_unit.days') }}</option>
-          <option value="weeks">{{ $t('uploader.expiry_unit.weeks') }}</option>
-          <option value="months">{{ $t('uploader.expiry_unit.months') }}</option>
-        </select>
-      </div>
+    <div class="input-container expiry-in" v-if="mode === 'in'">
+      <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxDays" />
       <p class="field-hint">
-        {{ alreadyExpired || !currentExpiry ? $t('settings.extendShare.from_today') : $t('settings.extendShare.from_current') }}
+        {{ $t('settings.extendShare.from_today') }}
+        <template v-if="earlierThanNow">{{ $t('settings.extendShare.earlier') }}</template>
       </p>
     </div>
 
@@ -319,18 +318,13 @@ const save = async () => {
   margin-bottom: 0;
 }
 
-.relative-fields {
-  display: flex;
-  gap: 10px;
+// The uploader runs these fields together; here they stand apart
+.expiry-in {
+  --expiry-picker-gap: 10px;
 
-  input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  select {
-    flex: 1.5;
-    min-width: 0;
+  :deep(input),
+  :deep(select) {
+    margin: 0;
   }
 }
 

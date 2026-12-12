@@ -1517,20 +1517,18 @@
       "current_expiry": "Huidige vervaldatum",
       "new_expiry": "Nieuwe vervaldatum",
       "mode_label": "Hoe de vervaldatum verandert",
-      "mode_relative": "Verlengen met",
+      "mode_in": "Verloopt over",
       "mode_date": "Datum kiezen",
       "mode_never": "Geen vervaldatum",
-      "amount_label": "Hoeveel",
-      "unit_label": "Dagen, weken of maanden",
-      "from_current": "Opgeteld bij de huidige vervaldatum.",
-      "from_today": "Gerekend vanaf vandaag, omdat de gedeelde link verlopen is.",
+      "from_today": "Gerekend vanaf vandaag.",
       "date_label": "Nieuwe vervaldatum",
       "date_limit": "Je kunt een datum kiezen tot {date}.",
       "never_description": "De gedeelde link verloopt nooit en wordt niet automatisch opgeruimd.",
       "pick_date": "Kies een datum.",
       "invalid_amount": "Vul een getal van minstens 1 in.",
-      "too_late": "Dat is later dan de limiet van {days} dagen.",
-      "too_far": "Dat is meer dan tien jaar vooruit."
+      "too_late": "De laatst toegestane datum is {date}.",
+      "too_far": "Dat is meer dan tien jaar vooruit.",
+      "earlier": "Dat is eerder dan de huidige vervaldatum."
     }
   },
   "setup": {
@@ -1641,7 +1639,9 @@
     "time_remaining_text": "overgebleven",
     "upload_mode_swapped": "Uploadmodus gewijzigd in {value}",
     "choose_file": "Bestand kiezen",
-    "add_to_share": "{value, plural, one {# bestand aan gedeelde link toevoegen} other {# bestanden aan gedeelde link toevoegen}}"
+    "add_to_share": "{value, plural, one {# bestand aan gedeelde link toevoegen} other {# bestanden aan gedeelde link toevoegen}}",
+    "expiry_amount": "Hoeveel",
+    "expiry_unit_label": "Dagen, weken, maanden of jaren"
   },
   "uploading": {
     "files": "{value, plural, one {# bestand uploaden} other {# bestanden uploaden}}"
