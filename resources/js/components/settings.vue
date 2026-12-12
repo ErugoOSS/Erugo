@@ -51,6 +51,12 @@ const { t } = useTranslate()
 
 //settings panels
 const usersPanel = ref(null)
+const systemStats = ref(null)
+const brandingSettings = ref(null)
+const systemSettings = ref(null)
+const emailTemplates = ref(null)
+const myProfilePanel = ref(null)
+const backupPanel = computed(() => systemSettings.value?.backupPanel)
 const mySharesPanel = ref(null)
 const allSharesPanel = ref(null)
 const myLivesharesPanel = ref(null)
@@ -60,6 +66,11 @@ const mainScroller = ref(null)
 const liveshareOwners = ref([])
 const selectedLiveshareOwnerId = ref(null)
 const mobileNavOpen = ref(false)
+const menuToggle = ref(null)
+const desktop = window.matchMedia('(min-width: 851px)')
+const closeMobileNav = () => { mobileNavOpen.value = false }
+onMounted(() => desktop.addEventListener('change', closeMobileNav))
+onBeforeUnmount(() => desktop.removeEventListener('change', closeMobileNav))
 const profile = ref(null)
 
 const logoUrl = `/images/logo.png?t=${Date.now()}`
@@ -239,6 +250,11 @@ const pinLeavingPage = (el) => {
 
 // Side nav: one highlight that slides to whichever page is open
 const navEl = ref(null)
+watch(mobileNavOpen, (open) => {
+  if (!store.settingsOpen || desktop.matches) return
+  const target = open ? navEl.value?.querySelector('.sp-nav-item.active') : menuToggle.value
+  target?.focus({ preventScroll: !open })
+}, { flush: 'post' })
 const navIndicator = ref(null)
 const navAnimate = ref(false)
 const placeNavIndicator = () => {
@@ -443,9 +459,10 @@ const onKeydown = (event) => {
 
     <div class="sp-backdrop" @click="mobileNavOpen = false"></div>
 
-    <main class="sp-main" ref="mainScroller">
-      <div class="sp-main-inner" :style="{ '--sp-actions-space': hasStickyTabs ? `${actionsWidth + 20}px` : null }">
+    <main class="sp-main" ref="mainScroller" :inert="mobileNavOpen">
+      <div class="sp-main-inner" :style="{ '--sp-actions-space': hasStickyTabs && actionsWidth ? `${actionsWidth + 20}px` : null }">
         <button
+          ref="menuToggle"
           class="sp-menu-toggle secondary"
           type="button"
           :aria-expanded="mobileNavOpen"
@@ -458,7 +475,7 @@ const onKeydown = (event) => {
         <!-- Moving to another page: this one slides up and out as the new one
              comes in from below -->
         <Transition name="sp-page" @before-leave="pinLeavingPage">
-          <div class="sp-page" :key="activeTab">
+          <div class="sp-page" :key="activeTab" :class="{ 'sp-form-page': ['system', 'myProfile', 'emailTemplates'].includes(activeTab) }">
           <div class="sp-breadcrumb">
             <span>{{ $t('settings.nav.settings') }}</span>
             <span aria-hidden="true">/</span>
@@ -492,17 +509,34 @@ const onKeydown = (event) => {
                 @click="runSave('branding', () => $refs['brandingSettings'].saveSettings())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.branding.save') }}
+                {{ $t('settings.users.save_changes') }}
+              </BusyButton>
+            </template>
+            <template v-else-if="activeTab === 'system' && systemSettings?.activeSection === 'backups'">
+              <button
+                type="button" class="secondary icon-only"
+                :aria-label="$t('settings.system.backups.refresh')" :title="$t('settings.system.backups.refresh')"
+                :disabled="!backupPanel || backupPanel.busy" @click="backupPanel.refresh()"
+              >
+                <RefreshCw :class="{ 'backup-refreshing': backupPanel?.loading }" aria-hidden="true" />
+              </button>
+              <BusyButton
+                type="button" :busy="backupPanel?.creating"
+                :disabled="!backupPanel || backupPanel.busy" @click="backupPanel.create()"
+              >
+                <template #icon><Plus aria-hidden="true" /></template>
+                {{ $t('settings.system.backups.create_backup') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'system'">
               <BusyButton
                 :busy="savingTab === 'system'"
+                :disabled="!systemSettings?.canSave"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('system', () => $refs['systemSettings'].saveSettings())"
+                @click="runSave('system', () => systemSettings.saveSettings())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.system.save') }}
+                {{ $t('settings.users.save_changes') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'emailTemplates'">
