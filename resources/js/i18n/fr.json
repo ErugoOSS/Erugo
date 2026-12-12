@@ -1511,6 +1511,26 @@
       "copied": "Jeton copié",
       "copy_failed": "Copie impossible. Sélectionnez le jeton et copiez-le à la main.",
       "saved_it": "Je l'ai enregistré"
+    },
+    "extendShare": {
+      "title": "Prolonger le partage",
+      "current_expiry": "Expiration actuelle",
+      "new_expiry": "Nouvelle expiration",
+      "mode_label": "Comment modifier l'expiration",
+      "mode_relative": "Prolonger de",
+      "mode_date": "Choisir une date",
+      "mode_never": "Pas d'expiration",
+      "amount_label": "Combien",
+      "unit_label": "Jours, semaines ou mois",
+      "from_current": "Ajouté à la date d'expiration actuelle.",
+      "from_today": "Compté à partir d'aujourd'hui, car le partage a expiré.",
+      "date_label": "Nouvelle date d'expiration",
+      "date_limit": "Vous pouvez choisir une date jusqu'au {date}.",
+      "never_description": "Le partage n'expirera jamais et ne sera pas supprimé automatiquement.",
+      "pick_date": "Choisissez une date.",
+      "invalid_amount": "Saisissez un nombre d'au moins 1.",
+      "too_late": "Cela dépasse la limite de {days} jours.",
+      "too_far": "Cela dépasse dix ans."
     }
   },
   "setup": {

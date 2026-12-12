@@ -1632,6 +1632,26 @@
       "copied": "Token copied",
       "copy_failed": "Couldn't copy. Select the token and copy it by hand.",
       "saved_it": "I've saved it"
+    },
+    "extendShare": {
+      "title": "Extend share",
+      "current_expiry": "Current expiry",
+      "new_expiry": "New expiry",
+      "mode_label": "How to change the expiry",
+      "mode_relative": "Extend by",
+      "mode_date": "Pick a date",
+      "mode_never": "No expiry",
+      "amount_label": "How many",
+      "unit_label": "Days, weeks or months",
+      "from_current": "Added to the current expiry date.",
+      "from_today": "Counted from today, since the share has expired.",
+      "date_label": "New expiry date",
+      "date_limit": "You can pick a date up to {date}.",
+      "never_description": "The share will never expire and won't be cleaned up automatically.",
+      "pick_date": "Pick a date.",
+      "invalid_amount": "Enter a number of at least 1.",
+      "too_late": "That's later than the {days}-day limit.",
+      "too_far": "That's more than ten years away."
     }
   },
   "setup": {

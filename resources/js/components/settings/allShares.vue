@@ -30,7 +30,7 @@ import {
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
 import HelpTip from '../helpTip.vue'
-import ExtendShareModal from '../ExtendShareModal.vue'
+import ExtendShareSheet from '../ExtendShareSheet.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
@@ -334,8 +334,7 @@ defineExpose({
 
 <template>
   <div class="all-shares">
-    <ExtendShareModal
-      v-if="extendModalShare"
+    <ExtendShareSheet
       :share="extendModalShare"
       :is-admin="true"
       @close="extendModalShare = null"

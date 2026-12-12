@@ -1511,6 +1511,26 @@
       "copied": "Token gekopieerd",
       "copy_failed": "Kopiëren lukte niet. Selecteer het token en kopieer het handmatig.",
       "saved_it": "Ik heb het bewaard"
+    },
+    "extendShare": {
+      "title": "Gedeelde link verlengen",
+      "current_expiry": "Huidige vervaldatum",
+      "new_expiry": "Nieuwe vervaldatum",
+      "mode_label": "Hoe de vervaldatum verandert",
+      "mode_relative": "Verlengen met",
+      "mode_date": "Datum kiezen",
+      "mode_never": "Geen vervaldatum",
+      "amount_label": "Hoeveel",
+      "unit_label": "Dagen, weken of maanden",
+      "from_current": "Opgeteld bij de huidige vervaldatum.",
+      "from_today": "Gerekend vanaf vandaag, omdat de gedeelde link verlopen is.",
+      "date_label": "Nieuwe vervaldatum",
+      "date_limit": "Je kunt een datum kiezen tot {date}.",
+      "never_description": "De gedeelde link verloopt nooit en wordt niet automatisch opgeruimd.",
+      "pick_date": "Kies een datum.",
+      "invalid_amount": "Vul een getal van minstens 1 in.",
+      "too_late": "Dat is later dan de limiet van {days} dagen.",
+      "too_far": "Dat is meer dan tien jaar vooruit."
     }
   },
   "setup": {

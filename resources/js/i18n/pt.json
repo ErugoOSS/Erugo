@@ -1358,6 +1358,26 @@
       "copied": "Token copiado",
       "copy_failed": "Não foi possível copiar. Selecione o token e copie-o manualmente.",
       "saved_it": "Já o guardei"
+    },
+    "extendShare": {
+      "title": "Prolongar partilha",
+      "current_expiry": "Expiração atual",
+      "new_expiry": "Nova expiração",
+      "mode_label": "Como alterar a expiração",
+      "mode_relative": "Prolongar por",
+      "mode_date": "Escolher uma data",
+      "mode_never": "Sem expiração",
+      "amount_label": "Quantos",
+      "unit_label": "Dias, semanas ou meses",
+      "from_current": "Somado à data de expiração atual.",
+      "from_today": "Contado a partir de hoje, porque a partilha expirou.",
+      "date_label": "Nova data de expiração",
+      "date_limit": "Pode escolher uma data até {date}.",
+      "never_description": "A partilha nunca expira e não será limpa automaticamente.",
+      "pick_date": "Escolha uma data.",
+      "invalid_amount": "Introduza um número de pelo menos 1.",
+      "too_late": "Isso ultrapassa o limite de {days} dias.",
+      "too_far": "Isso é mais de dez anos no futuro."
     }
   },
   "setup": {

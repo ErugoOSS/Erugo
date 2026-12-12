@@ -1511,6 +1511,26 @@
       "copied": "Token copiato",
       "copy_failed": "Impossibile copiare. Seleziona il token e copialo a mano.",
       "saved_it": "L'ho salvato"
+    },
+    "extendShare": {
+      "title": "Estendi condivisione",
+      "current_expiry": "Scadenza attuale",
+      "new_expiry": "Nuova scadenza",
+      "mode_label": "Come cambiare la scadenza",
+      "mode_relative": "Estendi di",
+      "mode_date": "Scegli una data",
+      "mode_never": "Nessuna scadenza",
+      "amount_label": "Quanti",
+      "unit_label": "Giorni, settimane o mesi",
+      "from_current": "Aggiunto alla data di scadenza attuale.",
+      "from_today": "Calcolato da oggi, perché la condivisione è scaduta.",
+      "date_label": "Nuova data di scadenza",
+      "date_limit": "Puoi scegliere una data fino al {date}.",
+      "never_description": "La condivisione non scadrà mai e non verrà eliminata automaticamente.",
+      "pick_date": "Scegli una data.",
+      "invalid_amount": "Inserisci un numero di almeno 1.",
+      "too_late": "Supera il limite di {days} giorni.",
+      "too_far": "È oltre dieci anni nel futuro."
     }
   },
   "setup": {
