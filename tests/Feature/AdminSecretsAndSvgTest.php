@@ -97,6 +97,31 @@ class AdminSecretsAndSvgTest extends TestCase
         $this->assertSame(self::SMTP_PASSWORD, Setting::where('key', 'smtp_password')->value('value'));
     }
 
+    public function test_a_failed_save_stops_at_the_first_error(): void
+    {
+        // On Postgres every query after a failed one fails too, until the
+        // rollback. The settings after the bad one mustn't be tried, or they
+        // would be listed as errors as well.
+        $tried = [];
+        Setting::saving(function (Setting $setting) use (&$tried) {
+            $tried[] = $setting->key;
+            if ($setting->key === 'smtp_password') {
+                throw new \RuntimeException('Data too long');
+            }
+        });
+
+        $response = $this->putJson('/api/settings', ['settings' => [
+            ['key' => 'smtp_port', 'value' => '465'],
+            ['key' => 'smtp_password', 'value' => str_repeat('A', 300)],
+            ['key' => 'smtp_host', 'value' => 'attacker.example'],
+        ]], $this->auth())->assertStatus(422);
+
+        $this->assertSame(['smtp_port', 'smtp_password'], $tried);
+        $this->assertSame([['key' => 'smtp_password', 'error' => 'Failed to save setting']], $response->json('errors'));
+        $this->assertSame('587', Setting::where('key', 'smtp_port')->value('value'));
+        $this->assertSame('smtp.example.com', $this->storedSmtpHost());
+    }
+
     public function test_web_smtp_host_change_with_the_password_is_saved(): void
     {
         $this->putJson('/api/settings', ['settings' => [
