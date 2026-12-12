@@ -25,6 +25,7 @@ import { store } from '../../store'
 import DiagnosticsSheet from './DiagnosticsSheet.vue'
 
 // iOS app assets
+import IosAppLinks from './IosAppLinks.vue'
 import iosAppIcon from '../../assets/ios-app/erugo-ios-icon.png'
 import iosMockupUpload from '../../assets/ios-app/ios-mockup-upload.png'
 
@@ -205,20 +206,7 @@ const OpenExternalLink = (url) => {
               </div>
               <h2>{{ $t('settings.about.ios_app.app_name') }}</h2>
               <p>{{ $t('settings.about.ios_app.tagline') }}</p>
-              <div class="sp-card-actions companion-actions">
-                <button type="button" @click="OpenExternalLink('https://testflight.apple.com/join/Zz2DdSm5')">
-                  {{ $t('settings.about.ios_app.testflight') }}
-                </button>
-                <a
-                  href="https://erugo.app/erugo-mobile-app"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="sp-link-button"
-                >
-                  {{ $t('settings.about.ios_app.more_info') }}
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
-              </div>
+              <IosAppLinks class="companion-actions" />
             </div>
             <div class="companion-shot">
               <img :src="iosMockupUpload" alt="Erugo iOS Upload Screen" />
@@ -595,21 +583,7 @@ const OpenExternalLink = (url) => {
   }
 
   .companion-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 18px;
     margin-top: 20px;
-
-    // The TestFlight label is long, so let it wrap instead of overflowing
-    > button {
-      height: auto;
-      min-height: var(--sp-control-height);
-      padding: 8px 16px;
-      line-height: 1.3;
-      white-space: normal;
-      text-align: center;
-    }
   }
 
   .companion-shot {
