@@ -770,4 +770,14 @@ class NotificationChannelsApiTest extends TestCase
         $this->assertSame(0, NotificationChannel::where('user_id', $user->id)->count());
         $this->assertSame(1, NotificationChannel::whereNull('user_id')->count());
     }
+
+    public function test_a_draft_test_with_a_list_of_channel_ids_is_refused(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user, 'api')->postJson('/api/notification-channels', $this->webhook())->assertCreated();
+
+        $this->actingAs($user, 'api')
+            ->postJson('/api/notification-channels/test-draft', ['channel_id' => [1, 2], 'config' => []])
+            ->assertStatus(404);
+    }
 }

@@ -502,6 +502,9 @@ class UsersController extends Controller
       // Sign the user out everywhere.
       $user->token_version = (int) $user->token_version + 1;
       $user->save();
+      // API tokens too. Otherwise one made by whoever got into the
+      // account would work again as soon as the new password is set.
+      $user->tokens()->delete();
 
       // Send password reset email
       $token = PasswordFacade::createToken($user);

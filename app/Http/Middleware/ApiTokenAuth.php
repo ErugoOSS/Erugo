@@ -29,15 +29,17 @@ class ApiTokenAuth
 
     public function handle(Request $request, Closure $next, string ...$abilities): Response
     {
-        $failuresKey = 'api-token-failures:' . $request->ip();
-        if (RateLimiter::tooManyAttempts($failuresKey, self::FAILURES_PER_IP)) {
-            return $this->tooMany(RateLimiter::availableIn($failuresKey));
-        }
-
         $user = Auth::guard('sanctum')->user();
         $token = $user instanceof User ? $user->currentAccessToken() : null;
 
+        // Only wrong tokens are held to the failure limit. Checking it first
+        // would let anyone lock out the valid tokens that share their IP
+        // address, which behind a proxy can be all of them.
         if (!$token instanceof PersonalAccessToken) {
+            $failuresKey = 'api-token-failures:' . $request->ip();
+            if (RateLimiter::tooManyAttempts($failuresKey, self::FAILURES_PER_IP)) {
+                return $this->tooMany(RateLimiter::availableIn($failuresKey));
+            }
             RateLimiter::hit($failuresKey, 60);
 
             return $this->error(401, 'INVALID_TOKEN', 'Missing, wrong or expired API token');

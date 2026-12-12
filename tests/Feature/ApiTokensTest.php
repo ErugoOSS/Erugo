@@ -1005,4 +1005,71 @@ class ApiTokensTest extends TestCase
             ->assertOk()->assertJsonPath('data.revoked', 2);
         $this->getJson('/api/v1/me', $this->bearer($plain))->assertStatus(401);
     }
+
+    public function test_a_forced_password_reset_deletes_the_users_tokens(): void
+    {
+        $admin = $this->user(['admin' => true]);
+        $user = $this->user();
+        $plain = $this->token($user);
+
+        $this->postJson('/api/users/' . $user->id . '/force-reset-password', [], $this->jwt($admin))->assertOk();
+
+        $this->assertSame(0, $user->tokens()->count());
+
+        // Setting the new password doesn't bring the token back.
+        $user->forceFill(['must_change_password' => false])->save();
+        $this->getJson('/api/v1/me', $this->bearer($plain))->assertStatus(401);
+    }
+
+    public function test_resetting_a_forgotten_password_deletes_the_users_tokens(): void
+    {
+        $user = $this->user();
+        $plain = $this->token($user);
+        $reset = \App\Services\PasswordTokens::createSetupToken($user);
+
+        $this->fresh()->postJson('/api/auth/reset-password', [
+            'email' => $user->email,
+            'token' => $reset,
+            'password' => 'another-horse-2',
+            'password_confirmation' => 'another-horse-2',
+        ])->assertOk();
+
+        $this->assertSame(0, $user->tokens()->count());
+        $this->getJson('/api/v1/me', $this->bearer($plain))->assertStatus(401);
+    }
+
+    public function test_wrong_tokens_from_an_address_do_not_lock_out_a_valid_one(): void
+    {
+        $plain = $this->token($this->user());
+
+        for ($i = 0; $i < 25; $i++) {
+            $this->getJson('/api/v1/me', $this->bearer('erugo_' . str_repeat('x', 40)));
+        }
+
+        $this->getJson('/api/v1/me', $this->bearer('erugo_' . str_repeat('x', 40)))->assertStatus(429);
+        $this->getJson('/api/v1/me', $this->bearer($plain))->assertOk();
+    }
+
+    public function test_a_stored_value_that_is_not_true_counts_as_off(): void
+    {
+        foreach (['0', 'off', ''] as $value) {
+            $this->setting(ApiTokens::SETTING_ENABLED, $value);
+            $this->assertFalse(ApiTokens::enabled(), "'{$value}' should count as off");
+        }
+
+        $this->setting(ApiTokens::SETTING_ENABLED, 'true');
+        $this->assertTrue(ApiTokens::enabled());
+    }
+
+    public function test_the_on_off_settings_only_take_true_or_false(): void
+    {
+        $admin = $this->user(['admin' => true]);
+
+        foreach ([ApiTokens::SETTING_ENABLED, 'notification_channels_user_enabled', 'notification_channels_allow_private'] as $key) {
+            $this->putJson('/api/settings', ['settings' => [['key' => $key, 'value' => '0']]], $this->jwt($admin))
+                ->assertStatus(422);
+            $this->putJson('/api/settings', ['settings' => [['key' => $key, 'value' => 'false']]], $this->jwt($admin))
+                ->assertOk();
+        }
+    }
 }

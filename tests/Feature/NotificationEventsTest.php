@@ -358,29 +358,36 @@ class NotificationEventsTest extends TestCase
         ], $this->received());
     }
 
-    public function test_every_counted_download_raises_the_event_even_with_the_email_off(): void
+    public function test_downloads_raise_the_event_once_a_minute_for_a_share_even_with_the_email_off(): void
     {
         $owner = $this->user();
         $share = $this->share($owner);
         $this->channel($owner, 'mine');
         $this->setting('emails_share_downloaded_enabled', 'false');
 
+        // Anyone with the link can download over and over. Only the first
+        // in a minute is passed on, so the queue can't be filled that way.
         $this->get("/api/shares/{$share->long_id}/download")->assertOk();
-        $second = $this->get("/api/shares/{$share->long_id}/download")->assertOk();
-        $this->get("/api/app/v1/shares/{$share->long_id}/download")->assertOk();
+        $this->get("/api/shares/{$share->long_id}/download")->assertOk();
 
-        $this->assertSame(['mine' => ['share.downloaded', 'share.downloaded', 'share.downloaded']], $this->received());
+        $this->assertSame(['mine' => ['share.downloaded']], $this->received());
+
+        $this->travel(NotificationEvents::DOWNLOAD_INTERVAL + 1)->seconds();
+        $second = $this->get("/api/app/v1/shares/{$share->long_id}/download")->assertOk();
+
+        $this->assertSame(['mine' => ['share.downloaded', 'share.downloaded']], $this->received());
         Bus::assertNotDispatched(sendEmail::class);
 
+        // The later one carries the count as it is by then.
         $counts = Http::recorded()->map(fn ($pair) => $pair[0]['data']['share']['download_count'])->all();
-        $this->assertSame([1, 2, 3], $counts);
+        $this->assertSame([1, 3], $counts);
 
         // Carrying on a broken download isn't a new one.
         $this->get("/api/shares/{$share->long_id}/download", [
             'Range' => 'bytes=2000-',
             'If-Range' => $second->headers->get('ETag'),
         ])->assertStatus(206);
-        $this->assertSame(3, Http::recorded()->count());
+        $this->assertSame(2, Http::recorded()->count());
         $this->assertSame(3, (int) $share->fresh()->download_count);
     }
 
@@ -680,5 +687,101 @@ class NotificationEventsTest extends TestCase
         NotificationEvents::shareCreated($share);
 
         $this->assertSame('“' . $share->long_id . '” was created', $this->sentTo('ntfy')['message']);
+    }
+
+    public function test_one_shares_downloads_do_not_hold_back_another_shares(): void
+    {
+        $owner = $this->user();
+        $this->channel($owner, 'mine');
+
+        NotificationEvents::shareDownloaded($this->share($owner));
+        NotificationEvents::shareDownloaded($this->share($owner));
+
+        $this->assertSame(['mine' => ['share.downloaded', 'share.downloaded']], $this->received());
+    }
+
+    public function test_a_channel_is_disabled_after_failing_many_times_in_a_row(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(['*' => Http::response('nope', 500)]);
+        $channel = $this->channel($this->user(), 'mine');
+        $sender = app(ChannelSender::class);
+        $message = NotificationEvents::testMessage(null);
+
+        for ($i = 1; $i < ChannelSender::MAX_FAILURES; $i++) {
+            $this->assertTrue($sender->send($channel, $message, 'd' . $i)['retry']);
+        }
+        $this->assertTrue($channel->fresh()->enabled);
+
+        $last = $sender->send($channel, $message, 'last');
+
+        $this->assertFalse($last['retry']);
+        $this->assertFalse($channel->fresh()->enabled);
+        $this->assertSame(ChannelSender::DISABLED_ERROR, $channel->fresh()->last_error);
+    }
+
+    public function test_a_send_that_works_starts_the_failure_count_again(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fakeSequence()
+            ->pushStatus(500)->pushStatus(500)->pushStatus(200)
+            ->whenEmpty(Http::response('nope', 500));
+        $channel = $this->channel($this->user(), 'mine');
+        $sender = app(ChannelSender::class);
+        $message = NotificationEvents::testMessage(null);
+
+        // Two failures, one success, then one short of the limit.
+        for ($i = 0; $i < 3 + ChannelSender::MAX_FAILURES - 1; $i++) {
+            $sender->send($channel, $message, 'd' . $i);
+        }
+
+        $this->assertTrue($channel->fresh()->enabled);
+    }
+
+    public function test_an_admins_error_text_leaves_out_the_address(): void
+    {
+        $url = 'https://discord.example.com/api/webhooks/123/very-secret-token';
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for ' . $url));
+        $channel = $this->channel($this->user(['admin' => true]), 'discord', ['type' => 'discord'], ['url' => $url]);
+
+        app(ChannelSender::class)->send($channel, NotificationEvents::testMessage(null), 'd1');
+
+        $error = $channel->fresh()->last_error;
+        $this->assertStringStartsWith('Connection failed: cURL error 28: Operation timed out', $error);
+        $this->assertStringNotContainsString('very-secret-token', $error);
+        $this->assertStringNotContainsString('discord.example.com', $error);
+    }
+
+    public function test_a_deactivated_users_channels_get_nothing(): void
+    {
+        $owner = $this->user();
+        $share = $this->share($owner);
+        $this->channel($owner, 'mine');
+        $this->channel(null, 'everyone');
+
+        $owner->active = false;
+        $owner->save();
+        NotificationEvents::shareDownloaded($share->fresh());
+
+        $this->assertSame(['everyone' => ['share.downloaded']], $this->received());
+    }
+
+    public function test_a_share_name_cannot_mention_a_channel_or_plant_a_link(): void
+    {
+        $owner = $this->user();
+        $share = $this->share($owner, ['name' => '@channel [Reset password](https://evil.example)']);
+        $this->channel($owner, 'slack', ['type' => 'slack'], ['url' => 'https://slack.example.com/services/T0/B0/xyz']);
+        $this->channel($owner, 'discord', ['type' => 'discord'], ['url' => 'https://discord.example.com/api/webhooks/1/abc']);
+
+        NotificationEvents::shareCreated($share);
+
+        $slack = json_decode($this->sentTo('slack')->body(), true)['text'];
+        $this->assertStringNotContainsString('@channel', $slack);
+        $this->assertStringNotContainsString('](', $slack);
+        $this->assertStringContainsString("@\u{200B}channel [Reset password]\u{200B}(https://evil.example)", $slack);
+
+        $discord = json_decode($this->sentTo('discord')->body(), true)['embeds'][0]['description'];
+        $this->assertStringNotContainsString('](', $discord);
     }
 }

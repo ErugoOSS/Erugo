@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\TwoFactor;
+use App\Support\ApiTokens;
+use App\Models\NotificationChannel;
 use App\Support\UploadLayout;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
@@ -34,6 +36,12 @@ class SettingsController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ];
     }
+
+    private const ON_OFF_SETTINGS = [
+        ApiTokens::SETTING_ENABLED,
+        NotificationChannel::SETTING_USER_ENABLED,
+        NotificationChannel::SETTING_ALLOW_PRIVATE,
+    ];
 
     public function write(Request $request)
     {
@@ -74,6 +82,19 @@ class SettingsController extends Controller
                 'message' => $message,
                 'errors' => [['key' => UploadLayout::SETTING_LAYOUT, 'error' => $message]],
             ], 422);
+        }
+
+        // These switch a feature off for everyone, so a value that isn't
+        // clearly on or off is refused instead of being read as "on".
+        foreach (self::ON_OFF_SETTINGS as $key) {
+            if (array_key_exists($key, $changes) && !in_array($changes[$key], ['true', 'false'], true)) {
+                $message = $key . ' must be true or false';
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                    'errors' => [['key' => $key, 'error' => $message]],
+                ], 422);
+            }
         }
 
         if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {

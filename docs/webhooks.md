@@ -40,7 +40,7 @@ form, so you can try a channel out before you add it.
 | Event | When |
 | --- | --- |
 | `share.created` | A share is created: in the browser, in the mobile app, by cloning a share, or by a guest uploading through a reverse share invite |
-| `share.downloaded` | Someone downloads a share. This is sent for every download that is counted, not only the first. Resuming a broken download isn't a new download |
+| `share.downloaded` | Someone downloads a share. Sent at most once a minute for each share, so `download_count` can go up by more than one between two events. Resuming a broken download isn't a new download |
 | `reverse_share.completed` | A guest has finished uploading through a reverse share invite. It goes to whoever sent the invite |
 | `share.expiring` | A share is close to its expiry date. Sent once per share, the same number of days ahead as the expiry warning email, whether or not that email is turned on |
 
@@ -126,6 +126,10 @@ Any other status counts as a failure and isn't retried. Redirects aren't
 followed, so give the final address.
 
 The channel's last result shows next to it in settings.
+
+A channel that fails 15 times in a row is disabled, so a dead address doesn't
+keep the server busy. Fix the address and enable the channel again in
+settings. One send that works starts the count again.
 
 ### Checking the signature
 

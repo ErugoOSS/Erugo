@@ -128,6 +128,11 @@ class AuthProvidersController extends Controller
   {
     $input = $request->only(['name', 'class', 'enabled', 'allow_registration', 'uuid', 'provider_config']);
 
+    // Stored in lower case, so compared in lower case too.
+    if (isset($input['uuid']) && is_string($input['uuid'])) {
+      $input['uuid'] = strtolower($input['uuid']);
+    }
+
     $validator = Validator::make($input, [
       'name' => ['required', 'string', 'max:255'],
       'class' => ['required', 'string', Rule::in($this->providerTypes())],
@@ -135,6 +140,7 @@ class AuthProvidersController extends Controller
       'allow_registration' => ['sometimes', 'boolean'],
       'uuid' => ['sometimes', 'nullable', 'uuid', 'unique:auth_providers,uuid'],
       'provider_config' => ['sometimes', 'array'],
+      'provider_config.*' => ['nullable', 'string'],
     ]);
 
     $errors = $validator->errors()->toArray();
@@ -202,12 +208,14 @@ class AuthProvidersController extends Controller
       'enabled' => ['sometimes', 'boolean'],
       'allow_registration' => ['sometimes', 'boolean'],
       'provider_config' => ['sometimes', 'array'],
+      'provider_config.*' => ['nullable', 'string'],
     ]);
 
     $errors = $validator->errors()->toArray();
 
     $config = $authProvider->provider_config;
-    if (!$validator->errors()->has('provider_config') && array_key_exists('provider_config', $input)) {
+    if (!$validator->errors()->has('provider_config') && !$validator->errors()->has('provider_config.*')
+      && !$this->hasConfigErrors($errors) && array_key_exists('provider_config', $input)) {
       $withSecrets = $this->keepStoredSecrets([
         'id' => $authProvider->id,
         'provider_config' => $this->knownConfig($class, $input['provider_config']),
@@ -292,6 +300,17 @@ class AuthProvidersController extends Controller
     }
 
     return $errors;
+  }
+
+  private function hasConfigErrors(array $errors): bool
+  {
+    foreach (array_keys($errors) as $field) {
+      if (str_starts_with($field, 'provider_config.')) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   private function validationError(array $errors)
