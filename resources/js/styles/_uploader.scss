@@ -406,26 +406,7 @@
       margin: 0;
     }
 
-    input[type='number'] {
-      text-align: right;
-      
-      &::-webkit-inner-spin-button,
-      &::-webkit-outer-spin-button {
-        opacity: 0;
-        -moz-appearance: textfield;
-        appearance: textfield;
-        pointer-events: none;
-      }
-    }
-
-    .maxValueOverlay {
-      position: absolute;
-      left: 20px;
-      padding: 5px;
-      border-radius: 5px;
-      font-size: 0.8rem;
-      opacity: 0.5;
-    }
+    // The number, the "Max" note and the unit are laid out by ExpiryPicker.vue
   }
 }
 

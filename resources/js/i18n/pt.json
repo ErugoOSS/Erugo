@@ -713,7 +713,8 @@
       "live_preview": "Pré-visualização",
       "preview_upload_page": "Página de envio",
       "preview_note": "A pré-visualização atualiza enquanto faz alterações. Clique em Guardar para as aplicar.",
-      "preview_theme": "Tema selecionado"
+      "preview_theme": "Tema selecionado",
+      "confirm_delete_background": "Tem a certeza de que pretende eliminar este fundo? Esta ação não pode ser anulada."
     },
     "button": {
       "saving": "A guardar…",
@@ -804,10 +805,6 @@
       "deleteAll": "Eliminar tudo permanentemente",
       "confirmPrompt": "Escreva DELETE (maiúsculas) para remover permanentemente todas as partilhas pendentes e os seus ficheiros. Esta ação não pode ser desfeita.",
       "confirmMismatch": "Confirmação não corresponde — deve escrever DELETE em maiúsculas exatamente."
-    },
-    "expiredShares": {
-      "title": "{count, plural, one {1 partilha expirada} other {# partilhas expiradas}}",
-      "notice": "Estas partilhas expiraram e os seus ficheiros ainda estão armazenados no disco. Para os remover, selecione 'Solicitar eliminação' no menu de ações da partilha."
     },
     "provider": {
       "edit": "Editar",
@@ -1295,7 +1292,14 @@
       "reverse_share": "Partilhada consigo",
       "and_more": "e mais {count}",
       "no_matches": "Nenhuma partilha corresponde à pesquisa.",
-      "count": "{count, plural, one {# partilha} other {# partilhas}}"
+      "count": "{count, plural, one {# partilha} other {# partilhas}}",
+      "files_added": "Ficheiros adicionados",
+      "file_replaced": "Ficheiro substituído",
+      "clone_description": "Cria uma nova partilha com o seu próprio link, com os mesmos ficheiros, a mesma palavra-passe e a mesma data de expiração.",
+      "clone_name": "Nome da cópia",
+      "clone_done": "Partilha duplicada",
+      "clone_failed": "Não foi possível duplicar a partilha",
+      "cloning": "A duplicar…"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1351,6 +1355,24 @@
       "copied": "Token copiado",
       "copy_failed": "Não foi possível copiar. Selecione o token e copie-o manualmente.",
       "saved_it": "Já o guardei"
+    },
+    "extendShare": {
+      "title": "Prolongar partilha",
+      "current_expiry": "Expiração atual",
+      "new_expiry": "Nova expiração",
+      "mode_label": "Como alterar a expiração",
+      "mode_in": "Expira em",
+      "mode_date": "Escolher uma data",
+      "mode_never": "Sem expiração",
+      "from_today": "Contado a partir de hoje.",
+      "date_label": "Nova data de expiração",
+      "date_limit": "Pode escolher uma data até {date}.",
+      "never_description": "A partilha nunca expira e não será limpa automaticamente.",
+      "pick_date": "Escolha uma data.",
+      "invalid_amount": "Introduza um número de pelo menos 1.",
+      "too_late": "A data mais tardia permitida é {date}.",
+      "too_far": "Isso é mais de dez anos no futuro.",
+      "earlier": "Isso é mais cedo do que a expiração atual."
     }
   },
   "setup": {
@@ -1459,7 +1481,14 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "restantes",
-    "upload_mode_swapped": "Modo de carregamento alterado para {value}"
+    "upload_mode_swapped": "Modo de carregamento alterado para {value}",
+    "choose_file": "Escolher ficheiro",
+    "add_to_share": "{value, plural, one {Adicionar # ficheiro à partilha} other {Adicionar # ficheiros à partilha}}",
+    "expiry_amount": "Quantos",
+    "expiry_unit_label": "Dias, semanas, meses ou anos",
+    "remove_recipient": "Remover destinatário",
+    "confirm_remove_recipient": "Tem a certeza de que pretende remover este destinatário?",
+    "remove": "Remover"
   },
   "uploading": {
     "files": "{value, plural, one {Transferindo # ficheiro} other {Transferindo # ficheiros} }"

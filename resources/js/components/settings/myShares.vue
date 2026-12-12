@@ -26,14 +26,17 @@ import {
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
 import HelpTip from '../helpTip.vue'
-import ExtendShareModal from '../ExtendShareModal.vue'
-import ManageShareFilesModal from '../ManageShareFilesModal.vue'
-import CloneShareModal from '../CloneShareModal.vue'
+import ExtendShareSheet from '../ExtendShareSheet.vue'
+import { store } from '../../store'
+import ShareFilesUploader from '../ShareFilesUploader.vue'
+import CloneShareSheet from '../CloneShareSheet.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import SettingsLoading from './SettingsLoading.vue'
 
 const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 
 const showHelpTip = inject('showHelpTip')
 const hideHelpTip = inject('hideHelpTip')
@@ -46,8 +49,8 @@ const { value: allowFileReplacement } = useSetting('allow_file_replacement', 'sy
 const shares = ref([])
 const showDeletedShares = ref(false)
 const extendModalShare = ref(null)
-const manageFilesShare = ref(null)
-const replaceFileShare = ref(null)
+// The share the uploader is putting files into, and whether it adds or replaces
+const filesTarget = ref(null)
 const cloneShareTarget = ref(null)
 const search = ref('')
 const statusFilter = ref('all')
@@ -132,7 +135,7 @@ const rowMenuItems = (share) => [
     label: t.value('settings.myShares.add_files'),
     icon: FilePlus2,
     divider: true,
-    action: () => (manageFilesShare.value = share)
+    action: () => (filesTarget.value = { share, mode: 'add' })
   },
   !share.deleted &&
     share.files.length === 1 &&
@@ -140,7 +143,7 @@ const rowMenuItems = (share) => [
       key: 'replace-file',
       label: t.value('settings.myShares.replace_file'),
       icon: RefreshCcw,
-      action: () => (replaceFileShare.value = share)
+      action: () => (filesTarget.value = { share, mode: 'replace' })
     },
   !share.deleted && {
     key: 'clone',
@@ -188,10 +191,6 @@ const rowMenuItems = (share) => [
 
 const pendingDeletionShares = computed(() =>
   shares.value.filter(s => s.status === 'pending_deletion')
-)
-
-const expiredShares = computed(() =>
-  shares.value.filter(s => s.expired && !s.deleted && s.status !== 'pending_deletion')
 )
 
 const handleExpireShareClick = async (share) => {
@@ -251,7 +250,12 @@ const enableRequestDeletionButton = (share) => {
 }
 
 const handleRequestDeletionClick = async (share) => {
-  const confirmed = confirm(t.value('settings.confirm.requestDeletion'))
+  const confirmed = await confirmDialog.show({
+    title: t.value('share.button.requestDeletion'),
+    message: t.value('settings.confirm.requestDeletion'),
+    okText: t.value('share.button.requestDeletion'),
+    cancelText: t.value('settings.close')
+  })
   if (!confirmed) return
   requestShareDeletion(share.id)
     .then(() => {
@@ -324,33 +328,19 @@ defineExpose({
 
 <template>
   <div class="my-shares">
-    <ExtendShareModal
-      v-if="extendModalShare"
+    <ExtendShareSheet
       :share="extendModalShare"
-      :is-admin="false"
+      :is-admin="store.isAdmin()"
       @close="extendModalShare = null"
       @extended="loadShares"
     />
-    <ManageShareFilesModal
-      v-if="manageFilesShare"
-      :share="manageFilesShare"
-      mode="add"
-      @close="manageFilesShare = null"
+    <ShareFilesUploader
+      :share="filesTarget?.share ?? null"
+      :mode="filesTarget?.mode ?? 'add'"
+      @close="filesTarget = null"
       @done="loadShares"
     />
-    <ManageShareFilesModal
-      v-if="replaceFileShare"
-      :share="replaceFileShare"
-      mode="replace"
-      @close="replaceFileShare = null"
-      @done="loadShares"
-    />
-    <CloneShareModal
-      v-if="cloneShareTarget"
-      :share="cloneShareTarget"
-      @close="cloneShareTarget = null"
-      @done="loadShares"
-    />
+    <CloneShareSheet :share="cloneShareTarget" @close="cloneShareTarget = null" @done="loadShares" />
     <HelpTip id="download-limit-help-tip" :header="$t('settings.help.downloadLimit.title')">
       <p>
         {{ $t('settings.help.downloadLimit.description') }}
@@ -361,15 +351,6 @@ defineExpose({
     </HelpTip>
 
     <SettingsLoading :ready="loadedShares" :loading="loadingShares" variant="table">
-    <!-- Expired shares notice (informational) -->
-    <div v-if="expiredShares.length > 0" class="sp-notice warning">
-      <CalendarX2 />
-      <div>
-        <strong>{{ $t('settings.expiredShares.title', { count: expiredShares.length }) }}</strong>
-        <p class="notice-text">{{ $t('settings.expiredShares.notice') }}</p>
-      </div>
-    </div>
-
     <section class="sp-card">
       <div class="sp-toolbar">
         <label class="sp-search">
@@ -605,12 +586,6 @@ defineExpose({
 </template>
 
 <style lang="scss" scoped>
-.notice-text {
-  margin: 2px 0 0;
-  font-size: 13px;
-  opacity: 0.85;
-}
-
 .share-cell {
   min-width: 240px;
   max-width: 340px;

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import {
   CircleSlash2,
   FilePlus,
@@ -22,7 +22,7 @@ import {
   Dices
 } from 'lucide-vue-next'
 import { generatePassword, niceFileSize, niceFileType, niceTime, simpleUUID } from '../utils'
-import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
+import { getHealth, getMyProfile, uploadFilesInChunks, uploadFilesToShare, logout } from '../api'
 import Recipient from './recipient.vue'
 import { uploadController } from '../store'
 import { domData } from '../domData'
@@ -30,6 +30,25 @@ import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
 import { store, emitter } from '../store'
 import DirectoryItem from './directory-item.vue'
+import ExpiryPicker from './ExpiryPicker.vue'
+import { expiryDateFrom, maxExpiryDays } from '../lib/expiry'
+
+const props = defineProps({
+  // A share that already exists, for the files to go into. Without one the
+  // uploader makes a new share, as on the upload page.
+  targetShare: { type: Object, default: null },
+  // With a targetShare: 'add' puts the files beside the share's own, and
+  // 'replace' swaps a single-file share's file for one new file.
+  targetMode: { type: String, default: 'add' }
+})
+
+// done: the files are in targetShare, with the share as the server now has it
+// uploading: true when an upload starts, false when it ends either way
+const emit = defineEmits(['done', 'uploading'])
+
+const addingToShare = computed(() => !!props.targetShare)
+const replacing = computed(() => addingToShare.value && props.targetMode === 'replace')
+
 const { t } = useTranslate()
 const toast = useToast()
 const fileInput = ref(null)
@@ -41,7 +60,8 @@ const maxShareSize = ref(0)
 const uploadProgress = ref(0)
 const uploadedBytes = ref(0)
 const totalBytes = ref(0)
-const shareName = ref('')
+// Replacing a file can rename the share, so the name starts as it is now
+const shareName = ref(props.targetShare?.name ?? '')
 const shareDescription = ref('')
 const isPaused = ref(false)
 const currentFileName = ref('')
@@ -100,7 +120,6 @@ const timeRemainingText = computed(() =>
 )
 const expiryValue = ref(domData().default_expiry_time)
 const expiryUnit = ref('days')
-const maxExpiryTime = ref(domData().max_expiry_time)
 const errors = ref({
   shareName: null
 })
@@ -190,9 +209,14 @@ onMounted(async () => {
   const health = await getHealth()
   maxShareSize.value = health.max_share_size
 
-  // Check for interrupted upload
-  checkForInterruptedUpload()
+  // Check for interrupted upload. Only the upload page saves one, so only it
+  // offers to pick it up again.
+  if (!addingToShare.value) {
+    checkForInterruptedUpload()
+  }
 })
+
+watch(currentlyUploading, (uploading) => emit('uploading', uploading))
 
 const showFilePicker = () => {
   fileInput.value.webkitdirectory = false
@@ -222,6 +246,8 @@ const handleDrop = (e) => {
       // For Chromium-based browsers
       const entry = item.webkitGetAsEntry?.()
       if (entry?.isDirectory) {
+        // A single-file share can't take a folder
+        if (replacing.value) continue
         console.log(`Got directory: ${entry.name}`)
         recurseDirectory(entry, entry.name)
         continue
@@ -230,6 +256,8 @@ const handleDrop = (e) => {
       const file = item.getAsFile()
       if (file) {
         pushFile(file, '')
+        // Replacing takes the first file dropped
+        if (replacing.value) break
       }
     }
   }
@@ -327,6 +355,17 @@ const pushFile = (file) => {
     return
   }
 
+  // Replacing takes one file, so a new one takes the place of the last. If
+  // the share was named after its old file, it follows the new one.
+  if (replacing.value) {
+    const oldFileName = uploadBasket.value[0]?.name ?? props.targetShare.files?.[0]?.name
+    if (shareName.value === '' || shareName.value === oldFileName) {
+      shareName.value = file.name
+    }
+    uploadBasket.value = [file]
+    return
+  }
+
   // Check if the file has path information
   const fileKey = file.fullPath || file.name
 
@@ -335,7 +374,7 @@ const pushFile = (file) => {
     uploadBasket.value.push(file)
 
     // If the share name is empty, set it to the top-level directory name or file name
-    if (shareName.value === '') {
+    if (shareName.value === '' && !addingToShare.value) {
       if (file.path) {
         // Use the top directory name
         const topDir = file.path.split('/')[0]
@@ -355,6 +394,15 @@ const totalSize = computed(() => {
   return uploadBasket.value.reduce((acc, file) => acc + file.size, 0)
 })
 
+// Added files count towards the max share size along with the share's own.
+// A replaced file doesn't, since it goes.
+const existingShareSize = computed(() => {
+  if (!addingToShare.value || replacing.value) return 0
+  const share = props.targetShare
+  return Number(share.size) || (share.files || []).reduce((acc, file) => acc + (Number(file.size) || 0), 0)
+})
+const shareSizeAfterUpload = computed(() => existingShareSize.value + totalSize.value)
+
 const uploadFiles = async () => {
   const uploadId = simpleUUID()
   currentlyUploading.value = true
@@ -371,14 +419,16 @@ const uploadFiles = async () => {
   }, 1000)
   uploadController.resumeUpload()
 
-  if (totalSize.value > maxShareSize.value) {
+  if (shareSizeAfterUpload.value > maxShareSize.value) {
     alert(`Total size of files is greater than the max share size of ${niceFileSize(maxShareSize.value)}`)
     currentlyUploading.value = false
     return
   }
 
   // Save upload state to localStorage so we can detect interrupted uploads
-  saveUploadState()
+  if (!addingToShare.value) {
+    saveUploadState()
+  }
 
   // Dismiss the interrupted upload panel if it's showing (user is resuming)
   showInterruptedUploadPanel.value = false
@@ -389,45 +439,42 @@ const uploadFiles = async () => {
   await doTusUpload(uploadId)
 }
 
-const calculateExpiryDate = () => {
-  const now = new Date()
-  const expiryDate = new Date(now)
-  const currentTimestamp = now.getTime()
-  const multiplier = multiplierFromUnit(expiryUnit.value)
-  const expiryTimestamp = currentTimestamp + expiryValue.value * multiplier
-  expiryDate.setTime(expiryTimestamp)
-  return expiryDate
-}
-
-const multiplierFromUnit = (unit) => {
-  const baseMultiplier = 1000 * 60 * 60 * 24 //1 day in milliseconds
-  switch (unit) {
-    case 'days':
-      return 1 * baseMultiplier
-    case 'weeks':
-      return 7 * baseMultiplier
-    case 'months':
-      return 30 * baseMultiplier
-    case 'years':
-      return 365 * baseMultiplier
-    default:
-      throw new Error('Invalid expiry unit')
+// Into a new share, or into targetShare. Either way the progress and the end
+// come back the same.
+const startUpload = (uploadId, onProgress, onComplete, onError) => {
+  if (addingToShare.value) {
+    const newName = replacing.value ? shareName.value.trim() || null : null
+    return uploadFilesToShare(
+      uploadBasket.value,
+      props.targetShare.id,
+      props.targetMode,
+      newName,
+      onProgress,
+      onComplete,
+      onError
+    )
   }
+  return uploadFilesInChunks(
+    uploadBasket.value,
+    uploadId,
+    shareName.value,
+    shareDescription.value,
+    recipients.value,
+    expiryDateFrom(expiryValue.value, expiryUnit.value),
+    sharePassword.value,
+    sharePasswordConfirm.value,
+    onProgress,
+    onComplete,
+    onError
+  )
 }
 
 const doTusUpload = async (uploadId) => {
   let pageTitleAtStart = document.title
 
   try {
-    await uploadFilesInChunks(
-      uploadBasket.value,
+    await startUpload(
       uploadId,
-      shareName.value,
-      shareDescription.value,
-      recipients.value,
-      calculateExpiryDate(),
-      sharePassword.value,
-      sharePasswordConfirm.value,
       (progress) => {
         uploadProgress.value = progress.percentage
         uploadedBytes.value = progress.uploadedBytes
@@ -484,14 +531,20 @@ const doTusUpload = async (uploadId) => {
         if (currentFilePath.value && !completedFiles.value.includes(currentFilePath.value)) {
           completedFiles.value.push(currentFilePath.value)
         }
-        // Clear the interrupted upload state on successful completion
-        clearUploadState()
-        if (store.isGuest()) {
-          thankGuestForUpload()
+        if (addingToShare.value) {
+          // The share already has its link, so there's no panel to show it
+          emit('done', result.data.share)
+          emitter.emit('shareUpdated', result.data.share)
         } else {
-          showSharePanel(createShareURL(result.data.share.long_id))
-          // The My Shares panel beside the uploader picks this up
-          emitter.emit('shareCreated', result.data.share)
+          // Clear the interrupted upload state on successful completion
+          clearUploadState()
+          if (store.isGuest()) {
+            thankGuestForUpload()
+          } else {
+            showSharePanel(createShareURL(result.data.share.long_id))
+            // The My Shares panel beside the uploader picks this up
+            emitter.emit('shareCreated', result.data.share)
+          }
         }
         uploadBasket.value = []
         shareName.value = ''
@@ -608,98 +661,6 @@ const showExpirySettings = ref(false)
 const toggleExpirySettings = () => {
   showExpirySettings.value = !showExpirySettings.value
 }
-
-const expiryValueWatchEnabled = ref(true)
-watch(expiryValue, () => {
-  if (expiryValueWatchEnabled.value) {
-    checkExpiryValue()
-  }
-})
-
-const timeUnitConversions = {
-  days: 1,
-  weeks: 7,
-  months: 30,
-  years: 365
-}
-
-// Single watch function with cleaner conversion logic
-watch(expiryUnit, (newUnit, oldUnit) => {
-  // Skip if units are the same
-  if (newUnit === oldUnit) return
-
-  // Get the conversion factor between old and new units
-  const oldUnitValue = timeUnitConversions[oldUnit]
-  const newUnitValue = timeUnitConversions[newUnit]
-  const conversionFactor = oldUnitValue / newUnitValue
-
-  // Apply conversion with a minimum value of 1
-  const newValue = Math.round(expiryValue.value * conversionFactor)
-  expiryValue.value = Math.max(1, newValue)
-
-  // Check if the new value exceeds maximum allowed time
-  checkExpiryValue(false)
-})
-
-const checkExpiryValue = (showError = true) => {
-  if (maxExpiryTime.value == null) {
-    return
-  }
-  const currentTimestamp = new Date().getTime()
-  const selectedUnitMultiplier = multiplierFromUnit(expiryUnit.value)
-  const expiryTimestamp = currentTimestamp + expiryValue.value * selectedUnitMultiplier
-
-  const maxExpiryTimeStamp = currentTimestamp + maxExpiryTime.value * 1000 * 60 * 60 * 24 //days in milliseconds (this setting is always in days)
-  if (expiryTimestamp > maxExpiryTimeStamp) {
-    if (showError) {
-      toast.error(t.value('uploader.expiry_too_long', { value: maxExpiryTimeInSelectedUnit.value }))
-    }
-    console.log('max expiry time in selected unit', maxExpiryTimeInSelectedUnit.value)
-    setNewExpiryValueWithoutLoop(maxExpiryTimeInSelectedUnit.value)
-  }
-}
-
-const maxExpiryTimeInSelectedUnit = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return null
-  }
-  const maxExpiryTimeInMilliseconds = maxExpiryTime.value * 1000 * 60 * 60 * 24
-  const maxExpiryTimeInSelectedUnit = maxExpiryTimeInMilliseconds / multiplierFromUnit(expiryUnit.value)
-  return maxExpiryTimeInSelectedUnit
-})
-
-const RoundedMaxExpiryTimeInSelectedUnit = computed(() => {
-  return Math.max(1, Math.floor(maxExpiryTimeInSelectedUnit.value))
-})
-
-const setNewExpiryValueWithoutLoop = (value) => {
-  expiryValueWatchEnabled.value = false
-  nextTick(() => {
-    expiryValue.value = Math.floor(value)
-    expiryValueWatchEnabled.value = true
-  })
-}
-
-const canExpireInWeeks = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 7
-})
-
-const canExpireInMonths = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 30
-})
-
-const canExpireInYears = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 365
-})
 
 const showPasswordForm = ref(false)
 const passwordFormClickOutside = (e) => {
@@ -870,14 +831,14 @@ const filesByDirectory = computed(() => {
     <div class="buttons">
       <button class="upload-files block text-large" @click="showFilePicker">
         <FilePlus />
-        {{ $t('Add Files') }}
+        {{ replacing ? $t('uploader.choose_file') : $t('Add Files') }}
       </button>
-      <button class="upload-folder block text-large secondary" @click="showFolderPicker">
+      <button class="upload-folder block text-large secondary" @click="showFolderPicker" v-if="!replacing">
         <FolderPlus />
         {{ $t('Add Folders') }}
       </button>
     </div>
-    <div class="max-size-label">{{ niceFileSize(totalSize) }} / {{ niceFileSize(maxShareSize) }}</div>
+    <div class="max-size-label">{{ niceFileSize(shareSizeAfterUpload) }} / {{ niceFileSize(maxShareSize) }}</div>
 
 
       <div class="progress-bar-container" :class="{ visible: currentlyUploading }">
@@ -913,26 +874,18 @@ const filesByDirectory = computed(() => {
       </div>
 
   </div>
-  <div class="expiry-settings-container">
+  <!-- A share that already exists keeps its own expiry, recipients, message and password -->
+  <div class="expiry-settings-container" v-if="!addingToShare">
     <span class="expiry-label" @click="toggleExpirySettings">
       <Clock9 />
       {{ $t('uploader.expiry_label', { value: expiryValue, unit: t('uploader.expiry_unit.' + expiryUnit) }) }}
     </span>
     <div class="expiry-settings" :class="{ visible: showExpirySettings }">
-      <input type="number" v-model="expiryValue" />
-      <span class="maxValueOverlay" v-if="maxExpiryTimeInSelectedUnit != null">
-        {{ t('uploader.expiry_max_value', { value: RoundedMaxExpiryTimeInSelectedUnit }) }}
-      </span>
-      <select v-model="expiryUnit">
-        <option value="days">{{ $t('uploader.expiry_unit.days') }}</option>
-        <option value="weeks" v-if="canExpireInWeeks">{{ $t('uploader.expiry_unit.weeks') }}</option>
-        <option value="months" v-if="canExpireInMonths">{{ $t('uploader.expiry_unit.months') }}</option>
-        <option value="years" v-if="canExpireInYears">{{ $t('uploader.expiry_unit.years') }}</option>
-      </select>
+      <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxExpiryDays()" />
     </div>
   </div>
-  <div class="upload-basket-details pt-2">
-    <div class="recipients" v-if="!store.isGuest()">
+  <div class="upload-basket-details pt-2" v-if="!addingToShare || replacing">
+    <div class="recipients" v-if="!store.isGuest() && !addingToShare">
       <div class="button-outside-label uploader-add-recipient">
         <button class="icon-only round" @click="addRecipient">
           <Plus />
@@ -977,7 +930,7 @@ const filesByDirectory = computed(() => {
       </div>
     </div>
 
-    <div class="input-container mt-0 mb-0">
+    <div class="input-container mt-0 mb-0" v-if="!addingToShare">
       <textarea
         v-model="shareDescription"
         :placeholder="$t('Message to share recipients (optional)')"
@@ -1042,13 +995,19 @@ const filesByDirectory = computed(() => {
               {{ $t('uploading.files', 'Uploading {value} files', { value: uploadBasket.length }) }}
             </template>
             <template v-if="uploadBasket.length > 0 && !currentlyUploading">
-              {{ $t('upload.files', 'Upload {value} files', { value: uploadBasket.length }) }}
+              <template v-if="replacing">{{ $t('settings.myShares.replace_file') }}</template>
+              <template v-else-if="addingToShare">
+                {{ $t('uploader.add_to_share', { value: uploadBasket.length }) }}
+              </template>
+              <template v-else>
+                {{ $t('upload.files', 'Upload {value} files', { value: uploadBasket.length }) }}
+              </template>
             </template>
             <template v-if="uploadBasket.length === 0">{{ $t('No files added yet') }}</template>
           </button>
         </div>
 
-        <div class="ps-0 col-auto">
+        <div class="ps-0 col-auto" v-if="!addingToShare">
           <button class="icon-only secondary" @click="showPasswordForm = !showPasswordForm">
             <Lock v-if="passwordProtected" />
             <LockOpen v-else />
@@ -1065,7 +1024,7 @@ const filesByDirectory = computed(() => {
     webkitdirectory
     directory
     ref="fileInput"
-    multiple
+    :multiple="!replacing"
   />
   <div class="sharePanel" :class="{ visible: sharePanelVisible }">
     <div class="sharePanel-content">

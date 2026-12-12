@@ -24,7 +24,6 @@ import {
   saveLogo,
   resetLogo,
   saveFavicon,
-  deleteFavicon,
   resetFavicon,
   getFaviconStatus,
   getBackgroundImages,
@@ -369,24 +368,6 @@ watch(newBackgroundImage, async () => {
 
 // No auto-upload for favicon - it's saved with other settings in saveSettings()
 
-const handleDeleteFavicon = async () => {
-  const reallyDelete = confirm(t.value('settings.branding.confirm_delete_favicon'))
-  if (!reallyDelete) {
-    return
-  }
-  deleteFavicon()
-    .then((data) => {
-      faviconTimestamp.value = Date.now()
-      loadFaviconStatus()
-      toast.success(t.value('settings.branding.favicon_deleted'))
-      // Update the favicon in the browser
-      updateBrowserFavicon()
-    })
-    .catch((error) => {
-      toast.error(t.value('settings.branding.favicon_delete_failed'))
-    })
-}
-
 const handleResetLogo = async () => {
   const reallyReset = await confirmDialog.show({
     title: t.value('settings.branding.confirm'),
@@ -458,8 +439,13 @@ watch(backgroundImages, () => {
   }
 })
 
-const handleDeleteBackgroundImage = (file) => {
-  const reallyDelete = confirm('Are you sure you want to delete this background image?')
+const handleDeleteBackgroundImage = async (file) => {
+  const reallyDelete = await confirmDialog.show({
+    title: t.value('settings.branding.confirm'),
+    message: t.value('settings.branding.confirm_delete_background'),
+    okText: t.value('settings.branding.delete'),
+    cancelText: t.value('settings.close')
+  })
   if (!reallyDelete) {
     return
   }

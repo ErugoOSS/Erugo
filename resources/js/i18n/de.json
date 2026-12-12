@@ -779,7 +779,8 @@
       "live_preview": "Live-Vorschau",
       "preview_upload_page": "Upload-Seite",
       "preview_note": "Die Vorschau zeigt deine Änderungen sofort. Klicke auf Speichern, um sie zu übernehmen.",
-      "preview_theme": "Ausgewähltes Thema"
+      "preview_theme": "Ausgewähltes Thema",
+      "confirm_delete_background": "Möchten Sie diesen Hintergrund wirklich löschen? Dies kann nicht rückgängig gemacht werden."
     },
     "button": {
       "saving": "Wird gespeichert…",
@@ -870,10 +871,6 @@
       "deleteAll": "Alle dauerhaft löschen",
       "confirmPrompt": "Geben Sie DELETE (Großbuchstaben) ein, um alle ausstehenden Shares und ihre Dateien dauerhaft zu entfernen. Dies kann nicht rückgängig gemacht werden.",
       "confirmMismatch": "Bestätigung stimmte nicht überein — Sie müssen DELETE in Großbuchstaben eingeben."
-    },
-    "expiredShares": {
-      "title": "{count, plural, one {1 abgelaufener Share} other {# abgelaufene Shares}}",
-      "notice": "Diese Shares sind abgelaufen und die Dateien sind noch auf dem Datenträger gespeichert. Um sie zu entfernen, wählen Sie im Aktionsmenü des Shares 'Löschung beantragen'."
     },
     "provider": {
       "edit": "Bearbeiten",
@@ -1402,7 +1399,14 @@
       "reverse_share": "Für Sie freigegeben",
       "and_more": "und {count} weitere",
       "no_matches": "Keine Freigaben entsprechen Ihrer Suche.",
-      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}"
+      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}",
+      "files_added": "Dateien hinzugefügt",
+      "file_replaced": "Datei ersetzt",
+      "clone_description": "Erstellt eine neue Freigabe mit eigenem Link, mit denselben Dateien, demselben Passwort und demselben Ablaufdatum.",
+      "clone_name": "Name der Kopie",
+      "clone_done": "Freigabe dupliziert",
+      "clone_failed": "Freigabe konnte nicht dupliziert werden",
+      "cloning": "Wird dupliziert…"
     },
     "liveshares": {
       "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
@@ -1509,6 +1513,24 @@
       "copied": "Token kopiert",
       "copy_failed": "Kopieren fehlgeschlagen. Markieren Sie das Token und kopieren Sie es von Hand.",
       "saved_it": "Ich habe es gespeichert"
+    },
+    "extendShare": {
+      "title": "Freigabe verlängern",
+      "current_expiry": "Aktueller Ablauf",
+      "new_expiry": "Neuer Ablauf",
+      "mode_label": "Wie der Ablauf geändert wird",
+      "mode_in": "Läuft ab in",
+      "mode_date": "Datum wählen",
+      "mode_never": "Kein Ablauf",
+      "from_today": "Ab heute gerechnet.",
+      "date_label": "Neues Ablaufdatum",
+      "date_limit": "Sie können ein Datum bis zum {date} wählen.",
+      "never_description": "Die Freigabe läuft nie ab und wird nicht automatisch bereinigt.",
+      "pick_date": "Wählen Sie ein Datum.",
+      "invalid_amount": "Geben Sie eine Zahl ab 1 ein.",
+      "too_late": "Spätestens möglich ist der {date}.",
+      "too_far": "Das liegt mehr als zehn Jahre in der Zukunft.",
+      "earlier": "Das ist früher als der aktuelle Ablauf."
     }
   },
   "setup": {
@@ -1617,7 +1639,14 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "verbleibende",
-    "upload_mode_swapped": "Upload-Modus auf {value} geändert"
+    "upload_mode_swapped": "Upload-Modus auf {value} geändert",
+    "choose_file": "Datei auswählen",
+    "add_to_share": "{value, plural, one {# Datei zur Freigabe hinzufügen} other {# Dateien zur Freigabe hinzufügen}}",
+    "expiry_amount": "Anzahl",
+    "expiry_unit_label": "Tage, Wochen, Monate oder Jahre",
+    "remove_recipient": "Empfänger entfernen",
+    "confirm_remove_recipient": "Möchten Sie diesen Empfänger wirklich entfernen?",
+    "remove": "Entfernen"
   },
   "uploading": {
     "files": "{value, plural, one {Hochladen der Datei #} other {Hochladen von # Dateien}}"

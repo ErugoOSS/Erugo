@@ -17,10 +17,6 @@
       "confirmPrompt": "Digite DELETE (maiúsculas) para remover permanentemente todos os compartilhamentos pendentes e seus arquivos. Isso não pode ser desfeito.",
       "confirmMismatch": "Confirmação não corresponde — você deve digitar DELETE em maiúsculas exatamente."
     },
-    "expiredShares": {
-      "title": "{count, plural, one {1 compartilhamento expirado} other {# compartilhamentos expirados}}",
-      "notice": "Esses compartilhamentos expiraram e seus arquivos ainda estão armazenados no disco. Para removê-los, selecione 'Solicitar exclusão' no menu de ações do compartilhamento."
-    },
     "confirm": {
       "requestDeletion": "Are you sure you want to request deletion of this share? The share link will stop working immediately."
     },

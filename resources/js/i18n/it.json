@@ -774,7 +774,8 @@
       "live_preview": "Anteprima dal vivo",
       "preview_upload_page": "Pagina di caricamento",
       "preview_note": "L'anteprima si aggiorna mentre apporti le modifiche. Premi Salva per applicarle.",
-      "preview_theme": "Tema selezionato"
+      "preview_theme": "Tema selezionato",
+      "confirm_delete_background": "Vuoi davvero eliminare questo sfondo? Questa azione non può essere annullata."
     },
     "button": {
       "saving": "Salvataggio…",
@@ -865,10 +866,6 @@
       "deleteAll": "Elimina tutto definitivamente",
       "confirmPrompt": "Digita DELETE (maiuscolo) per rimuovere definitivamente tutte le condivisioni in attesa e i relativi file. Questa azione non può essere annullata.",
       "confirmMismatch": "La conferma non corrisponde — devi digitare DELETE in maiuscolo esattamente."
-    },
-    "expiredShares": {
-      "title": "{count, plural, one {1 condivisione scaduta} other {# condivisioni scadute}}",
-      "notice": "Queste condivisioni sono scadute e i loro file sono ancora memorizzati sul disco. Per rimuoverli, seleziona 'Richiedi eliminazione' dal menu azioni della condivisione."
     },
     "provider": {
       "edit": "Modifica",
@@ -1397,7 +1394,14 @@
       "reverse_share": "Condivisa con te",
       "and_more": "e altri {count}",
       "no_matches": "Nessuna condivisione corrisponde alla ricerca.",
-      "count": "{count, plural, one {# condivisione} other {# condivisioni}}"
+      "count": "{count, plural, one {# condivisione} other {# condivisioni}}",
+      "files_added": "File aggiunti",
+      "file_replaced": "File sostituito",
+      "clone_description": "Crea una nuova condivisione con un proprio link, con gli stessi file, la stessa password e la stessa data di scadenza.",
+      "clone_name": "Nome della copia",
+      "clone_done": "Condivisione duplicata",
+      "clone_failed": "Impossibile duplicare la condivisione",
+      "cloning": "Duplicazione…"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshare}}"
@@ -1504,6 +1508,24 @@
       "copied": "Token copiato",
       "copy_failed": "Impossibile copiare. Seleziona il token e copialo a mano.",
       "saved_it": "L'ho salvato"
+    },
+    "extendShare": {
+      "title": "Estendi condivisione",
+      "current_expiry": "Scadenza attuale",
+      "new_expiry": "Nuova scadenza",
+      "mode_label": "Come cambiare la scadenza",
+      "mode_in": "Scade tra",
+      "mode_date": "Scegli una data",
+      "mode_never": "Nessuna scadenza",
+      "from_today": "Calcolato da oggi.",
+      "date_label": "Nuova data di scadenza",
+      "date_limit": "Puoi scegliere una data fino al {date}.",
+      "never_description": "La condivisione non scadrà mai e non verrà eliminata automaticamente.",
+      "pick_date": "Scegli una data.",
+      "invalid_amount": "Inserisci un numero di almeno 1.",
+      "too_late": "La data più lontana consentita è il {date}.",
+      "too_far": "È oltre dieci anni nel futuro.",
+      "earlier": "È prima della scadenza attuale."
     }
   },
   "setup": {
@@ -1612,7 +1634,14 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "rimanente",
-    "upload_mode_swapped": "Modalità di caricamento cambiata in {value}"
+    "upload_mode_swapped": "Modalità di caricamento cambiata in {value}",
+    "choose_file": "Scegli file",
+    "add_to_share": "{value, plural, one {Aggiungi # file alla condivisione} other {Aggiungi # file alla condivisione}}",
+    "expiry_amount": "Quanti",
+    "expiry_unit_label": "Giorni, settimane, mesi o anni",
+    "remove_recipient": "Rimuovi destinatario",
+    "confirm_remove_recipient": "Vuoi davvero rimuovere questo destinatario?",
+    "remove": "Rimuovi"
   },
   "uploading": {
     "files": "{value, plural, one {Caricamento del file} other {Caricamento di # file} }"

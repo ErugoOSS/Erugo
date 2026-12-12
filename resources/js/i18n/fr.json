@@ -774,7 +774,8 @@
       "live_preview": "Aperçu en direct",
       "preview_upload_page": "Page d'envoi",
       "preview_note": "L'aperçu se met à jour pendant vos modifications. Cliquez sur Enregistrer pour les appliquer.",
-      "preview_theme": "Thème sélectionné"
+      "preview_theme": "Thème sélectionné",
+      "confirm_delete_background": "Voulez-vous vraiment supprimer cet arrière-plan ? Cette action est irréversible."
     },
     "button": {
       "saving": "Enregistrement…",
@@ -865,10 +866,6 @@
       "deleteAll": "Tout supprimer définitivement",
       "confirmPrompt": "Saisissez DELETE (en majuscules) pour supprimer définitivement tous les partages en attente et leurs fichiers. Cette action est irréversible.",
       "confirmMismatch": "La confirmation ne correspond pas — vous devez saisir DELETE en majuscules exactement."
-    },
-    "expiredShares": {
-      "title": "{count, plural, one {1 partage expiré} other {# partages expirés}}",
-      "notice": "Ces partages ont expiré et leurs fichiers sont toujours stockés sur le disque. Pour les supprimer, sélectionnez 'Demander la suppression' dans le menu d'actions du partage."
     },
     "provider": {
       "edit": "Editer",
@@ -1397,7 +1394,14 @@
       "reverse_share": "Partagé avec vous",
       "and_more": "et {count} de plus",
       "no_matches": "Aucun partage ne correspond à votre recherche.",
-      "count": "{count, plural, one {# partage} other {# partages}}"
+      "count": "{count, plural, one {# partage} other {# partages}}",
+      "files_added": "Fichiers ajoutés",
+      "file_replaced": "Fichier remplacé",
+      "clone_description": "Crée un nouveau partage avec son propre lien, contenant les mêmes fichiers, le même mot de passe et la même date d'expiration.",
+      "clone_name": "Nom de la copie",
+      "clone_done": "Partage dupliqué",
+      "clone_failed": "Impossible de dupliquer le partage",
+      "cloning": "Duplication…"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1504,6 +1508,24 @@
       "copied": "Jeton copié",
       "copy_failed": "Copie impossible. Sélectionnez le jeton et copiez-le à la main.",
       "saved_it": "Je l'ai enregistré"
+    },
+    "extendShare": {
+      "title": "Prolonger le partage",
+      "current_expiry": "Expiration actuelle",
+      "new_expiry": "Nouvelle expiration",
+      "mode_label": "Comment modifier l'expiration",
+      "mode_in": "Expire dans",
+      "mode_date": "Choisir une date",
+      "mode_never": "Pas d'expiration",
+      "from_today": "Compté à partir d'aujourd'hui.",
+      "date_label": "Nouvelle date d'expiration",
+      "date_limit": "Vous pouvez choisir une date jusqu'au {date}.",
+      "never_description": "Le partage n'expirera jamais et ne sera pas supprimé automatiquement.",
+      "pick_date": "Choisissez une date.",
+      "invalid_amount": "Saisissez un nombre d'au moins 1.",
+      "too_late": "La date la plus tardive autorisée est le {date}.",
+      "too_far": "Cela dépasse dix ans.",
+      "earlier": "C'est plus tôt que l'expiration actuelle."
     }
   },
   "setup": {
@@ -1612,7 +1634,14 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "restante(s)",
-    "upload_mode_swapped": "Le mode de téléchargement est passé à {value}\n"
+    "upload_mode_swapped": "Le mode de téléchargement est passé à {value}\n",
+    "choose_file": "Choisir un fichier",
+    "add_to_share": "{value, plural, one {Ajouter # fichier au partage} other {Ajouter # fichiers au partage}}",
+    "expiry_amount": "Combien",
+    "expiry_unit_label": "Jours, semaines, mois ou années",
+    "remove_recipient": "Retirer le destinataire",
+    "confirm_remove_recipient": "Voulez-vous vraiment retirer ce destinataire ?",
+    "remove": "Retirer"
   },
   "uploading": {
     "files": "{value, plural, one {Téléchargement du fichier #.} other {Téléchargement des fichiers #.} }"

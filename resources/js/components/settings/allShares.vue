@@ -30,12 +30,14 @@ import {
 import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate, niceFileName, niceNumber } from '../../utils'
 import HelpTip from '../helpTip.vue'
-import ExtendShareModal from '../ExtendShareModal.vue'
+import ExtendShareSheet from '../ExtendShareSheet.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import SettingsLoading from './SettingsLoading.vue'
 
 const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 
 const showHelpTip = inject('showHelpTip')
 
@@ -248,15 +250,20 @@ const enableExtendShareButton = (share) => {
 }
 
 const handleRequestDeletionClick = async (share) => {
-  const confirmed = confirm(`Place share "${share.name}" into pending deletion? The link will stop working immediately.`)
+  const confirmed = await confirmDialog.show({
+    title: t.value('share.button.requestDeletion'),
+    message: t.value('settings.confirm.requestDeletion'),
+    okText: t.value('share.button.requestDeletion'),
+    cancelText: t.value('settings.close')
+  })
   if (!confirmed) return
   requestShareDeletion(share.id)
     .then(() => {
-      toast.success('Share marked for deletion')
+      toast.success(t.value('settings.success.requestDeletion'))
       loadShares()
     })
-    .catch((error) => {
-      toast.error('Failed to mark share for deletion')
+    .catch(() => {
+      toast.error(t.value('settings.error.requestDeletion'))
     })
 }
 
@@ -334,8 +341,7 @@ defineExpose({
 
 <template>
   <div class="all-shares">
-    <ExtendShareModal
-      v-if="extendModalShare"
+    <ExtendShareSheet
       :share="extendModalShare"
       :is-admin="true"
       @close="extendModalShare = null"

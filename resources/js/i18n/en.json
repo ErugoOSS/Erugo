@@ -800,7 +800,8 @@
       "live_preview": "Live preview",
       "preview_upload_page": "Upload page",
       "preview_note": "The preview updates as you make changes. Press Save to apply them.",
-      "preview_theme": "Selected theme"
+      "preview_theme": "Selected theme",
+      "confirm_delete_background": "Are you sure you want to delete this background? This can't be undone."
     },
     "button": {
       "saving": "Saving…",
@@ -935,10 +936,6 @@
       "deleteAll": "Delete all permanently",
       "confirmPrompt": "Type DELETE (uppercase) to permanently remove all pending shares and their files. This cannot be undone.",
       "confirmMismatch": "Confirmation did not match — you must type DELETE in uppercase exactly."
-    },
-    "expiredShares": {
-      "title": "{count, plural, one {1 expired share} other {# expired shares}}",
-      "notice": "These shares have expired and their files are still stored on disk. To remove them, select 'Request Deletion' from the share's action menu."
     },
     "provider": {
       "edit": "Edit",
@@ -1521,7 +1518,14 @@
       "reverse_share": "Shared with you",
       "and_more": "and {count} more",
       "no_matches": "No shares match your search.",
-      "count": "{count, plural, one {# share} other {# shares}}"
+      "count": "{count, plural, one {# share} other {# shares}}",
+      "files_added": "Files added",
+      "file_replaced": "File replaced",
+      "clone_description": "Makes a new share with its own link, holding the same files, password and expiry date.",
+      "clone_name": "Name for the copy",
+      "clone_done": "Share cloned",
+      "clone_failed": "Failed to clone the share",
+      "cloning": "Cloning…"
     },
     "sections_label": "Sections",
     "loading_content": "Loading…",
@@ -1625,6 +1629,24 @@
       "copied": "Token copied",
       "copy_failed": "Couldn't copy. Select the token and copy it by hand.",
       "saved_it": "I've saved it"
+    },
+    "extendShare": {
+      "title": "Extend share",
+      "current_expiry": "Current expiry",
+      "new_expiry": "New expiry",
+      "mode_label": "How to change the expiry",
+      "mode_in": "Expire in",
+      "mode_date": "Pick a date",
+      "mode_never": "No expiry",
+      "from_today": "Counted from today.",
+      "date_label": "New expiry date",
+      "date_limit": "You can pick a date up to {date}.",
+      "never_description": "The share will never expire and won't be cleaned up automatically.",
+      "pick_date": "Pick a date.",
+      "invalid_amount": "Enter a number of at least 1.",
+      "too_late": "The latest allowed is {date}.",
+      "too_far": "That's more than ten years away.",
+      "earlier": "That's earlier than it expires now."
     }
   },
   "setup": {
@@ -1753,7 +1775,14 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "remaining",
-    "upload_mode_swapped": "Upload mode changed to {value}"
+    "upload_mode_swapped": "Upload mode changed to {value}",
+    "choose_file": "Choose File",
+    "add_to_share": "{value, plural, one {Add # file to share} other {Add # files to share}}",
+    "expiry_amount": "How many",
+    "expiry_unit_label": "Days, weeks, months or years",
+    "remove_recipient": "Remove recipient",
+    "confirm_remove_recipient": "Are you sure you want to remove this recipient?",
+    "remove": "Remove"
   },
   "uploading": {
     "files": "{value, plural, one {Uploading # file} other {Uploading # files}}"
