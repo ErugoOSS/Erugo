@@ -3,33 +3,32 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useTolgee } from '@tolgee/vue'
 import { Languages as LanguageIcon } from 'lucide-vue-next'
 import { domData } from '../domData'
+import { languages } from '../lib/languages'
 
 import 'flag-icons/css/flag-icons.min.css'
 
 const tolgee = useTolgee(['language'])
 
 const dropdownVisible = ref(false)
+const trigger = ref(null)
 const showLanguageSelector = computed(() => {
   return domData().show_language_selector === true
 })
 
-// Define available languages as a data structure
-const languages = [
-  { code: 'en', name: 'English', flag: 'gb' },
-  { code: 'de', name: 'Deutsch', flag: 'de' },
-  { code: 'fr', name: 'Français', flag: 'fr' },
-  { code: 'it', name: 'Italiano', flag: 'it' },
-  { code: 'nl', name: 'Nederlands', flag: 'nl' },
-  { code: 'pt', name: 'Português', flag: 'pt' }
-]
-
-const handleClickOutside = (event) => {
+const closeOutside = (event) => {
   if (!event.target.closest('.language-selector')) {
     dropdownVisible.value = false
   }
 }
 
+const closeDropdown = () => {
+  if (!dropdownVisible.value) return
+  dropdownVisible.value = false
+  trigger.value?.focus({ preventScroll: true })
+}
+
 const setLanguage = (language) => {
+  closeDropdown()
   tolgee.value.changeLanguage(language)
   localStorage.setItem('language', language)
 }
@@ -43,34 +42,44 @@ const currentLanguage = computed(() => {
 })
 
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('click', closeOutside)
+  document.addEventListener('focusin', closeOutside)
 })
 
 onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('click', closeOutside)
+  document.removeEventListener('focusin', closeOutside)
 })
 </script>
 <template>
   <div
     class="language-selector"
     v-if="showLanguageSelector"
-    @click="toggleDropdown"
-    aria-haspopup="menu"
-    :aria-expanded="dropdownVisible"
-    aria-label="Select language"
+    @keydown.esc="closeDropdown"
   >
-    <LanguageIcon />
-    <div class="language-selector-dropdown" :class="{ visible: dropdownVisible }" role="menu">
-      <template v-for="language in languages" :key="language.code">
-        <div
-          class="language-selector-dropdown-item"
-          @click="setLanguage(language.code)"
-          :class="{ active: currentLanguage === language.code }"
-        >
-          <span :class="'fi fi-' + language.flag"></span>
-          <span>{{ language.name }}</span>
-        </div>
-      </template>
+    <button
+      ref="trigger"
+      type="button"
+      class="language-trigger"
+      :aria-expanded="dropdownVisible"
+      :aria-label="$t('settings.system.groups.language')"
+      @click="toggleDropdown"
+    >
+      <LanguageIcon aria-hidden="true" />
+    </button>
+    <div class="language-selector-dropdown" :class="{ visible: dropdownVisible }" :inert="!dropdownVisible">
+      <button
+        v-for="language in languages"
+        :key="language.code"
+        type="button"
+        class="language-selector-dropdown-item"
+        :lang="language.code"
+        :aria-pressed="currentLanguage === language.code"
+        @click="setLanguage(language.code)"
+      >
+        <span :class="'fi fi-' + language.flag" aria-hidden="true"></span>
+        <span>{{ language.name }}</span>
+      </button>
     </div>
   </div>
 </template>
@@ -104,39 +113,51 @@ onUnmounted(() => {
     transform: scale(1);
   }
 
-  &:hover {
+  &:hover,
+  &:focus-within,
+  &:has(.visible) {
     background: var(--primary-button-background-color-hover);
     color: var(--primary-button-text-color-hover);
     opacity: 1;
     transform: scale(1);
   }
 
+  .language-trigger {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    color: inherit;
+  }
+
   svg {
     width: 20px;
     height: 20px;
-    margin-top: -2px;
-    color: var(--primary-button-text-color);
+    margin: -2px 0 0;
   }
   .language-selector-dropdown {
     position: absolute;
     top: calc(100% + 5px);
     right: 0;
     background: var(--panel-item-background-color);
-    padding: 5px 10px;
+    padding: 6px;
+    width: max-content;
+    max-height: calc(100dvh - var(--button-height) - 36px);
+    overflow-y: auto;
+    box-shadow: 0 4px 16px #0002;
     display: flex;
     flex-direction: column;
     gap: 5px;
-    border-radius: 5px;
+    border-radius: 12px;
     z-index: 100;
     opacity: 0;
-    filter: blur(10px);
-    transition: all 0.3s ease-in-out;
-    transform: translateY(-10px);
+    transition: opacity 160ms ease, transform 160ms ease;
+    transform: translateY(-5px);
     pointer-events: none;
 
     &.visible {
       opacity: 1;
-      filter: blur(0px);
       transform: translateY(0px);
       pointer-events: auto;
     }
@@ -146,14 +167,17 @@ onUnmounted(() => {
       flex-direction: row;
       align-items: center;
       justify-content: flex-start;
-      gap: 5px;
+      gap: 10px;
+      width: 100%;
+      height: auto;
+      background: transparent;
       cursor: pointer;
       font-size: 14px;
-      padding: 5px 5px;
-      border-radius: 5px;
+      padding: 10px 12px;
+      border-radius: 7px;
       margin: 0;
       color: var(--panel-text-color);
-      &.active {
+      &[aria-pressed='true'] {
         background: var(--primary-button-background-color);
         color: var(--primary-button-text-color);
       }

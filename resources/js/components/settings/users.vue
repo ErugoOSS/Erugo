@@ -267,7 +267,7 @@ const handleResetTwoFactor = async (user) => {
     title: t.value('settings.users.reset_two_factor'),
     message: t.value(
       user.two_factor_required ? 'settings.users.confirm_reset_two_factor_required' : 'settings.users.confirm_reset_two_factor',
-      { name: user.name }
+      { name: user.name, email: user.email }
     ),
     okText: t.value('settings.users.reset_two_factor'),
     cancelText: t.value('settings.close')
@@ -290,7 +290,7 @@ const handleResetTwoFactor = async (user) => {
 const handleRevokeApiTokens = async (user) => {
   const confirmed = await confirmDialog.show({
     title: t.value('settings.users.revoke_api_tokens'),
-    message: t.value('settings.users.confirm_revoke_api_tokens', { name: user.name, count: user.api_tokens_count }),
+    message: t.value('settings.users.confirm_revoke_api_tokens', { name: user.name, email: user.email, count: user.api_tokens_count }),
     okText: t.value('settings.users.revoke_api_tokens'),
     cancelText: t.value('settings.close')
   })
@@ -310,7 +310,7 @@ const handleRevokeApiTokens = async (user) => {
 
 const handleForceResetPassword = (user) => {
   if (user.id === store.userId) {
-    toast.error(t.value('settings.users.cannot_force_reset_own_password'))
+    toast.error(t.value('settings.users.force_reset_password_failed'))
     return
   }
 
@@ -641,7 +641,7 @@ const confirmForceResetPassword = () => {
         {{ $t('settings.users.force_reset_password') }}
       </h2>
       <p v-if="resetPasswordUser">
-        {{ $t('settings.users.confirm_force_reset_password', { name: resetPasswordUser.name }) }}
+        {{ $t('settings.users.confirm_force_reset_password', { name: resetPasswordUser.name, email: resetPasswordUser.email }) }}
       </p>
       <div class="button-bar">
         <BusyButton :busy="resettingPassword" @click="runResetPassword(confirmForceResetPassword)">

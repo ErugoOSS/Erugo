@@ -155,7 +155,7 @@ const OpenExternalLink = (url) => {
             <dl class="about-facts">
               <div>
                 <dt>{{ $t('settings.about.version') }}</dt>
-                <dd class="mono">{{ version }}</dd>
+                <dd class="mono">{{ version === 'unknown' ? $t('common.unknown') : version }}</dd>
               </div>
               <div>
                 <dt>{{ $t('settings.about.license') }}</dt>

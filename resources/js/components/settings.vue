@@ -207,29 +207,8 @@ const navGroups = computed(() => {
     .filter((group) => group.items.length > 0)
 })
 
-const tabTitle = (tab) => {
-  const fallbackTitles = {
-    stats: 'System Stats',
-    branding: 'Branding',
-    system: 'System',
-    users: 'Users',
-    myProfile: 'My Account',
-    myShares: 'My Shares',
-    allShares: 'All Shares',
-    myLiveshares: 'My Liveshares',
-    allLiveshares: 'All Liveshares',
-    emailTemplates: 'Email Templates',
-    about: 'About'
-  }
-  if (!tab) return ''
-  if (!t.value) return fallbackTitles[tab] || 'Erugo'
-  return t.value(`settings.title.${tab}`) || fallbackTitles[tab]
-}
-
-const tabDescription = (tab) => {
-  if (!tab || !t.value) return ''
-  return t.value(`settings.description.${tab}`)
-}
+const tabTitle = (tab) => tab ? t.value(`settings.title.${tab}`) : ''
+const tabDescription = (tab) => tab ? t.value(`settings.description.${tab}`) : ''
 
 const pageTitle = computed(() => tabTitle(activeTab.value))
 const pageDescription = computed(() => tabDescription(activeTab.value))
@@ -336,7 +315,6 @@ watch(
       }
     } else if (wasOpen) {
       mobileNavOpen.value = false
-      setPageTitle(store.mode === 'download' ? 'Download Share' : 'Create Share')
     }
   }
 )
