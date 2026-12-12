@@ -7,6 +7,7 @@ import { sanitizeSvg } from '../../lib/sanitize'
 import { store } from '../../store'
 
 import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import SettingsLoading from './SettingsLoading.vue'
 import BusyButton from '../busyButton.vue'
 import { useBusy } from '../../composables/useBusy'
@@ -20,6 +21,7 @@ import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
 const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 
 const toast = useToast()
 const profile = ref(null)
@@ -205,9 +207,14 @@ const sectionTabs = computed(() => [
 ])
 const { activeSection, selectSection } = useSectionTabs('myProfile', sectionTabs)
 
-const handleLinkProvider = (provider) => {
-  const confirm = window.confirm(t.value('settings.users.link_provider_confirm'))
-  if (confirm) {
+const handleLinkProvider = async (provider) => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.account.create_link'),
+    message: t.value('settings.users.link_provider_confirm'),
+    okText: t.value('settings.account.create_link'),
+    cancelText: t.value('settings.close')
+  })
+  if (confirmed) {
     try {
       window.location.href = `/auth/provider/${provider.id}/link`
     } catch (error) {
@@ -217,8 +224,13 @@ const handleLinkProvider = (provider) => {
 }
 
 const handleUnlinkProvider = async (provider) => {
-  const confirm = window.confirm(t.value('settings.users.unlink_provider_confirm'))
-  if (confirm) {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.account.unlink'),
+    message: t.value('settings.users.unlink_provider_confirm'),
+    okText: t.value('settings.account.unlink'),
+    cancelText: t.value('settings.close')
+  })
+  if (confirmed) {
     try {
       await unlinkProvider(provider.id)
       toast.success(t.value('settings.users.provider_unlinked'))

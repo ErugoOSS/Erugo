@@ -779,7 +779,8 @@
       "live_preview": "Live-Vorschau",
       "preview_upload_page": "Upload-Seite",
       "preview_note": "Die Vorschau zeigt deine Änderungen sofort. Klicke auf Speichern, um sie zu übernehmen.",
-      "preview_theme": "Ausgewähltes Thema"
+      "preview_theme": "Ausgewähltes Thema",
+      "confirm_delete_background": "Möchten Sie diesen Hintergrund wirklich löschen? Dies kann nicht rückgängig gemacht werden."
     },
     "button": {
       "saving": "Wird gespeichert…",
@@ -1642,7 +1643,10 @@
     "choose_file": "Datei auswählen",
     "add_to_share": "{value, plural, one {# Datei zur Freigabe hinzufügen} other {# Dateien zur Freigabe hinzufügen}}",
     "expiry_amount": "Anzahl",
-    "expiry_unit_label": "Tage, Wochen, Monate oder Jahre"
+    "expiry_unit_label": "Tage, Wochen, Monate oder Jahre",
+    "remove_recipient": "Empfänger entfernen",
+    "confirm_remove_recipient": "Möchten Sie diesen Empfänger wirklich entfernen?",
+    "remove": "Entfernen"
   },
   "uploading": {
     "files": "{value, plural, one {Hochladen der Datei #} other {Hochladen von # Dateien}}"

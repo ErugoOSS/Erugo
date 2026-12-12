@@ -774,7 +774,8 @@
       "live_preview": "Anteprima dal vivo",
       "preview_upload_page": "Pagina di caricamento",
       "preview_note": "L'anteprima si aggiorna mentre apporti le modifiche. Premi Salva per applicarle.",
-      "preview_theme": "Tema selezionato"
+      "preview_theme": "Tema selezionato",
+      "confirm_delete_background": "Vuoi davvero eliminare questo sfondo? Questa azione non può essere annullata."
     },
     "button": {
       "saving": "Salvataggio…",
@@ -1637,7 +1638,10 @@
     "choose_file": "Scegli file",
     "add_to_share": "{value, plural, one {Aggiungi # file alla condivisione} other {Aggiungi # file alla condivisione}}",
     "expiry_amount": "Quanti",
-    "expiry_unit_label": "Giorni, settimane, mesi o anni"
+    "expiry_unit_label": "Giorni, settimane, mesi o anni",
+    "remove_recipient": "Rimuovi destinatario",
+    "confirm_remove_recipient": "Vuoi davvero rimuovere questo destinatario?",
+    "remove": "Rimuovi"
   },
   "uploading": {
     "files": "{value, plural, one {Caricamento del file} other {Caricamento di # file} }"

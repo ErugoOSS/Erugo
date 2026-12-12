@@ -774,7 +774,8 @@
       "live_preview": "Live voorbeeld",
       "preview_upload_page": "Uploadpagina",
       "preview_note": "Het voorbeeld werkt bij terwijl je wijzigingen maakt. Klik op Opslaan om ze toe te passen.",
-      "preview_theme": "Geselecteerd thema"
+      "preview_theme": "Geselecteerd thema",
+      "confirm_delete_background": "Weet je zeker dat je deze achtergrond wilt verwijderen? Dit kan niet ongedaan worden gemaakt."
     },
     "button": {
       "saving": "Opslaan…",
@@ -1637,7 +1638,10 @@
     "choose_file": "Bestand kiezen",
     "add_to_share": "{value, plural, one {# bestand aan gedeelde link toevoegen} other {# bestanden aan gedeelde link toevoegen}}",
     "expiry_amount": "Hoeveel",
-    "expiry_unit_label": "Dagen, weken, maanden of jaren"
+    "expiry_unit_label": "Dagen, weken, maanden of jaren",
+    "remove_recipient": "Ontvanger verwijderen",
+    "confirm_remove_recipient": "Weet je zeker dat je deze ontvanger wilt verwijderen?",
+    "remove": "Verwijderen"
   },
   "uploading": {
     "files": "{value, plural, one {# bestand uploaden} other {# bestanden uploaden}}"

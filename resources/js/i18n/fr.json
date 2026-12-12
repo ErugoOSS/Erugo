@@ -774,7 +774,8 @@
       "live_preview": "Aperçu en direct",
       "preview_upload_page": "Page d'envoi",
       "preview_note": "L'aperçu se met à jour pendant vos modifications. Cliquez sur Enregistrer pour les appliquer.",
-      "preview_theme": "Thème sélectionné"
+      "preview_theme": "Thème sélectionné",
+      "confirm_delete_background": "Voulez-vous vraiment supprimer cet arrière-plan ? Cette action est irréversible."
     },
     "button": {
       "saving": "Enregistrement…",
@@ -1637,7 +1638,10 @@
     "choose_file": "Choisir un fichier",
     "add_to_share": "{value, plural, one {Ajouter # fichier au partage} other {Ajouter # fichiers au partage}}",
     "expiry_amount": "Combien",
-    "expiry_unit_label": "Jours, semaines, mois ou années"
+    "expiry_unit_label": "Jours, semaines, mois ou années",
+    "remove_recipient": "Retirer le destinataire",
+    "confirm_remove_recipient": "Voulez-vous vraiment retirer ce destinataire ?",
+    "remove": "Retirer"
   },
   "uploading": {
     "files": "{value, plural, one {Téléchargement du fichier #.} other {Téléchargement des fichiers #.} }"

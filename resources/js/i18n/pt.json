@@ -713,7 +713,8 @@
       "live_preview": "Pré-visualização",
       "preview_upload_page": "Página de envio",
       "preview_note": "A pré-visualização atualiza enquanto faz alterações. Clique em Guardar para as aplicar.",
-      "preview_theme": "Tema selecionado"
+      "preview_theme": "Tema selecionado",
+      "confirm_delete_background": "Tem a certeza de que pretende eliminar este fundo? Esta ação não pode ser anulada."
     },
     "button": {
       "saving": "A guardar…",
@@ -1484,7 +1485,10 @@
     "choose_file": "Escolher ficheiro",
     "add_to_share": "{value, plural, one {Adicionar # ficheiro à partilha} other {Adicionar # ficheiros à partilha}}",
     "expiry_amount": "Quantos",
-    "expiry_unit_label": "Dias, semanas, meses ou anos"
+    "expiry_unit_label": "Dias, semanas, meses ou anos",
+    "remove_recipient": "Remover destinatário",
+    "confirm_remove_recipient": "Tem a certeza de que pretende remover este destinatário?",
+    "remove": "Remover"
   },
   "uploading": {
     "files": "{value, plural, one {Transferindo # ficheiro} other {Transferindo # ficheiros} }"

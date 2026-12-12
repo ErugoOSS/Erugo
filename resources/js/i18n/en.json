@@ -800,7 +800,8 @@
       "live_preview": "Live preview",
       "preview_upload_page": "Upload page",
       "preview_note": "The preview updates as you make changes. Press Save to apply them.",
-      "preview_theme": "Selected theme"
+      "preview_theme": "Selected theme",
+      "confirm_delete_background": "Are you sure you want to delete this background? This can't be undone."
     },
     "button": {
       "saving": "Saving…",
@@ -1778,7 +1779,10 @@
     "choose_file": "Choose File",
     "add_to_share": "{value, plural, one {Add # file to share} other {Add # files to share}}",
     "expiry_amount": "How many",
-    "expiry_unit_label": "Days, weeks, months or years"
+    "expiry_unit_label": "Days, weeks, months or years",
+    "remove_recipient": "Remove recipient",
+    "confirm_remove_recipient": "Are you sure you want to remove this recipient?",
+    "remove": "Remove"
   },
   "uploading": {
     "files": "{value, plural, one {Uploading # file} other {Uploading # files}}"

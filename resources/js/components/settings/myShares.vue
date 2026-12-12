@@ -32,9 +32,11 @@ import ShareFilesUploader from '../ShareFilesUploader.vue'
 import CloneShareSheet from '../CloneShareSheet.vue'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import SettingsLoading from './SettingsLoading.vue'
 
 const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 
 const showHelpTip = inject('showHelpTip')
 const hideHelpTip = inject('hideHelpTip')
@@ -248,7 +250,12 @@ const enableRequestDeletionButton = (share) => {
 }
 
 const handleRequestDeletionClick = async (share) => {
-  const confirmed = confirm(t.value('settings.confirm.requestDeletion'))
+  const confirmed = await confirmDialog.show({
+    title: t.value('share.button.requestDeletion'),
+    message: t.value('settings.confirm.requestDeletion'),
+    okText: t.value('share.button.requestDeletion'),
+    cancelText: t.value('settings.close')
+  })
   if (!confirmed) return
   requestShareDeletion(share.id)
     .then(() => {
