@@ -43,13 +43,16 @@ const maxDays = computed(() => (props.isAdmin ? null : maxExpiryDays()))
 const startingDays = (share) => {
   let days = parseInt(domData().default_expiry_time) || 7
   if (share.expires_at) {
-    const left = Math.ceil((new Date(share.expires_at) - Date.now()) / DAY)
+    const left = Math.ceil((new Date(share.expires_at) - now.value) / DAY)
     days = Math.max(days, left)
   }
   return maxDays.value === null ? days : Math.min(days, maxDays.value)
 }
 
 const open = ref(false)
+// The moment the sheet opened. Everything here counts from it, so the
+// limit and the new date agree to the millisecond.
+const now = ref(new Date())
 const mode = ref('in')
 const expiryValue = ref(7)
 const expiryUnit = ref('days')
@@ -61,6 +64,7 @@ watch(
   (share) => {
     open.value = !!share
     if (share) {
+      now.value = new Date()
       mode.value = 'in'
       expiryValue.value = startingDays(share)
       expiryUnit.value = 'days'
@@ -77,7 +81,7 @@ const modes = computed(() => [
 ])
 
 const currentExpiry = computed(() => (props.share?.expires_at ? new Date(props.share.expires_at) : null))
-const alreadyExpired = computed(() => !!currentExpiry.value && currentExpiry.value <= new Date())
+const alreadyExpired = computed(() => !!currentExpiry.value && currentExpiry.value <= now.value)
 
 // A date as the yyyy-mm-dd a date input takes, in the browser's own time zone
 const inputDate = (date) => {
@@ -86,16 +90,16 @@ const inputDate = (date) => {
 }
 
 const tenYearsOut = () => {
-  const date = new Date()
+  const date = new Date(now.value)
   date.setFullYear(date.getFullYear() + 10)
   return date
 }
 
 const latestAllowed = computed(() =>
-  maxDays.value === null ? tenYearsOut() : new Date(Date.now() + maxDays.value * DAY)
+  maxDays.value === null ? tenYearsOut() : new Date(now.value.getTime() + maxDays.value * DAY)
 )
 
-const minDate = computed(() => inputDate(new Date(Date.now() + DAY)))
+const minDate = computed(() => inputDate(new Date(now.value.getTime() + DAY)))
 const maxDate = computed(() => inputDate(latestAllowed.value))
 
 // Where the share would end up. undefined while the choice isn't finished.
@@ -106,7 +110,7 @@ const newExpiry = computed(() => {
   }
   const count = Number(expiryValue.value)
   if (!Number.isFinite(count) || count < 1) return undefined
-  return expiryDateFrom(count, expiryUnit.value)
+  return expiryDateFrom(count, expiryUnit.value, now.value)
 })
 
 // Setting a time from today can bring the expiry forward. That's allowed,
