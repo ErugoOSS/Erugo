@@ -505,8 +505,9 @@ const onKeydown = (event) => {
             <template v-else-if="activeTab === 'branding'">
               <BusyButton
                 :busy="savingTab === 'branding'"
+                :disabled="!brandingSettings?.canSave"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('branding', () => $refs['brandingSettings'].saveSettings())"
+                @click="runSave('branding', () => brandingSettings.saveSettings())"
               >
                 <template #icon><Save /></template>
                 {{ $t('settings.users.save_changes') }}
@@ -542,11 +543,12 @@ const onKeydown = (event) => {
             <template v-else-if="activeTab === 'emailTemplates'">
               <BusyButton
                 :busy="savingTab === 'emailTemplates'"
+                :disabled="!emailTemplates?.canSave"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('emailTemplates', () => $refs['emailTemplates'].saveEmailTemplates())"
+                @click="runSave('emailTemplates', () => emailTemplates.saveEmailTemplates())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.emailTemplates.save') }}
+                {{ $t('settings.users.save_changes') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'users'">
@@ -555,14 +557,15 @@ const onKeydown = (event) => {
                 {{ $t('settings.button.users.add') }}
               </button>
             </template>
-            <template v-else-if="activeTab === 'myProfile'">
+            <template v-else-if="activeTab === 'myProfile' && myProfilePanel?.activeSection === 'my_account'">
               <BusyButton
+                :disabled="!myProfilePanel.canSave"
                 :busy="savingTab === 'myProfile'"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('myProfile', () => $refs['myProfilePanel'].saveUser())"
+                @click="runSave('myProfile', () => myProfilePanel.saveUser())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.myProfile.save') }}
+                {{ $t('settings.users.save_changes') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'myShares'">
