@@ -401,6 +401,14 @@ const save = async () => {
     pointer-events: none;
   }
 
+  // The app gives fields "transition: all", which would also delay hiding
+  // them, so they'd hang about after their panel had gone. Keep it to the
+  // colour changes it's there for.
+  :deep(input),
+  :deep(select) {
+    transition-property: background-color, border-color, box-shadow, color, outline-color;
+  }
+
   input {
     margin: 0;
   }
