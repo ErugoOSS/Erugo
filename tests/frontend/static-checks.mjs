@@ -81,5 +81,26 @@ const backgroundSrc = readFileSync('resources/js/components/layout/background.vu
 if (/setInterval\([^)]*\*\s*1000/.test(backgroundSrc)) fail('background.vue passes the raw setting to setInterval')
 if (!/randomIndex\(data\.files\.length\)/.test(backgroundSrc)) fail('background.vue does not pick a random first background')
 
+// 9. Permanent removal needs the exact phrase, even when submitted from
+// the keyboard. A fresh dialog must never reuse a previous confirmation.
+const { useConfirmDialog } = await import('../../resources/js/composables/useConfirmDialog.js')
+const dialog = useConfirmDialog()
+const typed = dialog.show({ requiredText: 'DELETE' })
+for (const input of ['', 'delete', 'Delete', 'DELETE ', ' DELETE']) {
+  dialog.enteredText.value = input
+  dialog.confirm()
+  if (dialog.canConfirm.value || !dialog.isActive.value) fail(`accepted invalid confirmation ${JSON.stringify(input)}`)
+}
+dialog.enteredText.value = 'DELETE'
+dialog.confirm()
+if ((await typed) !== 'DELETE') fail('did not return the typed confirmation')
+const reopened = dialog.show({ requiredText: 'DELETE' })
+if (dialog.enteredText.value || dialog.canConfirm.value) fail('reused a previous typed confirmation')
+dialog.cancel()
+if ((await reopened) !== false) fail('cancel did not reject the confirmation')
+const ordinary = dialog.show()
+dialog.confirm()
+if ((await ordinary) !== true) fail('ordinary confirmation no longer returns true')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

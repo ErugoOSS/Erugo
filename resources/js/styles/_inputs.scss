@@ -44,6 +44,40 @@ select:disabled {
   }
 }
 
+.sheet-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  margin: 8px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+
+  label { min-width: 0; }
+  input:not([type='checkbox']), textarea {
+    display: block;
+    margin: 6px 0 0;
+    padding-inline: 14px;
+    font-size: 16px;
+    font-weight: 400;
+    border-radius: 9px;
+
+    &:focus {
+      border-color: var(--input-border-color-focus);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--link-color) 12%, transparent);
+    }
+    &[aria-invalid='true'] { border-color: var(--color-danger); }
+  }
+  textarea { resize: vertical; }
+
+  .field-error {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-danger);
+    font-weight: 400;
+  }
+}
+
 select {
   appearance: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"), var(--input-background-color);
