@@ -1498,7 +1498,7 @@ const handleDeleteAuthProvider = async (id) => {
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
-          <div class="col-12 pe-0 ps-0 ps-md-3" style="max-width: 1000px">
+          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
             <div class="setting-group h-auto mb-4" id="notifications">
               <div class="setting-group-body">
                 <h5 class="mb-3">{{ $t('notification_channels.admin.users_title') }}</h5>
@@ -1533,8 +1533,9 @@ const handleDeleteAuthProvider = async (id) => {
             <div id="instance_channels">
               <NotificationChannels scope="instance" />
             </div>
-            <!-- The list needs the full width, so the help goes under it on this tab -->
-            <div class="section-help h-auto d-none d-md-block mt-4">
+          </div>
+          <div class="d-none d-md-block col ps-0">
+            <div class="section-help">
               <h6>{{ $t('notification_channels.admin.tab') }}</h6>
               <p>{{ $t('notification_channels.description') }}</p>
               <p>{{ $t('notification_channels.webhook_help') }}</p>
