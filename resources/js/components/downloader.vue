@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch, watchEffect } from 'vue'
 import { niceFileSize, timeUntilExpiration, getApiUrl } from '../utils'
 import {
   HeartCrack,
@@ -24,6 +24,8 @@ import {
 } from 'lucide-vue-next'
 import { getFileIcon } from './liveshare/fileHelpers'
 import { getShare } from '../api'
+import { store } from '../store'
+import { setPageTitle } from '../pageTitle'
 import { domError } from '../domData'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
@@ -63,14 +65,15 @@ onMounted(() => {
   }, 100)
 })
 
-const showShare = (loaded) => {
-  share.value = loaded
-  document.title = loaded.locked ? t.value('share.passwordProtected') : loaded.name
-}
+watchEffect(() => {
+  if (store.settingsOpen) return
+  if (!share.value) return setPageTitle(t.value('download.title'))
+  document.title = share.value.locked ? t.value('share.passwordProtected') : share.value.name
+})
 
 const fetchShare = async () => {
   try {
-    showShare(await getShare(props.downloadShareCode))
+    share.value = await getShare(props.downloadShareCode)
   } catch (error) {
     console.log('error', error)
     if (error.message == 'Download limit reached') {
@@ -81,14 +84,6 @@ const fetchShare = async () => {
       shareNotFound.value = true
     }
   }
-}
-
-const splitFullName = (fullName) => {
-  if (!fullName) {
-    return 'creator'
-  }
-  const nameParts = fullName.split(' ')
-  return nameParts[0]
 }
 
 const password = ref('')
@@ -105,7 +100,7 @@ const unlockShare = async () => {
   unlocking.value = true
   error.value = null
   try {
-    showShare(await getShare(props.downloadShareCode, password.value))
+    share.value = await getShare(props.downloadShareCode, password.value)
   } catch (e) {
     if (e.message == 'Invalid password') {
       error.value = t.value('share.download.invalid_password')
@@ -410,7 +405,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </header>
 
       <div class="share-message" v-if="share.description">
-        <h6>{{ $t('message.from', { name: splitFullName(share.user.name) }) }}</h6>
+        <h6>{{ share.user.name ? $t('message.from', { name: share.user.name.split(' ')[0] }) : $t('invite.labels.message') }}</h6>
         <div class="message">{{ share.description }}</div>
       </div>
 

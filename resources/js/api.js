@@ -1,7 +1,6 @@
 import { getApiUrl, getTusdUrl } from './utils'
 import { store, uploadController } from './store'
 import { jwtDecode } from 'jwt-decode'
-import { useToast } from 'vue-toastification'
 import debounce from './debounce'
 import * as tus from 'tus-js-client'
 import { watch } from 'vue'
@@ -216,7 +215,6 @@ const uploadBundledFiles = async (files, finishRequest, onProgress, onComplete, 
 }
 
 const apiUrl = getApiUrl()
-const toast = useToast()
 const addAuthHeader = () => ({
   Authorization: `Bearer ${store.jwt}`
 })
@@ -2143,12 +2141,7 @@ const buildAuthSuccessData = (data) => {
   }
 }
 
-const passwordChangeRequired = () => {
-  toast.error('You must change your password to continue')
-  store.showPasswordResetForm()
-}
-
-const debouncedPasswordChangeRequired = debounce(passwordChangeRequired, 100)
+const debouncedPasswordChangeRequired = debounce(() => store.showPasswordResetForm(), 100)
 
 // Files at least this big are split into parts that upload at the same time.
 const PARALLEL_UPLOAD_MIN_FILE_SIZE = 256 * 1024 * 1024

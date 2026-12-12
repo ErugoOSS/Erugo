@@ -878,7 +878,7 @@ const filesByDirectory = computed(() => {
   <div class="expiry-settings-container" v-if="!addingToShare">
     <span class="expiry-label" @click="toggleExpirySettings">
       <Clock9 />
-      {{ $t('uploader.expiry_label', { value: expiryValue, unit: t('uploader.expiry_unit.' + expiryUnit) }) }}
+      {{ $t('uploader.expiry_label', { value: expiryValue, unit: t('uploader.expiry_unit.' + expiryUnit, { value: expiryValue }) }) }}
     </span>
     <div class="expiry-settings" :class="{ visible: showExpirySettings }">
       <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxExpiryDays()" />

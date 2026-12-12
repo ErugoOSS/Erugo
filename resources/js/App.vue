@@ -29,6 +29,7 @@ import { useTranslate } from '@tolgee/vue'
 import { domData, domError, domSuccess } from './domData'
 import { emitter, store } from './store'
 import { logout } from './api'
+import { setPageTitle } from './pageTitle'
 import {
   isSettingsRoute,
   readSettingsLocation,
@@ -140,6 +141,7 @@ onMounted(() => {
 
   //register events
   emitter.on('showPasswordResetForm', () => {
+    toast.error(t.value('auth.password_change_required'))
     openSettingsRoute('myProfile')
     nextTick(() => {
       nextTick(() => {
@@ -154,11 +156,10 @@ onMounted(() => {
   // Back and forward move between settings pages, and in and out of settings
   window.addEventListener('popstate', handlePopState)
 
-  // Open settings if the page was loaded at /settings/...
-  // Delay slightly to ensure user is logged in and settings panel is available
-  setTimeout(() => {
-    checkSettingsDeepLink()
-  }, 100)
+  // The panel mounts once both sign-in and the language catalogue are ready.
+  watch(settingsPanel, (panel) => {
+    if (panel) checkSettingsDeepLink()
+  }, { immediate: true })
 })
 
 onUnmounted(() => {
@@ -166,42 +167,43 @@ onUnmounted(() => {
 })
 
 const setMode = () => {
-  if (window.location.pathname === '/auth/app-passkey') {
+  if (['/auth/app-passkey', '/auth/app-passkey/sign-in'].includes(window.location.pathname)) {
     // Opened by the mobile app in a browser sheet, to use a passkey
     store.setMode('app_passkey')
-    setPageTitle('Two-factor authentication')
-  } else if (window.location.pathname === '/auth/app-passkey/sign-in') {
-    // The same, to sign in with just a passkey
-    store.setMode('app_passkey')
-    setPageTitle('Sign in with a passkey')
   } else if (isSettingsRoute()) {
     // Landed straight on /settings: the upload page sits underneath, so
     // closing settings (or logging in first) leaves you somewhere useful.
     store.setMode('upload')
-    setPageTitle('Create Share')
   } else if (window.location.pathname.startsWith('/liveshares/invite/')) {
     store.setMode('invite')
     const parts = window.location.pathname.split('/')
     store.setInviteToken(parts[parts.length - 1])
-    setPageTitle('Liveshare Invite')
   } else if (window.location.pathname.startsWith('/liveshares/')) {
     store.setMode('liveshare')
     store.setLiveshareCode(window.location.pathname.split('/').pop())
-    setPageTitle('Liveshare')
   } else if (window.location.pathname.includes('shares')) {
     store.setMode('download')
     downloadShareCode.value = window.location.pathname.split('/').pop()
-    setPageTitle('Download Share')
   } else {
     store.setMode('upload')
-    setPageTitle('Create Share')
   }
 }
 
-const setPageTitle = (title) => {
-  let currentTitle = document.title
-  document.title = `${currentTitle} - ${title}`
-}
+// Settings and individual downloads provide their own titles.
+watchEffect(() => {
+  if (store.settingsOpen) return
+  switch (store.mode) {
+    case 'upload': return setPageTitle(t.value('settings.button.myShares.create'))
+    case 'invite': return setPageTitle(t.value('Liveshare Invite'))
+    case 'liveshare': return setPageTitle('Liveshare')
+    case 'setup': return setPageTitle(t.value('setup.title'))
+    case 'thank_guest_for_upload': return setPageTitle(t.value('guest.upload_success'))
+    case 'app_passkey':
+      return setPageTitle(window.location.pathname.endsWith('/sign-in')
+        ? t.value('auth.passkey_login.button')
+        : t.value('auth.two_factor.title'))
+  }
+})
 
 const handleLogoutClick = () => {
   if (store.isGuest()) {
@@ -299,28 +301,16 @@ const handlePopState = () => {
   }
 }
 
-// Watch for login state changes to handle deep-links
-watch(
-  () => store.loggedIn,
-  (isLoggedIn) => {
-    if (isLoggedIn && !deepLinkHandled.value) {
-      // Small delay to ensure settings panel is mounted
-      setTimeout(() => {
-        checkSettingsDeepLink()
-      }, 100)
-    }
-  }
-)
 </script>
 
 <template>
   <TolgeeProvider>
     <Background />
-    <LanguageSelector />
-    <div class="logo-container" v-if="store.mode !== 'setup'">
+    <LanguageSelector :inert="store.settingsOpen" />
+    <div class="logo-container" v-if="store.mode !== 'setup'" :inert="store.settingsOpen">
       <a href="/"><img :src="logoUrl" alt="Erugo" id="logo" :style="{ width: `${logoWidth}px` }" /></a>
     </div>
-    <div class="stage" :class="{ 'stage--with-shares': showSideShares }">
+    <div class="stage" :inert="store.settingsOpen" :class="{ 'stage--with-shares': showSideShares }">
       <div class="main" :class="{ 'main--liveshare': store.mode === 'liveshare' }">
         <!-- auth: shows if user is not logged in and the mode is upload or liveshare (not invite -- invite has its own auth) -->
         <Auth
@@ -344,11 +334,11 @@ watch(
         <!-- restricted user landing: shows their liveshares instead of the uploader -->
         <div class="restricted-landing" v-if="store.mode === 'upload' && store.isLoggedIn() && store.isRestricted()">
           <div class="restricted-landing-inner">
-            <h2>My Liveshares</h2>
-            <p>You have access to the liveshares listed below. Open settings to manage your profile or view your liveshares.</p>
+            <h2>{{ $t('settings.title.myLiveshares') }}</h2>
+            <p>{{ $t('settings.liveshares.restricted_intro') }}</p>
             <button @click="openSettings">
               <SettingsIcon />
-              Open My Liveshares
+              {{ $t('settings.liveshares.open_mine') }}
             </button>
           </div>
         </div>
@@ -376,7 +366,7 @@ watch(
       <SideShares v-if="showSideShares" />
     </div>
 
-    <footer v-if="store.mode !== 'liveshare'">
+    <footer v-if="store.mode !== 'liveshare'" :inert="store.settingsOpen">
       <!-- version info: shows if show_powered_by is true -->
       <div class="powered-by" v-if="showPoweredBy">
         {{ $t('Powered by') }}
@@ -394,7 +384,7 @@ watch(
           <MailPlus />
         </button>
 
-        <button class="settings-button secondary icon-only" @click="openSettings" v-if="!store.isGuest()">
+        <button class="settings-button secondary icon-only" :title="t('settings.nav.settings')" @click="openSettings" v-if="!store.isGuest()">
           <SettingsIcon />
         </button>
 

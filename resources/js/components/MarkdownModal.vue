@@ -207,15 +207,15 @@ defineExpose({
           <FileWarning />
           {{ title }}
         </h2>
-        <button class="close-btn icon-only secondary" @click="close">
+        <button class="close-btn icon-only secondary" :aria-label="$t('settings.close')" @click="close">
           <CircleX />
         </button>
       </div>
       
       <div class="markdown-modal-content">
-        <div v-if="loading" class="loading">Loading...</div>
+        <div v-if="loading" class="loading">{{ $t('share.data_loading') }}</div>
         <div v-else-if="error" class="error">
-          <p>Unable to load documentation.</p>
+          <p>{{ $t('settings.help_unavailable') }}</p>
         </div>
         <div v-else class="markdown-body" v-html="content"></div>
       </div>
@@ -223,7 +223,7 @@ defineExpose({
       <div class="button-bar">
         <button class="secondary" @click="close">
           <CircleX />
-          Close
+          {{ $t('settings.close') }}
         </button>
       </div>
     </div>

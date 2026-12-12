@@ -1,6 +1,5 @@
-
-import {domData} from './domData.js'
-import { useTolgee } from '@tolgee/vue'
+import { computed } from 'vue'
+import { formatLocale } from './lib/languages.js'
 
 const simpleUUID = () => {
   //this isn't cryptographically secure, but it's good enough for our purposes
@@ -46,12 +45,26 @@ const generatePassword = (length = 12) => {
   return password
 }
 
+const sizeFormats = computed(() =>
+  ['byte', 'kilobyte', 'megabyte', 'gigabyte'].map((unit, index) =>
+    new Intl.NumberFormat(formatLocale.value, {
+      style: 'unit',
+      unit,
+      unitDisplay: index ? 'short' : 'long',
+      minimumFractionDigits: index ? 2 : 0,
+      maximumFractionDigits: index ? 2 : 0
+    })
+  )
+)
+
 const niceFileSize = size => {
-  //return in most readable format
-  if (size < 1024) return `${size} bytes`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(2)} KB`
-  if (size < 1024 * 1024 * 1024) return `${(size / 1024 / 1024).toFixed(2)} MB`
-  return `${(size / 1024 / 1024 / 1024).toFixed(2)} GB`
+  let value = Number(size) || 0
+  let index = 0
+  while (value >= 1024 && index < sizeFormats.value.length - 1) {
+    value /= 1024
+    index++
+  }
+  return sizeFormats.value[index].format(value)
 }
 
 const niceFileType = type => {
@@ -66,7 +79,7 @@ const niceFileType = type => {
 
 const niceExpirationDate = date => {
   //take date and return human readable
-  return new Date(date).toLocaleDateString()
+  return new Date(date).toLocaleDateString(formatLocale.value)
 }
 
 const timeUntilExpiration = date => {
@@ -108,7 +121,7 @@ const niceString = str => {
 }
 
 const niceDate = date => {
-  return new Date(date).toLocaleDateString()
+  return new Date(date).toLocaleDateString(formatLocale.value)
 }
 
 const niceNumber = number => {

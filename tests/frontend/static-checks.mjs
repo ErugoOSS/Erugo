@@ -1,6 +1,7 @@
 // Frontend regression checks that need no browser: node tests/frontend/static-checks.mjs
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { checkTranslationKeys } from './translations.mjs'
 
 let failed = 0
 const fail = (msg) => { console.log('FAIL  ' + msg); failed++ }
@@ -14,6 +15,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => {
 })
 for (const file of walk('resources/js').filter((f) => f.endsWith('.vue') || f.endsWith('.js'))) {
   const src = readFileSync(file, 'utf8')
+  checkTranslationKeys(file, src)
   if (/DOMPurify\./.test(src) && !/import\s+DOMPurify\s+from\s+['"]dompurify['"]/.test(src)) {
     fail(`${file} uses DOMPurify without importing it`)
   }
@@ -29,6 +31,8 @@ try {
   if (set.some(([, v]) => v === undefined)) fail('undefined theme values are applied')
 } catch (e) {
   fail('incomplete theme throws: ' + e.message)
+} finally {
+  delete globalThis.document
 }
 
 // 3. Saving settings must not turn empty values into the text "null".

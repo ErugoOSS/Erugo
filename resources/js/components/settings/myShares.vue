@@ -252,7 +252,7 @@ const enableRequestDeletionButton = (share) => {
 const handleRequestDeletionClick = async (share) => {
   const confirmed = await confirmDialog.show({
     title: t.value('share.button.requestDeletion'),
-    message: t.value('settings.confirm.requestDeletion'),
+    message: t.value('settings.confirm.requestDeletion', { name: share.name || share.long_id }),
     okText: t.value('share.button.requestDeletion'),
     cancelText: t.value('settings.close')
   })
@@ -279,7 +279,7 @@ const handleUndoDeletionClick = async (share) => {
 }
 
 const handlePurgeShareClick = async (share) => {
-  const input = prompt(t.value('settings.pendingDeletion.confirmPrompt'))
+  const input = prompt(t.value('settings.confirm.removeEntry', { name: share.name || share.long_id }) + '\n' + t.value('settings.confirm.typeToConfirm', { word: 'DELETE' }))
   if (input === null) return
   if (input !== 'DELETE') {
     toast.error(t.value('settings.pendingDeletion.confirmMismatch'))
@@ -296,7 +296,7 @@ const handlePurgeShareClick = async (share) => {
 }
 
 const handlePruneExpiredShares = async () => {
-  const input = prompt(t.value('settings.pendingDeletion.confirmPrompt'))
+  const input = prompt(t.value('settings.pendingDeletion.confirmPrompt') + '\n' + t.value('settings.confirm.typeToConfirm', { word: 'DELETE' }))
   if (input === null) return // cancelled
   if (input !== 'DELETE') {
     toast.error(t.value('settings.pendingDeletion.confirmMismatch'))

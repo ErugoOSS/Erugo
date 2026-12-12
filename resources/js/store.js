@@ -1,10 +1,7 @@
-import { reactive, nextTick } from 'vue'
-import { useToast } from 'vue-toastification'
+import { reactive } from 'vue'
 import mitt from 'mitt'
-import debounce from './debounce'
 import { domData } from './domData'
 const emitter = mitt()
-const toast = useToast()
 const livesharesAvailable = domData().liveshares_available === true
 // The server found a valid sign-in cookie, so the first refresh will most
 // likely succeed. Until it answers, show a loading state, not the login form.
@@ -135,18 +132,7 @@ const store = reactive({
   showPasswordResetForm() {
     this.autoShowProfileEdit = true
     emitter.emit('showPasswordResetForm')
-  },
-
-  
+  }
 })
-
-const showResetPasswordToast = () => {
-  toast.error('You must change your password to continue')
-}
-
-const debouncedShowResetPasswordToast = debounce(showResetPasswordToast, 100)
-
-
-
 
 export { emitter, store, uploadController }

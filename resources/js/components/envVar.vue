@@ -22,7 +22,7 @@ const copyToClipboard = () => {
   <div class="env-variable-name" @click="copyToClipboard">
     <div class="label">env</div>
     <div class="value">{{ variable }}</div>
-    <div class="copied-message" :class="{ 'show': showCopiedMessage }">Copied to clipboard <CircleCheckBig /></div>
+    <div class="copied-message" :class="{ 'show': showCopiedMessage }">{{ $t('settings.system.callback_url_copied') }} <CircleCheckBig /></div>
   </div>
 </template>
 <style scoped lang="scss">

@@ -58,19 +58,18 @@ const logoPreview = computed(() => {
 
 onMounted(() => {
   emailInput.value.focus()
-  //set the title
-  document.title = 'Erugo First Run Setup'
+  document.title = t.value('setup.title')
 })
 
 // Step 1: Create the admin account
 const createAccount = async () => {
   errors.value = {}
   if (newUser.value.password !== newUser.value.password_confirmation) {
-    errors.value.password_confirmation = 'Password confirmation does not match'
+    errors.value.password_confirmation = [t.value('auth.passwords_do_not_match')]
   }
 
   if (Object.keys(errors.value).length > 0) {
-    toast.error('Please fix the errors before saving')
+    toast.error(t.value('setup.fix_errors'))
     return
   }
 
@@ -83,7 +82,7 @@ const createAccount = async () => {
     if (error.data && error.data.errors) {
       errors.value = error.data.errors
     }
-    toast.error('Failed to create user')
+    toast.error(t.value('settings.users.failed_to_create_user'))
   }
 }
 
@@ -122,7 +121,7 @@ const saveSettingsAndLogin = async () => {
     if (error.data && error.data.errors) {
       errors.value = error.data.errors
     }
-    toast.error('Failed to save settings')
+    toast.error(t.value('settings.failedToSaveSettings'))
   }
 }
 
@@ -136,7 +135,7 @@ const skipAndLogin = async () => {
     window.location.href = '/'
   } catch (error) {
     isLoggingIn.value = false
-    toast.error('Failed to login')
+    toast.error(t.value('auth.invalid_email_or_password'))
   }
 }
 </script>

@@ -6,6 +6,7 @@ import { getEmailTemplates, updateEmailTemplates, getSettingById, saveSettingsBy
 import { useToast } from 'vue-toastification'
 import { mapSettings } from '../../utils'
 
+import { emailTemplateKey } from '../../lib/languages'
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
@@ -34,7 +35,7 @@ onMounted(async () => {
     const templates = await getEmailTemplates()
     templates.forEach((template) => {
       const templateData = {
-        name: tidyTemplateName(template.name),
+        name: emailTemplateKey(template.name),
         id: template.id,
         content: template.content,
         variables: template.variables,
@@ -63,22 +64,6 @@ onMounted(async () => {
 
   templatesLoaded.value = true
 })
-
-const tidyTemplateName = (name) => {
-  // First, remove 'Mail' or 'mail' at the end (case-insensitive)
-  let result = name.replace(/[mM]ail$/, '')
-
-  // Replace underscores with spaces
-  result = result.replace(/_/g, ' ')
-
-  // Insert spaces before capital letters in camelCase
-  result = result.replace(/([a-z])([A-Z])/g, '$1 $2')
-
-  // Capitalize first letter of each word
-  result = result.replace(/\b\w/g, (char) => char.toUpperCase())
-
-  return result
-}
 
 // Check if a template is dirty (has unsaved changes)
 const isTemplateDirty = (template) => {

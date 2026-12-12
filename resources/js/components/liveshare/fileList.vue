@@ -17,12 +17,12 @@ const props = defineProps({
 const emit = defineEmits(['select', 'open', 'contextmenu', 'sort'])
 
 const columns = [
-  { key: 'name', label: 'Name' },
-  { key: 'size', label: 'Size' },
-  { key: 'type', label: 'Type' },
-  { key: 'tags', label: 'Tags', sortable: false },
-  { key: 'uploader', label: 'Added by' },
-  { key: 'created_at', label: 'Added' }
+  { key: 'name', label: 'settings.table.name' },
+  { key: 'size', label: 'liveshare.files.size' },
+  { key: 'type', label: 'liveshare.files.type' },
+  { key: 'tags', label: 'liveshare.tags.title', sortable: false },
+  { key: 'uploader', label: 'liveshare.files.uploader' },
+  { key: 'created_at', label: 'liveshare.files.created_at' }
 ]
 
 const failedThumbs = ref(new Set())
@@ -60,7 +60,7 @@ const handleContextMenu = (file, event) => {
         :class="[`cell-${col.key}`, { sortable: col.sortable !== false, active: sortKey === col.key }]"
         @click="col.sortable !== false && emit('sort', col.key)"
       >
-        <span>{{ col.label }}</span>
+        <span>{{ $t(col.label) }}</span>
         <ArrowUp v-if="sortKey === col.key && sortDir === 'asc'" class="sort-icon" />
         <ArrowDown v-else-if="sortKey === col.key && sortDir === 'desc'" class="sort-icon" />
       </div>
@@ -104,7 +104,7 @@ const handleContextMenu = (file, event) => {
         </div>
 
         <div class="cell cell-size">{{ niceFileSize(file.size) }}</div>
-        <div class="cell cell-type">{{ niceType(file) }}</div>
+        <div class="cell cell-type">{{ niceType(file) || $t('common.unknown') }}</div>
 
         <div class="cell cell-tags">
           <span
@@ -127,8 +127,8 @@ const handleContextMenu = (file, event) => {
 
   <div class="list-empty" v-else>
     <FileQuestion />
-    <p v-if="filtered">No files match your filters</p>
-    <p v-else>No files yet</p>
+    <p v-if="filtered">{{ $t('liveshare.files.no_matches') }}</p>
+    <p v-else>{{ $t('liveshare.files.empty') }}</p>
   </div>
 </template>
 

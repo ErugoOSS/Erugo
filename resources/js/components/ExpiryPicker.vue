@@ -75,7 +75,7 @@ const setUnit = (event) => {
     </span>
     <select :value="unit" :aria-label="$t('uploader.expiry_unit_label')" @change="setUnit">
       <option v-for="choice in units" :key="choice" :value="choice">
-        {{ $t('uploader.expiry_unit.' + choice) }}
+        {{ $t('uploader.expiry_unit.' + choice, { value: Number(value) }) }}
       </option>
     </select>
   </div>

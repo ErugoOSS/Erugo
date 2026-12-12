@@ -1,5 +1,6 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
+import { useTranslate } from '@tolgee/vue'
+import { ref, onMounted, onBeforeUnmount, computed, watchEffect } from 'vue'
 import {
   getLiveshare,
   updateLiveshare,
@@ -32,7 +33,7 @@ import {
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
-import { fileDisplayName, triggerFileDownload } from './fileHelpers'
+import { MEDIA_TYPES, fileDisplayName, triggerFileDownload } from './fileHelpers'
 
 import FileGrid from './fileGrid.vue'
 import FileList from './fileList.vue'
@@ -43,6 +44,7 @@ import LiveshareUploader from './liveshareUploader.vue'
 import MemberManager from './memberManager.vue'
 import TagManager from './tagManager.vue'
 
+const { t } = useTranslate()
 const props = defineProps({
   liveshareCode: { type: String, required: true }
 })
@@ -63,6 +65,7 @@ const saving = ref(false)
 const searchQuery = ref('')
 const activeTagFilters = ref([]) // tag IDs
 const activeTypeFilter = ref('') // media type name, e.g. 'image'
+const activeTypeLabel = computed(() => MEDIA_TYPES.find(type => type.name === activeTypeFilter.value)?.label)
 const filteredFiles = ref([])
 const tags = ref([])
 let searchDebounceTimer = null
@@ -88,7 +91,7 @@ const loadLiveshare = async () => {
     }
     pruneSelection()
   } catch (err) {
-    error.value = err.message || 'Failed to load liveshare'
+    error.value = err.message || t.value('liveshare.load_failed')
   }
   loading.value = false
 }
@@ -111,7 +114,7 @@ const loadFilteredFiles = async () => {
     filteredFiles.value = await getLiveshareFiles(props.liveshareCode, params)
     pruneSelection()
   } catch (err) {
-    toast.error(err.message || 'Failed to load files')
+    toast.error(err.message || t.value('liveshare.files.load_failed'))
   }
 }
 
@@ -125,12 +128,9 @@ const activeTagObjects = computed(() =>
     .filter(Boolean)
 )
 
-watch(
-  () => liveshare.value?.name,
-  (name) => {
-    if (name) setPageTitle(name)
-  }
-)
+watchEffect(() => {
+  if (!store.settingsOpen && liveshare.value?.name) setPageTitle(liveshare.value.name)
+})
 
 onMounted(async () => {
   document.addEventListener('click', handleSortMenuClickOutside, true)
@@ -187,11 +187,11 @@ const setViewMode = (mode) => {
 }
 
 const SORT_OPTIONS = [
-  { key: 'name', label: 'Name' },
-  { key: 'size', label: 'Size' },
-  { key: 'type', label: 'Type' },
-  { key: 'uploader', label: 'Added by' },
-  { key: 'created_at', label: 'Date added' }
+  { key: 'name', label: 'settings.table.name' },
+  { key: 'size', label: 'liveshare.files.size' },
+  { key: 'type', label: 'liveshare.files.type' },
+  { key: 'uploader', label: 'liveshare.files.uploader' },
+  { key: 'created_at', label: 'liveshare.files.created_at' }
 ]
 
 const sortKey = ref('created_at')
@@ -200,7 +200,7 @@ const sortMenuOpen = ref(false)
 const sortMenuRef = ref(null)
 
 const currentSortLabel = computed(
-  () => SORT_OPTIONS.find((o) => o.key === sortKey.value)?.label || 'Sort'
+  () => t.value(SORT_OPTIONS.find((o) => o.key === sortKey.value)?.label || 'liveshare.files.sort')
 )
 
 const setSort = (key) => {
@@ -399,9 +399,9 @@ const handleContextCopyName = async () => {
   if (!file) return
   try {
     await navigator.clipboard.writeText(fileDisplayName(file))
-    toast.success('Name copied')
+    toast.success(t.value('liveshare.files.name_copied'))
   } catch (err) {
-    toast.error('Could not copy to clipboard')
+    toast.error(t.value('liveshare.files.copy_failed'))
   }
 }
 
@@ -430,7 +430,7 @@ const cancelEditing = () => {
 
 const saveEdits = async () => {
   if (!editName.value.trim()) {
-    toast.error('Name is required')
+    toast.error(t.value('settings.liveshares.error.nameRequired'))
     return
   }
 
@@ -443,28 +443,28 @@ const saveEdits = async () => {
     liveshare.value.name = updated.name
     liveshare.value.description = updated.description
     editing.value = false
-    toast.success('Liveshare updated')
+    toast.success(t.value('liveshare.updated'))
   } catch (err) {
-    toast.error(err.message || 'Failed to update liveshare')
+    toast.error(err.message || t.value('liveshare.update_failed'))
   }
   saving.value = false
 }
 
 const handleFileRemove = async (file) => {
   const confirmed = await confirmDialog.show({
-    title: 'Remove File',
-    message: `Remove "${fileDisplayName(file)}" from this liveshare?`,
-    okText: 'Remove',
-    cancelText: 'Cancel'
+    title: t.value('liveshare.files.remove_title'),
+    message: t.value('liveshare.files.confirm_remove', { name: fileDisplayName(file) }),
+    okText: t.value('uploader.remove'),
+    cancelText: t.value('settings.cancel')
   })
   if (!confirmed) return
 
   try {
     await removeLiveshareFile(props.liveshareCode, file.id)
-    toast.success('File removed')
+    toast.success(t.value('liveshare.files.removed', { count: 1 }))
     await loadLiveshare()
   } catch (err) {
-    toast.error(err.message || 'Failed to remove file')
+    toast.error(err.message || t.value('liveshare.files.remove_failed'))
   }
 }
 
@@ -473,10 +473,10 @@ const handleBulkRemove = async () => {
   if (files.length === 0) return
 
   const confirmed = await confirmDialog.show({
-    title: 'Remove Files',
-    message: `Remove ${files.length} files from this liveshare?`,
-    okText: 'Remove',
-    cancelText: 'Cancel'
+    title: t.value('liveshare.files.remove_title_many'),
+    message: t.value('liveshare.files.confirm_remove_many', { count: files.length }),
+    okText: t.value('uploader.remove'),
+    cancelText: t.value('settings.cancel')
   })
   if (!confirmed) return
 
@@ -490,9 +490,9 @@ const handleBulkRemove = async () => {
   }
 
   if (failed > 0) {
-    toast.error(`Failed to remove ${failed} of ${files.length} files`)
+    toast.error(t.value('liveshare.files.remove_failed_many', { failed, total: files.length }))
   } else {
-    toast.success(`${files.length} files removed`)
+    toast.success(t.value('liveshare.files.removed', { count: files.length }))
   }
 
   clearSelection()
@@ -706,7 +706,7 @@ const handleBulkDownload = () => {
     } catch {
       // not ours to read, or not JSON
     }
-    toast.error(message || 'Failed to download files')
+    toast.error(message || t.value('liveshare.files.download_failed'))
   })
 
   form.submit()
@@ -724,19 +724,19 @@ const handleBulkDownload = () => {
     <!-- Loading -->
     <div class="workspace-loading" v-if="loading">
       <Loader2 class="spin" />
-      <span>Loading liveshare...</span>
+      <span>{{ $t('liveshare.loading') }}</span>
     </div>
 
     <!-- Error -->
     <div class="workspace-error" v-else-if="error">
       <p>{{ error }}</p>
-      <button class="secondary" @click="goHome">Go Home</button>
+      <button class="secondary" @click="goHome">{{ $t('liveshare.home') }}</button>
     </div>
 
     <!-- Not logged in -->
     <div class="workspace-error" v-else-if="!store.isLoggedIn()">
-      <p>You must be logged in to view this liveshare.</p>
-      <button class="secondary" @click="goHome">Go to Login</button>
+      <p>{{ $t('liveshare.sign_in') }}</p>
+      <button class="secondary" @click="goHome">{{ $t('auth.login') }}</button>
     </div>
 
     <!-- Workspace -->
@@ -744,7 +744,7 @@ const handleBulkDownload = () => {
       <!-- Header -->
       <div class="workspace-header">
         <div class="header-top" v-if="!editing">
-          <button class="secondary icon-only" @click="goHome" title="Back to home">
+          <button class="secondary icon-only" @click="goHome" :title="$t('liveshare.home')">
             <ArrowLeft />
           </button>
           <div class="liveshare-avatar">
@@ -761,7 +761,7 @@ const handleBulkDownload = () => {
             class="secondary icon-only edit-btn"
             @click="startEditing"
             v-if="canManage"
-            title="Edit"
+            :title="$t('settings.provider.edit')"
           >
             <Edit3 />
           </button>
@@ -770,7 +770,7 @@ const handleBulkDownload = () => {
             class="header-btn secondary icon-only"
             :class="{ active: selectMode }"
             @click="toggleSelectMode"
-            title="Select files"
+            :title="$t('liveshare.files.select_files')"
           >
             <ListChecks />
             <span class="header-badge" v-if="selectedFileIds.length > 0">{{ selectedFileIds.length }}</span>
@@ -779,7 +779,7 @@ const handleBulkDownload = () => {
             class="header-btn secondary icon-only"
             :class="{ active: inspectorOpen }"
             @click="inspectorOpen = !inspectorOpen"
-            title="Toggle details panel"
+            :title="$t('liveshare.files.toggle_details')"
           >
             <PanelRight />
           </button>
@@ -789,26 +789,26 @@ const handleBulkDownload = () => {
               type="text"
               v-model="searchQuery"
               @input="onSearchInput"
-              placeholder="Search files..."
+              :placeholder="$t('liveshare.files.search')"
               class="header-search-input"
             />
             <button
               v-if="searchQuery"
               class="header-search-clear"
               @click="clearSearch"
-              title="Clear search"
+              :title="$t('liveshare.files.clear_search')"
             >
               <X />
             </button>
           </div>
           <div class="avatar-stack">
-            <span class="avatar-overflow" v-if="overflowCount > 0">+{{ overflowCount }} more</span>
+            <span class="avatar-overflow" v-if="overflowCount > 0">{{ $t('settings.myShares.and_more', { count: overflowCount }) }}</span>
             <div
               class="avatar-circle"
               v-for="(person, index) in visibleAvatars"
               :key="person.id"
               :style="{ zIndex: index }"
-              :title="person.name + ' (' + person.role + ')'"
+              :title="person.name + ' (' + $t('liveshare.role.' + person.role) + ')'"
             >
               {{ getUserInitials(person.name) }}
             </div>
@@ -816,7 +816,7 @@ const handleBulkDownload = () => {
           <button
             class="members-btn secondary icon-only"
             @click="openMembersSheet"
-            title="Members"
+            :title="$t('liveshare.members.title')"
           >
             <Users />
           </button>
@@ -825,14 +825,14 @@ const handleBulkDownload = () => {
             class="members-btn secondary icon-only"
             style="margin-left: -10px;"
             @click="openTagManagerSheet"
-            title="Manage Tags"
+            :title="$t('liveshare.tags.manage')"
           >
             <Tags />
           </button>
         </div>
         <!-- Edit mode row -->
         <div class="header-top header-top--editing" v-else>
-          <button class="secondary icon-only" @click="goHome" title="Back to home">
+          <button class="secondary icon-only" @click="goHome" :title="$t('liveshare.home')">
             <ArrowLeft />
           </button>
           <div class="header-edit">
@@ -840,14 +840,14 @@ const handleBulkDownload = () => {
               <input
                 type="text"
                 v-model="editName"
-                placeholder="Liveshare name"
+                :placeholder="$t('liveshare.name')"
                 class="edit-name-input"
                 @keyup.enter="saveEdits"
               />
               <input
                 type="text"
                 v-model="editDescription"
-                placeholder="Description (optional)"
+                :placeholder="$t('settings.liveshares.create.descriptionLabel')"
                 class="edit-desc-input"
                 @keyup.enter="saveEdits"
               />
@@ -856,11 +856,11 @@ const handleBulkDownload = () => {
               <button @click="saveEdits" :disabled="saving || !editName.trim()">
                 <Loader2 v-if="saving" class="spin" />
                 <Save v-else />
-                Save
+                {{ $t('settings.users.save_changes') }}
               </button>
               <button class="secondary" @click="cancelEditing" :disabled="saving">
                 <X />
-                Cancel
+                {{ $t('settings.cancel') }}
               </button>
             </div>
           </div>
@@ -887,12 +887,12 @@ const handleBulkDownload = () => {
           <div class="files-toolbar">
             <div class="toolbar-left">
               <template v-if="selectedFileIds.length > 0">
-                <span class="toolbar-count">{{ selectedFileIds.length }} selected</span>
-                <button class="toolbar-link" @click="selectAll">Select all</button>
-                <button class="toolbar-link" @click="clearSelection">Clear</button>
+                <span class="toolbar-count">{{ $t('liveshare.files.selected', { count: selectedFileIds.length }) }}</span>
+                <button class="toolbar-link" @click="selectAll">{{ $t('share.browse.select_all') }}</button>
+                <button class="toolbar-link" @click="clearSelection">{{ $t('share.browse.clear_selection') }}</button>
               </template>
               <span class="toolbar-count" v-else>
-                {{ displayFiles.length }} {{ displayFiles.length === 1 ? 'file' : 'files' }}
+                {{ $t('settings.liveshares.fileCount', { count: displayFiles.length }) }}
               </span>
 
               <div class="filter-chips" v-if="hasActiveFilters">
@@ -901,7 +901,7 @@ const handleBulkDownload = () => {
                   <button @click="clearSearch"><X /></button>
                 </span>
                 <span class="chip" v-if="activeTypeFilter">
-                  <span>{{ activeTypeFilter }}</span>
+                  <span>{{ $t(activeTypeLabel) }}</span>
                   <button @click="toggleTypeFilter(activeTypeFilter)"><X /></button>
                 </span>
                 <span
@@ -913,7 +913,7 @@ const handleBulkDownload = () => {
                   <span>{{ tag.name }}</span>
                   <button @click="toggleTagFilter(tag.id)"><X /></button>
                 </span>
-                <button class="toolbar-link" @click="clearAllFilters">Clear all</button>
+                <button class="toolbar-link" @click="clearAllFilters">{{ $t('settings.myShares.clear_filters') }}</button>
               </div>
             </div>
 
@@ -922,7 +922,7 @@ const handleBulkDownload = () => {
                 <button
                   class="toolbar-btn"
                   @click="sortMenuOpen = !sortMenuOpen"
-                  title="Sort files"
+                  :title="$t('liveshare.files.sort')"
                 >
                   <ArrowUpDown />
                   <span>{{ currentSortLabel }}</span>
@@ -935,7 +935,7 @@ const handleBulkDownload = () => {
                     :class="{ active: sortKey === option.key }"
                     @click="setSort(option.key)"
                   >
-                    <span>{{ option.label }}</span>
+                    <span>{{ $t(option.label) }}</span>
                     <Check v-if="sortKey === option.key" />
                   </button>
                   <div class="sort-divider"></div>
@@ -944,7 +944,7 @@ const handleBulkDownload = () => {
                     :class="{ active: sortDir === 'asc' }"
                     @click="sortDir = 'asc'"
                   >
-                    <span>Ascending</span>
+                    <span>{{ $t('liveshare.files.asc') }}</span>
                     <Check v-if="sortDir === 'asc'" />
                   </button>
                   <button
@@ -952,7 +952,7 @@ const handleBulkDownload = () => {
                     :class="{ active: sortDir === 'desc' }"
                     @click="sortDir = 'desc'"
                   >
-                    <span>Descending</span>
+                    <span>{{ $t('liveshare.files.desc') }}</span>
                     <Check v-if="sortDir === 'desc'" />
                   </button>
                 </div>
@@ -963,7 +963,7 @@ const handleBulkDownload = () => {
                   class="view-btn"
                   :class="{ active: viewMode === 'grid' }"
                   @click="setViewMode('grid')"
-                  title="Grid view"
+                  :title="$t('liveshare.files.grid')"
                 >
                   <LayoutGrid />
                 </button>
@@ -971,7 +971,7 @@ const handleBulkDownload = () => {
                   class="view-btn"
                   :class="{ active: viewMode === 'list' }"
                   @click="setViewMode('list')"
-                  title="Details view"
+                  :title="$t('liveshare.files.list')"
                 >
                   <List />
                 </button>
@@ -1015,7 +1015,7 @@ const handleBulkDownload = () => {
               :class="{ 'fab-loading': downloading }"
               :disabled="downloading"
               @click="handleBulkDownload"
-              :title="selectedFileIds.length > 0 ? `Download ${selectedFileIds.length} selected` : 'Download filtered files'"
+              :title="selectedFileIds.length > 0 ? $t('download.selected', { value: selectedFileIds.length }) : $t('liveshare.files.download_filtered')"
             >
               <Loader2 v-if="downloading" class="spin" />
               <Download v-else />
@@ -1073,11 +1073,11 @@ const handleBulkDownload = () => {
       >
         <div class="members-sheet">
           <div class="members-sheet-header">
-            <h2><Tags /> Manage Tags</h2>
+            <h2><Tags /> {{ $t('liveshare.tags.manage') }}</h2>
             <div class="members-sheet-header-actions">
               <button class="secondary" @click="tagManagerRef?.openCreateForm()">
                 <Plus />
-                New Tag
+                {{ $t('liveshare.tags.new') }}
               </button>
               <button class="secondary icon-only" @click="closeTagManagerSheet">
                 <X />
@@ -1103,11 +1103,11 @@ const handleBulkDownload = () => {
       >
         <div class="members-sheet">
           <div class="members-sheet-header">
-            <h2><Users /> Members &amp; Invites</h2>
+            <h2><Users /> {{ $t('liveshare.members.manage') }}</h2>
             <div class="members-sheet-header-actions">
               <button v-if="canManage" class="secondary" @click="openCreateInvite">
                 <UserPlus />
-                Create Invite
+                {{ $t('liveshare.invites.new') }}
               </button>
               <button class="secondary icon-only" @click="closeMembersSheet">
                 <X />

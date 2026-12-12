@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { ref, computed, nextTick, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { store } from '../../store'
@@ -12,6 +13,7 @@ import {
 } from '../../api'
 import { KeyRound, UserPlus, Loader2, AlertCircle } from 'lucide-vue-next'
 
+const { t } = useTranslate()
 const props = defineProps({
   token: { type: String, required: true }
 })
@@ -115,7 +117,7 @@ const loadInviteInfo = async () => {
   try {
     inviteInfo.value = await getLiveshareInviteInfo(props.token)
   } catch (error) {
-    inviteError.value = error.message || 'This invite is not valid'
+    inviteError.value = error.message || t.value('liveshare.invites.invalid')
   }
 }
 
@@ -123,18 +125,18 @@ const tryAcceptInvite = async () => {
   accepting.value = true
   try {
     const data = await acceptLiveshareInvite(props.token)
-    toast.success('You have joined the liveshare')
+    toast.success(t.value('liveshare.invites.joined'))
     // Redirect to the liveshare workspace
     window.location.href = '/liveshares/' + data.liveshare_long_id
   } catch (error) {
-    toast.error(error.message || 'Failed to accept invite')
+    toast.error(error.message || t.value('liveshare.invites.join_failed'))
     accepting.value = false
   }
 }
 
 const handleLogin = async () => {
   if (!loginEmail.value || !loginPassword.value) {
-    toast.error('Please enter email and password')
+    toast.error(t.value('auth.please_enter_email_and_password'))
     return
   }
 
@@ -142,22 +144,22 @@ const handleLogin = async () => {
   try {
     const data = await login(loginEmail.value, loginPassword.value)
     store.authSuccess(data)
-    toast.success('Login successful')
+    toast.success(t.value('auth.login_successful'))
     // Now accept the invite
     await tryAcceptInvite()
   } catch (error) {
-    toast.error(error.message || 'Invalid email or password')
+    toast.error(error.message || t.value('auth.invalid_email_or_password'))
   }
   loggingIn.value = false
 }
 
 const handleRegister = async () => {
   if (!registerName.value || !registerEmail.value || !registerPassword.value || !registerPasswordConfirm.value) {
-    toast.error('Please fill in all fields')
+    toast.error(t.value('auth.please_fill_all_fields'))
     return
   }
   if (registerPassword.value !== registerPasswordConfirm.value) {
-    toast.error('Passwords do not match')
+    toast.error(t.value('auth.passwords_do_not_match'))
     return
   }
 
@@ -171,11 +173,11 @@ const handleRegister = async () => {
       registerPasswordConfirm.value
     )
     store.authSuccess(data)
-    toast.success('Account created -- welcome!')
+    toast.success(t.value('setup.account_created'))
     // Redirect to the liveshare workspace using the long_id from the response
     window.location.href = '/liveshares/' + data.liveshareLongId
   } catch (error) {
-    toast.error(error.message || 'Registration failed')
+    toast.error(error.message || t.value('auth.registration_failed'))
   }
   registering.value = false
 }
@@ -186,21 +188,21 @@ const handleRegister = async () => {
     <!-- Loading -->
     <div class="invite-loading" v-if="loading">
       <Loader2 class="spin" />
-      <p>Loading invite...</p>
+      <p>{{ $t('liveshare.invites.loading') }}</p>
     </div>
 
     <!-- Error -->
     <div class="invite-error" v-else-if="inviteError">
       <AlertCircle />
-      <h2>Invite Not Available</h2>
+      <h2>{{ $t('liveshare.invites.unavailable') }}</h2>
       <p>{{ inviteError }}</p>
-      <a href="/">Go to home page</a>
+      <a href="/">{{ $t('liveshare.home') }}</a>
     </div>
 
     <!-- Accepting (logged in, redirect pending) -->
     <div class="invite-loading" v-else-if="accepting">
       <Loader2 class="spin" />
-      <p>Joining liveshare...</p>
+      <p>{{ $t('liveshare.invites.joining') }}</p>
     </div>
 
     <!-- Invite info + login/register -->
@@ -216,11 +218,10 @@ const handleRegister = async () => {
           <span class="avatar-initials">{{ initials }}</span>
         </div>
         <div class="invite-banner-text">
-          <h2>You have been invited to join</h2>
+          <h2>{{ $t('liveshare.invites.invited') }}</h2>
           <h1>{{ inviteInfo.liveshare_name }}</h1>
           <p>
-            Invited by <strong>{{ inviteInfo.inviter_name }}</strong>
-            as <strong>{{ inviteInfo.role }}</strong>
+            {{ $t('liveshare.invites.invited_by', { name: inviteInfo.inviter_name }) }} · <strong>{{ $t('liveshare.role.' + inviteInfo.role) }}</strong>
           </p>
         </div>
       </div>
@@ -231,14 +232,14 @@ const handleRegister = async () => {
           @click="activeTab = 'login'"
         >
           <KeyRound />
-          I have an account
+          {{ $t('liveshare.invites.existing') }}
         </button>
         <button
           :class="activeTab === 'register' ? '' : 'secondary'"
           @click="activeTab = 'register'"
         >
           <UserPlus />
-          I'm new here
+          {{ $t('liveshare.invites.new_account') }}
         </button>
       </div>
 
@@ -252,50 +253,50 @@ const handleRegister = async () => {
         >
           <!-- Login Tab -->
           <div class="auth-form" v-if="activeTab === 'login'" key="login">
-            <p class="auth-form-hint">Log in with your existing account to join this liveshare.</p>
+            <p class="auth-form-hint">{{ $t('liveshare.invites.login_intro') }}</p>
             <div class="input-container">
-              <label>Email</label>
-              <input type="email" v-model="loginEmail" placeholder="Email" @keyup.enter="handleLogin" />
+              <label>{{ $t('auth.email') }}</label>
+              <input type="email" v-model="loginEmail" :placeholder="$t('auth.email')" @keyup.enter="handleLogin" />
             </div>
             <div class="input-container">
-              <label>Password</label>
-              <input type="password" v-model="loginPassword" placeholder="Password" @keyup.enter="handleLogin" />
+              <label>{{ $t('auth.password') }}</label>
+              <input type="password" v-model="loginPassword" :placeholder="$t('auth.password')" @keyup.enter="handleLogin" />
             </div>
             <button class="block" @click="handleLogin" :disabled="loggingIn">
               <Loader2 v-if="loggingIn" class="spin" />
               <KeyRound v-else />
-              {{ loggingIn ? 'Logging in...' : 'Log In & Join' }}
+              {{ $t(loggingIn ? 'liveshare.invites.logging_in' : 'liveshare.invites.login_join') }}
             </button>
           </div>
 
           <!-- Register Tab -->
           <div class="auth-form" v-else key="register">
-            <p class="auth-form-hint">Create an account to join this liveshare.</p>
+            <p class="auth-form-hint">{{ $t('liveshare.invites.register_intro') }}</p>
             <div class="input-container">
-              <label>Name</label>
-              <input type="text" v-model="registerName" placeholder="Your name" />
+              <label>{{ $t('settings.table.name') }}</label>
+              <input type="text" v-model="registerName" :placeholder="$t('auth.name')" />
             </div>
             <div class="input-container">
-              <label>Email</label>
-              <input type="email" v-model="registerEmail" placeholder="Email" />
+              <label>{{ $t('auth.email') }}</label>
+              <input type="email" v-model="registerEmail" :placeholder="$t('auth.email')" />
             </div>
             <div class="input-container">
-              <label>Password</label>
-              <input type="password" v-model="registerPassword" placeholder="Password" />
+              <label>{{ $t('auth.password') }}</label>
+              <input type="password" v-model="registerPassword" :placeholder="$t('auth.password')" />
             </div>
             <div class="input-container">
-              <label>Confirm Password</label>
+              <label>{{ $t('auth.confirm_password') }}</label>
               <input
                 type="password"
                 v-model="registerPasswordConfirm"
-                placeholder="Confirm password"
+                :placeholder="$t('auth.confirm_password')"
                 @keyup.enter="handleRegister"
               />
             </div>
             <button class="block" @click="handleRegister" :disabled="registering">
               <Loader2 v-if="registering" class="spin" />
               <UserPlus v-else />
-              {{ registering ? 'Creating account...' : 'Create Account & Join' }}
+              {{ $t(registering ? 'liveshare.invites.registering' : 'liveshare.invites.register_join') }}
             </button>
           </div>
         </Transition>

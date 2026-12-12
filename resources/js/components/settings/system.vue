@@ -32,6 +32,7 @@ import {
 } from '../../api'
 
 import { useToast } from 'vue-toastification'
+import { languages, formatLocale } from '../../lib/languages'
 import { mapSettings } from '../../utils'
 import { notifySettingsChanged } from '../../composables/useSetting'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
@@ -296,11 +297,11 @@ const checkLicenceNow = async () => {
 }
 
 const licenceDate = (value) => {
-  return value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'long' }) : ''
+  return value ? new Date(value).toLocaleDateString(formatLocale.value, { dateStyle: 'long' }) : ''
 }
 
 const licenceDateTime = (value) => {
-  return value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : ''
+  return value ? new Date(value).toLocaleString(formatLocale.value, { dateStyle: 'medium', timeStyle: 'short' }) : ''
 }
 
 const licenceKeyInput = ref('')
@@ -545,10 +546,14 @@ const handleDownloadBackup = async (filename) => {
   }
 }
 
-const handleDeleteBackup = async (filename) => {
+const handleDeleteBackup = async ({ filename, created_at_timestamp }) => {
+  const created = new Date(created_at_timestamp * 1000)
   const confirmed = await confirmDialog.show({
     title: t.value('settings.system.backups.delete'),
-    message: t.value('settings.system.backups.delete_confirmation'),
+    message: t.value('settings.system.backups.delete_confirmation', {
+      date: created.toLocaleDateString(formatLocale.value, { dateStyle: 'medium' }),
+      time: created.toLocaleTimeString(formatLocale.value)
+    }),
     okText: t.value('settings.system.backups.delete'),
     cancelText: t.value('settings.close')
   })
@@ -677,18 +682,9 @@ const toggleClearSecret = (key) => {
                 <div class="setting-group-body-item">
                   <label for="default_language">{{ $t('settings.system.default_language') }}</label>
                   <select id="default_language" v-model="settings.default_language">
-                    <!-- English-->
-                    <option value="en">{{ t('settings.system.languages.english') }}</option>
-                    <!-- German-->
-                    <option value="de">{{ t('settings.system.languages.german') }}</option>
-                    <!-- French-->
-                    <option value="fr">{{ t('settings.system.languages.french') }}</option>
-                    <!-- Italian-->
-                    <option value="it">{{ t('settings.system.languages.italian') }}</option>
-                    <!-- Dutch-->
-                    <option value="nl">{{ t('settings.system.languages.dutch') }}</option>
-                    <!-- Portuguese-->
-                    <option value="pt">{{ t('settings.system.languages.portuguese') }}</option>
+                    <option v-for="language in languages" :key="language.code" :value="language.code">
+                      {{ t('settings.system.languages.' + language.label) }}
+                    </option>
                   </select>
                 </div>
 
@@ -1311,7 +1307,7 @@ const toggleClearSecret = (key) => {
                               <Download v-else />
                             </button>
                             <button 
-                              @click="handleDeleteBackup(backup.filename)"
+                              @click="handleDeleteBackup(backup)"
                               :disabled="backupDeleting === backup.filename"
                               class="icon-only delete-button secondary"
                               :title="$t('settings.system.backups.delete')"
