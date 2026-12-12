@@ -201,33 +201,39 @@ const save = async () => {
       </button>
     </div>
 
-    <div class="input-container expiry-in" v-if="mode === 'in'">
-      <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxDays" />
-      <p class="field-hint">
-        {{ $t('settings.extendShare.from_today') }}
-        <template v-if="earlierThanNow">{{ $t('settings.extendShare.earlier') }}</template>
-      </p>
+    <!-- All three sit in the same spot, so the sheet keeps the height of the
+         tallest whichever is picked. Each has one line under it for its hint,
+         or for what's wrong. -->
+    <div class="mode-panels">
+      <div class="mode-panel expiry-in" :class="{ current: mode === 'in' }" :inert="mode !== 'in'">
+        <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxDays" />
+        <p class="problem" v-if="mode === 'in' && problem" role="alert">{{ problem }}</p>
+        <p class="field-hint" v-else>
+          {{ $t('settings.extendShare.from_today') }}
+          <template v-if="earlierThanNow">{{ $t('settings.extendShare.earlier') }}</template>
+        </p>
+      </div>
+
+      <div class="mode-panel" :class="{ current: mode === 'date' }" :inert="mode !== 'date'">
+        <input
+          type="date"
+          v-model="specificDate"
+          :aria-label="$t('settings.extendShare.date_label')"
+          :min="minDate"
+          :max="maxDate"
+          :class="{ error: problem && specificDate }"
+          @keyup.enter="save"
+        />
+        <p class="problem" v-if="mode === 'date' && problem && specificDate" role="alert">{{ problem }}</p>
+        <p class="field-hint" v-else-if="maxDays !== null">
+          {{ $t('settings.extendShare.date_limit', { date: niceDate(latestAllowed) }) }}
+        </p>
+      </div>
+
+      <div class="mode-panel" v-if="isAdmin" :class="{ current: mode === 'never' }" :inert="mode !== 'never'">
+        <p class="field-hint">{{ $t('settings.extendShare.never_description') }}</p>
+      </div>
     </div>
-
-    <div class="input-container" v-else-if="mode === 'date'">
-      <label for="extend_share_date">{{ $t('settings.extendShare.date_label') }}</label>
-      <input
-        id="extend_share_date"
-        type="date"
-        v-model="specificDate"
-        :min="minDate"
-        :max="maxDate"
-        :class="{ error: problem && specificDate }"
-        @keyup.enter="save"
-      />
-      <p class="field-hint" v-if="maxExpiryDays !== null">
-        {{ $t('settings.extendShare.date_limit', { date: niceDate(latestAllowed) }) }}
-      </p>
-    </div>
-
-    <p class="field-hint never-note" v-else>{{ $t('settings.extendShare.never_description') }}</p>
-
-    <p class="problem" v-if="problem && (mode !== 'date' || specificDate)" role="alert">{{ problem }}</p>
 
     <template #footer-end>
       <BusyButton :busy="saving" :busy-label="$t('settings.button.saving')" :disabled="!!problem" @click="save">
@@ -313,9 +319,25 @@ const save = async () => {
   }
 }
 
-.input-container {
+.mode-panels {
+  display: grid;
   width: 100%;
-  margin-bottom: 0;
+}
+
+.mode-panel {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  visibility: hidden;
+
+  &.current {
+    visibility: visible;
+  }
+
+  input {
+    margin: 0;
+  }
 }
 
 // The uploader runs these fields together; here they stand apart
