@@ -33,6 +33,8 @@ import AllShares from './settings/allShares.vue'
 import MyLiveshares from './settings/myLiveshares.vue'
 import AllLiveshares from './settings/allLiveshares.vue'
 import About from './settings/about.vue'
+import IosAppLinks from './settings/IosAppLinks.vue'
+import iosAppIcon from '../assets/ios-app/erugo-ios-icon.png'
 import { getMyProfile } from '../api'
 import RowMenu from './settings/RowMenu.vue'
 import BusyButton from './busyButton.vue'
@@ -460,6 +462,23 @@ const onKeydown = (event) => {
     <div class="sp-backdrop" @click="mobileNavOpen = false"></div>
 
     <main class="sp-main" ref="mainScroller" :inert="mobileNavOpen">
+      <aside
+        v-if="activeTab === 'myShares' || activeTab === 'myProfile'"
+        class="sp-app-banner"
+        :aria-label="$t('settings.about.ios_app.title')"
+      >
+        <div class="sp-main-inner">
+          <div class="sp-app-summary">
+            <img :src="iosAppIcon" alt="" width="44" height="44" />
+            <div>
+              <strong>{{ $t('settings.about.ios_app.app_name') }}</strong>
+              <span>{{ $t('settings.about.ios_app.tagline') }}</span>
+            </div>
+          </div>
+          <IosAppLinks />
+        </div>
+      </aside>
+
       <div class="sp-main-inner" :style="{ '--sp-actions-space': hasStickyTabs && actionsWidth ? `${actionsWidth + 20}px` : null }">
         <button
           ref="menuToggle"
