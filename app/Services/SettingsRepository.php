@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Settings\SettingAccess;
 
 class SettingsRepository
 {
@@ -35,7 +36,8 @@ class SettingsRepository
             $setting = Setting::where('key', $key)->where('group', $group)->first();
             
             if ($setting) {
-                $setting->previous_value = $setting->value;
+                // An old password has no use once it's replaced.
+                $setting->previous_value = SettingAccess::isSecret($key) ? null : $setting->value;
                 $setting->value = $this->convertToString($value);
                 $setting->save();
             }
