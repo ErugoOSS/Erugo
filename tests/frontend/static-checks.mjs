@@ -102,5 +102,17 @@ const ordinary = dialog.show()
 dialog.confirm()
 if ((await ordinary) !== true) fail('ordinary confirmation no longer returns true')
 
+// 13. A folder called "files" and two files with the same name can coexist.
+// Removing a standalone file must keep the other standalone file.
+const { filesByDirectory, withoutFile } = await import('../../resources/js/lib/uploadBasket.js')
+const loose = { name: 'map.png' }
+const another = { name: 'tickets.txt' }
+const nested = { name: 'map.png', path: 'files/trip', fullPath: 'files/trip/map.png' }
+const basket = [loose, another, nested]
+const tree = filesByDirectory(basket)
+if (tree.files.length !== 2 || tree.directories.files?.directories.trip?.files[0] !== nested) fail('upload directory grouping')
+const remaining = withoutFile(basket, tree.files[0])
+if (remaining.length !== 2 || remaining[0] !== another || remaining[1] !== nested) fail('removing a file also removed other uploads')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

@@ -9,6 +9,7 @@
 // maximum with a message. Changing the unit converts the number, so 14 days
 // becomes 2 weeks.
 import { computed, watch, nextTick } from 'vue'
+import { ChevronDown } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
 import { UNIT_DAYS } from '../lib/expiry'
@@ -63,6 +64,9 @@ const setUnit = (event) => {
 
 <template>
   <div class="expiry-picker">
+    <span class="max-value" v-if="maxForUnit !== null" aria-hidden="true">
+      {{ $t('uploader.expiry_max_value', { value: maxForUnit }) }}
+    </span>
     <input
       type="number"
       min="1"
@@ -70,14 +74,12 @@ const setUnit = (event) => {
       :aria-label="$t('uploader.expiry_amount')"
       @input="setValue"
     />
-    <span class="max-value" v-if="maxForUnit !== null" aria-hidden="true">
-      {{ $t('uploader.expiry_max_value', { value: maxForUnit }) }}
-    </span>
     <select :value="unit" :aria-label="$t('uploader.expiry_unit_label')" @change="setUnit">
       <option v-for="choice in units" :key="choice" :value="choice">
         {{ $t('uploader.expiry_unit.' + choice, { value: Number(value) }) }}
       </option>
     </select>
+    <ChevronDown aria-hidden="true" />
   </div>
 </template>
 
@@ -85,10 +87,50 @@ const setUnit = (event) => {
 .expiry-picker {
   position: relative;
   display: flex;
-  flex-direction: row;
   align-items: center;
-  gap: var(--expiry-picker-gap, 1px);
   width: 100%;
+  min-width: 0;
+  background: var(--input-background-color);
+  border: 1px solid var(--input-border-color);
+  border-radius: 9px;
+  color: var(--input-text-color);
+  overflow: hidden;
+
+  &:focus-within {
+    border-color: var(--input-border-color-focus);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--link-color) 12%, transparent);
+  }
+
+  input[type='number'], select {
+    min-width: 0;
+    margin: 0;
+    height: 42px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 16px;
+  }
+
+  select {
+    width: auto;
+    flex: none;
+    max-width: 45%;
+    border-inline-start: 1px solid var(--input-border-color);
+    padding: 0 34px 0 13px;
+    appearance: none;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--input-text-color) 5%, transparent);
+    &:focus-visible { background: color-mix(in srgb, var(--link-color) 12%, transparent); }
+  }
+
+  svg {
+    position: absolute;
+    right: 12px;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+  }
 
   input[type='number'] {
     text-align: right;
@@ -103,12 +145,11 @@ const setUnit = (event) => {
   }
 
   .max-value {
-    position: absolute;
-    left: 20px;
-    padding: 5px;
-    border-radius: 5px;
-    font-size: 0.8rem;
-    opacity: 0.5;
+    flex: none;
+    max-width: 42%;
+    padding-inline-start: 12px;
+    font-size: 13px;
+    color: color-mix(in srgb, currentColor 72%, transparent);
     pointer-events: none;
   }
 }
