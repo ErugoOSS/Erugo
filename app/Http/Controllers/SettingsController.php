@@ -153,6 +153,10 @@ class SettingsController extends Controller
                     'key' => $settingData['key'],
                     'error' => 'Failed to save setting',
                 ];
+                // Nothing is kept once one entry fails, so stop here. Postgres
+                // also refuses every later query until the rollback, which
+                // would list settings that had nothing wrong with them.
+                break;
             }
         }
 
