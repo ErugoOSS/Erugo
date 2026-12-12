@@ -1397,7 +1397,14 @@
       "reverse_share": "Partagé avec vous",
       "and_more": "et {count} de plus",
       "no_matches": "Aucun partage ne correspond à votre recherche.",
-      "count": "{count, plural, one {# partage} other {# partages}}"
+      "count": "{count, plural, one {# partage} other {# partages}}",
+      "files_added": "Fichiers ajoutés",
+      "file_replaced": "Fichier remplacé",
+      "clone_description": "Crée un nouveau partage avec son propre lien, contenant les mêmes fichiers, le même mot de passe et la même date d'expiration.",
+      "clone_name": "Nom de la copie",
+      "clone_done": "Partage dupliqué",
+      "clone_failed": "Impossible de dupliquer le partage",
+      "cloning": "Duplication…"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1612,7 +1619,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "restante(s)",
-    "upload_mode_swapped": "Le mode de téléchargement est passé à {value}\n"
+    "upload_mode_swapped": "Le mode de téléchargement est passé à {value}\n",
+    "choose_file": "Choisir un fichier",
+    "add_to_share": "{value, plural, one {Ajouter # fichier au partage} other {Ajouter # fichiers au partage}}"
   },
   "uploading": {
     "files": "{value, plural, one {Téléchargement du fichier #.} other {Téléchargement des fichiers #.} }"

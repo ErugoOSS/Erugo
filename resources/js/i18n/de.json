@@ -1402,7 +1402,14 @@
       "reverse_share": "Für Sie freigegeben",
       "and_more": "und {count} weitere",
       "no_matches": "Keine Freigaben entsprechen Ihrer Suche.",
-      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}"
+      "count": "{count, plural, one {# Freigabe} other {# Freigaben}}",
+      "files_added": "Dateien hinzugefügt",
+      "file_replaced": "Datei ersetzt",
+      "clone_description": "Erstellt eine neue Freigabe mit eigenem Link, mit denselben Dateien, demselben Passwort und demselben Ablaufdatum.",
+      "clone_name": "Name der Kopie",
+      "clone_done": "Freigabe dupliziert",
+      "clone_failed": "Freigabe konnte nicht dupliziert werden",
+      "cloning": "Wird dupliziert…"
     },
     "liveshares": {
       "count": "{count, plural, one {# Liveshare} other {# Liveshares}}"
@@ -1617,7 +1624,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "verbleibende",
-    "upload_mode_swapped": "Upload-Modus auf {value} geändert"
+    "upload_mode_swapped": "Upload-Modus auf {value} geändert",
+    "choose_file": "Datei auswählen",
+    "add_to_share": "{value, plural, one {# Datei zur Freigabe hinzufügen} other {# Dateien zur Freigabe hinzufügen}}"
   },
   "uploading": {
     "files": "{value, plural, one {Hochladen der Datei #} other {Hochladen von # Dateien}}"

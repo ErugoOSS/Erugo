@@ -1521,7 +1521,14 @@
       "reverse_share": "Shared with you",
       "and_more": "and {count} more",
       "no_matches": "No shares match your search.",
-      "count": "{count, plural, one {# share} other {# shares}}"
+      "count": "{count, plural, one {# share} other {# shares}}",
+      "files_added": "Files added",
+      "file_replaced": "File replaced",
+      "clone_description": "Makes a new share with its own link, holding the same files, password and expiry date.",
+      "clone_name": "Name for the copy",
+      "clone_done": "Share cloned",
+      "clone_failed": "Failed to clone the share",
+      "cloning": "Cloning…"
     },
     "sections_label": "Sections",
     "loading_content": "Loading…",
@@ -1753,7 +1760,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "remaining",
-    "upload_mode_swapped": "Upload mode changed to {value}"
+    "upload_mode_swapped": "Upload mode changed to {value}",
+    "choose_file": "Choose File",
+    "add_to_share": "{value, plural, one {Add # file to share} other {Add # files to share}}"
   },
   "uploading": {
     "files": "{value, plural, one {Uploading # file} other {Uploading # files}}"

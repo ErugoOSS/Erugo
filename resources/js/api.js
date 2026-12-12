@@ -109,20 +109,9 @@ const bundleFilesIntoZip = async (files, onProgress) => {
 /**
  * Upload files as a bundle (zipped together)
  * Used when there are many small files to avoid tusd hook overload
+ * @param {Function} finishRequest - Says where the finished upload goes, see uploadThenFinish
  */
-const uploadBundledFiles = async (
-  files,
-  uploadId,
-  shareName,
-  shareDescription,
-  recipients,
-  expiryDate,
-  password,
-  passwordConfirm,
-  onProgress,
-  onComplete,
-  onError
-) => {
+const uploadBundledFiles = async (files, finishRequest, onProgress, onComplete, onError) => {
   try {
     // Phase 1: Bundle the files
     onProgress({
@@ -200,26 +189,16 @@ const uploadBundledFiles = async (
       message: 'Creating share...'
     })
 
-    const apiUrl = getApiUrl()
-    const response = await fetchWithAuth(`${apiUrl}/api/uploads/create-share-from-uploads`, {
+    // filePaths aren't needed for bundles, the paths are in the manifest
+    const { url, body } = finishRequest([uploadResult.uploadId], {}, true)
+    const response = await fetchWithAuth(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
         Authorization: `Bearer ${store.jwt}`
       },
-      body: JSON.stringify({
-        upload_id: uploadId,
-        name: shareName,
-        description: shareDescription,
-        recipients: recipients,
-        uploadIds: [uploadResult.uploadId],
-        filePaths: {}, // Not needed for bundles, paths are in the manifest
-        expiry_date: expiryDate,
-        password: password,
-        password_confirm: passwordConfirm,
-        isBundle: true
-      })
+      body: JSON.stringify(body)
     })
 
     if (!response.ok) {
@@ -282,6 +261,10 @@ const fetchWithAuth = async (url, options = {}) => {
       if (response.status === 401) {
         try {
           const refreshData = await refresh()
+          // Keep the new token, or every later request starts with the
+          // expired one and has to be refreshed again. Uploads send
+          // store.jwt straight to tusd, so they need it current too.
+          store.authSuccess(refreshData)
 
           // Update auth header with new token
           options.headers = {
@@ -1190,30 +1173,6 @@ export const extendShare = async (id, payload = {}) => {
   if (!response.ok) {
     throw new Error(data.message)
   }
-  return data.data.share
-}
-
-export const addFilesToShare = async (shareId, uploadIds, filePaths) => {
-  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/add-files`, {
-    method: 'POST',
-    headers: { ...addJsonHeader() },
-    body: JSON.stringify({ uploadIds, filePaths })
-  })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message)
-  return data.data.share
-}
-
-export const replaceShareFile = async (shareId, uploadId, filePath, name = null) => {
-  const payload = { uploadIds: [uploadId], filePaths: { [uploadId]: filePath } }
-  if (name) payload.name = name
-  const response = await fetchWithAuth(`${apiUrl}/api/shares/${shareId}/replace-file`, {
-    method: 'POST',
-    headers: { ...addJsonHeader() },
-    body: JSON.stringify(payload)
-  })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message)
   return data.data.share
 }
 
@@ -2252,30 +2211,25 @@ export const uploadFileWithTus = (file, onProgress, onComplete, onError, extraMe
         filetype: file.type || 'application/octet-stream',
         ...extraMetadata
       },
-      headers: {
-        Authorization: `Bearer ${store.jwt}`
-      },
-      // Refresh token before each request if it's about to expire
-      // This prevents long uploads from failing due to token expiration
-      onBeforeRequest: function (req) {
-        const now = new Date()
-        const fiveMinutesFromNow = new Date(now.getTime() + 5 * 60 * 1000)
+      // The Authorization header is set in onBeforeRequest and nowhere else.
+      // A header set here too would get the new token added after the old
+      // one ("Bearer old, Bearer new"), since XHR adds to a header rather
+      // than replacing it, and tusd would turn the upload away.
+      //
+      // Before each request the token is refreshed if it's expired or about
+      // to be, so a long upload, and each retry, sends a current one.
+      onBeforeRequest: async function (req) {
+        const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000)
 
-        // Only attempt refresh if token is expiring soon
         if (store.jwtExpires && store.jwtExpires < fiveMinutesFromNow) {
-          // Return a Promise so tus waits for the refresh to complete
-          return refresh()
-            .then((refreshData) => {
-              store.authSuccess(refreshData)
-              // Update header with new token
-              req.setHeader('Authorization', `Bearer ${store.jwt}`)
-            })
-            .catch((e) => {
-              console.error('[uploadFileWithTus] Failed to refresh token:', e)
-              // Don't modify header on failure, use existing token
-            })
+          try {
+            store.authSuccess(await refresh())
+          } catch (e) {
+            // Send the token there is. If it has expired, tusd says so.
+            console.error('[uploadFileWithTus] Failed to refresh token:', e)
+          }
         }
-        // No refresh needed - don't touch headers, let static config apply
+        req.setHeader('Authorization', `Bearer ${store.jwt}`)
       },
       onError: (error) => {
         console.error('tus upload error:', error)
@@ -2422,25 +2376,65 @@ export const uploadFilesInChunks = async (
   onComplete,
   onError
 ) => {
+  const newShareRequest = (uploadIds, filePaths, isBundle) => ({
+    url: `${apiUrl}/api/uploads/create-share-from-uploads`,
+    body: {
+      upload_id: uploadId,
+      name: shareName,
+      description: shareDescription,
+      recipients: recipients,
+      uploadIds: uploadIds,
+      filePaths: filePaths,
+      expiry_date: expiryDate,
+      password: password,
+      password_confirm: passwordConfirm,
+      ...(isBundle ? { isBundle: true } : {})
+    }
+  })
+
+  return uploadThenFinish(files, newShareRequest, onProgress, onComplete, onError)
+}
+
+/**
+ * Uploads files into a share that already exists, the same way
+ * uploadFilesInChunks does for a new one.
+ * @param {Array} files - Array of files to upload
+ * @param {number} shareId - The share they go into
+ * @param {string} mode - 'add' puts them beside the share's files. 'replace'
+ *   swaps the share's one file for the one file given.
+ * @param {string|null} name - A new name for the share, when replacing. null keeps the old one.
+ * @param {Function} onProgress - Progress callback function
+ * @param {Function} onComplete - Complete callback function
+ * @param {Function} onError - Error callback function
+ */
+export const uploadFilesToShare = async (files, shareId, mode, name, onProgress, onComplete, onError) => {
+  const existingShareRequest = (uploadIds, filePaths) => ({
+    url: `${apiUrl}/api/shares/${shareId}/${mode === 'replace' ? 'replace-file' : 'add-files'}`,
+    body: {
+      uploadIds: uploadIds,
+      filePaths: filePaths,
+      ...(mode === 'replace' && name ? { name } : {})
+    }
+  })
+
+  return uploadThenFinish(files, existingShareRequest, onProgress, onComplete, onError)
+}
+
+/**
+ * Uploads files with tus, then posts the upload ids to the server so it can
+ * put the files in a share.
+ * @param {Function} finishRequest - Called with (uploadIds, filePaths, isBundle)
+ *   once every file is up. Returns { url, body } for the request that puts
+ *   them in a share.
+ */
+const uploadThenFinish = async (files, finishRequest, onProgress, onComplete, onError) => {
   const connections = await loadUploadSettings()
 
   // Check if we should bundle the files (many small files)
   const useBundle = shouldBundleFiles(files)
 
   if (useBundle) {
-    return uploadBundledFiles(
-      files,
-      uploadId,
-      shareName,
-      shareDescription,
-      recipients,
-      expiryDate,
-      password,
-      passwordConfirm,
-      onProgress,
-      onComplete,
-      onError
-    )
+    return uploadBundledFiles(files, finishRequest, onProgress, onComplete, onError)
   }
 
   // Standard upload flow for normal file counts/sizes.
@@ -2601,26 +2595,18 @@ export const uploadFilesInChunks = async (
   const maxRetries = 5
   const baseDelayMs = 500
   
+  const { url, body } = finishRequest(uploadIds, filePaths, false)
+
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
-      const response = await fetchWithAuth(`${apiUrl}/api/uploads/create-share-from-uploads`, {
+      const response = await fetchWithAuth(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${store.jwt}`
         },
-        body: JSON.stringify({
-          upload_id: uploadId,
-          name: shareName,
-          description: shareDescription,
-          recipients: recipients,
-          uploadIds: uploadIds,
-          filePaths: filePaths,
-          expiry_date: expiryDate,
-          password: password,
-          password_confirm: passwordConfirm
-        })
+        body: JSON.stringify(body)
       })
 
       if (response.ok) {

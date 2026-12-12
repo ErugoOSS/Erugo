@@ -90,10 +90,12 @@ const openAll = () => openSettings('myShares')
 onMounted(() => {
   loadShares()
   emitter.on('shareCreated', loadShares)
+  emitter.on('shareUpdated', loadShares)
 })
 
 onUnmounted(() => {
   emitter.off('shareCreated', loadShares)
+  emitter.off('shareUpdated', loadShares)
 })
 
 // Shares may have been expired, extended or deleted in settings

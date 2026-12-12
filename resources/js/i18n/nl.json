@@ -1397,7 +1397,14 @@
       "reverse_share": "Met jou gedeeld",
       "and_more": "en nog {count}",
       "no_matches": "Geen gedeelde links gevonden voor je zoekopdracht.",
-      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}"
+      "count": "{count, plural, one {# gedeelde link} other {# gedeelde links}}",
+      "files_added": "Bestanden toegevoegd",
+      "file_replaced": "Bestand vervangen",
+      "clone_description": "Maakt een nieuwe gedeelde link met dezelfde bestanden, hetzelfde wachtwoord en dezelfde vervaldatum.",
+      "clone_name": "Naam van de kopie",
+      "clone_done": "Gedeelde link gekloond",
+      "clone_failed": "Klonen van de gedeelde link mislukt",
+      "cloning": "Bezig met klonen…"
     },
     "liveshares": {
       "count": "{count, plural, one {# liveshare} other {# liveshares}}"
@@ -1612,7 +1619,9 @@
     "time_remaining_hours_suffix": "h",
     "time_remaining_minutes_suffix": "m",
     "time_remaining_text": "overgebleven",
-    "upload_mode_swapped": "Uploadmodus gewijzigd in {value}"
+    "upload_mode_swapped": "Uploadmodus gewijzigd in {value}",
+    "choose_file": "Bestand kiezen",
+    "add_to_share": "{value, plural, one {# bestand aan gedeelde link toevoegen} other {# bestanden aan gedeelde link toevoegen}}"
   },
   "uploading": {
     "files": "{value, plural, one {# bestand uploaden} other {# bestanden uploaden}}"
