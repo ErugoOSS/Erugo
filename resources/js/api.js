@@ -693,8 +693,9 @@ export const logout = async () => {
 }
 
 // User Methods
-export const getUsers = async () => {
-  const response = await fetchWithAuth(`${apiUrl}/api/users`, {
+export const getUsers = async ({ includeShareStats = false } = {}) => {
+  const url = `${apiUrl}/api/users${includeShareStats ? '?include_share_stats=1' : ''}`
+  const response = await fetchWithAuth(url, {
     method: 'GET',
     headers: {
       ...addJsonHeader()

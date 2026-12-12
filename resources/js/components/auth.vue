@@ -387,7 +387,7 @@ const attemptLogout = async () => {
 }
 
 const moveToPassword = () => {
-  passwordInput.value.focus()
+  passwordInput.value?.focus()
 }
 
 const attemptForgotPassword = async () => {
@@ -548,8 +548,10 @@ const switchToLogin = () => {
       <h1>{{ $t('auth.verify_email') }}</h1>
       <p>{{ $t('auth.verification_code_sent', { email: registrationEmail }) }}</p>
       <div class="input-container">
-        <label for="verification_code">{{ $t('auth.verification_code') }}</label>
+        <label for="login-verification-code">{{ $t('auth.verification_code') }}</label>
         <input
+          id="login-verification-code"
+          inputmode="numeric" autocomplete="one-time-code"
           type="text"
           v-model="verificationCode"
           :placeholder="$t('auth.enter_6_digit_code')"
@@ -635,8 +637,10 @@ const switchToLogin = () => {
 
         <template v-else>
           <div class="input-container">
-            <label for="email">{{ $t('auth.email') }}</label>
+            <label for="login-email">{{ $t('auth.email') }}</label>
             <input
+              id="login-email"
+              inputmode="email"
               type="text"
               v-model="email"
               ref="emailInput"
@@ -646,8 +650,10 @@ const switchToLogin = () => {
             />
           </div>
           <div class="input-container">
-            <label for="password">{{ $t('auth.password') }}</label>
+            <label for="login-password">{{ $t('auth.password') }}</label>
             <input
+              id="login-password"
+              autocomplete="current-password"
               type="password"
               v-model="password"
               :placeholder="$t('auth.password')"
@@ -705,8 +711,8 @@ const switchToLogin = () => {
         <h1>{{ $t('auth.forgot_password') }}</h1>
         <p>{{ $t('auth.please_enter_email_to_reset_password') }}</p>
         <div class="input-container">
-          <label for="email">{{ $t('auth.email') }}</label>
-          <input type="text" v-model="email" :placeholder="$t('auth.email')" @keyup.enter="attemptForgotPassword" />
+          <label for="forgot-email">{{ $t('auth.email') }}</label>
+          <input id="forgot-email" autocomplete="email" type="email" v-model="email" :placeholder="$t('auth.email')" @keyup.enter="attemptForgotPassword" />
         </div>
         <div class="row mt-3 align-items-center w-100">
           <div class="col-6 ps-0">
@@ -726,20 +732,22 @@ const switchToLogin = () => {
         <h1>{{ $t('auth.create_account') }}</h1>
         <p>{{ $t('auth.create_account_description') }}</p>
         <div class="input-container">
-          <label for="name">{{ $t('auth.name') }}</label>
-          <input type="text" v-model="name" :placeholder="$t('auth.name')" />
+          <label for="register-name">{{ $t('auth.name') }}</label>
+          <input id="register-name" autocomplete="name" type="text" v-model="name" :placeholder="$t('auth.name')" />
         </div>
         <div class="input-container">
-          <label for="email">{{ $t('auth.email') }}</label>
-          <input type="email" v-model="email" :placeholder="$t('auth.email')" />
+          <label for="register-email">{{ $t('auth.email') }}</label>
+          <input id="register-email" autocomplete="email" type="email" v-model="email" :placeholder="$t('auth.email')" />
         </div>
         <div class="input-container">
-          <label for="password">{{ $t('auth.password') }}</label>
-          <input type="password" v-model="password" :placeholder="$t('auth.password')" />
+          <label for="register-password">{{ $t('auth.password') }}</label>
+          <input id="register-password" autocomplete="new-password" type="password" v-model="password" :placeholder="$t('auth.password')" />
         </div>
         <div class="input-container">
-          <label for="password_confirmation">{{ $t('auth.confirm_password') }}</label>
+          <label for="register-password-confirmation">{{ $t('auth.confirm_password') }}</label>
           <input
+            id="register-password-confirmation"
+            autocomplete="new-password"
             type="password"
             v-model="password_confirmation"
             :placeholder="$t('auth.confirm_password')"
@@ -801,19 +809,23 @@ const switchToLogin = () => {
       <h1>{{ t('auth.forgot_password_create_password') }}</h1>
       <p>{{ t('auth.forgot_password_create_password_description') }}</p>
       <div class="input-container">
-        <label for="email">{{ t('auth.email') }}</label>
-        <input type="text" v-model="email" :placeholder="t('auth.email')" @keyup.enter="moveToPassword" />
+        <label for="reset-email">{{ t('auth.email') }}</label>
+        <input id="reset-email" autocomplete="email" type="email" v-model="email" :placeholder="t('auth.email')" @keyup.enter="moveToPassword" />
       </div>
       <div class="input-container">
-        <label for="password">{{ t('auth.password') }}</label>
+        <label for="reset-password">{{ t('auth.password') }}</label>
         <input
+          id="reset-password"
+          autocomplete="new-password" ref="passwordInput"
           type="password"
           v-model="password"
           :placeholder="t('auth.password')"
           @keyup.enter="attemptResetPassword"
         />
-        <label for="password_confirmation">{{ t('auth.confirm_password') }}</label>
+        <label for="reset-password-confirmation">{{ t('auth.confirm_password') }}</label>
         <input
+          id="reset-password-confirmation"
+          autocomplete="new-password"
           type="password"
           v-model="password_confirmation"
           :placeholder="t('auth.confirm_password')"

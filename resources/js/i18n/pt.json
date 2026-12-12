@@ -1100,15 +1100,7 @@
     },
     "loading": "A carregar partilhas…",
     "noShares": "Ainda não tem partilhas. Quer criar uma?",
-    "help": {
-      "downloadLimit": {
-        "description": "Pode definir o limite de descarregamentos para qualquer partilha ao clicar no número do lado direito e inserindo o novo limite. Deixe a caixa vazia para remover o limite.",
-        "description2": "As alterações serão guardadas automaticamente quando clicar fora da caixa.",
-        "title": "Ajuda sobre o limite de descarregamentos"
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "Confirmação não corresponde — deve escrever DELETE em maiúsculas exatamente.",
       "title": "Eliminação pendente",
       "description": "Foi pedida a eliminação destas partilhas. Pode cancelar o pedido antes de serem eliminadas em definitivo.",
       "requestedOn": "Pedido em",

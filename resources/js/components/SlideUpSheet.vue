@@ -131,7 +131,7 @@ const FOCUSABLE =
 
 const focusable = () =>
   [...(panel.value?.querySelectorAll(FOCUSABLE) || [])].filter(
-    (el) => el.getClientRects().length > 0 && !el.closest('[inert]')
+    (el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[inert]')
   )
 
 // Tab goes round inside the sheet instead of out to the page behind it.
@@ -322,34 +322,45 @@ onBeforeUnmount(detach)
 }
 
 // ---------------------------------------------------------------------------
-// The small panel. These numbers are the ones `.user-form` has always had.
+// Small forms and confirmations
 // ---------------------------------------------------------------------------
 .sheet--default {
-  align-items: flex-start;
   width: min(500px, 100%);
-  padding: 20px;
-  gap: 10px;
+  padding: 20px 20px max(20px, env(safe-area-inset-bottom));
+  gap: 14px;
   overflow-y: auto;
-  border-radius: 10px 10px 0 0;
-  box-shadow: 0 0 100px 0 rgba(0, 0, 0, 0.5);
+  overscroll-behavior: contain;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -16px 70px rgba(0, 0, 0, 0.18);
+
+  .sheet-header:has(.sheet-close) { padding-inline: 34px; }
 
   h2 {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 10px;
-    font-size: 24px;
+    gap: 10px;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    text-align: center;
+    overflow-wrap: anywhere;
     color: var(--panel-text-color);
 
     :deep(svg) {
-      width: 24px;
-      height: 24px;
-      margin-right: 10px;
+      flex: none;
+      width: 22px;
+      height: 22px;
+      margin: 0;
     }
   }
 
   .sheet-description {
-    margin: 0;
+    margin: 10px 0 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--panel-text-color) 80%, transparent);
   }
 
   .sheet-close {
@@ -365,6 +376,9 @@ onBeforeUnmount(detach)
     justify-content: flex-start;
     gap: 10px;
     width: 100%;
+
+    &:empty { display: none; }
+    :deep(button) { width: 100%; }
   }
 
   // Laid out like the `.button-bar` these panels end with today.
@@ -382,13 +396,36 @@ onBeforeUnmount(detach)
   .sheet-footer-end {
     display: flex;
     flex: 1;
+    min-width: 0;
     gap: 10px;
   }
 
-  .sheet-body :deep(button),
   .sheet-footer :deep(button) {
-    display: block;
-    width: 100%;
+    display: inline-flex;
+    flex: 1 1 0;
+    gap: 8px;
+    margin: 0;
+    padding: 10px;
+    min-width: 0;
+    min-height: var(--button-height);
+    height: auto;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .sheet-footer :deep(button svg) {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+  }
+
+  // Give long translated actions more room before wrapping the label.
+  @media (max-width: 420px) {
+    .sheet-footer-end {
+      flex-wrap: wrap;
+      :deep(button) { flex-basis: max-content; }
+    }
   }
 
   &.sheet--flush {

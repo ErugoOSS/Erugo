@@ -25,6 +25,7 @@ import {
 } from '../../api'
 import { sanitizeSvg } from '../../lib/sanitize'
 import BusyButton from '../busyButton.vue'
+import SettingsGroup from './SettingsGroup.vue'
 import SlideUpSheet from '../SlideUpSheet.vue'
 
 // Auth providers: the outside services (Google, Microsoft, any OpenID Connect
@@ -327,20 +328,16 @@ const confirmDelete = async () => {
 
 <template>
   <div class="list-frame" v-if="loaded">
-    <section class="item-list">
-      <div class="item-list-heading">
-        <div>
-          <h3>
-            {{ $t('settings.system.auth_providers') }}
-            <span class="item-count">{{ providers.length }}</span>
-          </h3>
-          <p>{{ $t('settings.system.auth_providers_description') }}</p>
-        </div>
-        <button v-if="!onLocalhost" ref="addButton" type="button" @click="openAdd">
+    <SettingsGroup
+      class="item-list" :icon="Fingerprint" :title="$t('settings.system.auth_providers')" :count="providers.length"
+      :help="$t('settings.system.auth_providers_description')"
+    >
+      <template #actions v-if="!onLocalhost">
+        <button ref="addButton" type="button" @click="openAdd">
           <Plus />
           {{ $t('settings.system.auth_provider_add') }}
         </button>
-      </div>
+      </template>
 
       <p class="item-list-note" v-if="onLocalhost">{{ $t('settings.system.auth_providers_description_localhost') }}</p>
 
@@ -395,7 +392,7 @@ const confirmDelete = async () => {
         <h4>{{ $t('settings.system.auth_providers_none') }}</h4>
         <p v-if="!onLocalhost">{{ $t('settings.system.auth_providers_none_help') }}</p>
       </div>
-    </section>
+    </SettingsGroup>
   </div>
 
   <SlideUpSheet
@@ -407,6 +404,10 @@ const confirmDelete = async () => {
     :before-close="beforeClose"
   >
     <div class="item-sheet" ref="sheetContent">
+      <p v-if="sheet.step === 'type'" class="help-text">
+        <strong>{{ $t('settings.system.provider_trust_warning') }}</strong>
+        {{ $t('settings.system.provider_trust_warning_description') }}
+      </p>
       <!-- Adding, step one: what kind of provider -->
       <div class="type-options" v-if="sheet.step === 'type'">
         <button

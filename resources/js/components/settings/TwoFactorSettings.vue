@@ -1,5 +1,6 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { formatLocale } from '../../lib/languages'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
 import { Smartphone, Fingerprint, KeyRound, Trash2, Plus, CircleX, Check, RefreshCw } from 'lucide-vue-next'
@@ -16,6 +17,8 @@ import {
 import { passkeysSupported, createPasskey } from '../../webauthn'
 import TotpQr from '../twoFactor/TotpQr.vue'
 import RecoveryCodes from '../twoFactor/RecoveryCodes.vue'
+import BusyButton from '../busyButton.vue'
+import SlideUpSheet from '../SlideUpSheet.vue'
 
 // Your own second factors: an authenticator app, passkeys and recovery codes.
 // Every change asks for the current password first.
@@ -40,6 +43,8 @@ const recoveryCodes = ref([])
 const busy = ref(false)
 const passwordInput = ref(null)
 const codeInput = ref(null)
+const passkeyInput = ref(null)
+const codesPanel = ref(null)
 
 onMounted(async () => {
   try {
@@ -49,15 +54,14 @@ onMounted(async () => {
   }
 })
 
-// "4 Dec 2026", in the browser's own date style.
-const formatDate = (value) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
+// "4 Dec 2026", in the selected language.
+const formatDate = (value) => new Date(value).toLocaleDateString(formatLocale.value, { dateStyle: 'medium' })
 
 
 const open = (step, extra = {}) => {
   dialog.value = { step, ...extra }
   if (step === 'password') {
     password.value = ''
-    nextTick(() => passwordInput.value?.focus())
   }
 }
 
@@ -74,6 +78,7 @@ const showCodesIfAny = (data) => {
   if (data.recovery_codes && data.recovery_codes.length) {
     recoveryCodes.value = data.recovery_codes
     dialog.value = { step: 'codes' }
+    nextTick(() => codesPanel.value?.querySelector('button')?.focus())
   } else {
     close()
   }
@@ -109,6 +114,7 @@ const actions = {
   async passkey_add() {
     const options = await getPasskeyRegistrationOptions(password.value)
     dialog.value = { step: 'passkey_name', options }
+    nextTick(() => passkeyInput.value?.focus())
   },
   async passkey_delete() {
     status.value = await deletePasskey(dialog.value.passkey.id, password.value)
@@ -186,12 +192,29 @@ const finishCodes = () => {
   close()
 }
 
-const overlayClick = (e) => {
-  // The recovery codes are only shown once, so don't lose them to a stray click.
-  if (dialog.value?.step !== 'codes' && !e.target.closest('.user-form')) {
-    close()
-  }
+// Only the acknowledgement in RecoveryCodes may dismiss the one-time codes.
+const canDismiss = () => !busy.value && dialog.value?.step !== 'codes'
+const steps = {
+  password: {
+    title: 'confirm_password_title', description: 'confirm_password_description',
+    icon: KeyRound, button: 'continue', submit: submitPassword
+  },
+  totp: {
+    title: 'totp_title', description: 'scan_description',
+    icon: Smartphone, button: 'turn_on', submit: submitTotp
+  },
+  passkey_name: {
+    title: 'add_passkey', description: 'passkey_name_description',
+    icon: Fingerprint, button: 'create_passkey', submit: submitPasskey
+  },
+  codes: { title: 'recovery_title', description: 'codes_description', icon: KeyRound }
 }
+const step = computed(() => steps[dialog.value?.step])
+const canSubmit = computed(() => {
+  if (dialog.value?.step === 'password') return password.value !== ''
+  if (dialog.value?.step === 'totp') return totpCode.value.trim() !== ''
+  return dialog.value?.step === 'passkey_name'
+})
 </script>
 
 <template>
@@ -204,120 +227,124 @@ const overlayClick = (e) => {
     </p>
 
     <div class="factors">
-    <!-- Authenticator app -->
-    <div class="factor">
-      <div class="factor-icon"><Smartphone /></div>
-      <div class="factor-body">
-        <h6>{{ $t('settings.two_factor.totp_title') }}</h6>
-        <small>{{ status.totp_enabled ? $t('settings.two_factor.on') : $t('settings.two_factor.totp_hint') }}</small>
+      <!-- Authenticator app -->
+      <div class="factor">
+        <div class="factor-icon" aria-hidden="true"><Smartphone /></div>
+        <div class="factor-body">
+          <h3>{{ $t('settings.two_factor.totp_title') }}</h3>
+          <small>{{ status.totp_enabled ? $t('settings.two_factor.on') : $t('settings.two_factor.totp_hint') }}</small>
+        </div>
+        <button type="button" aria-haspopup="dialog" v-if="!status.totp_enabled" @click="open('password', { action: 'totp_setup' })">
+          <Plus aria-hidden="true" />
+          {{ $t('settings.two_factor.set_up') }}
+        </button>
+        <button type="button" aria-haspopup="dialog" v-else class="secondary" @click="open('password', { action: 'totp_disable' })">
+          <CircleX aria-hidden="true" />
+          {{ $t('settings.two_factor.turn_off') }}
+        </button>
       </div>
-      <button v-if="!status.totp_enabled" @click="open('password', { action: 'totp_setup' })">
-        <Plus />
-        {{ $t('settings.two_factor.set_up') }}
-      </button>
-      <button v-else class="secondary" @click="open('password', { action: 'totp_disable' })">
-        <CircleX />
-        {{ $t('settings.two_factor.turn_off') }}
-      </button>
-    </div>
 
-    <!-- Passkeys -->
-    <div class="factor">
-      <div class="factor-icon"><Fingerprint /></div>
-      <div class="factor-body">
-        <h6>{{ $t('settings.two_factor.passkeys_title') }}</h6>
-        <small v-if="!canUsePasskeys">{{ $t('settings.two_factor.passkeys_unsupported') }}</small>
-        <small v-else>{{ $t('settings.two_factor.passkeys_hint') }}</small>
+      <!-- Passkeys -->
+      <div class="factor">
+        <div class="factor-icon" aria-hidden="true"><Fingerprint /></div>
+        <div class="factor-body">
+          <h3>{{ $t('settings.two_factor.passkeys_title') }}</h3>
+          <small v-if="!canUsePasskeys">{{ $t('settings.two_factor.passkeys_unsupported') }}</small>
+          <small v-else>{{ $t('settings.two_factor.passkeys_hint') }}</small>
+        </div>
+        <button type="button" aria-haspopup="dialog" v-if="canUsePasskeys" @click="open('password', { action: 'passkey_add' })">
+          <Plus aria-hidden="true" />
+          {{ $t('settings.two_factor.add_passkey') }}
+        </button>
+        <div class="passkey-table" v-if="status.passkeys.length">
+          <table class="sp-table">
+            <thead>
+              <tr>
+                <th>{{ $t('settings.two_factor.column_name') }}</th>
+                <th>{{ $t('settings.two_factor.column_added') }}</th>
+                <th>{{ $t('settings.two_factor.column_last_used') }}</th>
+                <th><span class="sp-visually-hidden">{{ $t('settings.two_factor.remove_passkey') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="passkey in status.passkeys" :key="passkey.id">
+                <td class="passkey-name" :title="passkey.name">{{ passkey.name }}</td>
+                <td class="passkey-date">
+                  <span class="date-label" aria-hidden="true">{{ $t('settings.two_factor.column_added') }}</span>
+                  {{ formatDate(passkey.created_at) }}
+                </td>
+                <td class="passkey-date">
+                  <span class="date-label" aria-hidden="true">{{ $t('settings.two_factor.column_last_used') }}</span>
+                  <template v-if="passkey.last_used_at">{{ formatDate(passkey.last_used_at) }}</template>
+                  <span v-else class="sp-muted">{{ $t('settings.two_factor.not_used') }}</span>
+                </td>
+                <td class="sp-right">
+                  <button
+                    type="button" aria-haspopup="dialog"
+                    class="sp-icon-button"
+                    :title="$t('settings.two_factor.remove_passkey')"
+                    :aria-label="`${$t('settings.two_factor.remove_passkey')} · ${passkey.name}`"
+                    @click="open('password', { action: 'passkey_delete', passkey })"
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <button v-if="canUsePasskeys" @click="open('password', { action: 'passkey_add' })">
-        <Plus />
-        {{ $t('settings.two_factor.add_passkey') }}
-      </button>
-      <div class="passkey-table" v-if="status.passkeys.length">
-        <table class="sp-table">
-          <thead>
-            <tr>
-              <th>{{ $t('settings.two_factor.column_name') }}</th>
-              <th class="passkey-added">{{ $t('settings.two_factor.column_added') }}</th>
-              <th>{{ $t('settings.two_factor.column_last_used') }}</th>
-              <th><span class="sp-visually-hidden">{{ $t('settings.two_factor.remove_passkey') }}</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="passkey in status.passkeys" :key="passkey.id">
-              <td class="passkey-name" :title="passkey.name">{{ passkey.name }}</td>
-              <td class="passkey-date passkey-added">{{ formatDate(passkey.created_at) }}</td>
-              <td class="passkey-date">
-                <template v-if="passkey.last_used_at">{{ formatDate(passkey.last_used_at) }}</template>
-                <span v-else class="sp-muted">{{ $t('settings.two_factor.not_used') }}</span>
-              </td>
-              <td class="sp-right">
-                <button
-                  class="sp-icon-button"
-                  :title="$t('settings.two_factor.remove_passkey')"
-                  :aria-label="$t('settings.two_factor.remove_passkey')"
-                  @click="open('password', { action: 'passkey_delete', passkey })"
-                >
-                  <Trash2 />
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
 
-    <!-- Recovery codes -->
-    <div class="factor" v-if="status.enabled">
-      <div class="factor-icon"><KeyRound /></div>
-      <div class="factor-body">
-        <h6>{{ $t('settings.two_factor.recovery_title') }}</h6>
-        <small>{{ $t('settings.two_factor.recovery_remaining', { count: status.recovery_codes_remaining }) }}</small>
+      <!-- Recovery codes -->
+      <div class="factor" v-if="status.enabled">
+        <div class="factor-icon" aria-hidden="true"><KeyRound /></div>
+        <div class="factor-body">
+          <h3>{{ $t('settings.two_factor.recovery_title') }}</h3>
+          <small>{{ $t('settings.two_factor.recovery_remaining', { count: status.recovery_codes_remaining }) }}</small>
+        </div>
+        <button type="button" aria-haspopup="dialog" class="secondary" @click="open('password', { action: 'regenerate' })">
+          <RefreshCw aria-hidden="true" />
+          {{ $t('settings.two_factor.new_codes') }}
+        </button>
       </div>
-      <button class="secondary" @click="open('password', { action: 'regenerate' })">
-        <RefreshCw />
-        {{ $t('settings.two_factor.new_codes') }}
-      </button>
-    </div>
     </div>
   </div>
 
-  <div class="user-form-overlay" :class="{ active: !!dialog }" @click="overlayClick">
-    <div class="user-form" v-if="dialog">
-      <!-- Current password -->
-      <template v-if="dialog.step === 'password'">
-        <h2>{{ $t('settings.two_factor.confirm_password_title') }}</h2>
-        <p>{{ $t('settings.two_factor.confirm_password_description') }}</p>
-        <div class="input-container">
-          <label for="two_factor_password">{{ $t('settings.users.current_password') }}</label>
-          <input
-            id="two_factor_password"
-            ref="passwordInput"
-            type="password"
-            v-model="password"
-            autocomplete="current-password"
-            @keyup.enter="submitPassword"
-          />
-        </div>
-        <div class="button-bar">
-          <button @click="submitPassword" :disabled="busy">
-            <Check />
-            {{ $t('settings.two_factor.continue') }}
-          </button>
-          <button class="secondary" @click="close">
-            <CircleX />
-            {{ $t('settings.users.close') }}
-          </button>
-        </div>
+  <SlideUpSheet
+    :open="!!dialog"
+    :title="step ? $t(`settings.two_factor.${step.title}`) : ''"
+    :description="step ? $t(`settings.two_factor.${step.description}`) : ''"
+    :before-close="canDismiss"
+    teleport-to="body"
+    @close="close"
+  >
+    <template #title>
+      <template v-if="step">
+        <component :is="step.icon" aria-hidden="true" />
+        {{ $t(`settings.two_factor.${step.title}`) }}
       </template>
+    </template>
 
-      <!-- Authenticator app setup -->
+    <div v-if="dialog?.step === 'codes'" ref="codesPanel" class="codes-panel">
+      <RecoveryCodes :codes="recoveryCodes" @done="finishCodes" />
+    </div>
+    <form v-else-if="step" id="two-factor-form" class="factor-form" @submit.prevent="step.submit()">
+      <label v-if="dialog.step === 'password'">
+        {{ $t('settings.users.current_password') }}
+        <input
+          id="two_factor_password"
+          ref="passwordInput"
+          type="password"
+          v-model="password"
+          autocomplete="current-password"
+          :readonly="busy"
+          data-autofocus
+        />
+      </label>
       <template v-else-if="dialog.step === 'totp'">
-        <h2>{{ $t('settings.two_factor.totp_title') }}</h2>
-        <p>{{ $t('settings.two_factor.scan_description') }}</p>
         <TotpQr :uri="totpSetup.otpauth_uri" :secret="totpSetup.secret" />
-        <div class="input-container">
-          <label for="two_factor_setup_code">{{ $t('auth.two_factor.code') }}</label>
+        <label>
+          {{ $t('auth.two_factor.code') }}
           <input
             id="two_factor_setup_code"
             ref="codeInput"
@@ -328,78 +355,80 @@ const overlayClick = (e) => {
             maxlength="6"
             autocomplete="one-time-code"
             placeholder="000000"
-            @keyup.enter="submitTotp"
+            :readonly="busy"
           />
-        </div>
-        <div class="button-bar">
-          <button @click="submitTotp" :disabled="busy">
-            <Check />
-            {{ $t('settings.two_factor.turn_on') }}
-          </button>
-          <button class="secondary" @click="close">
-            <CircleX />
-            {{ $t('settings.users.close') }}
-          </button>
-        </div>
+        </label>
       </template>
+      <label v-else-if="dialog.step === 'passkey_name'">
+        {{ $t('settings.two_factor.passkey_name') }}
+        <input
+          id="passkey_name"
+          ref="passkeyInput"
+          type="text"
+          v-model="passkeyName"
+          maxlength="100"
+          :placeholder="$t('settings.two_factor.passkey_name_placeholder')"
+          :readonly="busy"
+        />
+      </label>
+    </form>
 
-      <!-- Name a new passkey -->
-      <template v-else-if="dialog.step === 'passkey_name'">
-        <h2>{{ $t('settings.two_factor.add_passkey') }}</h2>
-        <p>{{ $t('settings.two_factor.passkey_name_description') }}</p>
-        <div class="input-container">
-          <label for="passkey_name">{{ $t('settings.two_factor.passkey_name') }}</label>
-          <input
-            id="passkey_name"
-            type="text"
-            v-model="passkeyName"
-            maxlength="100"
-            :placeholder="$t('settings.two_factor.passkey_name_placeholder')"
-            @keyup.enter="submitPasskey"
-          />
-        </div>
-        <div class="button-bar">
-          <button @click="submitPasskey" :disabled="busy">
-            <Fingerprint />
-            {{ $t('settings.two_factor.create_passkey') }}
-          </button>
-          <button class="secondary" @click="close">
-            <CircleX />
-            {{ $t('settings.users.close') }}
-          </button>
-        </div>
+    <template #footer-end>
+      <template v-if="step?.button">
+        <BusyButton form="two-factor-form" type="submit" :busy="busy" :disabled="!canSubmit">
+          <template #icon>
+            <Fingerprint v-if="dialog.step === 'passkey_name'" aria-hidden="true" />
+            <Check v-else aria-hidden="true" />
+          </template>
+          {{ $t(`settings.two_factor.${step.button}`) }}
+        </BusyButton>
+        <button type="button" class="secondary" :disabled="busy" @click="close">
+          <CircleX aria-hidden="true" />
+          {{ $t('settings.cancel') }}
+        </button>
       </template>
-
-      <!-- New recovery codes, shown once -->
-      <template v-else-if="dialog.step === 'codes'">
-        <h2>{{ $t('settings.two_factor.recovery_title') }}</h2>
-        <p>{{ $t('settings.two_factor.codes_description') }}</p>
-        <RecoveryCodes :codes="recoveryCodes" @done="finishCodes" />
-      </template>
-    </div>
-  </div>
+    </template>
+  </SlideUpSheet>
 </template>
 
 <style lang="scss" scoped>
-.two-factor-state {
-  margin: 0 0 12px;
-  font-size: 14px;
-  color: var(--sp-card-muted);
-  &.on {
-    color: var(--panel-text-color);
-    font-weight: 600;
-  }
-}
-
 .setting-group-body {
   container-type: inline-size;
 }
 
-// One grid for every row, so the buttons on the right all take the width of
-// the widest one, whatever the language.
+.two-factor-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sp-card-text);
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sp-card-muted);
+  }
+
+  &.on::before { background: var(--color-success); }
+}
+
+.two-factor-required {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: var(--sp-card-hover);
+  border-radius: 9px;
+}
+
+// Align the available actions across all methods, in every language.
 .factors {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  margin-top: 16px;
 }
 
 .factor {
@@ -408,175 +437,162 @@ const overlayClick = (e) => {
   grid-template-columns: subgrid;
   align-items: center;
   column-gap: 12px;
-  padding: 12px 16px;
-  margin-bottom: 8px;
-  background: var(--panel-section-background-color-alt);
-  border-radius: var(--panel-border-radius);
+  padding: 18px 0;
+  border-top: 1px solid var(--sp-card-line);
+  &:last-child { padding-bottom: 0; }
 
-  h6 {
-    margin: 0;
+  h3 {
+    margin: 0 0 3px;
+    font-size: 15px;
+    font-weight: 600;
   }
 
   small {
-    font-size: 0.75rem;
-    color: var(--panel-text-color-alt);
+    display: block;
+    font-size: 13px;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--sp-card-text) 72%, transparent);
   }
 
   > button {
-    // The global button style is width: fit-content, which stops a button
-    // stretching to fill its grid cell, and adds a right margin to any
-    // button that is not the last child.
-    width: auto;
     margin: 0;
-    justify-self: stretch;
-    white-space: nowrap;
-    justify-content: center;
+    width: auto;
+    min-height: 38px;
+    height: auto;
+    padding: 8px 14px;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.3;
+    border-radius: 9px;
+    svg { width: 16px; height: 16px; margin: 0; }
   }
 }
 
-// On a narrow screen the buttons go under the text, full width, so the
-// descriptions aren't squeezed into a thin column.
-@container (max-width: 480px) {
-  .factors {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
+.factor-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--sp-accent-soft);
+  color: var(--sp-accent);
+  svg { width: 19px; height: 19px; }
+}
+
+@container (max-width: 510px) {
+  .factors { grid-template-columns: auto minmax(0, 1fr); }
   .factor > button {
-    grid-column: 2;
-    margin-top: 10px;
+    grid-column: 1 / -1;
+    margin-top: 12px;
   }
-  .factor-icon {
-    align-self: start;
-  }
+  .factor-icon { align-self: start; }
 }
 
-// The passkeys, in the same table style as the other lists in settings.
 .passkey-table {
   grid-column: 1 / -1;
-  margin-top: 12px;
-  border-radius: 8px;
+  margin-top: 16px;
+  border-radius: 9px;
+  border: 1px solid var(--sp-card-line);
   overflow: hidden;
 
   .sp-table {
-    th,
-    td {
-      padding: 8px 12px;
-    }
-    td:last-child {
-      padding: 4px 8px 4px 0;
-    }
+    th, td { padding: 12px; }
+    td:last-child { padding: 4px 8px 4px 0; }
   }
 
-  // The name takes whatever the dates leave, and is cut short with "…"
   .passkey-name {
     width: 100%;
     max-width: 0;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
-  .passkey-date {
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
+  .passkey-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .date-label { display: none; }
   .sp-icon-button {
-    margin: 0;
     vertical-align: middle;
+    &:is(:hover, :focus-visible) { color: var(--color-danger); }
   }
 }
 
-// No room for the Added column on a phone.
-@container (max-width: 480px) {
-  .passkey-table .passkey-added {
-    display: none;
+@container (max-width: 510px) {
+  .passkey-table .sp-table {
+    &, tbody { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px;
+      padding: 12px;
+      & + tr { border-top: 1px solid var(--sp-card-line); }
+    }
+
+    td, td:last-child { padding: 0; border: 0; }
+    .passkey-name { max-width: none; }
+    .sp-right { grid-area: 1 / 2; }
+    .passkey-date {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      white-space: normal;
+    }
+    .date-label { display: inline; opacity: .75; }
   }
 }
 
-.factor-icon svg {
-  width: 1.6rem;
-  height: 1.6rem;
-}
-
-.factor-body {
-  flex: 1;
-  min-width: 0;
+.factor-form {
   display: flex;
   flex-direction: column;
-}
-
-.code-input {
-  font-size: 1.5rem;
-  letter-spacing: 0.5rem;
-  text-align: center;
-  font-family: monospace;
-}
-
-.button-bar {
-  display: flex;
-  gap: 8px;
+  gap: 14px;
   width: 100%;
-  flex-wrap: wrap;
-  button {
-    flex: 1;
-    white-space: nowrap;
+  font-size: 14px;
+
+  label { font-weight: 600; }
+  input {
+    margin: 6px 0 0;
+    padding-inline: 14px;
+    font-size: 16px;
+    font-weight: 400;
+    border-radius: 9px;
+  }
+
+  .code-input {
+    font-size: 1.5rem;
+    letter-spacing: 0.5rem;
+    text-align: center;
+    font-family: monospace;
   }
 }
 
-.user-form-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
+.codes-panel {
   width: 100%;
-  height: 100%;
-  background: var(--overlay-background-color);
-  backdrop-filter: blur(10px);
-  z-index: 230;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.3s ease;
 
-  h2 {
-    margin-bottom: 0;
-    font-size: 22px;
-    color: var(--panel-text-color);
+  :deep(.codes) {
+    grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+    text-align: center;
+    padding: 12px;
+    border-radius: 9px;
+    background: var(--panel-item-background-color);
   }
 
-  p {
-    margin: 0;
+  :deep(.codes code) {
+    overflow-wrap: anywhere;
+    color: var(--panel-item-text-color);
   }
 
-  .user-form {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translate(-50%, 100%);
-    width: min(500px, 100vw);
-    max-height: 100vh;
-    overflow-y: auto;
-    background: var(--panel-background-color);
-    color: var(--panel-text-color);
-    padding: 20px;
-    border-radius: 10px 10px 0 0;
-    box-shadow: 0 0 100px 0 rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    transition: all 0.3s ease;
+  :deep(.codes-actions button) {
+    min-height: var(--button-height);
+    height: auto;
+    padding: 10px;
+    gap: 8px;
+    white-space: normal;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
-
-  .input-container {
-    width: 100%;
-  }
-
-  &.active {
-    opacity: 1;
-    pointer-events: auto;
-    .user-form {
-      transform: translate(-50%, 0%);
-    }
-  }
+  :deep(.codes-actions button svg) { width: 18px; height: 18px; margin: 0; }
 }
 </style>

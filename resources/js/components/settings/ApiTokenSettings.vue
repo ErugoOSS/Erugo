@@ -1,12 +1,17 @@
 <script setup>
+import { formatLocale } from '../../lib/languages'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
 import { Plus, Trash2, CircleX, Check, Copy, KeyRound } from 'lucide-vue-next'
 import { getApiTokens, createApiToken, revokeApiToken } from '../../api'
+import BusyButton from '../busyButton.vue'
+import SlideUpSheet from '../SlideUpSheet.vue'
 
 // Your own API tokens, for scripts and tools that upload and manage shares.
 // A new token is shown once, right after it is made.
+
+defineProps({ email: { type: String, required: true } })
 
 const { t } = useTranslate()
 const toast = useToast()
@@ -21,7 +26,8 @@ const busy = ref(false)
 const dialog = ref(null)
 const form = ref({ name: '', abilities: [], expiry: '90', password: '' })
 const newToken = ref('')
-const nameInput = ref(null)
+const copyButton = ref(null)
+const passwordInput = ref(null)
 
 // Scope names have a colon and a dash in them, which translation keys can't.
 const scopeKey = (ability) => ability.replace(/[:-]/g, '_')
@@ -43,13 +49,12 @@ onMounted(async () => {
   }
 })
 
-// "4 Dec 2026", in the browser's own date style.
-const formatDate = (value) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
+// "4 Dec 2026", in the selected language.
+const formatDate = (value) => new Date(value).toLocaleDateString(formatLocale.value, { dateStyle: 'medium' })
 
 const openCreate = () => {
   form.value = { name: '', abilities: ['shares:create'], expiry: '90', password: '' }
   dialog.value = { step: 'create' }
-  nextTick(() => nameInput.value?.focus())
 }
 
 const close = () => {
@@ -81,10 +86,12 @@ const submitCreate = async () => {
     newToken.value = data.plain_text_token
     form.value.password = ''
     dialog.value = { step: 'created' }
+    nextTick(() => copyButton.value?.focus())
   } catch (error) {
     if (error.code === 'INVALID_PASSWORD') {
       toast.error(t.value('settings.api_tokens.wrong_password'))
       form.value.password = ''
+      nextTick(() => passwordInput.value?.focus())
     } else if (error.code === 'TOO_MANY_API_TOKENS') {
       toast.error(t.value('settings.api_tokens.too_many', { count: status.value.max_tokens }))
       close()
@@ -125,12 +132,18 @@ const submitRevoke = async () => {
   }
 }
 
-const overlayClick = (e) => {
-  // The new token is only shown once, so don't lose it to a stray click.
-  if (dialog.value?.step !== 'created' && !e.target.closest('.user-form')) {
-    close()
-  }
-}
+// Only the explicit acknowledgement may dismiss a freshly issued token.
+const canDismiss = () => !busy.value && dialog.value?.step !== 'created'
+const sheetTitle = computed(() => {
+  if (dialog.value?.step === 'created') return t.value('settings.api_tokens.created_title')
+  if (dialog.value?.step === 'revoke') return t.value('settings.api_tokens.revoke')
+  return t.value('settings.api_tokens.new_token')
+})
+const sheetDescription = computed(() => {
+  if (dialog.value?.step === 'created') return t.value('settings.api_tokens.created_description')
+  if (dialog.value?.step === 'revoke') return t.value('settings.api_tokens.revoke_confirm', { name: dialog.value.token.name })
+  return ''
+})
 </script>
 
 <template>
@@ -143,8 +156,8 @@ const overlayClick = (e) => {
       <p class="tokens-count">
         {{ $t('settings.api_tokens.count', { count: status.tokens.length, max: status.max_tokens }) }}
       </p>
-      <button @click="openCreate" :disabled="!status.enabled || atLimit">
-        <Plus />
+      <button type="button" aria-haspopup="dialog" @click="openCreate" :disabled="!status.enabled || atLimit">
+        <Plus aria-hidden="true" />
         {{ $t('settings.api_tokens.new_token') }}
       </button>
     </div>
@@ -154,7 +167,7 @@ const overlayClick = (e) => {
         <thead>
           <tr>
             <th>{{ $t('settings.api_tokens.column_name') }}</th>
-            <th class="token-created">{{ $t('settings.api_tokens.column_created') }}</th>
+            <th>{{ $t('settings.api_tokens.column_created') }}</th>
             <th>{{ $t('settings.api_tokens.column_last_used') }}</th>
             <th>{{ $t('settings.api_tokens.column_expires') }}</th>
             <th><span class="sp-visually-hidden">{{ $t('settings.api_tokens.revoke') }}</span></th>
@@ -166,129 +179,132 @@ const overlayClick = (e) => {
               {{ token.name }}
               <small>{{ token.abilities.join(', ') }}</small>
             </td>
-            <td class="token-date token-created">{{ formatDate(token.created_at) }}</td>
             <td class="token-date">
+              <span class="date-label" aria-hidden="true">{{ $t('settings.api_tokens.column_created') }}</span>
+              {{ formatDate(token.created_at) }}
+            </td>
+            <td class="token-date">
+              <span class="date-label" aria-hidden="true">{{ $t('settings.api_tokens.column_last_used') }}</span>
               <template v-if="token.last_used_at">{{ formatDate(token.last_used_at) }}</template>
               <span v-else class="sp-muted">{{ $t('settings.api_tokens.not_used') }}</span>
             </td>
             <td class="token-date">
+              <span class="date-label" aria-hidden="true">{{ $t('settings.api_tokens.column_expires') }}</span>
               <span v-if="token.expired" class="token-expired">{{ $t('settings.api_tokens.expired') }}</span>
               <template v-else-if="token.expires_at">{{ formatDate(token.expires_at) }}</template>
               <span v-else class="sp-muted">{{ $t('settings.api_tokens.never') }}</span>
             </td>
             <td class="sp-right">
               <button
+                type="button"
+                aria-haspopup="dialog"
                 class="sp-icon-button"
                 :title="$t('settings.api_tokens.revoke')"
-                :aria-label="$t('settings.api_tokens.revoke')"
+                :aria-label="`${$t('settings.api_tokens.revoke')} · ${token.name}`"
                 @click="dialog = { step: 'revoke', token }"
               >
-                <Trash2 />
+                <Trash2 aria-hidden="true" />
               </button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p v-else class="tokens-empty">{{ $t('settings.api_tokens.none') }}</p>
-  </div>
-
-  <div class="user-form-overlay" :class="{ active: !!dialog }" @click="overlayClick">
-    <div class="user-form" v-if="dialog">
-      <!-- New token -->
-      <template v-if="dialog.step === 'create'">
-        <h2>{{ $t('settings.api_tokens.new_token') }}</h2>
-        <div class="input-container">
-          <label for="api_token_name">{{ $t('settings.api_tokens.column_name') }}</label>
-          <input
-            id="api_token_name"
-            ref="nameInput"
-            type="text"
-            v-model="form.name"
-            maxlength="100"
-            :placeholder="$t('settings.api_tokens.name_placeholder')"
-          />
-        </div>
-
-        <div class="scopes">
-          <label class="scopes-label">{{ $t('settings.api_tokens.scopes') }}</label>
-          <div class="scope" v-for="ability in status.abilities" :key="ability">
-            <div class="checkbox-container">
-              <input type="checkbox" :id="`api_token_scope_${scopeKey(ability)}`" :value="ability" v-model="form.abilities" />
-              <label :for="`api_token_scope_${scopeKey(ability)}`">
-                {{ $t(`settings.api_tokens.scope.${scopeKey(ability)}`) }}
-              </label>
-            </div>
-            <p class="help-text">{{ $t(`settings.api_tokens.scope_help.${scopeKey(ability)}`) }}</p>
-          </div>
-        </div>
-
-        <div class="input-container">
-          <label for="api_token_expiry">{{ $t('settings.api_tokens.column_expires') }}</label>
-          <select id="api_token_expiry" v-model="form.expiry">
-            <option v-for="choice in expiryChoices" :key="choice.value" :value="choice.value">
-              {{ $t(choice.label) }}
-            </option>
-          </select>
-        </div>
-
-        <div class="input-container" v-if="status.password_required">
-          <label for="api_token_password">{{ $t('settings.users.current_password') }}</label>
-          <input
-            id="api_token_password"
-            type="password"
-            v-model="form.password"
-            autocomplete="current-password"
-            @keyup.enter="submitCreate"
-          />
-        </div>
-
-        <div class="button-bar">
-          <button @click="submitCreate" :disabled="busy || !canCreate">
-            <KeyRound />
-            {{ $t('settings.api_tokens.create') }}
-          </button>
-          <button class="secondary" @click="close">
-            <CircleX />
-            {{ $t('settings.users.close') }}
-          </button>
-        </div>
-      </template>
-
-      <!-- The new token, shown once -->
-      <template v-else-if="dialog.step === 'created'">
-        <h2>{{ $t('settings.api_tokens.created_title') }}</h2>
-        <p>{{ $t('settings.api_tokens.created_description') }}</p>
-        <code class="new-token">{{ newToken }}</code>
-        <div class="button-bar">
-          <button class="secondary" @click="copyToken">
-            <Copy />
-            {{ $t('settings.api_tokens.copy') }}
-          </button>
-          <button @click="close">
-            <Check />
-            {{ $t('settings.api_tokens.saved_it') }}
-          </button>
-        </div>
-      </template>
-
-      <!-- Revoke a token -->
-      <template v-else-if="dialog.step === 'revoke'">
-        <h2>{{ $t('settings.api_tokens.revoke') }}</h2>
-        <p>{{ $t('settings.api_tokens.revoke_confirm', { name: dialog.token.name }) }}</p>
-        <div class="button-bar">
-          <button @click="submitRevoke" :disabled="busy">
-            <Trash2 />
-            {{ $t('settings.api_tokens.revoke') }}
-          </button>
-          <button class="secondary" @click="close">
-            <CircleX />
-            {{ $t('settings.users.close') }}
-          </button>
-        </div>
-      </template>
+    <div v-else class="sp-empty">
+      <KeyRound aria-hidden="true" />
+      {{ $t('settings.api_tokens.none') }}
     </div>
   </div>
+
+  <SlideUpSheet
+    :open="!!dialog"
+    :title="sheetTitle"
+    :description="sheetDescription"
+    :before-close="canDismiss"
+    teleport-to="body"
+    @close="close"
+  >
+    <template #title>
+      <Trash2 v-if="dialog?.step === 'revoke'" aria-hidden="true" />
+      <KeyRound v-else aria-hidden="true" />
+      {{ sheetTitle }}
+    </template>
+
+    <form v-if="dialog?.step === 'create'" id="api-token-form" class="token-form" @submit.prevent="submitCreate">
+      <label>
+        {{ $t('settings.api_tokens.column_name') }}
+        <input
+          id="api_token_name"
+          type="text"
+          autocomplete="off"
+          v-model="form.name"
+          maxlength="100"
+          :placeholder="$t('settings.api_tokens.name_placeholder')"
+          :readonly="busy"
+          data-autofocus
+        />
+      </label>
+      <fieldset class="scopes" :disabled="busy">
+        <legend>{{ $t('settings.api_tokens.scopes') }}</legend>
+        <label class="scope" v-for="ability in status.abilities" :key="ability">
+          <input type="checkbox" :id="`api_token_scope_${scopeKey(ability)}`" :value="ability" v-model="form.abilities" />
+          <span>
+            {{ $t(`settings.api_tokens.scope.${scopeKey(ability)}`) }}
+            <small>{{ $t(`settings.api_tokens.scope_help.${scopeKey(ability)}`) }}</small>
+          </span>
+        </label>
+      </fieldset>
+      <label>
+        {{ $t('settings.api_tokens.column_expires') }}
+        <select id="api_token_expiry" v-model="form.expiry" :disabled="busy">
+          <option v-for="choice in expiryChoices" :key="choice.value" :value="choice.value">
+            {{ $t(choice.label) }}
+          </option>
+        </select>
+      </label>
+      <!-- Give password managers the account identity so they leave the token name alone. -->
+      <input v-if="status.password_required" type="text" hidden autocomplete="username" :value="email" />
+      <label v-if="status.password_required">
+        {{ $t('settings.users.current_password') }}
+        <input
+          id="api_token_password"
+          ref="passwordInput"
+          type="password"
+          v-model="form.password"
+          autocomplete="current-password"
+          :readonly="busy"
+        />
+      </label>
+    </form>
+    <code v-else-if="dialog?.step === 'created'" class="new-token">{{ newToken }}</code>
+
+    <template #footer-end>
+      <template v-if="dialog?.step === 'created'">
+        <button ref="copyButton" type="button" class="secondary" @click="copyToken">
+          <Copy aria-hidden="true" />
+          {{ $t('settings.api_tokens.copy') }}
+        </button>
+        <button type="button" @click="close">
+          <Check aria-hidden="true" />
+          {{ $t('settings.api_tokens.saved_it') }}
+        </button>
+      </template>
+      <template v-else>
+        <BusyButton v-if="dialog?.step === 'revoke'" type="button" :busy="busy" @click="submitRevoke">
+          <template #icon><Trash2 aria-hidden="true" /></template>
+          {{ $t('settings.api_tokens.revoke') }}
+        </BusyButton>
+        <BusyButton v-else form="api-token-form" type="submit" :busy="busy" :disabled="!canCreate">
+          <template #icon><KeyRound aria-hidden="true" /></template>
+          {{ $t('settings.api_tokens.create') }}
+        </BusyButton>
+        <button type="button" class="secondary" :disabled="busy" @click="close">
+          <CircleX aria-hidden="true" />
+          {{ $t('settings.cancel') }}
+        </button>
+      </template>
+    </template>
+  </SlideUpSheet>
 </template>
 
 <style lang="scss" scoped>
@@ -297,185 +313,166 @@ const overlayClick = (e) => {
 }
 
 .tokens-off {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  background: var(--sp-card-hover);
+  border-radius: 9px;
 }
 
 .tokens-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 
   button {
     margin: 0;
-    white-space: nowrap;
+    min-height: 38px;
+    height: auto;
+    padding: 8px 14px;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.3;
+    border-radius: 9px;
+    svg { width: 16px; height: 16px; margin: 0; }
   }
 }
 
-.tokens-count,
-.tokens-empty {
+.tokens-count {
   margin: 0;
   font-size: 14px;
   color: var(--sp-card-muted);
 }
 
-// The tokens, in the same table style as the passkeys and the other lists
-// in settings.
 .token-table {
-  border-radius: 8px;
+  border-radius: 9px;
+  border: 1px solid var(--sp-card-line);
   overflow: hidden;
 
   .sp-table {
-    th,
-    td {
-      padding: 8px 12px;
-    }
-    td:last-child {
-      padding: 4px 8px 4px 0;
-    }
+    th, td { padding: 12px; }
+    td:last-child { padding: 4px 8px 4px 0; }
   }
 
-  // The name takes whatever the dates leave, and is cut short with "…"
   .token-name {
     width: 100%;
     max-width: 0;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 600;
+    overflow-wrap: anywhere;
 
     small {
       display: block;
       font-weight: 400;
-      font-size: 0.75rem;
-      color: var(--panel-text-color-alt);
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.5;
     }
   }
 
-  .token-date {
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .token-expired {
-    font-weight: 600;
-  }
-
+  .token-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .date-label { display: none; }
+  .token-expired { color: var(--color-danger); font-weight: 600; }
   .sp-icon-button {
-    margin: 0;
     vertical-align: middle;
+    &:is(:hover, :focus-visible) { color: var(--color-danger); }
   }
 }
 
-// No room for the Created column on a phone.
-@container (max-width: 480px) {
-  .token-table .token-created {
-    display: none;
+// Stack the dates beneath the name instead of squeezing out the token name.
+@container (max-width: 640px) {
+  .token-table .sp-table {
+    &, tbody { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 6px;
+      padding: 12px;
+      & + tr { border-top: 1px solid var(--sp-card-line); }
+    }
+
+    td, td:last-child { padding: 0; border: 0; }
+    .token-name { max-width: none; margin-bottom: 4px; }
+    .sp-right { grid-area: 1 / 2; }
+    .token-date {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      white-space: normal;
+    }
+    .date-label { display: inline; opacity: .75; }
+  }
+}
+
+.token-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  font-size: 14px;
+
+  label, legend { font-size: inherit; font-weight: 600; }
+  legend { float: none; padding: 0; margin: 0 0 6px; }
+
+  input:not([type='checkbox']), select {
+    margin: 6px 0 0;
+    font-size: 16px;
+    font-weight: 400;
+    border-radius: 9px;
+    height: 44px;
+    padding-left: 13px;
   }
 }
 
 .scopes {
-  width: 100%;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.scope {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  padding: 10px 12px;
+  background: var(--panel-item-background-color);
+  color: var(--panel-item-text-color);
+  border-radius: 9px;
 
-  .scopes-label {
+  & + & { margin-top: 6px; }
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    accent-color: var(--link-color);
+    cursor: pointer;
+    flex: none;
+    &:focus-visible { outline: 2px solid var(--input-border-color-focus); outline-offset: 2px; }
+  }
+  small {
     display: block;
-  }
-
-  // The shared checkbox style keeps a second row free under the label,
-  // which would push the description away from it.
-  .scope .checkbox-container {
-    grid-template-rows: auto;
-  }
-
-  .scope .help-text {
-    margin: 2px 0 0 30px;
-    font-size: 0.8rem;
-    color: var(--panel-text-color-alt);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: .8;
   }
 }
 
 .new-token {
   display: block;
   width: 100%;
-  padding: 12px;
-  font-size: 0.95rem;
-  word-break: break-all;
+  padding: 14px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
   user-select: all;
-  background: var(--panel-section-background-color-alt);
-  color: var(--panel-text-color);
-  border-radius: var(--panel-border-radius);
-}
-
-.button-bar {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  flex-wrap: wrap;
-  button {
-    flex: 1;
-    white-space: nowrap;
-  }
-}
-
-.user-form-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--overlay-background-color);
-  backdrop-filter: blur(10px);
-  z-index: 230;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.3s ease;
-
-  h2 {
-    margin-bottom: 0;
-    font-size: 22px;
-    color: var(--panel-text-color);
-  }
-
-  p {
-    margin: 0;
-  }
-
-  .user-form {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translate(-50%, 100%);
-    width: min(500px, 100vw);
-    max-height: 100vh;
-    overflow-y: auto;
-    background: var(--panel-background-color);
-    color: var(--panel-text-color);
-    padding: 20px;
-    border-radius: 10px 10px 0 0;
-    box-shadow: 0 0 100px 0 rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    transition: all 0.3s ease;
-  }
-
-  .input-container {
-    width: 100%;
-  }
-
-  &.active {
-    opacity: 1;
-    pointer-events: auto;
-    .user-form {
-      transform: translate(-50%, 0%);
-    }
-  }
+  background: var(--panel-item-background-color);
+  color: var(--panel-item-text-color);
+  border-radius: 9px;
 }
 </style>

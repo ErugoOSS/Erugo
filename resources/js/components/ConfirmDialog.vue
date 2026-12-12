@@ -1,105 +1,70 @@
 <script setup>
 import { CircleX, AlertTriangle } from 'lucide-vue-next'
 import { useConfirmDialog } from '../composables/useConfirmDialog'
+import SlideUpSheet from './SlideUpSheet.vue'
 
-const { isActive, title, message, okText, cancelText, confirm, cancel } = useConfirmDialog()
-
-const handleClickOutside = (event) => {
-  if (!event.target.closest('.confirm-dialog-form')) {
-    cancel()
-  }
-}
+const { isActive, title, message, okText, cancelText, requiredText, enteredText, canConfirm, confirm, cancel } =
+  useConfirmDialog()
 </script>
 
 <template>
-  <div class="confirm-dialog-overlay" :class="{ active: isActive }" @click="handleClickOutside">
-    <div class="confirm-dialog-form">
-      <h2>
-        <AlertTriangle />
-        {{ title }}
-      </h2>
-      <p v-if="message">{{ message }}</p>
-      <div class="button-bar">
-        <button @click="confirm">
-          {{ okText }}
-        </button>
-        <button class="secondary close-button" @click="cancel">
-          <CircleX />
-          {{ cancelText }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <SlideUpSheet :open="isActive" :title="title" :description="message" @close="cancel">
+    <template #title>
+      <AlertTriangle aria-hidden="true" :class="{ warning: requiredText }" />
+      {{ title }}
+    </template>
+
+    <label v-if="requiredText" class="confirmation-field">
+      {{ $t('settings.confirm.typeToConfirm', { word: requiredText }) }}
+      <input
+        v-model="enteredText"
+        type="text"
+        autocomplete="off"
+        autocorrect="off"
+        :spellcheck="false"
+        data-autofocus
+        @keydown.enter.prevent="confirm"
+      />
+    </label>
+
+    <template #footer-end>
+      <button type="button" :disabled="!canConfirm" @click="confirm">
+        {{ okText }}
+      </button>
+      <button type="button" class="secondary close-button" @click="cancel">
+        <CircleX />
+        {{ cancelText }}
+      </button>
+    </template>
+  </SlideUpSheet>
 </template>
 
 <style lang="scss" scoped>
-.confirm-dialog-overlay {
-  border-radius: 10px 10px 0 0;
-  position: fixed;
-  top: 0;
-  left: 0;
+.warning {
+  color: var(--color-danger);
+  flex-shrink: 0;
+}
+
+.confirmation-field {
   width: 100%;
-  height: 100%;
-  background: var(--overlay-background-color);
-  backdrop-filter: blur(10px);
-  z-index: 230;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.3s ease;
+  margin-top: 6px;
+  font-weight: 600;
+  font-size: 14px;
 
-  h2 {
-    margin-bottom: 10px;
-    font-size: 24px;
-    color: var(--panel-text-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    svg {
-      width: 24px;
-      height: 24px;
-      margin-right: 10px;
-    }
-  }
-
-  p {
-    color: var(--panel-text-color);
-    margin-bottom: 20px;
-    text-align: left;
-  }
-
-  .confirm-dialog-form {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translate(-50%, 100%);
-    width: min(500px, 100vw);
-    background: var(--panel-background-color);
-    color: var(--panel-text-color);
-    padding: 20px;
-    border-radius: 10px 10px 0 0;
-    box-shadow: 0 0 100px 0 rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 10px;
-    transition: all 0.3s ease;
-    padding-bottom: 20px;
-
-    button {
-      display: block;
-      width: 100%;
-    }
-  }
-
-  &.active {
-    opacity: 1;
-    pointer-events: auto;
-    .confirm-dialog-form {
-      transform: translate(-50%, 0%);
-    }
+  input {
+    margin-top: 6px;
+    padding-inline: 14px;
+    font-size: 16px;
+    font-weight: 500;
+    border-radius: 9px;
   }
 }
-</style>
 
+button {
+  min-height: var(--button-height);
+  height: auto;
+  margin: 0;
+  padding: 10px;
+  line-height: 1.25;
+}
+</style>

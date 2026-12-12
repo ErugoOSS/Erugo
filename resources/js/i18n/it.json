@@ -909,15 +909,7 @@
     },
     "loading": "Caricamento delle condivisioni...",
     "noShares": "Non sono presenti condivisioni. Perché non ne crei una?",
-    "help": {
-      "downloadLimit": {
-        "description": "È possibile impostare il limite di download per qualsiasi condivisione facendo click sul numero a destra e digitando il nuovo limite. Lascia la casella vuota per rimuovere il limite.",
-        "description2": "Le modifiche verranno salvate automaticamente quando si farà click al di fuori della casella.",
-        "title": "Aiuto ai limiti di download"
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "La conferma non corrisponde — devi digitare DELETE in maiuscolo esattamente.",
       "title": "Eliminazione in attesa",
       "description": "È stata richiesta l’eliminazione delle seguenti condivisioni. Puoi annullare la richiesta prima che vengano eliminate definitivamente.",
       "requestedOn": "Richiesta del",

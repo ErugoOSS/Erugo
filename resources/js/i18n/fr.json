@@ -909,15 +909,7 @@
     },
     "loading": "Chargement des partages...",
     "noShares": "Vous n'avez pas de partages. Pourquoi ne pas en créer un ?",
-    "help": {
-      "downloadLimit": {
-        "description": "Vous pouvez définir la limite de téléchargement pour n'importe quel partage en cliquant sur le chiffre de droite et en saisissant la nouvelle limite. Décochez la case pour supprimer la limite.",
-        "description2": "Les modifications seront enregistrées automatiquement lorsque vous cliquerez en dehors de la boîte.",
-        "title": "Aide pour la limite de téléchargement"
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "La confirmation ne correspond pas — vous devez saisir DELETE en majuscules exactement.",
       "title": "Suppression en attente",
       "description": "Ces partages font l’objet d’une demande de suppression. Vous pouvez annuler la demande avant leur suppression définitive.",
       "requestedOn": "Demande du",

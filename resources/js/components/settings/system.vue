@@ -2,17 +2,13 @@
 import { ref, onMounted, defineExpose, computed, watch } from 'vue'
 import {
   Settings,
-  Tag,
+  AppWindow, Languages, Network, CalendarClock, CloudUpload, Link2, RefreshCw,
+  Mail, Server, KeyRound, LogIn, UserPlus, ShieldCheck,
   Share2,
   Send,
   AtSign,
   Fingerprint,
-  MessageCircleQuestion,
-  Plus,
-  Trash,
   Database,
-  Download,
-  Loader2,
   Key,
   AlertTriangle,
   CircleAlert,
@@ -22,23 +18,23 @@ import {
 import {
   getSettingsByGroup,
   saveSettingsById,
-  getBackups,
-  createBackup,
-  downloadBackup,
-  deleteBackup,
   getProxyStatus,
   getLicenceStatus,
   refreshLicence
 } from '../../api'
 
 import { useToast } from 'vue-toastification'
-import { languages, formatLocale } from '../../lib/languages'
 import { mapSettings } from '../../utils'
+import { updateList } from '../../lib/settingsList'
+import { languages, formatLocale } from '../../lib/languages'
 import { notifySettingsChanged } from '../../composables/useSetting'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
+import DatabaseBackups from './DatabaseBackups.vue'
+import SettingsGroup from './SettingsGroup.vue'
+import SettingsField from './SettingsField.vue'
 import SectionTabs from './SectionTabs.vue'
 import NotificationChannels from './NotificationChannels.vue'
 import AuthProviders from './AuthProviders.vue'
@@ -87,11 +83,11 @@ const settings = ref({
 
 // Pattern presets for share URL generation
 const patternPresets = [
-  { id: 'shortcode', name: 'Shortcode (6 chars)', pattern: '******' },
-  { id: 'random16', name: 'Random (16 chars)', pattern: '****************' },
-  { id: 'uuid', name: 'UUID-style', pattern: 'XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX' },
-  { id: 'hex8', name: 'Hex (8 chars)', pattern: 'XXXXXXXX' },
-  { id: 'custom', name: 'Custom', pattern: '' }
+  { id: 'shortcode', pattern: '******' },
+  { id: 'random16', pattern: '****************' },
+  { id: 'uuid', pattern: 'XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX' },
+  { id: 'hex8', pattern: 'XXXXXXXX' },
+  { id: 'custom', pattern: '' }
 ]
 
 const selectedPreset = ref('shortcode')
@@ -243,14 +239,13 @@ const handlePresetChange = () => {
 const settingsLoaded = ref(false)
 const saving = ref(false)
 
-// Backup state
-const backups = ref([])
-const backupsLoading = ref(false)
-const backupCreating = ref(false)
-const backupDownloading = ref(null)
-const backupDeleting = ref(null)
+const backupPanel = ref(null)
 
 const emit = defineEmits(['navItemClicked'])
+
+const label = (key) => t.value(`settings.system.${key}`)
+const field = (id) => ({ id, label: label(id), help: label(`${id}_description`) })
+const emailEvents = ['share_downloaded', 'share_expiry_warning', 'share_expired_warning', 'share_deletion_warning', 'share_deleted']
 
 const sectionTabs = computed(() => [
   { key: 'general', icon: Settings, label: t.value('settings.system.general') },
@@ -266,7 +261,6 @@ const { activeSection, selectSection } = useSectionTabs('system', sectionTabs)
 
 onMounted(async () => {
   await loadSettings()
-  await loadBackups()
   await loadProxyStatus()
   await loadLicenceStatus()
 })
@@ -455,16 +449,7 @@ const trustDetectedProxy = () => {
     return
   }
 
-  const existing = (settings.value.trusted_proxies || '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length)
-
-  if (!existing.includes(peer)) {
-    existing.push(peer)
-  }
-
-  settings.value.trusted_proxies = existing.join(',')
+  settings.value.trusted_proxies = updateList(settings.value.trusted_proxies, peer)
 }
 
 // Secret settings (the server marks them with is_set) never come down with a
@@ -505,90 +490,9 @@ const loadSettings = async () => {
   }
 }
 
-// Backup methods
-const loadBackups = async () => {
-  backupsLoading.value = true
-  try {
-    const data = await getBackups()
-    backups.value = data.backups || []
-  } catch (error) {
-    console.error('Failed to load backups:', error)
-    toast.error(t.value('settings.system.backups.load_failed'))
-  } finally {
-    backupsLoading.value = false
-  }
-}
-
-const handleCreateBackup = async () => {
-  backupCreating.value = true
-  try {
-    const data = await createBackup()
-    toast.success(t.value('settings.system.backups.create_success'))
-    await loadBackups()
-  } catch (error) {
-    console.error('Failed to create backup:', error)
-    toast.error(t.value('settings.system.backups.create_failed'))
-  } finally {
-    backupCreating.value = false
-  }
-}
-
-const handleDownloadBackup = async (filename) => {
-  backupDownloading.value = filename
-  try {
-    await downloadBackup(filename)
-    toast.success(t.value('settings.system.backups.download_success'))
-  } catch (error) {
-    console.error('Failed to download backup:', error)
-    toast.error(t.value('settings.system.backups.download_failed'))
-  } finally {
-    backupDownloading.value = null
-  }
-}
-
-const handleDeleteBackup = async ({ filename, created_at_timestamp }) => {
-  const created = new Date(created_at_timestamp * 1000)
-  const confirmed = await confirmDialog.show({
-    title: t.value('settings.system.backups.delete'),
-    message: t.value('settings.system.backups.delete_confirmation', {
-      date: created.toLocaleDateString(formatLocale.value, { dateStyle: 'medium' }),
-      time: created.toLocaleTimeString(formatLocale.value)
-    }),
-    okText: t.value('settings.system.backups.delete'),
-    cancelText: t.value('settings.close')
-  })
-
-  if (!confirmed) {
-    return
-  }
-  
-  backupDeleting.value = filename
-  try {
-    await deleteBackup(filename)
-    toast.success(t.value('settings.system.backups.delete_success'))
-    await loadBackups()
-  } catch (error) {
-    console.error('Failed to delete backup:', error)
-    toast.error(t.value('settings.system.backups.delete_failed'))
-  } finally {
-    backupDeleting.value = null
-  }
-}
-
-const formatBackupDate = (dateString) => {
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date)
-}
-
+const canSave = computed(() => settingsLoaded.value && !loadingSettings.value && !saving.value)
 const saveSettings = async () => {
-  console.log('saving settings')
-
-  if (!shareSettingsLookOk()) {
-    return
-  }
+  if (!canSave.value) return
 
   //check if settings.application_url ends with a / and remove it if it does
   if (settings.value.application_url.endsWith('/')) {
@@ -626,13 +530,12 @@ const saveSettings = async () => {
   }
 }
 
-const shareSettingsLookOk = () => {
-  return true
-}
-
 //define exposed methods
 defineExpose({
-  saveSettings
+  canSave,
+  saveSettings,
+  activeSection,
+  backupPanel
 })
 
 // Placeholder for a secret field that has a value saved on the server.
@@ -653,694 +556,249 @@ const toggleClearSecret = (key) => {
 <template>
   <div class="container-fluid">
     <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
-    <SettingsLoading :ready="settingsLoaded" :loading="loadingSettings" variant="form" :rows="6">
+    <SettingsLoading :ready="settingsLoaded" :loading="loadingSettings" variant="profile" :rows="6">
     <div class="sp-sections">
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'general'" data-section="general" role="tabpanel" id="sp-panel-general" aria-labelledby="sp-tab-general">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="general">
-              <div class="setting-group-body">
-                <div class="setting-group-body-item">
-                  <label for="application_name">{{ $t('settings.system.application_name') }}</label>
-                  <input type="text" id="application_name" v-model="settings.application_name" />
-                </div>
+        <div class="sp-section" v-panel-show="activeSection === 'general'" data-section="general" role="tabpanel" id="sp-panel-general" aria-labelledby="sp-tab-general">
+          <SettingsGroup id="general" :icon="AppWindow" :title="label('groups.application')" field-help>
+            <SettingsField v-bind="field('application_name')" v-model="settings.application_name" />
+            <SettingsField v-bind="field('application_url')" v-model="settings.application_url" inputmode="url" spellcheck="false" />
+            <SettingsField v-bind="field('login_message')" v-model="settings.login_message" :placeholder="label('login_message_placeholder')" />
+          </SettingsGroup>
 
-                <div class="setting-group-body-item">
-                  <label for="application_url">{{ $t('settings.system.application_url') }}</label>
-                  <input type="text" id="application_url" v-model="settings.application_url" />
-                </div>
+          <SettingsGroup :icon="Languages" :title="label('groups.language')" field-help>
+            <SettingsField v-bind="field('default_language')" type="select" v-model="settings.default_language">
+              <option v-for="language in languages" :key="language.code" :value="language.code">
+                {{ label('languages.' + language.label) }}
+              </option>
+            </SettingsField>
+            <SettingsField v-bind="field('show_language_selector')" type="checkbox" v-model="settings.show_language_selector" />
+          </SettingsGroup>
 
-                <div class="setting-group-body-item">
-                  <label for="login_message">{{ $t('settings.system.login_message') }}</label>
-                  <input
-                    type="text"
-                    id="login_message"
-                    v-model="settings.login_message"
-                    placeholder="Login to your account to upload files."
-                  />
-                </div>
-
-                <div class="setting-group-body-item">
-                  <label for="default_language">{{ $t('settings.system.default_language') }}</label>
-                  <select id="default_language" v-model="settings.default_language">
-                    <option v-for="language in languages" :key="language.code" :value="language.code">
-                      {{ t('settings.system.languages.' + language.label) }}
-                    </option>
-                  </select>
-                </div>
-
-                <div class="setting-group-body-item mt-3">
-                  <div class="checkbox-container">
-                    <input type="checkbox" id="show_language_selector" v-model="settings.show_language_selector" />
-                    <label for="show_language_selector">{{ $t('settings.system.show_language_selector') }}</label>
+          <SettingsGroup :icon="Network" :title="label('groups.network')" field-help>
+            <SettingsField
+              v-bind="field('trusted_proxies')"
+              type="list"
+              v-model="settings.trusted_proxies"
+              :placeholder="label('trusted_proxies_placeholder')"
+              :hint="label('trusted_proxies_hint')"
+              spellcheck="false"
+            >
+              <template #below v-if="proxyStatus?.untrusted_forwarded_headers">
+                <div class="proxy-warning" role="status">
+                  <AlertTriangle aria-hidden="true" />
+                  <div>
+                    <p>{{ $t('settings.system.trusted_proxies_untrusted_warning', { peer: proxyStatus.observed_peer }) }}</p>
+                    <button type="button" @click="trustDetectedProxy">
+                      {{ $t('settings.system.trusted_proxies_trust_detected', { peer: proxyStatus.observed_peer }) }}
+                    </button>
                   </div>
                 </div>
-
-                <div class="setting-group-body-item">
-                  <label for="trusted_proxies">{{ $t('settings.system.trusted_proxies') }}</label>
-                  <input
-                    type="text"
-                    id="trusted_proxies"
-                    v-model="settings.trusted_proxies"
-                    :placeholder="$t('settings.system.trusted_proxies_placeholder')"
-                  />
-                  <div class="proxy-warning" v-if="proxyStatus?.untrusted_forwarded_headers">
-                    <AlertTriangle />
-                    <div>
-                      <p>
-                        {{
-                          t('settings.system.trusted_proxies_untrusted_warning', {
-                            peer: proxyStatus.observed_peer
-                          })
-                        }}
-                      </p>
-                      <button type="button" @click="trustDetectedProxy">
-                        {{
-                          t('settings.system.trusted_proxies_trust_detected', {
-                            peer: proxyStatus.observed_peer
-                          })
-                        }}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.application_name') }}</h6>
-              <p>{{ $t('settings.system.application_name_description') }}</p>
-
-              <h6>{{ $t('settings.system.application_url') }}</h6>
-              <p>{{ $t('settings.system.application_url_description') }}</p>
-
-              <h6>{{ $t('settings.system.login_message') }}</h6>
-              <p>{{ $t('settings.system.login_message_description') }}</p>
-
-              <h6>{{ $t('settings.system.default_language') }}</h6>
-              <p>{{ $t('settings.system.default_language_description') }}</p>
-
-              <h6>{{ $t('settings.system.show_language_selector') }}</h6>
-              <p>{{ $t('settings.system.show_language_selector_description') }}</p>
-
-              <h6>{{ $t('settings.system.trusted_proxies') }}</h6>
-              <p>{{ $t('settings.system.trusted_proxies_description') }}</p>
-            </div>
-          </div>
+              </template>
+            </SettingsField>
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'shares'" data-section="shares" role="tabpanel" id="sp-panel-shares" aria-labelledby="sp-tab-shares">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="shares">
-              <div class="setting-group-body">
-                <div class="setting-group-body-item">
-                  <label for="default_expiry_time">
-                    {{ $t('settings.system.default_expiry_time') }}
-                    <small>({{ $t('settings.system.days') }})</small>
-                  </label>
-                  <input type="number" id="default_expiry_time" v-model="settings.default_expiry_time" placeholder="7" />
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="max_expiry_time">
-                    {{ $t('settings.system.max_expiry_time') }}
-                    <small>({{ $t('settings.system.days') }})</small>
-                  </label>
-                  <input type="number" id="max_expiry_time" v-model="settings.max_expiry_time" placeholder="∞" />
-                </div>
-                <div class="setting-group-body-item">
-                  <div class="row">
-                    <div class="col pe-0">
-                      <label for="max_share_size">{{ $t('settings.system.max_share_size') }}</label>
-                      <input type="number" id="max_share_size" v-model="settings.max_share_size" />
-                    </div>
-                    <div class="col-auto ps-1">
-                      <label for="max_share_size_unit">&nbsp;</label>
-                      <select
-                        name="max_share_size_unit"
-                        id="max_share_size_unit"
-                        v-model="settings.max_share_size_unit"
-                      >
-                        <option value="MB">MB</option>
-                        <option value="GB">GB</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="clean_files_after_days">
-                    {{ $t('settings.system.clean_files_after') }}
-                    <small>({{ $t('settings.system.days') }})</small>
-                  </label>
-                  <input
-                    type="number"
-                    id="clean_files_after_days"
-                    v-model="settings.clean_files_after_days"
-                    placeholder="30"
-                  />
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="upload_parallel_connections">{{ $t('settings.system.upload_parallel_connections') }}</label>
-                  <input
-                    type="number"
-                    id="upload_parallel_connections"
-                    v-model="settings.upload_parallel_connections"
-                    min="1"
-                    max="8"
-                    placeholder="4"
-                  />
-                </div>
-                <h6 id="file_replacement" class="mt-3 mb-3">{{ $t('settings.system.file_replacement') }}</h6>
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input type="checkbox" id="allow_file_replacement_checkbox" :checked="settings.allow_file_replacement == '1'" @change="settings.allow_file_replacement = $event.target.checked ? '1' : '0'" />
-                    <label for="allow_file_replacement_checkbox">{{ $t('settings.system.allow_file_replacement') }}</label>
-                  </div>
-                </div>
-                <h6 id="reverse_shares" class="mt-3 mb-3">{{ $t('settings.system.reverse_shares') }}</h6>
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input type="checkbox" id="allow_reverse_shares" v-model="settings.allow_reverse_shares" />
-                    <label for="allow_reverse_shares">{{ $t('settings.system.allow_reverse_shares') }}</label>
-                  </div>
-                </div>
+        <div class="sp-section" v-panel-show="activeSection === 'shares'" data-section="shares" role="tabpanel" id="sp-panel-shares" aria-labelledby="sp-tab-shares">
+          <SettingsGroup id="shares" :icon="CalendarClock" :title="label('groups.expiry')" field-help>
+            <div class="field-columns">
+              <SettingsField v-bind="field('default_expiry_time')" type="number" v-model="settings.default_expiry_time" :unit="label('days')" placeholder="7" />
+              <SettingsField v-bind="field('max_expiry_time')" type="number" v-model="settings.max_expiry_time" :unit="label('days')" placeholder="∞" />
+              <SettingsField
+                id="clean_files_after_days" :label="label('clean_files_after')" :help="label('clean_files_after_description')"
+                type="number" v-model="settings.clean_files_after_days" :unit="label('days')" placeholder="30"
+              />
+            </div>
+          </SettingsGroup>
 
-                <h6 id="share_url_generation" class="mt-3 mb-3">{{ $t('settings.system.share_url_generation') }}</h6>
-                <div class="setting-group-body-item">
-                  <label for="share_url_mode">{{ $t('settings.system.share_url_mode') }}</label>
-                  <select id="share_url_mode" v-model="settings.share_url_mode">
-                    <option value="haiku">{{ $t('settings.system.share_url_mode_haiku') }}</option>
-                    <option value="pattern">{{ $t('settings.system.share_url_mode_pattern') }}</option>
+          <SettingsGroup :icon="CloudUpload" :title="label('groups.uploads')" field-help>
+            <div class="field-columns paired">
+              <SettingsField v-bind="field('max_share_size')" type="number" v-model="settings.max_share_size">
+                <template #unit-select>
+                  <select id="max_share_size_unit" v-model="settings.max_share_size_unit" :aria-label="label('size_unit')">
+                    <option value="MB">MB</option>
+                    <option value="GB">GB</option>
                   </select>
-                </div>
+                </template>
+              </SettingsField>
+              <SettingsField
+                v-bind="field('upload_parallel_connections')" type="number" v-model="settings.upload_parallel_connections"
+                min="1" max="8" placeholder="4" unit="1–8"
+              />
+            </div>
+            <SettingsField
+              anchor="file_replacement" id="allow_file_replacement_checkbox" type="checkbox" :label="label('allow_file_replacement')"
+              :help="label('allow_file_replacement_description')" v-model="settings.allow_file_replacement" true-value="1" false-value="0"
+            />
+            <SettingsField anchor="reverse_shares" v-bind="field('allow_reverse_shares')" type="checkbox" v-model="settings.allow_reverse_shares" />
+          </SettingsGroup>
 
-                <div v-if="settings.share_url_mode === 'pattern'" class="pattern-url-settings">
-                  <div class="setting-group-body-item">
-                    <label for="share_url_preset">{{ $t('settings.system.share_url_preset') }}</label>
-                    <select id="share_url_preset" v-model="selectedPreset" @change="handlePresetChange">
-                      <option v-for="preset in patternPresets" :key="preset.id" :value="preset.id">
-                        {{ preset.name }}
-                      </option>
-                    </select>
+          <SettingsGroup id="share_url_generation" :icon="Link2" :title="label('share_url_generation')" field-help>
+            <SettingsField v-bind="field('share_url_mode')" type="select" v-model="settings.share_url_mode">
+              <option value="haiku">{{ label('share_url_mode_haiku') }}</option>
+              <option value="pattern">{{ label('share_url_mode_pattern') }}</option>
+            </SettingsField>
+            <template v-if="settings.share_url_mode === 'pattern'">
+              <SettingsField id="share_url_preset" :label="label('share_url_preset')" type="select" v-model="selectedPreset" @change="handlePresetChange">
+                <option v-for="preset in patternPresets" :key="preset.id" :value="preset.id">{{ label('presets.' + preset.id) }}</option>
+              </SettingsField>
+              <SettingsField v-bind="field('share_url_pattern')" v-model="settings.share_url_pattern" :placeholder="label('share_url_pattern_placeholder')">
+                <template #help>
+                  <div class="pattern-syntax-help">
+                    <strong>{{ label('share_url_pattern_syntax') }}</strong>
+                    <ul class="syntax-list">
+                      <li><code>#</code> {{ label('pattern_token_digit') }}</li>
+                      <li><code>A</code> {{ label('pattern_token_uppercase') }}</li>
+                      <li><code>a</code> {{ label('pattern_token_lowercase') }}</li>
+                      <li><code>*</code> {{ label('pattern_token_alphanumeric') }}</li>
+                      <li><code>X</code> {{ label('pattern_token_hex') }}</li>
+                      <li><code>[A-Z]</code> {{ label('pattern_token_range') }}</li>
+                      <li><code>\#</code> {{ label('pattern_token_escape') }}</li>
+                    </ul>
                   </div>
-                  <div class="setting-group-body-item">
-                    <label for="share_url_pattern">{{ $t('settings.system.share_url_pattern') }}</label>
-                    <input
-                      type="text"
-                      id="share_url_pattern"
-                      v-model="settings.share_url_pattern"
-                      :placeholder="$t('settings.system.share_url_pattern_placeholder')"
-                    />
-                  </div>
-                  <div class="setting-group-body-item pattern-preview" v-if="settings.share_url_pattern">
-                    <label>{{ $t('settings.system.share_url_pattern_preview') }}</label>
+                </template>
+                <template #below v-if="settings.share_url_pattern">
+                  <div class="pattern-preview">
+                    <span>{{ label('share_url_pattern_preview') }}</span>
                     <div class="preview-box">
                       <code>{{ patternPreview }}</code>
-                      <button type="button" class="refresh-preview" @click="generatePatternPreview">
-                        ↻
+                      <button type="button" class="refresh-preview" :aria-label="label('backups.refresh')" @click="generatePatternPreview">
+                        <RefreshCw aria-hidden="true" />
                       </button>
                     </div>
                   </div>
-                </div>
-
-              </div>
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.max_expiry_time') }}</h6>
-              <p>{{ $t('settings.system.max_expiry_time_description') }}</p>
-              <h6>{{ $t('settings.system.max_share_size') }}</h6>
-              <p>{{ $t('settings.system.max_share_size_description') }}</p>
-              <h6>{{ $t('settings.system.clean_files_after') }}</h6>
-              <p>{{ $t('settings.system.clean_files_after_description') }}</p>
-              <h6>{{ $t('settings.system.upload_parallel_connections') }}</h6>
-              <p>{{ $t('settings.system.upload_parallel_connections_description') }}</p>
-              <h6>{{ $t('settings.system.allow_file_replacement') }}</h6>
-              <p>{{ $t('settings.system.allow_file_replacement_description') }}</p>
-              <h6>{{ $t('settings.system.allow_reverse_shares') }}</h6>
-              <p>{{ $t('settings.system.allow_reverse_shares_description') }}</p>
-              <h6>{{ $t('settings.system.share_url_mode') }}</h6>
-              <p>{{ $t('settings.system.share_url_mode_description') }}</p>
-              <div v-if="settings.share_url_mode === 'pattern'">
-                <h6>{{ $t('settings.system.share_url_pattern') }}</h6>
-                <p>{{ $t('settings.system.share_url_pattern_description') }}</p>
-                <div class="pattern-syntax-help">
-                  <h6>{{ $t('settings.system.share_url_pattern_syntax') }}</h6>
-                  <ul class="syntax-list">
-                    <li><code>#</code> {{ $t('settings.system.pattern_token_digit') }}</li>
-                    <li><code>A</code> {{ $t('settings.system.pattern_token_uppercase') }}</li>
-                    <li><code>a</code> {{ $t('settings.system.pattern_token_lowercase') }}</li>
-                    <li><code>*</code> {{ $t('settings.system.pattern_token_alphanumeric') }}</li>
-                    <li><code>X</code> {{ $t('settings.system.pattern_token_hex') }}</li>
-                    <li><code>[A-Z]</code> {{ $t('settings.system.pattern_token_range') }}</li>
-                    <li><code>\#</code> {{ $t('settings.system.pattern_token_escape') }}</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
+                </template>
+              </SettingsField>
+            </template>
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'emails'" data-section="emails" role="tabpanel" id="sp-panel-emails" aria-labelledby="sp-tab-emails">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="emails">
-              <div class="setting-group-body">
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="emails_share_downloaded_enabled"
-                      v-model="settings.emails_share_downloaded_enabled"
-                    />
-                    <label for="emails_share_downloaded_enabled">
-                      {{ $t('settings.system.enable_share_downloaded_emails') }}
-                    </label>
-                  </div>
-                </div>
-
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="emails_share_expiry_warning_enabled"
-                      v-model="settings.emails_share_expiry_warning_enabled"
-                    />
-                    <label for="emails_share_expiry_warning_enabled">
-                      {{ $t('settings.system.enable_share_expiry_warning_emails') }}
-                    </label>
-                  </div>
-                </div>
-
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="emails_share_expired_warning_enabled"
-                      v-model="settings.emails_share_expired_warning_enabled"
-                    />
-                    <label for="emails_share_expired_warning_enabled">
-                      {{ $t('settings.system.enable_share_expired_warning_emails') }}
-                    </label>
-                  </div>
-                </div>
-
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="emails_share_deletion_warning_enabled"
-                      v-model="settings.emails_share_deletion_warning_enabled"
-                    />
-                    <label for="emails_share_deletion_warning_enabled">
-                      {{ $t('settings.system.enable_share_deletion_warning_emails') }}
-                    </label>
-                  </div>
-                </div>
-
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="emails_share_deleted_enabled"
-                      v-model="settings.emails_share_deleted_enabled"
-                    />
-                    <label for="emails_share_deleted_enabled">
-                      {{ $t('settings.system.enable_share_deleted_emails') }}
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.enable_share_downloaded_emails') }}</h6>
-              <p>{{ $t('settings.system.share_downloaded_emails_description') }}</p>
-
-              <h6>{{ $t('settings.system.enable_share_expiry_warning_emails') }}</h6>
-              <p>{{ $t('settings.system.share_expiry_warning_emails_description') }}</p>
-
-              <h6>{{ $t('settings.system.enable_share_expired_warning_emails') }}</h6>
-              <p>{{ $t('settings.system.share_expired_warning_emails_description') }}</p>
-
-              <h6>{{ $t('settings.system.enable_share_deletion_warning_emails') }}</h6>
-              <p>{{ $t('settings.system.share_deletion_warning_emails_description') }}</p>
-
-              <h6>{{ $t('settings.system.enable_share_deleted_emails') }}</h6>
-              <p>{{ $t('settings.system.share_deleted_emails_description') }}</p>
-            </div>
-          </div>
+        <div class="sp-section" v-panel-show="activeSection === 'emails'" data-section="emails" role="tabpanel" id="sp-panel-emails" aria-labelledby="sp-tab-emails">
+          <SettingsGroup id="emails" :icon="Mail" :title="label('groups.emails')" field-help>
+            <SettingsField
+              v-for="event in emailEvents" :key="event" type="checkbox"
+              :id="`emails_${event}_enabled`" v-model="settings[`emails_${event}_enabled`]"
+              :label="label(`enable_${event}_emails`)" :help="label(`${event}_emails_description`)"
+            />
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'smtp'" data-section="smtp" role="tabpanel" id="sp-panel-smtp" aria-labelledby="sp-tab-smtp">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="smtp">
-              <div class="setting-group-body">
-                <!-- Hidden decoy fields to prevent browser password save prompts -->
-                <input type="text" name="prevent_autofill_1" style="display:none" tabindex="-1" autocomplete="off" />
-                <input type="password" name="prevent_autofill_2" style="display:none" tabindex="-1" autocomplete="off" />
-                
-                <div class="setting-group-body-item">
-                  <label for="smtp_host">{{ $t('settings.system.smtp_host') }}</label>
-                  <input type="text" id="smtp_host" v-model="settings.smtp_host" />
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="smtp_port">{{ $t('settings.system.smtp_port') }}</label>
-                  <input type="number" id="smtp_port" v-model="settings.smtp_port" />
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="smtp_encryption">{{ $t('settings.system.smtp_encryption') }}</label>
-                  <select id="smtp_encryption" v-model="settings.smtp_encryption">
-                    <option value="tls">TLS</option>
-                    <option value="ssl">SSL</option>
-                    <option value="">{{ $t('settings.system.smtp_encryption_none') }}</option>
-                  </select>
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="smtp_username">{{ $t('settings.system.smtp_username') }}</label>
-                  <input type="text" id="smtp_username" v-model="settings.smtp_username" autocomplete="off" />
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="smtp_password">{{ $t('settings.system.smtp_password') }}</label>
-                  <input
-                    type="password"
-                    id="smtp_password"
-                    v-model="settings.smtp_password"
-                    autocomplete="new-password"
-                    :placeholder="secretPlaceholder(secretSettings.smtp_password?.isSet && !secretSettings.smtp_password?.clear)"
-                    :disabled="secretSettings.smtp_password?.clear"
-                  />
-                  <p class="help-text" v-if="secretSettings.smtp_password?.isSet">
-                    <template v-if="secretSettings.smtp_password.clear">
-                      {{ $t('settings.system.secret_will_be_removed') }}
-                      <a href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_keep') }}</a>
-                    </template>
-                    <a v-else href="#" @click.prevent="toggleClearSecret('smtp_password')">{{ $t('settings.system.secret_remove') }}</a>
-                  </p>
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="smtp_sender_name">{{ $t('settings.system.smtp_sender_name') }}</label>
-                  <input type="text" id="smtp_sender_name" v-model="settings.smtp_sender_name" />
-                </div>
-                <div class="setting-group-body-item">
-                  <label for="smtp_sender_address">{{ $t('settings.system.smtp_sender_address') }}</label>
-                  <input type="text" id="smtp_sender_address" v-model="settings.smtp_sender_address" />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.smtp_host') }}</h6>
-              <p>{{ $t('settings.system.smtp_host_description') }}</p>
+        <div class="sp-section" v-panel-show="activeSection === 'smtp'" data-section="smtp" role="tabpanel" id="sp-panel-smtp" aria-labelledby="sp-tab-smtp">
+          <SettingsGroup id="smtp" :icon="Server" :title="label('groups.mail_server')" field-help>
+            <SettingsField v-bind="field('smtp_host')" v-model="settings.smtp_host" />
+            <SettingsField v-bind="field('smtp_port')" type="number" v-model="settings.smtp_port" />
+            <SettingsField v-bind="field('smtp_encryption')" type="select" v-model="settings.smtp_encryption">
+              <option value="tls">TLS</option>
+              <option value="ssl">SSL</option>
+              <option value="">{{ label('smtp_encryption_none') }}</option>
+            </SettingsField>
+          </SettingsGroup>
 
-              <h6>{{ $t('settings.system.smtp_port') }}</h6>
-              <p>{{ $t('settings.system.smtp_port_description') }}</p>
+          <SettingsGroup :icon="KeyRound" :title="label('groups.credentials')" field-help>
+            <!-- Hidden decoy fields to prevent browser password save prompts -->
+            <input type="text" name="prevent_autofill_1" style="display:none" tabindex="-1" autocomplete="off" />
+            <input type="password" name="prevent_autofill_2" style="display:none" tabindex="-1" autocomplete="off" />
+            <SettingsField v-bind="field('smtp_username')" v-model="settings.smtp_username" autocomplete="off" />
+            <SettingsField
+              v-bind="field('smtp_password')" type="password" v-model="settings.smtp_password" autocomplete="new-password"
+              :placeholder="secretPlaceholder(secretSettings.smtp_password?.isSet && !secretSettings.smtp_password?.clear)"
+              :disabled="secretSettings.smtp_password?.clear"
+            >
+              <template #below v-if="secretSettings.smtp_password?.isSet">
+                <template v-if="secretSettings.smtp_password.clear">
+                  {{ label('secret_will_be_removed') }}
+                  <button type="button" class="sp-link-button" @click="toggleClearSecret('smtp_password')">{{ label('secret_keep') }}</button>
+                </template>
+                <button v-else type="button" class="sp-link-button" @click="toggleClearSecret('smtp_password')">{{ label('secret_remove') }}</button>
+              </template>
+            </SettingsField>
+          </SettingsGroup>
 
-              <h6>{{ $t('settings.system.smtp_encryption') }}</h6>
-              <p>{{ $t('settings.system.smtp_encryption_description') }}</p>
-
-              <h6>{{ $t('settings.system.smtp_username') }}</h6>
-              <p>{{ $t('settings.system.smtp_username_description') }}</p>
-
-              <h6>{{ $t('settings.system.smtp_password') }}</h6>
-              <p>{{ $t('settings.system.smtp_password_description') }}</p>
-
-              <h6>{{ $t('settings.system.smtp_sender_name') }}</h6>
-              <p>{{ $t('settings.system.smtp_sender_name_description') }}</p>
-
-              <h6>{{ $t('settings.system.smtp_sender_address') }}</h6>
-              <p>{{ $t('settings.system.smtp_sender_address_description') }}</p>
-            </div>
-          </div>
+          <SettingsGroup :icon="Send" :title="label('groups.sender')" field-help>
+            <SettingsField v-bind="field('smtp_sender_name')" v-model="settings.smtp_sender_name" />
+            <SettingsField v-bind="field('smtp_sender_address')" v-model="settings.smtp_sender_address" inputmode="email" />
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
-            <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-              <div class="setting-group h-auto mb-4" id="auth">
-                <div class="setting-group-body">
-                  <!-- Which ways to sign in the login page shows -->
-                  <h5 id="login_page_mode" class="mb-3">{{ $t('settings.system.login_page') }}</h5>
-                  <div class="setting-group-body-item">
-                    <label for="login_page_mode_select">{{ $t('settings.system.login_page_mode') }}</label>
-                    <select id="login_page_mode_select" v-model="settings.login_page_mode">
-                      <option value="all">{{ $t('settings.system.login_page_mode_all') }}</option>
-                      <option value="providers_only">{{ $t('settings.system.login_page_mode_providers_only') }}</option>
-                      <option value="providers_first">{{ $t('settings.system.login_page_mode_providers_first') }}</option>
-                    </select>
-                    <p class="help-text">{{ $t('settings.system.login_page_mode_help') }}</p>
-                  </div>
+        <div class="sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
+          <SettingsGroup id="auth" :icon="LogIn" :title="label('login_page')" field-help>
+            <SettingsField
+              id="login_page_mode_select" :label="label('login_page_mode')" type="select" v-model="settings.login_page_mode"
+              :help="label('login_page_description')" :hint="label('login_page_mode_help')" anchor="login_page_mode"
+            >
+              <option value="all">{{ label('login_page_mode_all') }}</option>
+              <option value="providers_only">{{ label('login_page_mode_providers_only') }}</option>
+              <option value="providers_first">{{ label('login_page_mode_providers_first') }}</option>
+            </SettingsField>
+          </SettingsGroup>
 
-                  <hr class="my-4" />
+          <SettingsGroup id="self_registration" :icon="UserPlus" :title="label('self_registration')" field-help>
+            <SettingsField
+              id="self_registration_enabled" :label="label('self_registration_enabled')" :help="label('self_registration_description')"
+              type="checkbox" v-model="settings.self_registration_enabled"
+            />
+            <template v-if="settings.self_registration_enabled">
+              <SettingsField id="self_registration_allow_any_domain" :label="label('self_registration_allow_any_domain')" type="checkbox" v-model="settings.self_registration_allow_any_domain" />
+              <SettingsField
+                v-if="!settings.self_registration_allow_any_domain"
+                v-bind="field('self_registration_allowed_domains')" v-model="settings.self_registration_allowed_domains"
+                :placeholder="label('self_registration_allowed_domains_placeholder')" :hint="label('self_registration_allowed_domains_help')"
+              />
+            </template>
+          </SettingsGroup>
 
-                  <!-- Self Registration Settings -->
-                  <h5 id="self_registration" class="mb-3">{{ $t('settings.system.self_registration') }}</h5>
-                  <div class="setting-group-body-item">
-                    <div class="checkbox-container">
-                      <input
-                        type="checkbox"
-                        id="self_registration_enabled"
-                        v-model="settings.self_registration_enabled"
-                      />
-                      <label for="self_registration_enabled">
-                        {{ $t('settings.system.self_registration_enabled') }}
-                      </label>
-                    </div>
-                  </div>
+          <SettingsGroup id="two_factor_policy" :icon="ShieldCheck" :title="label('groups.security')" field-help>
+            <SettingsField
+              id="mfa_required_for" type="select" :label="label('two_factor_policy')" v-model="settings.mfa_required_for"
+              :help="label('two_factor_policy_description')" :hint="label('two_factor_required_for_help')"
+            >
+              <option value="none">{{ label('two_factor_required_for_none') }}</option>
+              <option value="admins">{{ label('two_factor_required_for_admins') }}</option>
+              <option value="everyone">{{ label('two_factor_required_for_everyone') }}</option>
+            </SettingsField>
+            <SettingsField
+              id="passkey_login_enabled" type="checkbox" :label="label('passkey_login_enabled')" v-model="settings.passkey_login_enabled"
+              :help="label('passkey_login_description')" :hint="label('passkey_login_enabled_help')"
+            />
+            <SettingsField
+              id="api_tokens_enabled" type="checkbox" :label="label('api_tokens_enabled')" v-model="settings.api_tokens_enabled"
+              :help="label('api_tokens_description')" :hint="label('api_tokens_enabled_help')"
+            />
+          </SettingsGroup>
 
-                  <div class="self-registration-options" v-if="settings.self_registration_enabled">
-                    <div class="setting-group-body-item">
-                      <div class="checkbox-container">
-                        <input
-                          type="checkbox"
-                          id="self_registration_allow_any_domain"
-                          v-model="settings.self_registration_allow_any_domain"
-                        />
-                        <label for="self_registration_allow_any_domain">
-                          {{ $t('settings.system.self_registration_allow_any_domain') }}
-                        </label>
-                      </div>
-                    </div>
-
-                    <div class="setting-group-body-item" v-if="!settings.self_registration_allow_any_domain">
-                      <label for="self_registration_allowed_domains">
-                        {{ $t('settings.system.self_registration_allowed_domains') }}
-                      </label>
-                      <input
-                        type="text"
-                        id="self_registration_allowed_domains"
-                        v-model="settings.self_registration_allowed_domains"
-                        :placeholder="$t('settings.system.self_registration_allowed_domains_placeholder')"
-                      />
-                      <p class="help-text">{{ $t('settings.system.self_registration_allowed_domains_help') }}</p>
-                    </div>
-                  </div>
-
-                  <hr class="my-4" />
-
-                  <h5 id="two_factor_policy" class="mb-3">{{ $t('settings.system.two_factor_policy') }}</h5>
-                  <div class="setting-group-body-item">
-                    <label for="mfa_required_for">{{ $t('settings.system.two_factor_required_for') }}</label>
-                    <select id="mfa_required_for" v-model="settings.mfa_required_for">
-                      <option value="none">{{ $t('settings.system.two_factor_required_for_none') }}</option>
-                      <option value="admins">{{ $t('settings.system.two_factor_required_for_admins') }}</option>
-                      <option value="everyone">{{ $t('settings.system.two_factor_required_for_everyone') }}</option>
-                    </select>
-                    <p class="help-text">{{ $t('settings.system.two_factor_required_for_help') }}</p>
-                  </div>
-                  <div class="setting-group-body-item">
-                    <div class="checkbox-container">
-                      <input type="checkbox" id="passkey_login_enabled" v-model="settings.passkey_login_enabled" />
-                      <label for="passkey_login_enabled">
-                        {{ $t('settings.system.passkey_login_enabled') }}
-                      </label>
-                    </div>
-                    <p class="help-text">{{ $t('settings.system.passkey_login_enabled_help') }}</p>
-                  </div>
-                  <div class="setting-group-body-item">
-                    <div class="checkbox-container">
-                      <input type="checkbox" id="api_tokens_enabled" v-model="settings.api_tokens_enabled" />
-                      <label for="api_tokens_enabled">
-                        {{ $t('settings.system.api_tokens_enabled') }}
-                      </label>
-                    </div>
-                    <p class="help-text">{{ $t('settings.system.api_tokens_enabled_help') }}</p>
-                  </div>
-
-                </div>
-              </div>
-              <div id="auth_providers">
-                <AuthProviders />
-              </div>
-            </div>
-            <div class="d-none d-md-block col ps-0">
-              <div class="section-help">
-                <h6>{{ $t('settings.system.login_page') }}</h6>
-                <p>{{ $t('settings.system.login_page_description') }}</p>
-                <h6>{{ $t('settings.system.self_registration') }}</h6>
-                <p>{{ $t('settings.system.self_registration_description') }}</p>
-                <h6>{{ $t('settings.system.self_registration_allowed_domains') }}</h6>
-                <p>{{ $t('settings.system.self_registration_allowed_domains_description') }}</p>
-                <h6>{{ $t('settings.system.two_factor_policy') }}</h6>
-                <p>{{ $t('settings.system.two_factor_policy_description') }}</p>
-                <h6>{{ $t('settings.system.passkey_login') }}</h6>
-                <p>{{ $t('settings.system.passkey_login_description') }}</p>
-                <h6>{{ $t('settings.system.api_tokens') }}</h6>
-                <p>{{ $t('settings.system.api_tokens_description') }}</p>
-                <h6>{{ $t('settings.system.auth_providers') }}</h6>
-                <p>{{ $t('settings.system.auth_providers_description') }}</p>
-                <h6>{{ $t('settings.system.auth_provider_allow_registration') }}</h6>
-                <p>{{ $t('settings.system.auth_provider_allow_registration_description') }}</p>
-                <h6>{{ $t('settings.system.provider_trust_warning') }}</h6>
-                <p>{{ $t('settings.system.provider_trust_warning_description') }}</p>
-              </div>
-            </div>
+          <div id="auth_providers"><AuthProviders /></div>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group h-auto mb-4" id="notifications">
-              <div class="setting-group-body">
-                <h5 class="mb-3">{{ $t('notification_channels.admin.users_title') }}</h5>
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="notification_channels_user_enabled"
-                      v-model="settings.notification_channels_user_enabled"
-                    />
-                    <label for="notification_channels_user_enabled">
-                      {{ $t('notification_channels.admin.user_enabled') }}
-                    </label>
-                  </div>
-                  <p class="help-text">{{ $t('notification_channels.admin.user_enabled_help') }}</p>
-                </div>
-                <div class="setting-group-body-item">
-                  <div class="checkbox-container">
-                    <input
-                      type="checkbox"
-                      id="notification_channels_allow_private"
-                      v-model="settings.notification_channels_allow_private"
-                    />
-                    <label for="notification_channels_allow_private">
-                      {{ $t('notification_channels.admin.allow_private') }}
-                    </label>
-                  </div>
-                  <p class="help-text">{{ $t('notification_channels.admin.allow_private_help') }}</p>
-                </div>
-              </div>
-            </div>
-            <div id="instance_channels">
-              <NotificationChannels scope="instance" />
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('notification_channels.admin.tab') }}</h6>
-              <p>{{ $t('notification_channels.description') }}</p>
-              <p>{{ $t('notification_channels.webhook_help') }}</p>
-              <h6>{{ $t('notification_channels.admin.allow_private') }}</h6>
-              <p>{{ $t('notification_channels.admin.allow_private_description') }}</p>
-            </div>
-          </div>
+        <div class="sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
+          <SettingsGroup id="notifications" :icon="Bell" :title="$t('notification_channels.admin.users_title')" field-help>
+            <SettingsField
+              id="notification_channels_user_enabled" type="checkbox" v-model="settings.notification_channels_user_enabled"
+              :label="$t('notification_channels.admin.user_enabled')" :hint="$t('notification_channels.admin.user_enabled_help')"
+              :help="$t('notification_channels.description')"
+            />
+            <SettingsField
+              id="notification_channels_allow_private" type="checkbox" v-model="settings.notification_channels_allow_private"
+              :label="$t('notification_channels.admin.allow_private')" :hint="$t('notification_channels.admin.allow_private_help')"
+              :help="$t('notification_channels.admin.allow_private_description')"
+            />
+          </SettingsGroup>
+          <div id="instance_channels"><NotificationChannels scope="instance" /></div>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'backups'" data-section="backups" role="tabpanel" id="sp-panel-backups" aria-labelledby="sp-tab-backups">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="backups">
-              <div class="setting-group-body">
-                <div class="setting-group-body-item">
-                  <div class="backup-actions mb-3">
-                    <button 
-                      @click="handleCreateBackup" 
-                      :disabled="backupCreating"
-                      class="create-backup-button"
-                    >
-                      <Loader2 v-if="backupCreating" class="spinner" />
-                      <Plus v-else />
-                      {{ $t('settings.system.backups.create_backup') }}
-                    </button>
-                    <button 
-                      @click="loadBackups" 
-                      :disabled="backupsLoading"
-                      class="refresh-backups-button"
-                    >
-                      <Loader2 v-if="backupsLoading" class="spinner" />
-                      {{ $t('settings.system.backups.refresh') }}
-                    </button>
-                  </div>
-                </div>
-
-                <div class="setting-group-body-item">
-                  <div v-if="backupsLoading && backups.length === 0" class="backups-loading">
-                    <Loader2 class="spinner" />
-                    {{ $t('settings.system.backups.loading') }}
-                  </div>
-                  
-                  <div v-else-if="backups.length === 0" class="no-backups">
-                    <p>{{ $t('settings.system.backups.no_backups') }}</p>
-                  </div>
-                  
-                  <div v-else class="backups-list">
-                    <table class="backups-table">
-                      <thead>
-                        <tr>
-                          <!-- <th>{{ $t('settings.system.backups.filename') }}</th> -->
-                          <th>{{ $t('settings.system.backups.created_at') }}</th>
-                          <th>{{ $t('settings.system.backups.size') }}</th>
-                          <th>{{ $t('settings.system.backups.actions') }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="backup in backups" :key="backup.filename">
-                          <!-- <td class="backup-filename">{{ backup.filename }}</td> -->
-                          <td>{{ formatBackupDate(backup.created_at) }}</td>
-                          <td>{{ backup.size_formatted }}</td>
-                          <td class="backup-actions-cell">
-                            <button 
-                              @click="handleDownloadBackup(backup.filename)"
-                              :disabled="backupDownloading === backup.filename"
-                              class="icon-only"
-                              :title="$t('settings.system.backups.download')"
-                            >
-                              <Loader2 v-if="backupDownloading === backup.filename" class="spinner" />
-                              <Download v-else />
-                            </button>
-                            <button 
-                              @click="handleDeleteBackup(backup)"
-                              :disabled="backupDeleting === backup.filename"
-                              class="icon-only delete-button secondary"
-                              :title="$t('settings.system.backups.delete')"
-                            >
-                              <Loader2 v-if="backupDeleting === backup.filename" class="spinner" />
-                              <Trash v-else />
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.backups.title') }}</h6>
-              <p>{{ $t('settings.system.backups.description') }}</p>
-              <h6>{{ $t('settings.system.backups.auto_backup') }}</h6>
-              <p>{{ $t('settings.system.backups.auto_backup_description') }}</p>
-            </div>
-          </div>
+        <div class="sp-section" v-panel-show="activeSection === 'backups'" data-section="backups" role="tabpanel" id="sp-panel-backups" aria-labelledby="sp-tab-backups">
+          <DatabaseBackups ref="backupPanel" :active="activeSection === 'backups'" />
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'licence'" data-section="licence" role="tabpanel" id="sp-panel-licence" aria-labelledby="sp-tab-licence">
-          <div class="col-12 col-md-7 pe-0 ps-0 ps-md-3">
-            <div class="setting-group licence-card" id="licence" v-if="licenceStatus && licenceView">
+        <div class="sp-section" v-panel-show="activeSection === 'licence'" data-section="licence" role="tabpanel" id="sp-panel-licence" aria-labelledby="sp-tab-licence">
+          <SettingsGroup id="licence" :icon="Key" :title="label('licence.heading')" v-if="licenceStatus && licenceView">
+            <template #help>
+              <p>{{ label('licence.description') }}</p>
+              <p>{{ label('licence.description_key') }}</p>
+              <p><a href="https://erugo.app/erugo-mobile-app/pro-app-licence" target="_blank" rel="noopener noreferrer">{{ label('licence.learn_more') }}</a></p>
+            </template>
+            <div class="licence-card">
               <div class="lc-section">
                 <div class="lc-head">
                   <div>
-                    <h5>{{ $t('settings.system.licence.heading') }}</h5>
                     <p>{{ $t('settings.system.licence.subtitle') }}</p>
                   </div>
                   <span class="lc-badge" :class="licenceView.tone">{{ licenceView.badge }}</span>
@@ -1463,15 +921,7 @@ const toggleClearSecret = (key) => {
                 <a href="#" class="lc-remove" @click.prevent="removeLicence">{{ $t('settings.system.licence.remove') }}</a>
               </div>
             </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.system.licence.title') }}</h6>
-              <p>{{ $t('settings.system.licence.description') }}</p>
-              <p>{{ $t('settings.system.licence.description_key') }}</p>
-              <p><a href="https://erugo.app/erugo-mobile-app/pro-app-licence" target="_blank" rel="noopener noreferrer">{{ $t('settings.system.licence.learn_more') }}</a></p>
-            </div>
-          </div>
+          </SettingsGroup>
         </div>
     </div>
     </SettingsLoading>
@@ -1537,6 +987,9 @@ const toggleClearSecret = (key) => {
       justify-content: center;
       transition: transform 0.2s ease;
       
+      color: var(--sp-accent);
+      svg { width: 16px; height: 16px; margin: 0; }
+
       &:hover {
         transform: rotate(180deg);
       }
@@ -1567,99 +1020,6 @@ const toggleClearSecret = (key) => {
   }
 }
 
-// Backup styles
-.backup-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    
-    svg {
-      width: 16px;
-      height: 16px;
-    }
-  }
-}
-
-.backups-loading,
-.no-backups {
-  padding: 20px;
-  text-align: center;
-  color: var(--panel-text-color-alt);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  
-  svg {
-    width: 20px;
-    height: 20px;
-  }
-}
-
-.backups-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-  
-  th, td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--input-border-color);
-  }
-  
-  th {
-    font-weight: 600;
-    color: var(--panel-text-color);
-    background: var(--panel-section-background-color-alt);
-  }
-  
-  td {
-    color: var(--panel-text-color);
-  }
-  
-  .backup-filename {
-    font-family: monospace;
-    font-size: 0.85rem;
-    word-break: break-all;
-  }
-  
-  .backup-actions-cell {
-    white-space: nowrap;
-    width: 1px;
-    
-    button {
-      margin-right: 5px;
-      
-      &.delete-button:hover {
-        color: var(--color-danger);
-      }
-      
-      svg {
-        width: 16px;
-        height: 16px;
-      }
-    }
-  }
-}
-
-.spinner {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .licence-card {
   --lc-line: color-mix(in srgb, currentColor 12%, transparent);
   --lc-muted: var(--panel-text-color-alt);
@@ -1667,9 +1027,7 @@ const toggleClearSecret = (key) => {
   --lc-warning: #b97a00;
   --lc-error: #b3363c;
   --lc-neutral: #7d778a;
-  // The other setting groups are flex columns that shrink to their content.
-  display: block;
-  padding: 0;
+  border-radius: 0 0 var(--sp-radius) var(--sp-radius);
   overflow: hidden;
 
   .ok {
@@ -1688,11 +1046,6 @@ const toggleClearSecret = (key) => {
     --lc-tone: var(--lc-neutral);
   }
 
-  h5 {
-    margin: 0 0 4px;
-    font-size: 1.15rem;
-    font-weight: 700;
-  }
 
   h6 {
     margin: 0 0 12px;

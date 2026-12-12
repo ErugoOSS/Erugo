@@ -1100,15 +1100,7 @@
     },
     "loading": "Carregando compartilhamentos…",
     "noShares": "Você ainda não tem compartilhamentos. Quer criar um?",
-    "help": {
-      "downloadLimit": {
-        "title": "Limite de downloads",
-        "description": "Clique no número à direita e digite o limite de downloads. Deixe o campo vazio para remover o limite.",
-        "description2": "As alterações são salvas quando você sai do campo."
-      }
-    },
     "pendingDeletion": {
-      "confirmMismatch": "Confirmação não corresponde — você deve digitar DELETE em maiúsculas exatamente.",
       "title": "Exclusão pendente",
       "description": "A exclusão destes compartilhamentos foi solicitada. Você pode cancelar a solicitação antes que sejam excluídos permanentemente.",
       "requestedOn": "Solicitada em",

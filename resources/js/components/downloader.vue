@@ -23,6 +23,7 @@ import {
   Minus
 } from 'lucide-vue-next'
 import { getFileIcon } from './liveshare/fileHelpers'
+import FileName from './FileName.vue'
 import { getShare } from '../api'
 import { store } from '../store'
 import { setPageTitle } from '../pageTitle'
@@ -488,7 +489,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
               <Check v-if="selectionState(filesUnder(folder.path)) === 'all'" />
               <Minus v-else-if="selectionState(filesUnder(folder.path)) === 'some'" />
             </button>
-            <div class="tile-name" :title="folder.name">{{ folder.name }}</div>
+            <div class="tile-name folder-name" :title="folder.name">{{ folder.name }}</div>
             <div class="tile-sub">
               {{ $t('share.contains.count', '{value} files', { value: folder.count }) }}
             </div>
@@ -528,7 +529,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             >
               <Download />
             </button>
-            <div class="tile-name" :title="file.name">{{ file.name }}</div>
+            <FileName class="tile-name" :name="file.name" />
             <div class="tile-sub">{{ niceFileSize(file.size) }}</div>
           </div>
         </div>
@@ -551,7 +552,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             <button class="row-main" :title="folder.name" @click="openFolder(folder.path)">
               <div class="row-thumb"><Folder /></div>
               <div class="row-text">
-                <div class="row-name">{{ folder.name }}</div>
+                <div class="row-name folder-name">{{ folder.name }}</div>
                 <div class="row-sub">
                   {{ $t('share.contains.count', '{value} files', { value: folder.count }) }} · {{ niceFileSize(folder.size) }}
                 </div>
@@ -584,7 +585,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 <component :is="getFileIcon(file.type)" v-else />
               </div>
               <div class="row-text">
-                <div class="row-name">{{ file.name }}</div>
+                <FileName class="row-name" :name="file.name" />
                 <div class="row-sub">
                   {{ niceFileSize(file.size) }}<template v-if="extension(file)"> · {{ extension(file) }}</template>
                 </div>
@@ -624,7 +625,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         <div class="share-preview" v-if="previewFile" role="dialog" aria-modal="true" @click.self="closePreview">
           <div class="preview-bar">
             <div class="preview-title">
-              <div class="preview-name">{{ previewFile.name }}</div>
+              <FileName class="preview-name" :name="previewFile.name" />
               <div class="preview-sub">
                 {{ niceFileSize(previewFile.size) }}
                 <template v-if="previewable.length > 1"> · {{ previewIndex + 1 }} / {{ previewable.length }}</template>
@@ -1177,9 +1178,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   margin-top: 8px;
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .tile-sub {
@@ -1254,6 +1252,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .row-name {
   font-size: 14px;
   font-weight: 600;
+}
+
+.folder-name {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1422,9 +1423,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 .preview-name {
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .preview-sub {

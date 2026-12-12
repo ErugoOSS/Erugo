@@ -10,6 +10,7 @@ import { Copy, CircleX } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
 import { cloneShare } from '../api'
+import { shareTitle } from '../lib/shareList'
 import SlideUpSheet from './SlideUpSheet.vue'
 import BusyButton from './busyButton.vue'
 
@@ -31,7 +32,7 @@ watch(
   (share) => {
     open.value = !!share
     if (share) {
-      newName.value = share.name
+      newName.value = share.name ?? ''
       error.value = null
     }
   },
@@ -44,7 +45,7 @@ const closeSheet = () => {
 }
 
 const handleClone = async () => {
-  if (cloning.value) return
+  if (cloning.value || !props.share) return
   cloning.value = true
   error.value = null
   try {
@@ -64,6 +65,7 @@ const handleClone = async () => {
   <SlideUpSheet
     :open="open"
     :title="$t('settings.myShares.clone_share')"
+    :description="$t('settings.myShares.clone_description')"
     :before-close="() => !cloning"
     @close="emit('close')"
     @update:open="open = $event"
@@ -73,42 +75,55 @@ const handleClone = async () => {
       {{ $t('settings.myShares.clone_share') }}
     </template>
 
-    <p class="clone-description">{{ $t('settings.myShares.clone_description') }}</p>
-
-    <div class="input-container">
+    <form id="clone-share-form" class="clone-form" @submit.prevent="handleClone">
       <label for="clone_share_name">{{ $t('settings.myShares.clone_name') }}</label>
       <input
         id="clone_share_name"
         v-model="newName"
         type="text"
-        :placeholder="share?.name"
+        :placeholder="share ? shareTitle(share) : ''"
         :disabled="cloning"
-        :class="{ error: error }"
+        :aria-invalid="!!error"
+        :aria-describedby="error ? 'clone-share-error' : undefined"
         data-autofocus
-        @keyup.enter="handleClone"
+        @input="error = null"
       />
-      <div class="error-message" v-if="error">{{ error }}</div>
-    </div>
+      <p v-if="error" id="clone-share-error" role="alert">{{ error }}</p>
+    </form>
 
     <template #footer-end>
-      <BusyButton :busy="cloning" :busy-label="$t('settings.myShares.cloning')" @click="handleClone">
+      <BusyButton type="submit" form="clone-share-form" :busy="cloning" :busy-label="$t('settings.myShares.cloning')">
         <template #icon><Copy /></template>
         {{ $t('settings.myShares.clone_share') }}
       </BusyButton>
-      <button class="secondary close-button" @click="closeSheet" :disabled="cloning">
+      <button type="button" class="secondary close-button" @click="closeSheet" :disabled="cloning">
         <CircleX />
-        {{ $t('settings.close') }}
+        {{ $t('settings.cancel') }}
       </button>
     </template>
   </SlideUpSheet>
 </template>
 
 <style lang="scss" scoped>
-.clone-description {
-  margin: 0;
-}
-
-.input-container {
+.clone-form {
   width: 100%;
+  margin: 8px 0 10px;
+  font-size: 14px;
+
+  label { font-weight: 600; }
+
+  input {
+    margin: 6px 0 0;
+    padding-inline: 14px;
+    font-size: 16px;
+    border-radius: 9px;
+    &[aria-invalid='true'] { border-color: var(--color-danger); }
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: var(--color-danger);
+    overflow-wrap: anywhere;
+  }
 }
 </style>

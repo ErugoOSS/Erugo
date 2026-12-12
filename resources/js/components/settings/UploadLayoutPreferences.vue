@@ -4,6 +4,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
+import SettingsField from './SettingsField.vue'
 import LayoutPicker from './LayoutPicker.vue'
 import { useUploadLayout } from '../../composables/useUploadLayout'
 
@@ -43,8 +44,7 @@ const save = async (changes) => {
 
 const setLayout = (value) => save({ upload_layout: value })
 
-const setShares = (event) => {
-  const value = event.target.value
+const setShares = (value) => {
   save({ upload_show_my_shares: value === '' ? null : value === 'on' })
 }
 
@@ -55,37 +55,35 @@ const adminSharesLabel = computed(() =>
 </script>
 
 <template>
-  <div class="setting-group-body upload-layout-prefs" :aria-busy="saving">
-    <div class="setting-group-body-item">
-      <label>{{ $t('upload_layout.title') }}</label>
-      <LayoutPicker
-        :model-value="state.userLayout"
-        allow-default
-        :default-layout="state.adminLayout"
-        :show-shares="sharesShownInDrawing"
-        name="my-upload-layout"
-        @update:model-value="setLayout"
-      />
-    </div>
-
-    <div class="setting-group-body-item mt-3">
-      <label for="my_upload_show_my_shares">{{ $t('upload_layout.show_my_shares') }}</label>
-      <select id="my_upload_show_my_shares" :value="sharesChoice" @change="setShares" :disabled="saving">
-        <option value="">{{ $t('upload_layout.shares_default', { value: adminSharesLabel }) }}</option>
-        <option value="on">{{ $t('upload_layout.shares_on') }}</option>
-        <option value="off">{{ $t('upload_layout.shares_off') }}</option>
-      </select>
-      <p class="upload-layout-note">
-        {{ $t('upload_layout.profile_note', { layout: adminLayoutLabel }) }}
-      </p>
-    </div>
+  <div class="sp-card-body layout-picker" :aria-busy="saving">
+    <h3>{{ $t('upload_layout.title') }}</h3>
+    <LayoutPicker
+      :model-value="state.userLayout"
+      allow-default
+      :default-layout="state.adminLayout"
+      :show-shares="sharesShownInDrawing"
+      name="my-upload-layout"
+      @update:model-value="setLayout"
+    />
   </div>
+  <SettingsField
+    id="my_upload_show_my_shares" type="select" :label="$t('upload_layout.show_my_shares')"
+    :model-value="sharesChoice" @update:model-value="setShares" :disabled="saving"
+    :hint="$t('upload_layout.profile_note', { layout: adminLayoutLabel })"
+  >
+    <option value="">{{ $t('upload_layout.shares_default', { value: adminSharesLabel }) }}</option>
+    <option value="on">{{ $t('upload_layout.shares_on') }}</option>
+    <option value="off">{{ $t('upload_layout.shares_off') }}</option>
+  </SettingsField>
 </template>
 
 <style scoped>
-.upload-layout-note {
-  margin: 8px 0 0;
-  font-size: 0.8rem;
-  opacity: 0.7;
+.layout-picker {
+  border-bottom: 1px solid var(--sp-card-line);
+}
+.layout-picker h3 {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
 }
 </style>

@@ -81,5 +81,87 @@ const backgroundSrc = readFileSync('resources/js/components/layout/background.vu
 if (/setInterval\([^)]*\*\s*1000/.test(backgroundSrc)) fail('background.vue passes the raw setting to setInterval')
 if (!/randomIndex\(data\.files\.length\)/.test(backgroundSrc)) fail('background.vue does not pick a random first background')
 
+// 9. Permanent removal needs the exact phrase, even when submitted from
+// the keyboard. A fresh dialog must never reuse a previous confirmation.
+const { useConfirmDialog } = await import('../../resources/js/composables/useConfirmDialog.js')
+const dialog = useConfirmDialog()
+const typed = dialog.show({ requiredText: 'DELETE' })
+for (const input of ['', 'delete', 'Delete', 'DELETE ', ' DELETE']) {
+  dialog.enteredText.value = input
+  dialog.confirm()
+  if (dialog.canConfirm.value || !dialog.isActive.value) fail(`accepted invalid confirmation ${JSON.stringify(input)}`)
+}
+dialog.enteredText.value = 'DELETE'
+dialog.confirm()
+if ((await typed) !== 'DELETE') fail('did not return the typed confirmation')
+const reopened = dialog.show({ requiredText: 'DELETE' })
+if (dialog.enteredText.value || dialog.canConfirm.value) fail('reused a previous typed confirmation')
+dialog.cancel()
+if ((await reopened) !== false) fail('cancel did not reject the confirmation')
+const ordinary = dialog.show()
+dialog.confirm()
+if ((await ordinary) !== true) fail('ordinary confirmation no longer returns true')
+
+// 10. All three share views use the same search and availability rules.
+const { matchingShareRows, shareStatus, shareTitle, shareLabel } = await import('../../resources/js/lib/shareList.js')
+const share = {
+  name: 'Trip', long_id: 'mountain-sunset', user_name: 'Sam', user_email: 'sam@example.org',
+  files: [{ name: 'map.png', size: '40' }, { name: 'document.txt', original_name: 'Tickets.txt', size: 25 }],
+  download_count: 9, download_limit: '10'
+}
+const [result] = matchingShareRows([share], '  TICKETS ')
+if (result?.match !== 'Tickets.txt' || result?.size !== 65) fail('missing filename match or incorrect file total')
+if (matchingShareRows([share], 'sunset')[0]?.match !== share.long_id) fail('hidden link match missing')
+if (matchingShareRows([share], 'SAM').length || !matchingShareRows([share], 'example.org', true).length) fail('owner search is not scoped to All Shares')
+if (!shareLabel(share).includes(share.user_email)) fail('owner missing from admin confirmation')
+if (shareTitle({ ...share, name: '', files: [share.files[1]] }) !== 'Tickets.txt') fail('unnamed share lost its filename')
+const reached = { ...share, download_count: 10 }
+if (shareStatus(share) !== 'active' || shareStatus(reached) !== 'limit_reached') fail('incorrect download limit boundary')
+if (shareStatus({ ...reached, download_limit: null }) !== 'active') fail('unlimited share blocked')
+if (shareStatus({ ...reached, expired: true }) !== 'expired') fail('expiry should take precedence over download limits')
+if (shareStatus({ ...reached, expired: true, deleted: true }) !== 'deleted') fail('deleted share counted as expired')
+
+// 11. Filter the directory by the same roles that appear in each row. An edit
+// must not alter the row before Save or send unrelated account flags back.
+const { matchingUsers, normalizeUser, userDraft, userRole } = await import('../../resources/js/lib/userList.js')
+const accounts = [
+  { id: 1, name: 'Sam Lee', email: 'admin@example.org', admin: '1', active: 1 },
+  { id: 10, name: 'Sam Grey', email: 'sam@example.org', admin: '0', active: '0', must_change_password: true },
+  { id: 11, name: 'Alex', is_restricted: true },
+  { id: 12, name: 'Robin', is_guest: 1 }
+].map(normalizeUser)
+if (accounts.map(userRole).join() !== 'admin,user,restricted,guest') fail('incorrect account type')
+if (accounts[1].active || !accounts[0].active) fail('incorrect activation status')
+if (matchingUsers(accounts, 'all', ' #1 ').length !== 1) fail('user ID search is not exact')
+if (matchingUsers(accounts, 'user', ' SAM ')[0]?.id !== 10) fail('search ignored the account type')
+if (matchingUsers(accounts, 'admin', 'admin@EXAMPLE')[0]?.id !== 1) fail('user email search is not case insensitive')
+const draft = userDraft(accounts[1])
+draft.name = 'Draft'
+draft.admin = true
+if (accounts[1].name !== 'Sam Grey' || accounts[1].admin) fail('editing mutated the displayed user')
+if ('must_change_password' in draft || 'active' in draft) fail('edit includes unrelated account flags')
+if (userDraft().admin) fail('new accounts should not default to admin')
+
+// 12. Editing the proxy pills must keep the existing settings format and order.
+const { listItems, updateList } = await import('../../resources/js/lib/settingsList.js')
+const proxies = '127.0.0.1,::1,10.0.0.0/8'
+if (listItems(null).length || listItems(' 127.0.0.1, ::1,,10.0.0.0/8, ').join(',') !== proxies) fail('proxy list parsing')
+if (updateList(proxies, '::1, 2001:db8::/32\r\n192.0.2.1,192.0.2.1') !== proxies + ',2001:db8::/32,192.0.2.1') fail('pasted proxies were split or duplicated')
+if (updateList(proxies, '::2', '::1') !== '127.0.0.1,::2,10.0.0.0/8') fail('editing a proxy changed the list order')
+if (updateList(proxies, '', '::1') !== '127.0.0.1,10.0.0.0/8' || updateList('::1', '', '::1') !== '') fail('proxy removal')
+if (updateList('', '*') !== '*') fail('existing wildcard format lost')
+
+// 13. A folder called "files" and two files with the same name can coexist.
+// Removing a standalone file must keep the other standalone file.
+const { filesByDirectory, withoutFile } = await import('../../resources/js/lib/uploadBasket.js')
+const loose = { name: 'map.png' }
+const another = { name: 'tickets.txt' }
+const nested = { name: 'map.png', path: 'files/trip', fullPath: 'files/trip/map.png' }
+const basket = [loose, another, nested]
+const tree = filesByDirectory(basket)
+if (tree.files.length !== 2 || tree.directories.files?.directories.trip?.files[0] !== nested) fail('upload directory grouping')
+const remaining = withoutFile(basket, tree.files[0])
+if (remaining.length !== 2 || remaining[0] !== another || remaining[1] !== nested) fail('removing a file also removed other uploads')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

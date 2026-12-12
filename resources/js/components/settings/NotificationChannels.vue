@@ -1,4 +1,5 @@
 <script setup>
+import { formatLocale } from '../../lib/languages'
 import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
@@ -28,6 +29,7 @@ import {
 } from '../../api'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import BusyButton from '../busyButton.vue'
+import SettingsGroup from './SettingsGroup.vue'
 import SlideUpSheet from '../SlideUpSheet.vue'
 
 // Notification channels: places that get a message when something happens to
@@ -114,8 +116,8 @@ const numberChoices = (type, field) => {
 
 const atLimit = computed(() => channels.value.length >= maxChannels.value)
 
-const sentDate = (value) => new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' })
-const sentTime = (value) => new Date(value).toLocaleTimeString(undefined, { timeStyle: 'short' })
+const sentDate = (value) => new Date(value).toLocaleDateString(formatLocale.value, { dateStyle: 'medium' })
+const sentTime = (value) => new Date(value).toLocaleTimeString(formatLocale.value, { timeStyle: 'short' })
 
 const sortChannels = () => {
   channels.value.sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id)
@@ -463,30 +465,17 @@ const removeFromList = async (channel) => {
 
 <template>
   <div class="list-frame" v-if="loaded">
-    <section class="item-list">
-      <div class="item-list-heading">
-        <div>
-          <h3>
-            {{
-              scope === 'instance'
-                ? $t('notification_channels.admin.instance_title')
-                : $t('notification_channels.my_title')
-            }}
-            <span class="item-count">{{ channels.length }}</span>
-          </h3>
-          <p>
-            {{
-              scope === 'instance'
-                ? $t('notification_channels.admin.instance_description')
-                : $t('notification_channels.description')
-            }}
-          </p>
-        </div>
-        <button v-if="canManage && !atLimit" ref="addButton" type="button" @click="openAdd">
+    <SettingsGroup
+      class="item-list" :icon="Bell" :count="channels.length"
+      :title="$t(scope === 'instance' ? 'notification_channels.admin.instance_title' : 'notification_channels.my_title')"
+      :help="$t(scope === 'instance' ? 'notification_channels.admin.instance_description' : 'notification_channels.description')"
+    >
+      <template #actions v-if="canManage && !atLimit">
+        <button ref="addButton" type="button" @click="openAdd">
           <Plus />
           {{ $t('notification_channels.add') }}
         </button>
-      </div>
+      </template>
 
       <p class="item-list-note" v-if="!canManage">{{ $t('notification_channels.turned_off') }}</p>
 
@@ -582,7 +571,7 @@ const removeFromList = async (channel) => {
       <div class="item-list-foot" v-if="canManage && atLimit">
         {{ $t('notification_channels.limit_reached', { count: maxChannels }) }}
       </div>
-    </section>
+    </SettingsGroup>
   </div>
 
   <SlideUpSheet
@@ -656,6 +645,7 @@ const removeFromList = async (channel) => {
 
         <section class="form-connection">
           <h3>{{ $t('notification_channels.connection') }}</h3>
+          <p v-if="sheet.draft.type === 'webhook'" class="help-text">{{ $t('notification_channels.webhook_help') }}</p>
 
           <div class="form-field-grid">
             <div class="form-field" v-for="field in mainFields(sheet.draft.type)" :key="field.name">
