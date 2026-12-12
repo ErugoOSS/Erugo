@@ -456,6 +456,15 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // Personal API tokens for scripts, on /api/v1. See the migration.
+            [
+                'key' => 'api_tokens_enabled',
+                'value' => 'true',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Which ways to sign in the login page shows: all, providers_only
             // or providers_first. See the migration.
             [
@@ -463,6 +472,24 @@ class SettingsSeeder extends Seeder
                 'value' => 'all',
                 'previous_value' => null,
                 'group' => 'system.auth',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+
+            // Notification channels (webhooks, ntfy and so on). See the migration.
+            [
+                'key' => 'notification_channels_user_enabled',
+                'value' => 'true',
+                'previous_value' => null,
+                'group' => 'system.notifications',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
+            [
+                'key' => 'notification_channels_allow_private',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.notifications',
                 'created_at' => now(),
                 'updated_at' => now()
             ],

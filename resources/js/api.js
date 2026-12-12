@@ -600,6 +600,31 @@ export const resetUserTwoFactor = async (userId) => {
   return jsonOrThrow(response)
 }
 
+// ----- personal API tokens -----
+
+const apiTokenRequest = async (path, method = 'GET', body = null) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/me/api-tokens${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getApiTokens = () => apiTokenRequest('')
+// The answer has the new token in plain_text_token. It is never sent again.
+export const createApiToken = (name, abilities, expiresInDays, password) =>
+  apiTokenRequest('', 'POST', { name, abilities, expires_in_days: expiresInDays, password })
+export const revokeApiToken = (id) => apiTokenRequest(`/${id}`, 'DELETE')
+
+export const revokeUserApiTokens = async (userId) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/users/${userId}/api-tokens`, {
+    method: 'DELETE',
+    headers: { ...addJsonHeader() }
+  })
+  return jsonOrThrow(response)
+}
+
 export const sendReverseShareInvite = async (email, name, message) => {
   const response = await fetchWithAuth(`${apiUrl}/api/reverse-shares/invite`, {
     method: 'POST',
@@ -1434,31 +1459,21 @@ export const getCallbackUrl = async (uuid) => {
   return data.data.callbackUrl
 }
 
-export const bulkUpdateAuthProviders = async (providers) => {
-  const payload = {
-    providers: providers.map((provider) => ({
-      id: provider.id,
-      name: provider.name,
-      provider_config: provider.provider_config,
-      class: provider.class,
-      enabled: provider.enabled,
-      allow_registration: provider.allow_registration,
-      uuid: provider.uuid
-    }))
-  }
-  const response = await fetchWithAuth(`${apiUrl}/api/auth-providers/bulk-update`, {
-    method: 'PUT',
+// Adds or changes one provider. When the server doesn't like a field, the
+// error carries what it said as error.data.errors, keyed by field.
+const saveAuthProvider = async (path, method, provider) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/auth-providers${path}`, {
+    method,
     headers: {
       ...addJsonHeader()
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(provider)
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message)
-  }
-  return data.data
+  return (await jsonOrThrow(response)).data.authProvider
 }
+
+export const createAuthProvider = (provider) => saveAuthProvider('', 'POST', provider)
+export const updateAuthProvider = (id, provider) => saveAuthProvider(`/${id}`, 'PUT', provider)
 
 export const deleteAuthProvider = async (id) => {
   const response = await fetchWithAuth(`${apiUrl}/api/auth-providers/${id}`, {
@@ -2641,3 +2656,26 @@ export const uploadFilesInChunks = async (
     }
   }
 }
+
+// Notification channels. scope is 'user' for your own channels and 'instance'
+// for the server-wide ones, which only admins can reach.
+const notificationChannelsRequest = async (scope, path = '', method = 'GET', body = null) => {
+  const base = `${apiUrl}/api/notification-channels${scope === 'instance' ? '/instance' : ''}`
+  const response = await fetchWithAuth(`${base}${path}`, {
+    method,
+    headers: { ...addJsonHeader() },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  })
+  return (await jsonOrThrow(response)).data
+}
+
+export const getNotificationChannels = (scope) => notificationChannelsRequest(scope)
+export const createNotificationChannel = (scope, channel) => notificationChannelsRequest(scope, '', 'POST', channel)
+export const updateNotificationChannel = (scope, id, channel) =>
+  notificationChannelsRequest(scope, `/${id}`, 'PUT', channel)
+export const deleteNotificationChannel = (scope, id) => notificationChannelsRequest(scope, `/${id}`, 'DELETE')
+export const testNotificationChannel = (scope, id) => notificationChannelsRequest(scope, `/${id}/test`, 'POST')
+// Tests what is in the form without saving it. With channel_id in the draft,
+// blank secrets mean the ones saved on that channel.
+export const testNotificationChannelDraft = (scope, draft) =>
+  notificationChannelsRequest(scope, '/test-draft', 'POST', draft)

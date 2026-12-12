@@ -815,6 +815,10 @@ class AppSharesController extends Controller
             $this->sendShareDownloadedEmail($share);
         }
 
+        // The email only goes out for the first download. Notification
+        // channels hear about every one that is counted.
+        \App\Services\Notifications\NotificationEvents::shareDownloaded($share);
+
         return $download;
     }
 

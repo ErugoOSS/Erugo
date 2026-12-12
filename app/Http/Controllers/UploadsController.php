@@ -400,6 +400,9 @@ class UploadsController extends Controller
 
       $invite->finishGuestUpload();
 
+      \App\Services\Notifications\NotificationEvents::shareCreated($share);
+      \App\Services\Notifications\NotificationEvents::reverseShareCompleted($share, $invite);
+
       //log the user out
       Auth::logout();
       $user->delete();
@@ -418,6 +421,12 @@ class UploadsController extends Controller
       ->whereNotNull('used_at')
       ->whereNull('completed_at')
       ->first();
+
+    // A share made with an API token is a script's upload, not this
+    // person's answer to an invite, so it leaves the invite alone.
+    if ($activeInvite && $request->attributes->get(\App\Support\ApiTokens::REQUEST_FLAG)) {
+      $activeInvite = null;
+    }
 
     if ($activeInvite) {
       // Existing user uploading via reverse share invite
@@ -438,6 +447,9 @@ class UploadsController extends Controller
       $activeInvite->guest_user_id = null; // Clear the link since upload is done
       $activeInvite->save();
 
+      \App\Services\Notifications\NotificationEvents::shareCreated($share);
+      \App\Services\Notifications\NotificationEvents::reverseShareCompleted($share, $activeInvite);
+
       return response()->json([
         'status' => 'success',
         'message' => 'Share created',
@@ -455,6 +467,8 @@ class UploadsController extends Controller
         }
       }
     }
+
+    \App\Services\Notifications\NotificationEvents::shareCreated($share);
 
     return response()->json([
       'status' => 'success',

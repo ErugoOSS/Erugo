@@ -397,6 +397,164 @@
     "error": "Não é possível enviar convite para partilha inversa",
     "success": "Convite para partilha enviado!"
   },
+  "notification_channels": {
+    "title": "Notificações",
+    "description": "Receba notificações sobre as suas partilhas através de um webhook, ntfy, Gotify, Discord ou Slack.",
+    "webhook_help": "Os webhooks enviam cada evento em JSON, o que funciona com ferramentas como o n8n e o Home Assistant. Consulte docs/webhooks.md no repositório do Erugo para ver o formato dos dados e como verificar a assinatura.",
+    "turned_off": "Os canais de notificação estão desativados para os utilizadores. Os seus canais existentes não enviarão notificações, mas ainda os pode eliminar.",
+    "none": "Ainda não existem canais de notificação",
+    "limit_reached": "Atingiu o máximo de {count} canais.",
+    "add": "Adicionar canal",
+    "delete": "Eliminar este canal",
+    "send_test": "Enviar notificação de teste",
+    "name_label": "Nome",
+    "name_placeholder": "Por exemplo, O meu telemóvel",
+    "events_label": "Eventos",
+    "enabled_label": "Ativar",
+    "secret_saved": "Guardado. Introduza um novo valor para o substituir.",
+    "secret_remove": "Remover valor guardado",
+    "new_channel": "Novo canal",
+    "choose_type": "Selecionar um tipo de canal",
+    "private_not_allowed": "Os endereços de rede privada (por exemplo, localhost ou 192.168.x.x) não são permitidos.",
+    "saved": "Canal guardado com sucesso",
+    "deleted": "Canal eliminado com sucesso",
+    "test_sent": "Notificação de teste enviada",
+    "test_failed": "Falha na notificação de teste: {error}",
+    "test_failed_plain": "Falha na notificação de teste",
+    "load_failed": "Falha ao carregar os canais de notificação",
+    "save_failed": "Falha ao guardar o canal",
+    "delete_failed": "Falha ao eliminar o canal",
+    "check_fields": "Verifique os campos assinalados",
+    "confirm_delete": "Tem a certeza de que pretende eliminar \"{name}\"? Esta ação não pode ser anulada.",
+    "my_title": "Os meus canais",
+    "none_help": "Adicione um canal para começar a receber notificações.",
+    "column_channel": "Canal",
+    "column_status": "Estado",
+    "column_last_sent": "Último envio",
+    "events_count": "{count, plural, one {# evento} other {# eventos}}",
+    "last_error": "Último erro",
+    "choose_type_help": "Selecione o serviço que irá receber as notificações.",
+    "set_up": "Configurar {type}",
+    "add_title": "Adicionar canal de notificação",
+    "edit_title": "Editar canal de notificação",
+    "add_description": "Introduza os dados de ligação e selecione os eventos a notificar.",
+    "edit_description": "Atualize os dados de ligação e os eventos deste canal.",
+    "scope_instance": "Toda a instância",
+    "connection": "Ligação",
+    "select_all": "Selecionar tudo",
+    "deselect_all": "Desmarcar tudo",
+    "optional": "Facultativo",
+    "change_type": "Alterar tipo",
+    "priority_default": "Predefinida",
+    "discard_title": "Rejeitar as alterações não guardadas?",
+    "discard_message": "As alterações a este canal não foram guardadas.",
+    "discard": "Rejeitar alterações",
+    "keep_editing": "Continuar a editar",
+    "type": {
+      "webhook": "Webhook",
+      "ntfy": "ntfy",
+      "gotify": "Gotify",
+      "discord": "Discord",
+      "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Envia cada evento em JSON para o seu próprio serviço ou ferramenta de automatização.",
+      "ntfy": "Notificações push no seu telemóvel ou computador.",
+      "gotify": "Notificações push através do seu próprio servidor Gotify.",
+      "discord": "Publica as notificações num canal do Discord.",
+      "slack": "Publica as notificações num canal do Slack ou Mattermost."
+    },
+    "event": {
+      "share_created": "Partilha criada",
+      "share_downloaded": "Partilha descarregada",
+      "reverse_share_completed": "Partilha inversa concluída",
+      "share_expiring": "Partilha prestes a expirar"
+    },
+    "status": {
+      "ok": "Entregue",
+      "failed": "Falhou",
+      "never": "Ainda não enviada",
+      "off": "Desativado"
+    },
+    "auth": {
+      "label": "Autenticação",
+      "none": "Nenhuma",
+      "token": "Token de acesso",
+      "password": "Nome de utilizador e palavra-passe",
+      "hint": "Necessária apenas para tópicos protegidos."
+    },
+    "advanced": {
+      "webhook": "Definições de segurança",
+      "ntfy": "Autenticação e prioridade",
+      "gotify": "Prioridade"
+    },
+    "priority_level": {
+      "1": "Mínima",
+      "2": "Baixa",
+      "3": "Normal",
+      "4": "Alta",
+      "5": "Máxima"
+    },
+    "events_help": {
+      "user": "As notificações são enviadas para as suas próprias partilhas.",
+      "instance": "As notificações são enviadas para as partilhas de todos os utilizadores."
+    },
+    "field": {
+      "webhook": {
+        "url": "URL do webhook",
+        "secret": "Segredo de assinatura",
+        "authorization": "Cabeçalho Authorization"
+      },
+      "ntfy": {
+        "url": "URL do servidor",
+        "topic": "Tópico",
+        "token": "Token de acesso",
+        "username": "Nome de utilizador",
+        "password": "Palavra-passe",
+        "priority": "Prioridade"
+      },
+      "gotify": {
+        "url": "URL do servidor",
+        "token": "Token da aplicação",
+        "priority": "Prioridade"
+      },
+      "discord": {
+        "url": "URL do webhook"
+      },
+      "slack": {
+        "url": "URL do webhook"
+      }
+    },
+    "hint": {
+      "webhook": {
+        "secret": "Quando definido, cada pedido é assinado para que o destinatário possa verificar que veio deste servidor.",
+        "authorization": "Enviado como cabeçalho Authorization, por exemplo, Bearer abc123"
+      },
+      "ntfy": {
+        "url": "Por exemplo, https://ntfy.sh, ou o URL do seu próprio servidor"
+      },
+      "gotify": {
+        "token": "No Gotify, vá a Apps, crie uma aplicação e copie o respetivo token."
+      },
+      "discord": {
+        "url": "No Discord, vá a Definições do canal → Integrações → Webhooks e copie o URL do webhook."
+      },
+      "slack": {
+        "url": "O URL de um webhook de entrada. Os webhooks de entrada do Mattermost também funcionam."
+      }
+    },
+    "admin": {
+      "tab": "Canais de notificação",
+      "users_title": "Canais dos utilizadores",
+      "user_enabled": "Permitir que os utilizadores criem canais de notificação",
+      "user_enabled_help": "Quando desativado, só os administradores podem ter canais e os canais existentes dos utilizadores deixam de enviar.",
+      "allow_private": "Permitir que os canais dos utilizadores enviem para endereços privados",
+      "allow_private_help": "Ative isto apenas se confiar em todos os seus utilizadores.",
+      "allow_private_description": "Um canal de notificação faz com que este servidor envie pedidos para um URL escolhido pelo utilizador. Quando desativado, os canais dos utilizadores só podem enviar para endereços públicos. Quando ativado, também podem alcançar o localhost e outras máquinas na rede do servidor. Os canais dos administradores e os de toda a instância podem sempre enviar para endereços privados.",
+      "instance_title": "Canais de toda a instância",
+      "instance_description": "Os canais de toda a instância recebem os eventos das partilhas de todos os utilizadores. Só os administradores os podem ver ou gerir."
+    }
+  },
   "settings": {
     "about": {
       "built_with": "Construído com",
@@ -463,7 +621,6 @@
       "noShares": "Não há acções para mostrar",
       "owner": "Proprietário"
     },
-    "authProvidersSavedSuccessfully": "Fornecedores de autenticação alterados com sucesso",
     "branding": {
       "background_images": "Imagens de Fundo",
       "background_images_description": "Transferir imagens de fundo para personalizar e substituir as de Unplash. As imagens alternam aleatoriamente a cada 3 minutos para criar uma imagem de marca dinâmica.",
@@ -629,9 +786,6 @@
       "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
-      "auth_provider": {
-        "title": "Informação do fornecedor de autenticação"
-      },
       "downloadLimit": {
         "description": "Pode definir o limite de descarregamentos para qualquer partilha ao clicar no número do lado direito e inserindo o novo limite. Deixe a caixa vazia para remover o limite.",
         "description2": "As alterações serão guardadas automaticamente quando clicar fora da caixa.",
@@ -825,18 +979,33 @@
       "application_url": "Endereço da Aplicação",
       "application_url_description": "O endereço de internet da sua aplicação. Este endereço serve para criar ligações para os envios de notificações por e-mail, permitindo aos utilizadores a navegação direta a páginas específicas da aplicação.",
       "auth": "Autenticação",
+      "auth_provider_add": "Adicionar fornecedor",
+      "auth_provider_add_title": "Adicionar fornecedor de autenticação",
       "auth_provider_allow_registration": "Permitir o auto-registo",
       "auth_provider_allow_registration_description": "Cria automaticamente contas locais para os utilizadores que iniciam sessão através deste fornecedor. Active apenas para fornecedores restritos à sua organização, não para fornecedores públicos como o Google ou a Microsoft sem restrições.",
+      "auth_provider_column_provider": "Fornecedor",
+      "auth_provider_column_registration": "Auto-registo",
       "auth_provider_config_base_url": "Endereço de Base",
       "auth_provider_config_client_id": "Identificação do Cliente",
       "auth_provider_config_client_secret": "Segredo do Cliente",
       "auth_provider_config_tenant": "Identificação do inquilino",
+      "auth_provider_delete_failed": "Falha ao eliminar o fornecedor de autenticação",
+      "auth_provider_deleted": "Fornecedor de autenticação eliminado com sucesso",
+      "auth_provider_discard_message": "As alterações a este fornecedor não foram guardadas.",
+      "auth_provider_edit_title": "Editar fornecedor de autenticação",
       "auth_provider_enabled": "Ativar",
       "auth_provider_name": "Nome de Fornecedor",
-      "auth_provider_type": "Tipo de Fornecedor",
+      "auth_provider_new": "Novo fornecedor",
+      "auth_provider_registration_allowed": "Permitido",
+      "auth_provider_registration_not_allowed": "Não permitido",
+      "auth_provider_save_failed": "Falha ao guardar o fornecedor de autenticação",
+      "auth_provider_saved": "Fornecedor de autenticação guardado com sucesso",
       "auth_providers": "Fornecedores de Autenticação",
       "auth_providers_description": "Configure os fornecedores de autenticação através dos quais pretende que os utilizadores se possam autenticar.",
       "auth_providers_description_localhost": "A configuração de autenticação externa não está disponível no \"localhost\". Os provedores OAuth exigem um nome de domínio devidamente qualificado (FQDN) para funcionar corretamente. Aceda a Erugo através de um domínio registado para configurar estas definições.",
+      "auth_providers_load_failed": "Falha ao carregar os fornecedores de autenticação",
+      "auth_providers_none": "Ainda não existem fornecedores de autenticação",
+      "auth_providers_none_help": "Adicione um fornecedor para permitir que os utilizadores iniciem sessão com uma conta externa.",
       "backups": {
         "actions": "Ações",
         "auto_backup": "Cópias de segurança automáticas",
@@ -862,6 +1031,8 @@
         "title": "Cópias de segurança da base de dados"
       },
       "callback_url": "Endereço de retorno",
+      "callback_url_copied": "Copiado",
+      "callback_url_copy": "Copiar",
       "callback_url_description": "Utilize o endereço de retorno fornecido na configuração do seu fornecedor de identidade.",
       "chunked": "Em pedaços",
       "chunked_uploads_disabled_but_default": "Definiu o modo de carregamento predefinido como em blocos, mas os carregamentos em blocos estão desactivados!",
@@ -876,6 +1047,7 @@
       "default_upload_mode": "Modo de carregamento predefinido",
       "default_upload_mode_description": "Define o modo que deve ser selecionado por predefinição. Os utilizadores podem alterar isto quando criam uma partilha se tiver mais do que um método ativado.",
       "delete_auth_provider": "Apagar este fornecedor",
+      "delete_auth_provider_confirmation": "Tem a certeza de que pretende eliminar \"{name}\"? Esta ação não pode ser anulada.",
       "direct": "Direto",
       "direct_uploads_disabled_but_default": "Definiu o modo de carregamento predefinido como direto, mas os carregamentos diretos estão desactivados!",
       "disabled": "Desativado",
@@ -912,6 +1084,7 @@
       "provider_trust_warning_description": "Certifique-se de que configura e ativa apenas os fornecedores de autenticação em que confia. Os fornecedores de autenticação têm privilégios de acesso elevados à sua aplicação e aos dados do utilizador. A adição de fornecedores não confiáveis ou comprometidos pode levar a acessos não autorizados, fugas de informação ou aquisição de contas.",
       "reverse_shares": "Acções reversíveis",
       "select_auth_provider": "Selecionar um fornecedor de autenticação",
+      "select_auth_provider_help": "Selecione o serviço com que os utilizadores irão iniciar sessão.",
       "share_deleted_emails": "E-mails de \"partilha eliminada\"",
       "share_deleted_emails_description": "Notificar os utilizadores quando as suas partilhas forem permanentemente eliminadas do sistema. Isto assegura o ciclo de vida do conteúdo por motivos de segurança e conformidade.",
       "share_deletion_warning_emails": "E-mails de aviso de \"Partilha eliminada\"",
@@ -962,6 +1135,8 @@
       "secret_remove": "Remover palavra passe guardada",
       "secret_will_be_removed": "A palavra passe guardada será removida quando guardar.",
       "secret_keep": "Manter",
+      "secret_show": "Mostrar valor",
+      "secret_hide": "Ocultar valor",
       "smtp_port": "Porta SMTP",
       "smtp_port_description": "A porta utilizada para ligação com o seu servidor de SMTP. Portas comuns incluem 25 (padrão), 465 (SSL) e 587 (TLS).",
       "smtp_sender_address": "Endereço SMTP do Remetente",
@@ -971,7 +1146,10 @@
       "smtp_username": "Nome de utilizadores de SMTP",
       "smtp_username_description": "O nome de utilizador necessário para autenticação com o seu servidor de SMTP. Este é tipicamente o endereço de e-mail ou nome de conta associada ao seu serviço de e-mail.",
       "upload_modes": "Modos de carregamento",
-      "your_auth_providers": "O seus Fornecedores de Autenticação"
+      "api_tokens_enabled": "Ativar tokens de API",
+      "api_tokens_enabled_help": "Os utilizadores criam tokens em A Minha Conta → Tokens de API. Desativar esta opção faz com que todos os tokens existentes deixem de funcionar, sem os eliminar.",
+      "api_tokens": "Tokens de API",
+      "api_tokens_description": "Os tokens de API permitem que scripts e ferramentas carreguem ficheiros e giram partilhas em nome do utilizador que os criou. Um token nunca tem direitos de administrador e não pode ser usado para iniciar sessão."
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {
@@ -999,7 +1177,8 @@
       "stats": "Estatísticas do sistema",
       "system": "Definições de Sistema",
       "users": "Utilizadores",
-      "users.edit": "Editar {name}"
+      "users.edit": "Editar {name}",
+      "api_tokens": "Tokens de API"
     },
     "users": {
       "account": "Tipo de Conta",
@@ -1078,7 +1257,13 @@
       "all_roles": "Todos os tipos de conta",
       "all_statuses": "Todos os estados",
       "no_matches": "Nenhum utilizador corresponde à pesquisa.",
-      "count": "{count, plural, one {# utilizador} other {# utilizadores}}"
+      "count": "{count, plural, one {# utilizador} other {# utilizadores}}",
+      "api_tokens_count": "{count, plural, one {# token de API} other {# tokens de API}}",
+      "api_tokens_help": "Este utilizador tem tokens de API",
+      "revoke_api_tokens": "Revogar tokens de API",
+      "confirm_revoke_api_tokens": "Tem a certeza de que pretende revogar todos os tokens de API de {name}? Tudo o que os utilize deixará de funcionar imediatamente.",
+      "revoke_api_tokens_success": "Tokens de API revogados para {name}",
+      "revoke_api_tokens_failed": "Falha ao revogar os tokens de API"
     },
     "nav": {
       "settings": "Definições",
@@ -1117,7 +1302,56 @@
     },
     "sections_label": "Secções",
     "loading_content": "A carregar…",
-    "load_failed": "Não foi possível carregar esta página. Tente novamente."
+    "load_failed": "Não foi possível carregar esta página. Tente novamente.",
+    "api_tokens": {
+      "description": "Os tokens de API permitem que scripts e ferramentas carreguem ficheiros e giram as suas partilhas sem a sua palavra-passe, por exemplo, uma ferramenta de linha de comandos, o ShareX ou uma tarefa de CI.",
+      "limits_note": "Um token só pode fazer o que selecionar ao criá-lo, e apenas com as suas próprias partilhas. Não pode alterar a sua palavra-passe nem as definições de dois fatores, e nunca tem direitos de administrador.",
+      "password_note": "Alterar a sua palavra-passe não revoga os seus tokens. Se um token tiver sido divulgado, revogue-o aqui.",
+      "load_failed": "Falha ao carregar os tokens de API",
+      "turned_off": "Os tokens de API estão desativados neste servidor. Os tokens existentes não funcionarão enquanto estiverem desativados.",
+      "count": "{count} de {max} tokens",
+      "new_token": "Novo token",
+      "none": "Ainda não existem tokens de API",
+      "column_name": "Nome",
+      "column_created": "Criação",
+      "column_last_used": "Última utilização",
+      "column_expires": "Expira",
+      "not_used": "Ainda não utilizado",
+      "expired": "Expirado",
+      "never": "Nunca",
+      "revoke": "Revogar token",
+      "revoke_confirm": "Tem a certeza de que pretende revogar \"{name}\"? Tudo o que o utilize deixará de funcionar imediatamente.",
+      "revoked": "Token revogado com sucesso",
+      "revoke_failed": "Falha ao revogar o token",
+      "name_placeholder": "Por exemplo, Servidor de compilação",
+      "scopes": "Permissões",
+      "scope": {
+        "shares_read": "Ver partilhas",
+        "shares_create": "Criar partilhas",
+        "shares_manage": "Gerir partilhas",
+        "reverse_shares_create": "Enviar convites de partilha inversa"
+      },
+      "scope_help": {
+        "shares_read": "Listar as suas partilhas e ver os respetivos ficheiros e número de descarregamentos.",
+        "shares_create": "Carregar ficheiros e criar novas partilhas.",
+        "shares_manage": "Expirar, prolongar, definir limites de descarregamentos e eliminar as suas partilhas.",
+        "reverse_shares_create": "Convidar alguém a carregar ficheiros para si."
+      },
+      "expiry_30": "30 dias",
+      "expiry_90": "90 dias",
+      "expiry_365": "1 ano",
+      "expiry_never": "Nunca expira",
+      "create": "Criar token",
+      "create_failed": "Falha ao criar o token",
+      "wrong_password": "Essa palavra-passe não está correta",
+      "too_many": "Atingiu o máximo de {count} tokens. Revogue um antes de criar outro.",
+      "created_title": "O seu novo token",
+      "created_description": "Copie este token agora e guarde-o num local seguro. Não voltará a ser mostrado.",
+      "copy": "Copiar",
+      "copied": "Token copiado",
+      "copy_failed": "Não foi possível copiar. Selecione o token e copie-o manualmente.",
+      "saved_it": "Já o guardei"
+    }
   },
   "setup": {
     "account_created": "Conta criada com sucesso!",

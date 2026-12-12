@@ -459,6 +459,164 @@
     "error": "Unable to send reverse share invite",
     "success": "Reverse share invite sent!"
   },
+  "notification_channels": {
+    "title": "Notifications",
+    "description": "Get notified about your shares through a webhook, ntfy, Gotify, Discord or Slack.",
+    "webhook_help": "Webhooks send each event as JSON, which works with tools like n8n and Home Assistant. See docs/webhooks.md in the Erugo repository for the payload format and how to verify the signature.",
+    "turned_off": "Notification channels are disabled for users. Your existing channels won't send notifications, but you can still delete them.",
+    "none": "No notification channels yet",
+    "limit_reached": "You have reached the maximum of {count} channels.",
+    "add": "Add channel",
+    "delete": "Delete this channel",
+    "send_test": "Send test notification",
+    "name_label": "Name",
+    "name_placeholder": "e.g. My phone",
+    "events_label": "Events",
+    "enabled_label": "Enable",
+    "secret_saved": "Saved. Type a new value to replace it.",
+    "secret_remove": "Remove saved value",
+    "new_channel": "New channel",
+    "choose_type": "Select a channel type",
+    "private_not_allowed": "Private network addresses (e.g. localhost or 192.168.x.x) are not allowed.",
+    "saved": "Channel saved successfully",
+    "deleted": "Channel deleted successfully",
+    "test_sent": "Test notification sent",
+    "test_failed": "Test notification failed: {error}",
+    "test_failed_plain": "Test notification failed",
+    "load_failed": "Failed to load notification channels",
+    "save_failed": "Failed to save channel",
+    "delete_failed": "Failed to delete channel",
+    "check_fields": "Please check the highlighted fields",
+    "confirm_delete": "Are you sure you want to delete \"{name}\"? This cannot be undone.",
+    "my_title": "My channels",
+    "none_help": "Add a channel to start receiving notifications.",
+    "column_channel": "Channel",
+    "column_status": "Status",
+    "column_last_sent": "Last sent",
+    "events_count": "{count, plural, one {# event} other {# events}}",
+    "last_error": "Last error",
+    "choose_type_help": "Select the service that will receive the notifications.",
+    "set_up": "Set up {type}",
+    "add_title": "Add notification channel",
+    "edit_title": "Edit notification channel",
+    "add_description": "Enter the connection details and select the events to be notified about.",
+    "edit_description": "Update the connection details and events for this channel.",
+    "scope_instance": "Instance-wide",
+    "connection": "Connection",
+    "select_all": "Select all",
+    "deselect_all": "Deselect all",
+    "optional": "Optional",
+    "change_type": "Change type",
+    "priority_default": "Default",
+    "discard_title": "Discard unsaved changes?",
+    "discard_message": "Your changes to this channel have not been saved.",
+    "discard": "Discard changes",
+    "keep_editing": "Keep editing",
+    "type": {
+      "webhook": "Webhook",
+      "ntfy": "ntfy",
+      "gotify": "Gotify",
+      "discord": "Discord",
+      "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Send each event as JSON to your own service or automation tool.",
+      "ntfy": "Push notifications to your phone or desktop.",
+      "gotify": "Push notifications through your own Gotify server.",
+      "discord": "Post notifications to a Discord channel.",
+      "slack": "Post notifications to a Slack or Mattermost channel."
+    },
+    "event": {
+      "share_created": "Share created",
+      "share_downloaded": "Share downloaded",
+      "reverse_share_completed": "Reverse share completed",
+      "share_expiring": "Share expiring"
+    },
+    "status": {
+      "ok": "Delivered",
+      "failed": "Failed",
+      "never": "Not sent yet",
+      "off": "Disabled"
+    },
+    "auth": {
+      "label": "Authentication",
+      "none": "None",
+      "token": "Access token",
+      "password": "Username and password",
+      "hint": "Only required for protected topics."
+    },
+    "advanced": {
+      "webhook": "Security settings",
+      "ntfy": "Authentication and priority",
+      "gotify": "Priority"
+    },
+    "priority_level": {
+      "1": "Minimum",
+      "2": "Low",
+      "3": "Normal",
+      "4": "High",
+      "5": "Maximum"
+    },
+    "events_help": {
+      "user": "Notifications are sent for your own shares.",
+      "instance": "Notifications are sent for every user's shares."
+    },
+    "field": {
+      "webhook": {
+        "url": "Webhook URL",
+        "secret": "Signing secret",
+        "authorization": "Authorization header"
+      },
+      "ntfy": {
+        "url": "Server URL",
+        "topic": "Topic",
+        "token": "Access token",
+        "username": "Username",
+        "password": "Password",
+        "priority": "Priority"
+      },
+      "gotify": {
+        "url": "Server URL",
+        "token": "App token",
+        "priority": "Priority"
+      },
+      "discord": {
+        "url": "Webhook URL"
+      },
+      "slack": {
+        "url": "Webhook URL"
+      }
+    },
+    "hint": {
+      "webhook": {
+        "secret": "When set, each request is signed so the receiver can verify it came from this server.",
+        "authorization": "Sent as the Authorization header, e.g. Bearer abc123"
+      },
+      "ntfy": {
+        "url": "e.g. https://ntfy.sh, or the URL of your own server"
+      },
+      "gotify": {
+        "token": "In Gotify, go to Apps, create an application and copy its token."
+      },
+      "discord": {
+        "url": "In Discord, go to Channel settings → Integrations → Webhooks and copy the webhook URL."
+      },
+      "slack": {
+        "url": "The URL of an incoming webhook. Mattermost incoming webhooks also work."
+      }
+    },
+    "admin": {
+      "tab": "Notification channels",
+      "users_title": "User channels",
+      "user_enabled": "Allow users to create notification channels",
+      "user_enabled_help": "When disabled, only admins can have channels and existing user channels stop sending.",
+      "allow_private": "Allow user channels to send to private addresses",
+      "allow_private_help": "Only enable this if you trust all of your users.",
+      "allow_private_description": "A notification channel makes this server send requests to a URL chosen by the user. When disabled, user channels can only send to public addresses. When enabled, they can also reach localhost and other machines on the server's network. Admin and instance-wide channels can always send to private addresses.",
+      "instance_title": "Instance-wide channels",
+      "instance_description": "Instance-wide channels receive events for every user's shares. Only admins can view or manage them."
+    }
+  },
   "settings": {
     "about": {
       "built_with": "Built With",
@@ -545,7 +703,6 @@
       "noShares": "There are no shares to show",
       "owner": "Owner"
     },
-    "authProvidersSavedSuccessfully": "Auth providers saved successfully",
     "branding": {
       "background_images": "Background Images",
       "background_images_description": "Upload custom background images to replace Unsplash defaults. Images rotate randomly at the interval you set.",
@@ -721,9 +878,6 @@
       "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
-      "auth_provider": {
-        "title": "Auth provider information"
-      },
       "downloadLimit": {
         "description": "You can set the download limit for any share by clicking the right-side number and typing in the new limit. Clear the box to remove the limit.",
         "description2": "Changes will be saved automatically when you click outside the box.",
@@ -956,18 +1110,33 @@
       "application_url": "Application URL",
       "application_url_description": "The base URL of your application. This is used to create clickable links in notification emails, allowing users to navigate directly back to specific pages within the application.",
       "auth": "Auth",
+      "auth_provider_add": "Add provider",
+      "auth_provider_add_title": "Add auth provider",
       "auth_provider_allow_registration": "Allow self-registration",
       "auth_provider_allow_registration_description": "Automatically creates local accounts for users who sign in through this provider. Only enable for providers restricted to your organisation, not for public providers like unrestricted Google or Microsoft.",
+      "auth_provider_column_provider": "Provider",
+      "auth_provider_column_registration": "Self-registration",
       "auth_provider_config_base_url": "Base URL",
       "auth_provider_config_client_id": "Client ID",
       "auth_provider_config_client_secret": "Client Secret",
       "auth_provider_config_tenant": "Tenant ID",
+      "auth_provider_delete_failed": "Failed to delete auth provider",
+      "auth_provider_deleted": "Auth provider deleted successfully",
+      "auth_provider_discard_message": "Your changes to this provider have not been saved.",
+      "auth_provider_edit_title": "Edit auth provider",
       "auth_provider_enabled": "Enable",
       "auth_provider_name": "Provider Name",
-      "auth_provider_type": "Provider type",
+      "auth_provider_new": "New provider",
+      "auth_provider_registration_allowed": "Allowed",
+      "auth_provider_registration_not_allowed": "Not allowed",
+      "auth_provider_save_failed": "Failed to save auth provider",
+      "auth_provider_saved": "Auth provider saved successfully",
       "auth_providers": "Auth providers",
       "auth_providers_description": "Configure auth providers via which you wish your users to be able to authenticate.",
       "auth_providers_description_localhost": "External authentication configuration is unavailable on localhost. OAuth providers require a fully qualified domain name (FQDN) to properly function. Please access Erugo through a registered domain to configure these settings.",
+      "auth_providers_load_failed": "Failed to load auth providers",
+      "auth_providers_none": "No auth providers yet",
+      "auth_providers_none_help": "Add an auth provider to let users sign in with an external account.",
       "backups": {
         "actions": "Actions",
         "auto_backup": "Automatic Backups",
@@ -993,6 +1162,8 @@
         "title": "Database Backups"
       },
       "callback_url": "Callback URL",
+      "callback_url_copied": "Copied",
+      "callback_url_copy": "Copy",
       "callback_url_description": "Use the callback URL provided in your identity provider configuration.",
       "chunked": "Chunked",
       "chunked_uploads_disabled_but_default": "You have set the default upload mode to chunked, but chunked uploads are disabled!",
@@ -1007,6 +1178,7 @@
       "default_upload_mode": "Default upload mode",
       "default_upload_mode_description": "Set which mode should be selected by default. Users can change this when creating a share if you have more than one method enabled.",
       "delete_auth_provider": "Delete this provider",
+      "delete_auth_provider_confirmation": "Are you sure you want to delete \"{name}\"? This cannot be undone.",
       "direct": "Direct",
       "direct_uploads_disabled_but_default": "You have set the default upload mode to direct, but direct uploads are disabled!",
       "disabled": "Disabled",
@@ -1094,6 +1266,7 @@
       "provider_trust_warning_description": "Ensure you only configure and enable auth providers that you trust. Authentication providers have elevated access privileges to your application and user data. Adding untrusted or compromised providers could lead to unauthorised access, data breaches, or account takeovers.",
       "reverse_shares": "Reverse Shares",
       "select_auth_provider": "Select an auth provider",
+      "select_auth_provider_help": "Select the service your users will sign in with.",
       "self_registration": "Self Registration",
       "self_registration_allow_any_domain": "Allow registration from any email domain",
       "self_registration_allowed_domains": "Allowed Email Domains",
@@ -1157,6 +1330,8 @@
       "secret_remove": "Remove saved password",
       "secret_will_be_removed": "The saved password will be removed when you save.",
       "secret_keep": "Keep it",
+      "secret_show": "Show value",
+      "secret_hide": "Hide value",
       "smtp_port": "SMTP Port",
       "smtp_port_description": "The port number used to connect to your SMTP server. Common ports include 25 (standard), 465 (SSL), and 587 (TLS).",
       "smtp_sender_address": "SMTP Sender Address",
@@ -1166,7 +1341,6 @@
       "smtp_username": "SMTP Username",
       "smtp_username_description": "The username required to authenticate with your SMTP server. This is typically the email address or account name associated with your email service.",
       "upload_modes": "Upload modes",
-      "your_auth_providers": "Your Auth Providers",
       "file_replacement": "File Replacement",
       "two_factor_policy": "Two-factor authentication",
       "two_factor_policy_description": "Ask for an authenticator app or passkey after the password. People who must use it but haven't set it up are signed out within the hour, and see the setup screen when they sign in again. The mobile app can't set it up, so it sends them to the web first.",
@@ -1179,6 +1353,10 @@
       "passkey_login_enabled_help": "Works with passkeys added under My Account → Two-factor authentication.",
       "passkey_login": "Passkey sign-in",
       "passkey_login_description": "Adds a \"Sign in with a passkey\" button to the sign-in page, and browsers that support it offer saved passkeys in the email field. The passkey is unlocked with a PIN, fingerprint or face, so it counts as both the password and the second step, and it meets the two-factor rule above. The mobile app still signs in with a password.",
+      "api_tokens_enabled": "Enable API tokens",
+      "api_tokens_enabled_help": "Users create tokens under My Account → API tokens. Disabling this stops all existing tokens from working without deleting them.",
+      "api_tokens": "API tokens",
+      "api_tokens_description": "API tokens let scripts and tools upload files and manage shares on behalf of the user who created them. A token never has admin rights and cannot be used to sign in.",
       "login_page": "Login page",
       "login_page_mode": "Ways to sign in shown",
       "login_page_mode_all": "All of them",
@@ -1216,7 +1394,8 @@
       "system": "System settings",
       "users": "Users",
       "users.edit": "Edit {name}",
-      "two_factor": "Two-factor authentication"
+      "two_factor": "Two-factor authentication",
+      "api_tokens": "API tokens"
     },
     "users": {
       "account": "Account Type",
@@ -1303,6 +1482,12 @@
       "two_factor_on": "Two-factor authentication is on",
       "two_factor_short": "2FA",
       "confirm_reset_two_factor_required": "Turn off two-factor authentication for {name}? Their authenticator app, passkeys and recovery codes will be removed. Two-factor is required for them, so they'll be asked to set it up again the next time they sign in. Only do this if you're sure it's them asking.",
+      "api_tokens_count": "{count, plural, one {# API token} other {# API tokens}}",
+      "api_tokens_help": "This user has API tokens",
+      "revoke_api_tokens": "Revoke API tokens",
+      "confirm_revoke_api_tokens": "Are you sure you want to revoke all API tokens for {name}? Anything using them will stop working immediately.",
+      "revoke_api_tokens_success": "API tokens revoked for {name}",
+      "revoke_api_tokens_failed": "Failed to revoke API tokens",
       "two_factor_not_set_up": "No 2FA",
       "two_factor_not_set_up_help": "Two-factor authentication is required for this account but hasn't been set up. They'll be asked to at their next sign-in."
     },
@@ -1391,6 +1576,55 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "api_tokens": {
+      "description": "API tokens let scripts and tools upload files and manage your shares without your password, e.g. a command-line tool, ShareX or a CI job.",
+      "limits_note": "A token can only do what you select when creating it, and only with your own shares. It cannot change your password or two-factor settings, and it never has admin rights.",
+      "password_note": "Changing your password does not revoke your tokens. If a token has been leaked, revoke it here.",
+      "load_failed": "Failed to load API tokens",
+      "turned_off": "API tokens are disabled on this server. Existing tokens will not work while they are disabled.",
+      "count": "{count} of {max} tokens",
+      "new_token": "New token",
+      "none": "No API tokens yet",
+      "column_name": "Name",
+      "column_created": "Created",
+      "column_last_used": "Last used",
+      "column_expires": "Expires",
+      "not_used": "Not used yet",
+      "expired": "Expired",
+      "never": "Never",
+      "revoke": "Revoke token",
+      "revoke_confirm": "Are you sure you want to revoke \"{name}\"? Anything using it will stop working immediately.",
+      "revoked": "Token revoked successfully",
+      "revoke_failed": "Failed to revoke token",
+      "name_placeholder": "e.g. Build server",
+      "scopes": "Permissions",
+      "scope": {
+        "shares_read": "View shares",
+        "shares_create": "Create shares",
+        "shares_manage": "Manage shares",
+        "reverse_shares_create": "Send reverse share invites"
+      },
+      "scope_help": {
+        "shares_read": "List your shares and see their files and download counts.",
+        "shares_create": "Upload files and create new shares.",
+        "shares_manage": "Expire, extend, set download limits and delete your shares.",
+        "reverse_shares_create": "Invite someone to upload files to you."
+      },
+      "expiry_30": "30 days",
+      "expiry_90": "90 days",
+      "expiry_365": "1 year",
+      "expiry_never": "Never expires",
+      "create": "Create token",
+      "create_failed": "Failed to create token",
+      "wrong_password": "That password isn't right",
+      "too_many": "You have reached the maximum of {count} tokens. Revoke one before creating another.",
+      "created_title": "Your new token",
+      "created_description": "Copy this token now and keep it somewhere safe. It won't be shown again.",
+      "copy": "Copy",
+      "copied": "Token copied",
+      "copy_failed": "Couldn't copy. Select the token and copy it by hand.",
+      "saved_it": "I've saved it"
     }
   },
   "setup": {

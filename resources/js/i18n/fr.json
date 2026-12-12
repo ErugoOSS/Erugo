@@ -458,6 +458,164 @@
     "error": "Impossible d'envoyer l'invitation du partage inversé",
     "success": "Invitation au partage inversé envoyée !"
   },
+  "notification_channels": {
+    "title": "Notifications",
+    "description": "Recevez des notifications sur vos partages via un webhook, ntfy, Gotify, Discord ou Slack.",
+    "webhook_help": "Les webhooks envoient chaque événement en JSON, ce qui fonctionne avec des outils comme n8n et Home Assistant. Consultez docs/webhooks.md dans le dépôt Erugo pour le format des données et la vérification de la signature.",
+    "turned_off": "Les canaux de notification sont désactivés pour les utilisateurs. Vos canaux existants n'enverront pas de notifications, mais vous pouvez toujours les supprimer.",
+    "none": "Aucun canal de notification pour l'instant",
+    "limit_reached": "Vous avez atteint le maximum de {count} canaux.",
+    "add": "Ajouter un canal",
+    "delete": "Supprimer ce canal",
+    "send_test": "Envoyer une notification de test",
+    "name_label": "Nom",
+    "name_placeholder": "ex. Mon téléphone",
+    "events_label": "Événements",
+    "enabled_label": "Activer",
+    "secret_saved": "Enregistré. Saisissez une nouvelle valeur pour le remplacer.",
+    "secret_remove": "Supprimer la valeur enregistrée",
+    "new_channel": "Nouveau canal",
+    "choose_type": "Sélectionner un type de canal",
+    "private_not_allowed": "Les adresses de réseau privé (ex. localhost ou 192.168.x.x) ne sont pas autorisées.",
+    "saved": "Canal enregistré avec succès",
+    "deleted": "Canal supprimé avec succès",
+    "test_sent": "Notification de test envoyée",
+    "test_failed": "Échec de la notification de test : {error}",
+    "test_failed_plain": "Échec de la notification de test",
+    "load_failed": "Échec du chargement des canaux de notification",
+    "save_failed": "Échec de l'enregistrement du canal",
+    "delete_failed": "Échec de la suppression du canal",
+    "check_fields": "Veuillez vérifier les champs en surbrillance",
+    "confirm_delete": "Êtes-vous sûr de vouloir supprimer \"{name}\" ? Cette action ne peut pas être annulée.",
+    "my_title": "Mes canaux",
+    "none_help": "Ajoutez un canal pour commencer à recevoir des notifications.",
+    "column_channel": "Canal",
+    "column_status": "Statut",
+    "column_last_sent": "Dernier envoi",
+    "events_count": "{count, plural, one {# événement} other {# événements}}",
+    "last_error": "Dernière erreur",
+    "choose_type_help": "Sélectionnez le service qui recevra les notifications.",
+    "set_up": "Configurer {type}",
+    "add_title": "Ajouter un canal de notification",
+    "edit_title": "Modifier le canal de notification",
+    "add_description": "Saisissez les informations de connexion et sélectionnez les événements à notifier.",
+    "edit_description": "Mettez à jour les informations de connexion et les événements de ce canal.",
+    "scope_instance": "Toute l'instance",
+    "connection": "Connexion",
+    "select_all": "Tout sélectionner",
+    "deselect_all": "Tout désélectionner",
+    "optional": "Facultatif",
+    "change_type": "Changer de type",
+    "priority_default": "Par défaut",
+    "discard_title": "Abandonner les modifications non enregistrées ?",
+    "discard_message": "Vos modifications de ce canal n'ont pas été enregistrées.",
+    "discard": "Abandonner les modifications",
+    "keep_editing": "Continuer la modification",
+    "type": {
+      "webhook": "Webhook",
+      "ntfy": "ntfy",
+      "gotify": "Gotify",
+      "discord": "Discord",
+      "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Envoie chaque événement au format JSON à votre propre service ou outil d'automatisation.",
+      "ntfy": "Notifications push sur votre téléphone ou votre ordinateur.",
+      "gotify": "Notifications push via votre propre serveur Gotify.",
+      "discord": "Publie les notifications dans un salon Discord.",
+      "slack": "Publie les notifications dans un canal Slack ou Mattermost."
+    },
+    "event": {
+      "share_created": "Partage créé",
+      "share_downloaded": "Partage téléchargé",
+      "reverse_share_completed": "Partage inversé terminé",
+      "share_expiring": "Partage bientôt expiré"
+    },
+    "status": {
+      "ok": "Remise",
+      "failed": "Échec",
+      "never": "Pas encore envoyée",
+      "off": "Désactivé"
+    },
+    "auth": {
+      "label": "Authentification",
+      "none": "Aucune",
+      "token": "Jeton d'accès",
+      "password": "Nom d'utilisateur et mot de passe",
+      "hint": "Requise uniquement pour les sujets protégés."
+    },
+    "advanced": {
+      "webhook": "Paramètres de sécurité",
+      "ntfy": "Authentification et priorité",
+      "gotify": "Priorité"
+    },
+    "priority_level": {
+      "1": "Minimale",
+      "2": "Basse",
+      "3": "Normale",
+      "4": "Haute",
+      "5": "Maximale"
+    },
+    "events_help": {
+      "user": "Les notifications sont envoyées pour vos propres partages.",
+      "instance": "Les notifications sont envoyées pour les partages de tous les utilisateurs."
+    },
+    "field": {
+      "webhook": {
+        "url": "URL du webhook",
+        "secret": "Secret de signature",
+        "authorization": "En-tête Authorization"
+      },
+      "ntfy": {
+        "url": "URL du serveur",
+        "topic": "Sujet",
+        "token": "Jeton d'accès",
+        "username": "Nom d'utilisateur",
+        "password": "Mot de passe",
+        "priority": "Priorité"
+      },
+      "gotify": {
+        "url": "URL du serveur",
+        "token": "Jeton d'application",
+        "priority": "Priorité"
+      },
+      "discord": {
+        "url": "URL du webhook"
+      },
+      "slack": {
+        "url": "URL du webhook"
+      }
+    },
+    "hint": {
+      "webhook": {
+        "secret": "Si défini, chaque requête est signée afin que le destinataire puisse vérifier qu'elle provient de ce serveur.",
+        "authorization": "Envoyé comme en-tête Authorization, ex. Bearer abc123"
+      },
+      "ntfy": {
+        "url": "ex. https://ntfy.sh, ou l'URL de votre propre serveur"
+      },
+      "gotify": {
+        "token": "Dans Gotify, allez dans Apps, créez une application et copiez son jeton."
+      },
+      "discord": {
+        "url": "Dans Discord, allez dans Paramètres du salon → Intégrations → Webhooks et copiez l'URL du webhook."
+      },
+      "slack": {
+        "url": "L'URL d'un webhook entrant. Les webhooks entrants de Mattermost fonctionnent aussi."
+      }
+    },
+    "admin": {
+      "tab": "Canaux de notification",
+      "users_title": "Canaux des utilisateurs",
+      "user_enabled": "Autoriser les utilisateurs à créer des canaux de notification",
+      "user_enabled_help": "Si désactivé, seuls les administrateurs peuvent avoir des canaux et les canaux existants des utilisateurs cessent d'envoyer.",
+      "allow_private": "Autoriser les canaux des utilisateurs à envoyer vers des adresses privées",
+      "allow_private_help": "N'activez ceci que si vous faites confiance à tous vos utilisateurs.",
+      "allow_private_description": "Un canal de notification fait envoyer par ce serveur des requêtes à une URL choisie par l'utilisateur. Si désactivé, les canaux des utilisateurs ne peuvent envoyer que vers des adresses publiques. Si activé, ils peuvent aussi atteindre localhost et d'autres machines du réseau du serveur. Les canaux des administrateurs et ceux de l'instance peuvent toujours envoyer vers des adresses privées.",
+      "instance_title": "Canaux de l'instance",
+      "instance_description": "Les canaux de l'instance reçoivent les événements des partages de tous les utilisateurs. Seuls les administrateurs peuvent les consulter ou les gérer."
+    }
+  },
   "settings": {
     "about": {
       "built_with": "Construit avec",
@@ -524,7 +682,6 @@
       "noShares": "Il n’y a aucun partage à afficher",
       "owner": "Propriétaire"
     },
-    "authProvidersSavedSuccessfully": "Les fournisseurs d'authentification ont été sauvegardés avec succès",
     "branding": {
       "background_images": "Images d’arrière-plan",
       "background_images_description": "Téléchargez des images d'arrière-plan personnalisées pour remplacer les images par défaut d'Unsplash. Les images tournent de manière aléatoire toutes les 3 minutes pour créer une identité visuelle dynamique.",
@@ -690,9 +847,6 @@
       "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
-      "auth_provider": {
-        "title": "Informations sur le fournisseur d'accès"
-      },
       "downloadLimit": {
         "description": "Vous pouvez définir la limite de téléchargement pour n'importe quel partage en cliquant sur le chiffre de droite et en saisissant la nouvelle limite. Décochez la case pour supprimer la limite.",
         "description2": "Les modifications seront enregistrées automatiquement lorsque vous cliquerez en dehors de la boîte.",
@@ -886,18 +1040,33 @@
       "application_url": "URL de l'application",
       "application_url_description": "L'URL de base de votre application. Elle est utilisée pour créer des liens cliquables dans les mails de notification, permettant aux utilisateurs de naviguer directement vers des pages spécifiques de l'application.",
       "auth": "Auth",
+      "auth_provider_add": "Ajouter un fournisseur",
+      "auth_provider_add_title": "Ajouter un fournisseur d'authentification",
       "auth_provider_allow_registration": "Permettre l'auto-enregistrement",
       "auth_provider_allow_registration_description": "Crée automatiquement des comptes locaux pour les utilisateurs qui se connectent via ce fournisseur. N'activez cette option que pour les fournisseurs restreints à votre organisation, et non pour les fournisseurs publics tels que Google ou Microsoft, dont l'accès n'est pas restreint.",
+      "auth_provider_column_provider": "Fournisseur",
+      "auth_provider_column_registration": "Auto-inscription",
       "auth_provider_config_base_url": "URL de base",
       "auth_provider_config_client_id": "Identifiant du client",
       "auth_provider_config_client_secret": "Secret du client",
       "auth_provider_config_tenant": "ID du fournisseur",
+      "auth_provider_delete_failed": "Échec de la suppression du fournisseur d'authentification",
+      "auth_provider_deleted": "Fournisseur d'authentification supprimé avec succès",
+      "auth_provider_discard_message": "Vos modifications de ce fournisseur n'ont pas été enregistrées.",
+      "auth_provider_edit_title": "Modifier le fournisseur d'authentification",
       "auth_provider_enabled": "Activer",
       "auth_provider_name": "Nom du prestataire",
-      "auth_provider_type": "Type de prestataire",
+      "auth_provider_new": "Nouveau fournisseur",
+      "auth_provider_registration_allowed": "Autorisée",
+      "auth_provider_registration_not_allowed": "Non autorisée",
+      "auth_provider_save_failed": "Échec de l'enregistrement du fournisseur d'authentification",
+      "auth_provider_saved": "Fournisseur d'authentification enregistré avec succès",
       "auth_providers": "Fournisseurs d'authentification",
       "auth_providers_description": "Configurez les fournisseurs d'authentification par lesquels vous souhaitez que vos utilisateurs puissent s'authentifier.",
       "auth_providers_description_localhost": "La configuration de l'authentification externe n'est pas disponible sur localhost. Les fournisseurs OAuth ont besoin d'un nom de domaine entièrement qualifié (FQDN) pour fonctionner correctement. Veuillez accéder à Erugo via un domaine enregistré pour configurer ces paramètres.",
+      "auth_providers_load_failed": "Échec du chargement des fournisseurs d'authentification",
+      "auth_providers_none": "Aucun fournisseur d'authentification pour l'instant",
+      "auth_providers_none_help": "Ajoutez un fournisseur pour permettre aux utilisateurs de se connecter avec un compte externe.",
       "backups": {
         "actions": "Actions",
         "auto_backup": "Sauvegardes automatiques",
@@ -923,6 +1092,8 @@
         "title": "Sauvegardes de la base de données"
       },
       "callback_url": "URL de rappel",
+      "callback_url_copied": "Copié",
+      "callback_url_copy": "Copier",
       "callback_url_description": "Utilisez l'URL de rappel fournie dans la configuration de votre fournisseur d'identité.",
       "chunked": "Morceaux",
       "chunked_uploads_disabled_but_default": "Vous avez défini le mode de téléchargement par défaut sur « morceaux », mais les téléchargements en mode « morceaux » sont désactivés !",
@@ -937,6 +1108,7 @@
       "default_upload_mode": "Mode de téléchargement par défaut",
       "default_upload_mode_description": "Définit le mode qui doit être sélectionné par défaut. Les utilisateurs peuvent modifier ce paramètre lors de la création d'un partage si plusieurs méthodes sont activées.",
       "delete_auth_provider": "Supprimer ce fournisseur",
+      "delete_auth_provider_confirmation": "Êtes-vous sûr de vouloir supprimer \"{name}\" ? Cette action ne peut pas être annulée.",
       "direct": "Direct",
       "direct_uploads_disabled_but_default": "Vous avez défini le mode de téléchargement par défaut sur direct, mais les téléchargements directs sont désactivés !",
       "disabled": "Désactivé",
@@ -973,6 +1145,7 @@
       "provider_trust_warning_description": "Veillez à ne configurer et à n'activer que des fournisseurs d'authentification en qui vous avez confiance. Les fournisseurs d'authentification disposent de privilèges d'accès élevés à votre application et aux données des utilisateurs. L'ajout de fournisseurs non fiables ou compromis peut entraîner des accès non autorisés, des violations de données ou des prises de contrôle de comptes.",
       "reverse_shares": "Partages inversés",
       "select_auth_provider": "Sélectionner un fournisseur d'authentification",
+      "select_auth_provider_help": "Sélectionnez le service avec lequel vos utilisateurs se connecteront.",
       "self_registration": "Auto-inscription",
       "self_registration_allow_any_domain": "Permettre l'inscription à partir de n'importe quel domaine de courrier électronique",
       "self_registration_allowed_domains": "Domaines de courrier électronique autorisés",
@@ -1036,6 +1209,8 @@
       "secret_remove": "Supprimer le mot de passe enregistré",
       "secret_will_be_removed": "Le mot de passe enregistré sera supprimé à l'enregistrement.",
       "secret_keep": "Le conserver",
+      "secret_show": "Afficher la valeur",
+      "secret_hide": "Masquer la valeur",
       "smtp_port": "Port SMTP",
       "smtp_port_description": "Le numéro de port utilisé pour se connecter à votre serveur SMTP. Les ports courants sont 25 (standard), 465 (SSL) et 587 (TLS).",
       "smtp_sender_address": "Adresse de l'expéditeur SMTP",
@@ -1045,7 +1220,6 @@
       "smtp_username": "Nom d'utilisateur SMTP",
       "smtp_username_description": "Le nom d'utilisateur requis pour s'authentifier auprès de votre serveur SMTP. Il s'agit généralement de l'adresse mail ou du nom de compte associé à votre service de messagerie.",
       "upload_modes": "Modes de téléchargement",
-      "your_auth_providers": "Vos fournisseurs d'authentification",
       "two_factor_policy": "Authentification à deux facteurs",
       "two_factor_policy_description": "Demande une application d'authentification ou une clé d'accès après le mot de passe. Les personnes qui doivent l'utiliser mais ne l'ont pas encore configurée sont déconnectées dans l'heure et voient l'écran de configuration à leur prochaine connexion. L'application mobile ne peut pas la configurer et les renvoie d'abord vers le web.",
       "two_factor_required_for": "Obligatoire pour",
@@ -1057,6 +1231,10 @@
       "passkey_login_enabled_help": "Fonctionne avec les clés d'accès ajoutées dans Mon compte → Authentification à deux facteurs.",
       "passkey_login": "Connexion par clé d'accès",
       "passkey_login_description": "Ajoute un bouton « Se connecter avec une clé d'accès » sur la page de connexion, et les navigateurs compatibles proposent les clés d'accès enregistrées dans le champ e-mail. La clé d'accès se déverrouille avec un code PIN, une empreinte ou le visage : elle compte donc à la fois comme mot de passe et comme deuxième étape, et respecte la règle de double authentification ci-dessus. L'application mobile se connecte toujours avec un mot de passe.",
+      "api_tokens_enabled": "Activer les jetons d'API",
+      "api_tokens_enabled_help": "Les utilisateurs créent des jetons dans Mon profil → Jetons d'API. Désactiver cette option empêche tous les jetons existants de fonctionner, sans les supprimer.",
+      "api_tokens": "Jetons d'API",
+      "api_tokens_description": "Les jetons d'API permettent à des scripts et des outils d'envoyer des fichiers et de gérer des partages au nom de l'utilisateur qui les a créés. Un jeton n'a jamais les droits d'administrateur et ne peut pas servir à se connecter.",
       "login_page": "Page de connexion",
       "login_page_mode": "Moyens de connexion affichés",
       "login_page_mode_all": "Tous",
@@ -1092,7 +1270,8 @@
       "system": "Paramètres du système",
       "users": "Utilisateurs",
       "users.edit": "Modifier {name}",
-      "two_factor": "Authentification à deux facteurs"
+      "two_factor": "Authentification à deux facteurs",
+      "api_tokens": "Jetons d'API"
     },
     "users": {
       "account": "Type de compte",
@@ -1179,6 +1358,12 @@
       "two_factor_on": "L'authentification à deux facteurs est activée",
       "two_factor_short": "2FA",
       "confirm_reset_two_factor_required": "Désactiver l'authentification à deux facteurs pour {name} ? Son application d'authentification, ses clés d'accès et ses codes de récupération seront supprimés. L'authentification à deux facteurs est obligatoire pour cette personne, elle devra donc la configurer à nouveau à sa prochaine connexion. Ne le faites que si vous êtes sûr que c'est bien cette personne qui le demande.",
+      "api_tokens_count": "{count, plural, one {# jeton d'API} other {# jetons d'API}}",
+      "api_tokens_help": "Cet utilisateur a des jetons d'API",
+      "revoke_api_tokens": "Révoquer les jetons d'API",
+      "confirm_revoke_api_tokens": "Êtes-vous sûr de vouloir révoquer tous les jetons d'API de {name} ? Tout ce qui les utilise cessera de fonctionner immédiatement.",
+      "revoke_api_tokens_success": "Jetons d'API révoqués pour {name}",
+      "revoke_api_tokens_failed": "Échec de la révocation des jetons d'API",
       "two_factor_not_set_up": "Pas de 2FA",
       "two_factor_not_set_up_help": "L'authentification à deux facteurs est obligatoire pour ce compte mais n'a pas été configurée. La configuration sera demandée à la prochaine connexion."
     },
@@ -1270,6 +1455,55 @@
       "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
       "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
       "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
+    },
+    "api_tokens": {
+      "description": "Les jetons d'API permettent à des scripts et des outils d'envoyer des fichiers et de gérer vos partages sans votre mot de passe, ex. un outil en ligne de commande, ShareX ou une tâche CI.",
+      "limits_note": "Un jeton ne peut faire que ce que vous sélectionnez à sa création, et uniquement avec vos propres partages. Il ne peut pas modifier votre mot de passe ni vos réglages à deux facteurs, et il n'a jamais les droits d'administrateur.",
+      "password_note": "Modifier votre mot de passe ne révoque pas vos jetons. Si un jeton a fuité, révoquez-le ici.",
+      "load_failed": "Échec du chargement des jetons d'API",
+      "turned_off": "Les jetons d'API sont désactivés sur ce serveur. Les jetons existants ne fonctionneront pas tant qu'ils sont désactivés.",
+      "count": "{count} jetons sur {max}",
+      "new_token": "Nouveau jeton",
+      "none": "Aucun jeton d'API pour l'instant",
+      "column_name": "Nom",
+      "column_created": "Créé",
+      "column_last_used": "Dernière utilisation",
+      "column_expires": "Expire",
+      "not_used": "Pas encore utilisé",
+      "expired": "Expiré",
+      "never": "Jamais",
+      "revoke": "Révoquer le jeton",
+      "revoke_confirm": "Êtes-vous sûr de vouloir révoquer \"{name}\" ? Tout ce qui l'utilise cessera de fonctionner immédiatement.",
+      "revoked": "Jeton révoqué avec succès",
+      "revoke_failed": "Échec de la révocation du jeton",
+      "name_placeholder": "ex. Serveur de build",
+      "scopes": "Autorisations",
+      "scope": {
+        "shares_read": "Voir les partages",
+        "shares_create": "Créer des partages",
+        "shares_manage": "Gérer les partages",
+        "reverse_shares_create": "Envoyer des invitations de partage inversé"
+      },
+      "scope_help": {
+        "shares_read": "Lister vos partages et voir leurs fichiers et leur nombre de téléchargements.",
+        "shares_create": "Envoyer des fichiers et créer de nouveaux partages.",
+        "shares_manage": "Faire expirer, prolonger, limiter les téléchargements et supprimer vos partages.",
+        "reverse_shares_create": "Inviter quelqu'un à vous envoyer des fichiers."
+      },
+      "expiry_30": "30 jours",
+      "expiry_90": "90 jours",
+      "expiry_365": "1 an",
+      "expiry_never": "N'expire jamais",
+      "create": "Créer un jeton",
+      "create_failed": "Échec de la création du jeton",
+      "wrong_password": "Ce mot de passe est incorrect",
+      "too_many": "Vous avez atteint le maximum de {count} jetons. Révoquez-en un avant d'en créer un autre.",
+      "created_title": "Votre nouveau jeton",
+      "created_description": "Copiez ce jeton maintenant et conservez-le en lieu sûr. Il ne sera plus affiché.",
+      "copy": "Copier",
+      "copied": "Jeton copié",
+      "copy_failed": "Copie impossible. Sélectionnez le jeton et copiez-le à la main.",
+      "saved_it": "Je l'ai enregistré"
     }
   },
   "setup": {

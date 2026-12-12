@@ -406,6 +406,9 @@ class AppUploadsController extends Controller
 
             $invite->finishGuestUpload();
 
+            \App\Services\Notifications\NotificationEvents::shareCreated($share);
+            \App\Services\Notifications\NotificationEvents::reverseShareCompleted($share, $invite);
+
             // Log the user out and delete the guest user
             Auth::logout();
             $user->delete();
@@ -442,6 +445,9 @@ class AppUploadsController extends Controller
             $activeInvite->guest_user_id = null;
             $activeInvite->save();
 
+            \App\Services\Notifications\NotificationEvents::shareCreated($share);
+            \App\Services\Notifications\NotificationEvents::reverseShareCompleted($share, $activeInvite);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Share created',
@@ -459,6 +465,8 @@ class AppUploadsController extends Controller
                 }
             }
         }
+
+        \App\Services\Notifications\NotificationEvents::shareCreated($share);
 
         return response()->json([
             'status' => 'success',

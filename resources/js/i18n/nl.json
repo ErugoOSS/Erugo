@@ -458,6 +458,164 @@
     "error": "Kan uitnodiging voor omgekeerd delen niet verzenden",
     "success": "Uitnodiging voor omgekeerd delen verzonden!"
   },
+  "notification_channels": {
+    "title": "Meldingen",
+    "description": "Ontvang meldingen over je gedeelde links via een webhook, ntfy, Gotify, Discord of Slack.",
+    "webhook_help": "Webhooks versturen elke gebeurtenis als JSON, wat werkt met tools als n8n en Home Assistant. Zie docs/webhooks.md in de Erugo-repository voor het payloadformaat en het controleren van de handtekening.",
+    "turned_off": "Meldingskanalen zijn uitgeschakeld voor gebruikers. Je bestaande kanalen versturen geen meldingen, maar je kunt ze nog wel verwijderen.",
+    "none": "Nog geen meldingskanalen",
+    "limit_reached": "Je hebt het maximum van {count} kanalen bereikt.",
+    "add": "Kanaal toevoegen",
+    "delete": "Dit kanaal verwijderen",
+    "send_test": "Testmelding versturen",
+    "name_label": "Naam",
+    "name_placeholder": "bijv. Mijn telefoon",
+    "events_label": "Gebeurtenissen",
+    "enabled_label": "Inschakelen",
+    "secret_saved": "Opgeslagen. Typ een nieuwe waarde om deze te vervangen.",
+    "secret_remove": "Opgeslagen waarde verwijderen",
+    "new_channel": "Nieuw kanaal",
+    "choose_type": "Selecteer een kanaaltype",
+    "private_not_allowed": "Adressen in een privénetwerk (bijv. localhost of 192.168.x.x) zijn niet toegestaan.",
+    "saved": "Kanaal succesvol opgeslagen",
+    "deleted": "Kanaal succesvol verwijderd",
+    "test_sent": "Testmelding verstuurd",
+    "test_failed": "Testmelding mislukt: {error}",
+    "test_failed_plain": "Testmelding mislukt",
+    "load_failed": "Meldingskanalen konden niet worden geladen",
+    "save_failed": "Kanaal kon niet worden opgeslagen",
+    "delete_failed": "Kanaal kon niet worden verwijderd",
+    "check_fields": "Controleer de gemarkeerde velden",
+    "confirm_delete": "Weet je zeker dat je \"{name}\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "my_title": "Mijn kanalen",
+    "none_help": "Voeg een kanaal toe om meldingen te ontvangen.",
+    "column_channel": "Kanaal",
+    "column_status": "Status",
+    "column_last_sent": "Laatst verstuurd",
+    "events_count": "{count, plural, one {# gebeurtenis} other {# gebeurtenissen}}",
+    "last_error": "Laatste fout",
+    "choose_type_help": "Selecteer de dienst die de meldingen ontvangt.",
+    "set_up": "{type} instellen",
+    "add_title": "Meldingskanaal toevoegen",
+    "edit_title": "Meldingskanaal bewerken",
+    "add_description": "Vul de verbindingsgegevens in en selecteer de gebeurtenissen waarover je een melding wilt.",
+    "edit_description": "Werk de verbindingsgegevens en gebeurtenissen van dit kanaal bij.",
+    "scope_instance": "Hele instantie",
+    "connection": "Verbinding",
+    "select_all": "Alles selecteren",
+    "deselect_all": "Alles deselecteren",
+    "optional": "Optioneel",
+    "change_type": "Type wijzigen",
+    "priority_default": "Standaard",
+    "discard_title": "Niet-opgeslagen wijzigingen verwerpen?",
+    "discard_message": "Je wijzigingen aan dit kanaal zijn niet opgeslagen.",
+    "discard": "Wijzigingen verwerpen",
+    "keep_editing": "Verder bewerken",
+    "type": {
+      "webhook": "Webhook",
+      "ntfy": "ntfy",
+      "gotify": "Gotify",
+      "discord": "Discord",
+      "slack": "Slack / Mattermost"
+    },
+    "type_description": {
+      "webhook": "Verstuurt elke gebeurtenis als JSON naar je eigen dienst of automatiseringstool.",
+      "ntfy": "Pushmeldingen op je telefoon of computer.",
+      "gotify": "Pushmeldingen via je eigen Gotify-server.",
+      "discord": "Plaatst meldingen in een Discord-kanaal.",
+      "slack": "Plaatst meldingen in een Slack- of Mattermost-kanaal."
+    },
+    "event": {
+      "share_created": "Gedeelde link aangemaakt",
+      "share_downloaded": "Gedeelde link gedownload",
+      "reverse_share_completed": "Omgekeerd delen voltooid",
+      "share_expiring": "Gedeelde link verloopt bijna"
+    },
+    "status": {
+      "ok": "Afgeleverd",
+      "failed": "Mislukt",
+      "never": "Nog niet verstuurd",
+      "off": "Uitgeschakeld"
+    },
+    "auth": {
+      "label": "Authenticatie",
+      "none": "Geen",
+      "token": "Toegangstoken",
+      "password": "Gebruikersnaam en wachtwoord",
+      "hint": "Alleen nodig voor beveiligde onderwerpen."
+    },
+    "advanced": {
+      "webhook": "Beveiligingsinstellingen",
+      "ntfy": "Authenticatie en prioriteit",
+      "gotify": "Prioriteit"
+    },
+    "priority_level": {
+      "1": "Minimaal",
+      "2": "Laag",
+      "3": "Normaal",
+      "4": "Hoog",
+      "5": "Maximaal"
+    },
+    "events_help": {
+      "user": "Meldingen worden verstuurd voor je eigen gedeelde links.",
+      "instance": "Meldingen worden verstuurd voor de gedeelde links van alle gebruikers."
+    },
+    "field": {
+      "webhook": {
+        "url": "Webhook-URL",
+        "secret": "Ondertekeningsgeheim",
+        "authorization": "Authorization-header"
+      },
+      "ntfy": {
+        "url": "Server-URL",
+        "topic": "Onderwerp",
+        "token": "Toegangstoken",
+        "username": "Gebruikersnaam",
+        "password": "Wachtwoord",
+        "priority": "Prioriteit"
+      },
+      "gotify": {
+        "url": "Server-URL",
+        "token": "App-token",
+        "priority": "Prioriteit"
+      },
+      "discord": {
+        "url": "Webhook-URL"
+      },
+      "slack": {
+        "url": "Webhook-URL"
+      }
+    },
+    "hint": {
+      "webhook": {
+        "secret": "Indien ingesteld wordt elk verzoek ondertekend, zodat de ontvanger kan controleren dat het van deze server komt.",
+        "authorization": "Verstuurd als de Authorization-header, bijv. Bearer abc123"
+      },
+      "ntfy": {
+        "url": "bijv. https://ntfy.sh, of de URL van je eigen server"
+      },
+      "gotify": {
+        "token": "Ga in Gotify naar Apps, maak een applicatie aan en kopieer het token."
+      },
+      "discord": {
+        "url": "Ga in Discord naar Kanaalinstellingen → Integraties → Webhooks en kopieer de webhook-URL."
+      },
+      "slack": {
+        "url": "De URL van een inkomende webhook. Inkomende webhooks van Mattermost werken ook."
+      }
+    },
+    "admin": {
+      "tab": "Meldingskanalen",
+      "users_title": "Gebruikerskanalen",
+      "user_enabled": "Gebruikers toestaan meldingskanalen aan te maken",
+      "user_enabled_help": "Indien uitgeschakeld kunnen alleen beheerders kanalen hebben en versturen bestaande gebruikerskanalen niets meer.",
+      "allow_private": "Gebruikerskanalen toestaan naar privéadressen te versturen",
+      "allow_private_help": "Schakel dit alleen in als je al je gebruikers vertrouwt.",
+      "allow_private_description": "Een meldingskanaal laat deze server verzoeken versturen naar een URL die de gebruiker kiest. Indien uitgeschakeld kunnen gebruikerskanalen alleen naar openbare adressen versturen. Indien ingeschakeld kunnen ze ook localhost en andere machines in het netwerk van de server bereiken. Kanalen van beheerders en kanalen voor de hele instantie kunnen altijd naar privéadressen versturen.",
+      "instance_title": "Kanalen voor de hele instantie",
+      "instance_description": "Kanalen voor de hele instantie ontvangen gebeurtenissen voor de gedeelde links van alle gebruikers. Alleen beheerders kunnen ze bekijken of beheren."
+    }
+  },
   "settings": {
     "about": {
       "built_with": "Gebouwd met",
@@ -524,7 +682,6 @@
       "noShares": "Er zijn geen aandelen om te laten zien",
       "owner": "Eigenaar"
     },
-    "authProvidersSavedSuccessfully": "Auth providers succesvol opgeslagen",
     "branding": {
       "background_images": "Achtergrondafbeeldingen",
       "background_images_description": "Upload aangepaste achtergrondafbeeldingen om de standaard Unsplash-afbeeldingen te vervangen. Afbeeldingen roteren willekeurig met het interval dat je instelt.",
@@ -690,9 +847,6 @@
       "undoDeletion": "Failed to undo share deletion request"
     },
     "help": {
-      "auth_provider": {
-        "title": "Auth provider informatie"
-      },
       "downloadLimit": {
         "description": "Je kunt de downloadlimiet voor elk aandeel instellen door op het getal aan de rechterkant te klikken en de nieuwe limiet in te voeren. Wis het vakje om de limiet te verwijderen.",
         "description2": "Wijzigingen worden automatisch opgeslagen wanneer je buiten het vakje klikt.",
@@ -886,18 +1040,33 @@
       "application_url": "URL toepassing",
       "application_url_description": "De basis-URL van je applicatie. Deze wordt gebruikt om klikbare koppelingen te maken in notificatie-e-mails, zodat gebruikers direct terug kunnen navigeren naar specifieke pagina's binnen de applicatie.",
       "auth": "Auth",
+      "auth_provider_add": "Provider toevoegen",
+      "auth_provider_add_title": "Auth provider toevoegen",
       "auth_provider_allow_registration": "Zelfregistratie toestaan",
       "auth_provider_allow_registration_description": "Maakt automatisch lokale accounts aan voor gebruikers die zich aanmelden via deze provider. Alleen inschakelen voor providers die beperkt zijn tot je organisatie, niet voor openbare providers zoals onbeperkte Google of Microsoft.",
+      "auth_provider_column_provider": "Provider",
+      "auth_provider_column_registration": "Zelfregistratie",
       "auth_provider_config_base_url": "Basis URL",
       "auth_provider_config_client_id": "Klant-ID",
       "auth_provider_config_client_secret": "Geheim van de klant",
       "auth_provider_config_tenant": "Huurder ID",
+      "auth_provider_delete_failed": "Auth provider kon niet worden verwijderd",
+      "auth_provider_deleted": "Auth provider succesvol verwijderd",
+      "auth_provider_discard_message": "Je wijzigingen aan deze provider zijn niet opgeslagen.",
+      "auth_provider_edit_title": "Auth provider bewerken",
       "auth_provider_enabled": "inschakelen",
       "auth_provider_name": "Naam aanbieder",
-      "auth_provider_type": "Type aanbieder",
+      "auth_provider_new": "Nieuwe provider",
+      "auth_provider_registration_allowed": "Toegestaan",
+      "auth_provider_registration_not_allowed": "Niet toegestaan",
+      "auth_provider_save_failed": "Auth provider kon niet worden opgeslagen",
+      "auth_provider_saved": "Auth provider succesvol opgeslagen",
       "auth_providers": "Auth providers",
       "auth_providers_description": "Configureer de auth providers waarmee je wilt dat je gebruikers zich kunnen authenticeren.",
       "auth_providers_description_localhost": "Externe authenticatieconfiguratie is niet beschikbaar op localhost. OAuth providers hebben een volledig gekwalificeerde domeinnaam (FQDN) nodig om goed te functioneren. Ga naar Erugo via een geregistreerd domein om deze instellingen te configureren.",
+      "auth_providers_load_failed": "Auth providers konden niet worden geladen",
+      "auth_providers_none": "Nog geen auth providers",
+      "auth_providers_none_help": "Voeg een provider toe zodat gebruikers met een extern account kunnen inloggen.",
       "backups": {
         "actions": "Acties",
         "auto_backup": "Automatische back-ups",
@@ -923,6 +1092,8 @@
         "title": "Back-ups van databases"
       },
       "callback_url": "Callback URL",
+      "callback_url_copied": "Gekopieerd",
+      "callback_url_copy": "Kopiëren",
       "callback_url_description": "Gebruik de callback URL in de configuratie van je identity provider.",
       "chunked": "Opgedeeld",
       "chunked_uploads_disabled_but_default": "U hebt de standaard uploadmodus ingesteld op gebundeld, maar gebundelde uploads zijn uitgeschakeld!",
@@ -937,6 +1108,7 @@
       "default_upload_mode": "Standaard uploadmodus",
       "default_upload_mode_description": "Stel in welke modus standaard moet worden geselecteerd. Gebruikers kunnen dit wijzigen bij het aanmaken van een share als je meer dan één methode hebt ingeschakeld.",
       "delete_auth_provider": "Deze provider verwijderen",
+      "delete_auth_provider_confirmation": "Weet je zeker dat je \"{name}\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "direct": "Direct",
       "direct_uploads_disabled_but_default": "U hebt de standaard uploadmodus ingesteld op direct, maar direct uploaden is uitgeschakeld!",
       "disabled": "Uitgeschakeld",
@@ -973,6 +1145,7 @@
       "provider_trust_warning_description": "Zorg ervoor dat je alleen auth providers configureert en inschakelt die je vertrouwt. Authenticatieproviders hebben verhoogde toegangsrechten tot je applicatie en gebruikersgegevens. Het toevoegen van niet-vertrouwde of gecompromitteerde providers kan leiden tot onbevoegde toegang, gegevenslekken of accountovername.",
       "reverse_shares": "Omgekeerde Aandelen",
       "select_auth_provider": "Selecteer een auth provider",
+      "select_auth_provider_help": "Selecteer de dienst waarmee je gebruikers inloggen.",
       "self_registration": "Zelfregistratie",
       "self_registration_allow_any_domain": "Registratie vanaf elk e-maildomein toestaan",
       "self_registration_allowed_domains": "Toegestane e-maildomeinen",
@@ -1036,6 +1209,8 @@
       "secret_remove": "Opgeslagen wachtwoord verwijderen",
       "secret_will_be_removed": "Het opgeslagen wachtwoord wordt verwijderd wanneer je opslaat.",
       "secret_keep": "Behouden",
+      "secret_show": "Waarde tonen",
+      "secret_hide": "Waarde verbergen",
       "smtp_port": "SMTP-poort",
       "smtp_port_description": "Het poortnummer dat wordt gebruikt om verbinding te maken met je SMTP-server. Gebruikelijke poorten zijn 25 (standaard), 465 (SSL) en 587 (TLS).",
       "smtp_sender_address": "SMTP Afzender Adres",
@@ -1045,7 +1220,6 @@
       "smtp_username": "SMTP Gebruikersnaam",
       "smtp_username_description": "De gebruikersnaam die nodig is om te verifiëren met je SMTP-server. Dit is meestal het e-mailadres of de accountnaam die is gekoppeld aan uw e-mailservice.",
       "upload_modes": "Upload opties",
-      "your_auth_providers": "Uw autorisatoren",
       "two_factor_policy": "Tweestapsverificatie",
       "two_factor_policy_description": "Vraagt na het wachtwoord om een authenticator-app of passkey. Wie het moet gebruiken maar het nog niet heeft ingesteld, wordt binnen een uur afgemeld en ziet bij de volgende aanmelding het instelscherm. De mobiele app kan het niet instellen en stuurt mensen daarom eerst naar het web.",
       "two_factor_required_for": "Verplicht voor",
@@ -1057,6 +1231,10 @@
       "passkey_login_enabled_help": "Werkt met passkeys die zijn toegevoegd onder Mijn account → Tweestapsverificatie.",
       "passkey_login": "Inloggen met passkey",
       "passkey_login_description": "Voegt een knop \"Inloggen met een passkey\" toe aan de inlogpagina, en browsers die het ondersteunen bieden opgeslagen passkeys aan in het e-mailveld. De passkey wordt ontgrendeld met een pincode, vingerafdruk of gezicht. Hij telt daardoor als wachtwoord én als tweede stap, en voldoet aan de regel voor tweestapsverificatie hierboven. De mobiele app logt nog steeds in met een wachtwoord.",
+      "api_tokens_enabled": "API-tokens inschakelen",
+      "api_tokens_enabled_help": "Gebruikers maken tokens aan onder Mijn profiel → API-tokens. Als je dit uitschakelt, werken alle bestaande tokens niet meer, zonder dat ze worden verwijderd.",
+      "api_tokens": "API-tokens",
+      "api_tokens_description": "Met API-tokens kunnen scripts en tools bestanden uploaden en gedeelde links beheren namens de gebruiker die ze heeft aangemaakt. Een token heeft nooit beheerdersrechten en kan niet worden gebruikt om in te loggen.",
       "login_page": "Inlogpagina",
       "login_page_mode": "Getoonde manieren om in te loggen",
       "login_page_mode_all": "Allemaal",
@@ -1092,7 +1270,8 @@
       "system": "Systeem Instellingen",
       "users": "Gebruikers",
       "users.edit": "Bewerk {name}",
-      "two_factor": "Tweestapsverificatie"
+      "two_factor": "Tweestapsverificatie",
+      "api_tokens": "API-tokens"
     },
     "users": {
       "account": "Gebruikersrol",
@@ -1179,6 +1358,12 @@
       "two_factor_on": "Tweestapsverificatie staat aan",
       "two_factor_short": "2FA",
       "confirm_reset_two_factor_required": "Tweestapsverificatie uitzetten voor {name}? De authenticator-app, passkeys en herstelcodes worden verwijderd. Tweestapsverificatie is voor deze persoon verplicht, dus bij de volgende aanmelding wordt gevraagd het opnieuw in te stellen. Doe dit alleen als je zeker weet dat de persoon het zelf vraagt.",
+      "api_tokens_count": "{count, plural, one {# API-token} other {# API-tokens}}",
+      "api_tokens_help": "Deze gebruiker heeft API-tokens",
+      "revoke_api_tokens": "API-tokens intrekken",
+      "confirm_revoke_api_tokens": "Weet je zeker dat je alle API-tokens van {name} wilt intrekken? Alles wat ze gebruikt, werkt dan direct niet meer.",
+      "revoke_api_tokens_success": "API-tokens ingetrokken voor {name}",
+      "revoke_api_tokens_failed": "API-tokens konden niet worden ingetrokken",
       "two_factor_not_set_up": "Geen 2FA",
       "two_factor_not_set_up_help": "Tweestapsverificatie is verplicht voor dit account maar nog niet ingesteld. Bij de volgende aanmelding wordt erom gevraagd."
     },
@@ -1270,6 +1455,55 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "api_tokens": {
+      "description": "Met API-tokens kunnen scripts en tools zonder je wachtwoord bestanden uploaden en je gedeelde links beheren, bijv. een opdrachtregelprogramma, ShareX of een CI-job.",
+      "limits_note": "Een token kan alleen doen wat je bij het aanmaken selecteert, en alleen met je eigen gedeelde links. Het kan je wachtwoord of tweestapsinstellingen niet wijzigen en heeft nooit beheerdersrechten.",
+      "password_note": "Als je je wachtwoord wijzigt, worden je tokens niet ingetrokken. Is een token uitgelekt, trek het dan hier in.",
+      "load_failed": "API-tokens konden niet worden geladen",
+      "turned_off": "API-tokens zijn uitgeschakeld op deze server. Bestaande tokens werken niet zolang ze zijn uitgeschakeld.",
+      "count": "{count} van {max} tokens",
+      "new_token": "Nieuw token",
+      "none": "Nog geen API-tokens",
+      "column_name": "Naam",
+      "column_created": "Gemaakt",
+      "column_last_used": "Laatst gebruikt",
+      "column_expires": "Verloopt",
+      "not_used": "Nog niet gebruikt",
+      "expired": "Verlopen",
+      "never": "Nooit",
+      "revoke": "Token intrekken",
+      "revoke_confirm": "Weet je zeker dat je \"{name}\" wilt intrekken? Alles wat het gebruikt, werkt dan direct niet meer.",
+      "revoked": "Token succesvol ingetrokken",
+      "revoke_failed": "Token kon niet worden ingetrokken",
+      "name_placeholder": "bijv. Buildserver",
+      "scopes": "Machtigingen",
+      "scope": {
+        "shares_read": "Gedeelde links bekijken",
+        "shares_create": "Gedeelde links aanmaken",
+        "shares_manage": "Gedeelde links beheren",
+        "reverse_shares_create": "Uitnodigingen voor omgekeerd delen versturen"
+      },
+      "scope_help": {
+        "shares_read": "Je gedeelde links weergeven en de bestanden en downloadaantallen ervan bekijken.",
+        "shares_create": "Bestanden uploaden en nieuwe gedeelde links aanmaken.",
+        "shares_manage": "Je gedeelde links laten verlopen, verlengen, van downloadlimieten voorzien en verwijderen.",
+        "reverse_shares_create": "Iemand uitnodigen om bestanden naar je te uploaden."
+      },
+      "expiry_30": "30 dagen",
+      "expiry_90": "90 dagen",
+      "expiry_365": "1 jaar",
+      "expiry_never": "Verloopt nooit",
+      "create": "Token aanmaken",
+      "create_failed": "Token kon niet worden aangemaakt",
+      "wrong_password": "Dat wachtwoord klopt niet",
+      "too_many": "Je hebt het maximum van {count} tokens bereikt. Trek er een in voordat je een nieuw token aanmaakt.",
+      "created_title": "Je nieuwe token",
+      "created_description": "Kopieer dit token nu en bewaar het op een veilige plek. Het wordt niet nog een keer getoond.",
+      "copy": "Kopiëren",
+      "copied": "Token gekopieerd",
+      "copy_failed": "Kopiëren lukte niet. Selecteer het token en kopieer het handmatig.",
+      "saved_it": "Ik heb het bewaard"
     }
   },
   "setup": {
