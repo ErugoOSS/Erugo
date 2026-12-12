@@ -10,7 +10,7 @@
 // uploader; a date; or (admins only) no expiry. The sheet shows the date the
 // share will end up with before it is saved. Non-admins can't go past the
 // Maximum Expiry Time from today, and nobody past ten years.
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { CalendarPlus, CircleX } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
@@ -21,6 +21,7 @@ import { expiryDateFrom, maxExpiryDays } from '../lib/expiry'
 import SlideUpSheet from './SlideUpSheet.vue'
 import BusyButton from './busyButton.vue'
 import ExpiryPicker from './ExpiryPicker.vue'
+import { MOTION, DISTANCE, reduceMotion } from './settings/panelShow'
 
 const props = defineProps({
   share: { type: Object, default: null },
@@ -73,6 +74,43 @@ watch(
   },
   { immediate: true }
 )
+
+// Changing option swaps the fields the way settings tabs swap: the old ones
+// slide out to the left as the new ones come in from the right. The panels
+// share one spot, so the old one stays showing until it has gone.
+const panels = {}
+const leaving = ref(null)
+let swaps = []
+
+watch(mode, async (next, previous) => {
+  swaps.forEach((animation) => animation.cancel())
+  swaps = []
+  leaving.value = null
+  if (!open.value || reduceMotion() || !panels[next]?.animate) return
+
+  leaving.value = previous
+  await nextTick()
+  const outgoing = panels[previous]?.animate(
+    [
+      { opacity: 1, transform: 'none' },
+      { opacity: 0, transform: `translateX(-${DISTANCE})` }
+    ],
+    MOTION
+  )
+  const incoming = panels[next].animate(
+    [
+      { opacity: 0, transform: `translateX(${DISTANCE})` },
+      { opacity: 1, transform: 'none' }
+    ],
+    MOTION
+  )
+  swaps = [outgoing, incoming].filter(Boolean)
+  if (outgoing) {
+    outgoing.onfinish = () => {
+      if (swaps.includes(outgoing)) leaving.value = null
+    }
+  }
+})
 
 const modes = computed(() => [
   { key: 'in', label: t.value('settings.extendShare.mode_in') },
@@ -209,7 +247,12 @@ const save = async () => {
          tallest whichever is picked. Each has one line under it for its hint,
          or for what's wrong. -->
     <div class="mode-panels">
-      <div class="mode-panel expiry-in" :class="{ current: mode === 'in' }" :inert="mode !== 'in'">
+      <div
+        class="mode-panel expiry-in"
+        :ref="(el) => (panels.in = el)"
+        :class="{ current: mode === 'in', leaving: leaving === 'in' }"
+        :inert="mode !== 'in'"
+      >
         <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxDays" />
         <p class="problem" v-if="mode === 'in' && problem" role="alert">{{ problem }}</p>
         <p class="field-hint" v-else>
@@ -218,7 +261,12 @@ const save = async () => {
         </p>
       </div>
 
-      <div class="mode-panel" :class="{ current: mode === 'date' }" :inert="mode !== 'date'">
+      <div
+        class="mode-panel"
+        :ref="(el) => (panels.date = el)"
+        :class="{ current: mode === 'date', leaving: leaving === 'date' }"
+        :inert="mode !== 'date'"
+      >
         <input
           type="date"
           v-model="specificDate"
@@ -234,7 +282,13 @@ const save = async () => {
         </p>
       </div>
 
-      <div class="mode-panel" v-if="isAdmin" :class="{ current: mode === 'never' }" :inert="mode !== 'never'">
+      <div
+        class="mode-panel"
+        v-if="isAdmin"
+        :ref="(el) => (panels.never = el)"
+        :class="{ current: mode === 'never', leaving: leaving === 'never' }"
+        :inert="mode !== 'never'"
+      >
         <p class="field-hint">{{ $t('settings.extendShare.never_description') }}</p>
       </div>
     </div>
@@ -326,6 +380,9 @@ const save = async () => {
 .mode-panels {
   display: grid;
   width: 100%;
+  // The panels slide sideways as they swap; keep them inside the sheet
+  overflow-x: clip;
+  overflow-clip-margin: 4px;
 }
 
 .mode-panel {
@@ -335,8 +392,13 @@ const save = async () => {
   gap: 8px;
   visibility: hidden;
 
-  &.current {
+  &.current,
+  &.leaving {
     visibility: visible;
+  }
+
+  &.leaving {
+    pointer-events: none;
   }
 
   input {

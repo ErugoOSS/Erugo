@@ -9,8 +9,10 @@
  * on the page.
  */
 
-const MOTION = { duration: 300, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' }
-const DISTANCE = '40px'
+// Shared with other panels that swap the same way, such as the options in
+// ExtendShareSheet.vue
+export const MOTION = { duration: 300, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' }
+export const DISTANCE = '40px'
 
 // Don't animate the first moments after a page opens, when a link may be
 // choosing which tab to show
@@ -18,7 +20,7 @@ const SETTLE_TIME = 500
 
 const PINNED = ['position', 'top', 'left', 'width', 'margin', 'pointer-events']
 
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+export const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 const unpin = (el) => {
   PINNED.forEach((property) => el.style.removeProperty(property))
