@@ -1079,12 +1079,8 @@ const toggleClearSecret = (key) => {
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'auth'" data-section="auth" role="tabpanel" id="sp-panel-auth" aria-labelledby="sp-tab-auth">
-          <!-- The settings and their help sit side by side as on the other tabs.
-               The list of providers needs the full width, so it goes under them. -->
-          <div class="col-12 p-0">
-            <div class="row m-0">
             <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-              <div class="setting-group" id="auth">
+              <div class="setting-group h-auto mb-4" id="auth">
                 <div class="setting-group-body">
                   <!-- Which ways to sign in the login page shows -->
                   <h5 id="login_page_mode" class="mb-3">{{ $t('settings.system.login_page') }}</h5>
@@ -1167,6 +1163,9 @@ const toggleClearSecret = (key) => {
 
                 </div>
               </div>
+              <div id="auth_providers">
+                <AuthProviders />
+              </div>
             </div>
             <div class="d-none d-md-block col ps-0">
               <div class="section-help">
@@ -1188,11 +1187,6 @@ const toggleClearSecret = (key) => {
                 <p>{{ $t('settings.system.provider_trust_warning_description') }}</p>
               </div>
             </div>
-            </div>
-            <div class="ps-0 ps-md-3 mt-4" style="max-width: 1000px" id="auth_providers">
-              <AuthProviders />
-            </div>
-          </div>
         </div>
 
         <div class="row mb-5 sp-section" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
