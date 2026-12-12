@@ -1072,4 +1072,31 @@ class ApiTokensTest extends TestCase
                 ->assertOk();
         }
     }
+
+    public function test_a_queued_email_does_not_carry_the_users_secrets(): void
+    {
+        $user = $this->user();
+        $plain = $this->token($user);
+        $this->getJson('/api/v1/me', $this->bearer($plain))->assertOk();
+
+        // The user as /api/v1 leaves it: with the token it signed in with.
+        $signedIn = \Illuminate\Support\Facades\Auth::user();
+        $this->assertNotNull($signedIn->currentAccessToken());
+        $share = $this->shareFor($user);
+        $share->setRelation('user', $signedIn);
+
+        $job = new sendEmail('someone@example.com', \App\Mail\shareCreatedMail::class, [
+            'user' => $signedIn,
+            'share' => $share,
+        ]);
+        $stored = serialize($job);
+
+        $this->assertStringNotContainsString($signedIn->currentAccessToken()->token, $stored);
+        $this->assertStringNotContainsString($signedIn->getRawOriginal('password'), $stored);
+        $this->assertSame($user->id, $job->mailableData['user']->id);
+        $this->assertSame($user->email, $job->mailableData['share']->user->email);
+        // The caller's own copy is left as it was.
+        $this->assertNotNull($signedIn->currentAccessToken());
+        $this->assertNotEmpty($signedIn->password);
+    }
 }

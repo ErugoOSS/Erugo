@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\AuthProvider;
-use Illuminate\Support\MessageBag;
 use Illuminate\Support\Facades\Validator;
 use App\Services\SettingsService;
 use Illuminate\Support\Str;
@@ -180,7 +179,7 @@ class AuthProvidersController extends Controller
    *
    * The kind of provider and the uuid stay as they are. The uuid is part of
    * the callback URL the identity provider has been given. A secret left
-   * empty keeps its stored value, as in bulkUpdate.
+   * empty keeps its stored value.
    *
    * @param Request $request
    * @param int $id ID of the authentication provider
@@ -341,159 +340,6 @@ class AuthProvidersController extends Controller
 
     return $providerTypes;
   }
-
-  /**
-   * Update multiple authentication providers in a single request
-   * 
-   * This admin-only endpoint allows bulk updating of provider configurations.
-   * It validates each provider before saving any changes.
-   * 
-   * @param Request $request HTTP request containing provider data
-   * @return \Illuminate\Http\JsonResponse Status of the update operation
-   */
-  public function bulkUpdate(Request $request)
-  {
-    // Get providers array from request
-    $providers = $request->providers;
-    // Create an empty message bag for validation errors
-    $errorBag = new MessageBag();
-    // Array to store valid providers
-    $okToSave = [];
-
-    // The UI never has the stored secrets, so fill them back in wherever the
-    // admin left the field empty. This happens before validation because the
-    // provider validators require client_secret.
-    foreach ($providers as $index => $provider) {
-      $providers[$index] = $this->keepStoredSecrets($provider);
-    }
-
-    // Validate each provider
-    foreach ($providers as $provider) {
-      if ($this->validateProvider($provider, $errorBag)) {
-        $okToSave[] = $provider;
-      }
-    }
-
-    // If there are validation errors, return error response
-    if ($errorBag->isNotEmpty()) {
-      return response()->json([
-        'status' => 'error',
-        'message' => 'Invalid provider config',
-        'data' => [
-          'errors' => $errorBag
-        ]
-      ], 422);
-    }
-
-    // Try to save all valid providers
-    try {
-      foreach ($okToSave as $provider) {
-        $this->saveProvider($provider);
-      }
-    } catch (\Exception $e) {
-      // If any save operation fails, log the details and return a generic error
-      \Log::error('Error saving auth provider: ' . $e->getMessage());
-      return response()->json([
-        'status' => 'error',
-        'message' => 'Error saving provider',
-      ], 500);
-    }
-
-    // Return success response if all providers were saved
-    return response()->json([
-      'status' => 'success',
-      'message' => 'Providers saved successfully'
-    ]);
-  }
-
-  /**
-   * Save a single provider to the database
-   * 
-   * @param array $provider Provider data to save
-   * @return AuthProvider Updated auth provider model
-   * @throws \Exception If provider not found
-   */
-  private function saveProvider($provider)
-  {
-    // Try to find existing provider by ID
-    $authProvider = isset($provider['id'])
-      ? AuthProvider::find($provider['id'])
-      : null;
-
-    // Create new provider if it doesn't exist
-    if (!$authProvider) {
-      $authProvider = new AuthProvider();
-      $authProvider->name = $provider['name'];
-      $authProvider->provider_class = $provider['class'];
-      $authProvider->provider_config = $provider['provider_config'];
-      $authProvider->enabled = $provider['enabled'];
-      $authProvider->allow_registration = $provider['allow_registration'] ?? false;
-      $authProvider->uuid = $provider['uuid'];
-      $authProvider->save();
-
-      return $authProvider;
-    }
-
-    // Update existing provider
-    $authProvider->update([
-      'name' => $provider['name'],
-      'provider_config' => $provider['provider_config'],
-      'enabled' => $provider['enabled'],
-      'allow_registration' => $provider['allow_registration'] ?? false
-    ]);
-
-    return $authProvider;
-  }
-
-  /**
-   * Validate a provider's configuration and add errors to error bag if invalid
-   * 
-   * This method validates both the base details (name, etc.) and the
-   * provider-specific configuration.
-   * 
-   * @param array $provider Provider data to validate
-   * @param MessageBag $errorBag Error bag to add validation errors to
-   * @return bool True if provider is valid, false otherwise
-   */
-  private function validateProvider(array $provider, MessageBag $errorBag): bool
-  {
-    // Get the provider class to use its validator
-    $class = $this->getProviderClass($provider['class']);
-    //does the class exist?
-    if (!$this->classExists($class)) {
-      $errorBag->add($provider['id'], 'Provider class does not exist');
-      return false;
-    }
-    // Validate provider-specific configuration
-    $providerConfigValidator = $class::getValidator($provider['provider_config']);
-
-    // Validate base details
-    $baseDetailsValidator = Validator::make($provider, [
-      'name' => ['required', 'string', 'max:255'],
-      'uuid' => ['required', 'uuid']
-    ]);
-
-    $isValid = true;
-
-    if (!isset($provider['id'])) {
-      $provider['id'] = 'new-provider';
-    }
-
-    // Check if provider config is valid
-    if ($providerConfigValidator->fails()) {
-      $errorBag->add($provider['id'], $providerConfigValidator->errors());
-      $isValid = false;
-    }
-
-    // Check if base details are valid
-    if ($baseDetailsValidator->fails()) {
-      $errorBag->add($provider['id'], $baseDetailsValidator->errors());
-      $isValid = false;
-    }
-
-    return $isValid;
-  }
-
 
   /**
    * Delete an authentication provider by its ID

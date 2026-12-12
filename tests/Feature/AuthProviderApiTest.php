@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * The admin UI saves each auth provider on its own: POST to add one, PUT to
- * change one. Both must treat secrets the way the older bulk update does.
+ * change one. Both must keep secrets out of responses and keep a stored secret when none is sent.
  */
 class AuthProviderApiTest extends TestCase
 {

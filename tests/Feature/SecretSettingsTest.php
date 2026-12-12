@@ -68,15 +68,12 @@ class SecretSettingsTest extends TestCase
 
     private function providerPayload(AuthProvider $provider, array $config): array
     {
-        return ['providers' => [[
-            'id' => $provider->id,
+        return [
             'name' => $provider->name,
-            'class' => 'OIDC',
             'enabled' => true,
             'allow_registration' => false,
-            'uuid' => $provider->uuid,
             'provider_config' => $config,
-        ]]];
+        ];
     }
 
     public function test_group_read_does_not_send_smtp_password(): void
@@ -204,7 +201,7 @@ class SecretSettingsTest extends TestCase
         $provider = $this->makeProvider();
         $token = $this->adminToken();
 
-        $this->withToken($token)->putJson('/api/auth-providers/bulk-update', $this->providerPayload($provider, [
+        $this->withToken($token)->putJson('/api/auth-providers/' . $provider->id, $this->providerPayload($provider, [
             'client_id' => 'changed-client-id',
             'client_secret' => '',
             'base_url' => 'https://sso.example.com',
@@ -220,7 +217,7 @@ class SecretSettingsTest extends TestCase
         $provider = $this->makeProvider();
         $token = $this->adminToken();
 
-        $this->withToken($token)->putJson('/api/auth-providers/bulk-update', $this->providerPayload($provider, [
+        $this->withToken($token)->putJson('/api/auth-providers/' . $provider->id, $this->providerPayload($provider, [
             'client_id' => 'client-id',
             'client_secret' => 'rotated-secret',
             'base_url' => 'https://sso.example.com',
@@ -233,7 +230,7 @@ class SecretSettingsTest extends TestCase
     {
         $token = $this->adminToken();
 
-        $this->withToken($token)->putJson('/api/auth-providers/bulk-update', ['providers' => [[
+        $this->withToken($token)->postJson('/api/auth-providers', [
             'name' => 'New SSO',
             'class' => 'OIDC',
             'enabled' => false,
@@ -243,7 +240,7 @@ class SecretSettingsTest extends TestCase
                 'client_secret' => '',
                 'base_url' => 'https://sso.example.com',
             ],
-        ]]])->assertStatus(422);
+        ])->assertStatus(422);
 
         $this->assertSame(0, AuthProvider::count());
     }
