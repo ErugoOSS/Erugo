@@ -12,7 +12,7 @@ footer {
   display: flex;
   gap: 5px;
 
-  filter: drop-shadow(0 20px 5px rgba(0, 0, 0, 0.5));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
   background: var(--panel-background-color);
   padding: 5px;
   border-radius: var(--button-border-radius);
@@ -23,6 +23,10 @@ footer {
     margin-right: 0;
     background: none;
     color: var(--panel-text-color);
+    &:hover, &:focus-visible {
+      background: color-mix(in srgb, var(--link-color) 12%, transparent);
+      color: var(--link-color);
+    }
   }
 }
 
@@ -40,9 +44,16 @@ footer {
   gap: 5px;
   a {
     color: var(--link-color);
+    white-space: nowrap;
     text-decoration: none;
     &:hover {
       color: var(--link-color-hover);
     }
   }
+}
+
+@media (max-width: 440px) {
+  footer { gap: 8px; }
+  .powered-by { padding-inline: 8px; font-size: 13px; }
+  .main-menu button.icon-only { width: 44px; height: 44px; }
 }
