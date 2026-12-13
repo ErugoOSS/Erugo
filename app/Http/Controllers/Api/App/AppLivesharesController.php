@@ -25,6 +25,7 @@ use App\Services\AutoTaggingService;
 use App\Haikunator;
 use App\Services\PatternGenerator;
 use App\Utils\FileHelper;
+use App\Utils\UploadedFiles;
 use App\Mail\liveshareInviteMail;
 use App\Jobs\sendEmail;
 
@@ -932,7 +933,7 @@ class AppLivesharesController extends Controller
         }
 
         $fileIds = array_filter($fileIds);
-        $uploadedFiles = File::whereIn('id', $fileIds)->get();
+        $uploadedFiles = UploadedFiles::dropMacMetadata(File::whereIn('id', $fileIds)->get());
 
         if ($uploadedFiles->count() === 0) {
             return response()->json([
