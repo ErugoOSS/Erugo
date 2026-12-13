@@ -163,5 +163,20 @@ if (tree.files.length !== 2 || tree.directories.files?.directories.trip?.files[0
 const remaining = withoutFile(basket, tree.files[0])
 if (remaining.length !== 2 || remaining[0] !== another || remaining[1] !== nested) fail('removing a file also removed other uploads')
 
+// 14. Settings groups must be read without a `*` in the path: IIS/ASP.NET
+//    rejects such paths with 400 Bad Request (#286).
+const { settingsGroupPath } = await import('../../resources/js/lib/settingsGroupPath.js')
+for (const [group, expected] of [
+  ['system.*', 'system?with_subgroups=1'],
+  ['ui.*', 'ui?with_subgroups=1'],
+  ['system.auth', 'system.auth']
+]) {
+  const path = settingsGroupPath(group)
+  if (path !== expected) fail(`settingsGroupPath(${JSON.stringify(group)}) is ${JSON.stringify(path)}, expected ${JSON.stringify(expected)}`)
+}
+if (/settings\/group\/\$\{group\}/.test(readFileSync('resources/js/api.js', 'utf8'))) {
+  fail('api.js puts the settings group into the path as is (a "*" would reach the path)')
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
