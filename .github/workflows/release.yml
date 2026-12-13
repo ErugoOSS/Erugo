@@ -113,7 +113,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Plain release vX.Y.Z: X.Y.Z, X.Y, X, latest and sha-<short>.
+      # This is the 0.4.x maintenance branch, and newer releases exist. A plain
+      # release here pushes X.Y.Z, X.Y and sha-<short> only. It must not move
+      # "latest" or "0", or people on those tags would be taken back to 0.4.
       # Pre-release (anything with a "-"): the exact version and sha-<short> only.
       # Both registries get the same tags, and the same image and digest.
       - name: Work out image tags and labels
@@ -128,8 +130,6 @@ jobs:
           tags: |
             type=semver,pattern={{version}},value=${{ steps.vars.outputs.tag }}
             type=semver,pattern={{major}}.{{minor}},value=${{ steps.vars.outputs.tag }},enable=${{ steps.vars.outputs.prerelease == 'false' }}
-            type=semver,pattern={{major}},value=${{ steps.vars.outputs.tag }},enable=${{ steps.vars.outputs.prerelease == 'false' }}
-            type=raw,value=latest,enable=${{ steps.vars.outputs.prerelease == 'false' }}
             type=raw,value=sha-${{ steps.commit.outputs.short }}
           labels: |
             org.opencontainers.image.title=Erugo
