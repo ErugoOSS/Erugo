@@ -301,6 +301,14 @@ class LicenceRefreshTest extends TestCase
         }
     }
 
+    public function test_the_public_config_says_licence_keys_are_supported(): void
+    {
+        // erugo.app calls this without signing in before it sells a licence.
+        $this->getJson('/api/app/v1/config')
+            ->assertOk()
+            ->assertJsonPath('data.features.licence_keys', true);
+    }
+
     public function test_check_now_is_admin_only(): void
     {
         $user = User::createAccount([
