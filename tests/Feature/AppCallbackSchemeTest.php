@@ -93,13 +93,21 @@ class AppCallbackSchemeTest extends TestCase
         $this->assertSame(0, AppAuthState::count());
     }
 
+    /** The app link with Erugo's code for this state; the provider's code stays on the server. */
+    private function assertAppLink($response, string $scheme, string $state): void
+    {
+        $location = $response->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith($scheme . '://auth-callback?', $location);
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame($state, $query['state']);
+        $this->assertSame(64, strlen($query['code']));
+    }
+
     public function test_erugo_scheme_still_returns_to_the_app(): void
     {
-        $state = $this->initiate('erugo')->assertOk()->json('data.state');
-
         foreach ($this->callbackPaths() as $path) {
-            $this->get("{$path}?state={$state}&code=the-code")
-                ->assertRedirect('erugo://auth-callback?' . http_build_query(['code' => 'the-code', 'state' => $state]));
+            $state = $this->initiate('erugo')->assertOk()->json('data.state');
+            $this->assertAppLink($this->get("{$path}?state={$state}&code=the-code"), 'erugo', $state);
         }
     }
 
@@ -107,8 +115,7 @@ class AppCallbackSchemeTest extends TestCase
     {
         $state = $this->initiate('Erugo')->assertOk()->json('data.state');
 
-        $this->get("/auth/provider/{$this->provider->uuid}/app-callback?state={$state}&code=c")
-            ->assertRedirect('erugo://auth-callback?' . http_build_query(['code' => 'c', 'state' => $state]));
+        $this->assertAppLink($this->get("/auth/provider/{$this->provider->uuid}/app-callback?state={$state}&code=c"), 'erugo', $state);
     }
 
     public function test_extra_schemes_can_be_allowed_in_config(): void
@@ -117,8 +124,7 @@ class AppCallbackSchemeTest extends TestCase
 
         $state = $this->initiate('myapp')->assertOk()->json('data.state');
 
-        $this->get("/auth/provider/{$this->provider->uuid}/app-callback?state={$state}&code=c")
-            ->assertRedirect('myapp://auth-callback?' . http_build_query(['code' => 'c', 'state' => $state]));
+        $this->assertAppLink($this->get("/auth/provider/{$this->provider->uuid}/app-callback?state={$state}&code=c"), 'myapp', $state);
     }
 
     public function test_http_stays_refused_even_if_listed_in_config(): void

@@ -14,11 +14,17 @@ class AppAuthState extends Model
         'action',
         'user_id',
         'expires_at',
+        'code_challenge',
     ];
 
     protected $casts = [
         'expires_at' => 'datetime',
+        // The identity provider's code, kept between the callback and the
+        // app's external/complete. Set with forceFill, never from input.
+        'provider_code' => 'encrypted',
     ];
+
+    protected $hidden = ['provider_code', 'app_code_hash'];
 
     /**
      * The authentication provider associated with this state
