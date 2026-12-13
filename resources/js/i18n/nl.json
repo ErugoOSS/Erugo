@@ -1769,7 +1769,8 @@
       "clone_name": "Naam van de kopie",
       "clone_done": "Deellink gedupliceerd",
       "clone_failed": "Kan de deellink niet dupliceren",
-      "cloning": "Bezig met dupliceren…"
+      "cloning": "Bezig met dupliceren…",
+      "edit_share": "Naam en bestanden bewerken"
     },
     "sections_label": "Onderdelen",
     "loading_content": "Laden…",
@@ -1892,6 +1893,26 @@
       "too_far": "Dat is meer dan tien jaar vooruit.",
       "earlier": "Dat is eerder dan de huidige vervaldatum.",
       "too_early": "Kies morgen of een latere datum."
+    },
+    "editShare": {
+      "title": "Gedeelde link bewerken",
+      "name": "Naam",
+      "message": "Bericht",
+      "files": "Bestanden",
+      "rename": "Hernoemen",
+      "rename_file": "{name} hernoemen",
+      "new_name": "Nieuwe naam voor {name}",
+      "save": "Opslaan",
+      "cancel": "Annuleren",
+      "saved": "Gedeelde link bijgewerkt",
+      "link_stays": "De link blijft hetzelfde. Directe links naar een hernoemd bestand veranderen mee met de naam.",
+      "error": {
+        "generic": "Dat is niet gelukt. Probeer het opnieuw.",
+        "invalid_name": "Deze naam kan niet. Een bestandsnaam mag niet leeg zijn en geen / of \\ bevatten.",
+        "name_taken": "Een ander bestand in deze map heeft al die naam.",
+        "still_zipped": "Deze gedeelde link wordt nog omgezet vanuit een oudere versie. Probeer het later opnieuw.",
+        "busy": "De gedeelde link wordt nu gewijzigd. Probeer het zo opnieuw."
+      }
     }
   },
   "setup": {

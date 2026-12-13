@@ -1769,7 +1769,8 @@
       "clone_name": "Name der Kopie",
       "clone_done": "Freigabe dupliziert",
       "clone_failed": "Freigabe konnte nicht dupliziert werden",
-      "cloning": "Wird dupliziert…"
+      "cloning": "Wird dupliziert…",
+      "edit_share": "Name und Dateien bearbeiten"
     },
     "sections_label": "Bereiche",
     "loading_content": "Wird geladen…",
@@ -1892,6 +1893,26 @@
       "too_far": "Das liegt mehr als zehn Jahre in der Zukunft.",
       "earlier": "Das gewählte Datum liegt vor dem aktuellen Ablaufdatum.",
       "too_early": "Wählen Sie morgen oder ein späteres Datum."
+    },
+    "editShare": {
+      "title": "Freigabe bearbeiten",
+      "name": "Name",
+      "message": "Nachricht",
+      "files": "Dateien",
+      "rename": "Umbenennen",
+      "rename_file": "{name} umbenennen",
+      "new_name": "Neuer Name für {name}",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "saved": "Freigabe aktualisiert",
+      "link_stays": "Der Link zur Freigabe bleibt gleich. Direkte Links auf eine umbenannte Datei ändern sich mit ihrem Namen.",
+      "error": {
+        "generic": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+        "invalid_name": "Dieser Name ist nicht möglich. Ein Dateiname darf nicht leer sein und kein / oder \\ enthalten.",
+        "name_taken": "In diesem Ordner gibt es schon eine Datei mit diesem Namen.",
+        "still_zipped": "Diese Freigabe wird noch aus einer älteren Version umgewandelt. Versuchen Sie es später erneut.",
+        "busy": "Die Freigabe wird gerade geändert. Versuchen Sie es gleich noch einmal."
+      }
     }
   },
   "setup": {

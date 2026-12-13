@@ -78,6 +78,8 @@ class AppConfigController extends Controller
                     // so it doesn't have to compare version strings. Older
                     // versions don't send the field at all.
                     'licence_keys' => true,
+                    // Shares and their files can be renamed (POST shares/{id}/details, files/{fileId}/rename).
+                    'share_editing' => true,
                 ],
                 'limits' => [
                     'max_share_size_bytes' => $settings->getMaxUploadSize(),
