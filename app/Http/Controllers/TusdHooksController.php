@@ -785,6 +785,10 @@ class TusdHooksController extends Controller
 
     private function sanitizeBundlePath(string $path): ?string
     {
+        // Remove null bytes first. Stripped any later, ".\0." would get past
+        // the ".." check below and then turn into "..".
+        $path = str_replace("\0", '', $path);
+
         // Normalize directory separators
         $path = str_replace('\\', '/', $path);
         
@@ -795,9 +799,6 @@ class TusdHooksController extends Controller
         
         // Remove leading slashes
         $path = ltrim($path, '/');
-        
-        // Remove null bytes
-        $path = str_replace("\0", '', $path);
         
         // Clean up double slashes
         $path = preg_replace('/\/+/', '/', $path);
