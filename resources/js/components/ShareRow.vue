@@ -16,6 +16,7 @@ import {
 } from 'lucide-vue-next'
 import { niceFileSize } from '../utils'
 import { shareTitle } from '../lib/shareList'
+import { shareLinkBase } from '../lib/shareLinkBase'
 import { fileDisplayName, getFileIcon, niceShortDate } from './liveshare/fileHelpers'
 import { reduceMotion } from './settings/panelShow'
 import RowMenu from './settings/RowMenu.vue'
@@ -162,7 +163,7 @@ const cover = computed(() => {
         <a
           v-if="widget"
           class="open-link"
-          :href="`/shares/${share.long_id}`"
+          :href="`${shareLinkBase()}/shares/${share.long_id}`"
           target="_blank"
           rel="noopener"
           :title="$t('upload_layout.side_shares.open')"
@@ -189,7 +190,7 @@ const cover = computed(() => {
           </div>
           <div class="share-info">
             <h3>{{ title }}</h3>
-            <a v-if="!share.deleted" :href="`/shares/${share.long_id}`" target="_blank" rel="noopener">
+            <a v-if="!share.deleted" :href="`${shareLinkBase()}/shares/${share.long_id}`" target="_blank" rel="noopener">
               {{ share.long_id }} <SquareArrowOutUpRight aria-hidden="true" />
             </a>
             <span v-else>{{ share.long_id }}</span>
