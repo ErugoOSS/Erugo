@@ -58,6 +58,7 @@
     "or": "Ou",
     "use_email": "Se connecter par e-mail",
     "sign_in_with_provider": "Se connecter avec {name}",
+    "sign_in_here_to_link_accounts": "Connectez-vous sur {url}, puis associez de nouveau le compte dans votre profil.",
     "password": "Mot de passe",
     "password_reset_email_sent": "E-mail de réinitialisation du mot de passe envoyé",
     "password_reset_successfully": "Mot de passe réinitialisé",
