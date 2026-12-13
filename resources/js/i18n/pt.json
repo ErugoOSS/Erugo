@@ -1563,7 +1563,11 @@
       "login_page_mode_providers_only": "Apenas fornecedores de autenticação e chaves de acesso",
       "login_page_mode_providers_first": "Fornecedores de autenticação e chaves de acesso, com o botão «Iniciar sessão com e-mail»",
       "login_page_mode_help": "Se não tiver ativado nenhum fornecedor de autenticação nem o início de sessão com chave de acesso, o formulário de e-mail é sempre apresentado. Acrescente ?login=email ao endereço para abrir o formulário de e-mail independentemente desta definição.",
-      "login_page_description": "Se todos iniciarem sessão através de um fornecedor de autenticação como a Microsoft ou a Google, pode ocultar o formulário de e-mail e palavra-passe ou mostrá-lo apenas ao clicar num botão. A mesma opção aplica-se ao botão «Criar conta». Só muda a apresentação da página. Quem tiver uma palavra-passe pode continuar a utilizá-la para iniciar sessão e a aplicação móvel continua a pedir uma palavra-passe."
+      "login_page_description": "Se todos iniciarem sessão através de um fornecedor de autenticação como a Microsoft ou a Google, pode ocultar o formulário de e-mail e palavra-passe ou mostrá-lo apenas ao clicar num botão. A mesma opção aplica-se ao botão «Criar conta». Só muda a apresentação da página. Quem tiver uma palavra-passe pode continuar a utilizá-la para iniciar sessão e a aplicação móvel continua a pedir uma palavra-passe.",
+      "share_url_base": "Endereço das ligações de partilha",
+      "share_url_base_description": "O endereço com que começa cada ligação de partilha, na aplicação e nos e-mails, por ex. https://files.example.com. Apenas o esquema, o anfitrião e uma porta opcional, sem caminho, porque o Erugo serve as suas páginas a partir da raiz de um domínio. Deixe vazio para manter as ligações como estão: o endereço em que o Erugo está aberto, ou o URL da aplicação nos e-mails.",
+      "share_url_base_invalid": "O endereço das ligações de partilha só pode ter http:// ou https://, um nome de anfitrião e uma porta opcional, por ex. https://files.example.com, sem caminho, ? ou #.",
+      "share_url_base_placeholder": "por ex. https://files.example.com"
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {

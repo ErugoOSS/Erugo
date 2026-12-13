@@ -1563,7 +1563,11 @@
       "login_page_mode_providers_only": "Nur Anmeldeanbieter und Passkeys",
       "login_page_mode_providers_first": "Anmeldeanbieter und Passkeys, mit einer Schaltfläche „Mit E-Mail anmelden“",
       "login_page_mode_help": "Ist kein Anmeldeanbieter und keine Passkey-Anmeldung aktiv, wird das E-Mail-Formular immer angezeigt. Mit ?login=email in der Adresse erscheint das E-Mail-Formular unabhängig von dieser Einstellung.",
-      "login_page_description": "Wenn sich alle über einen Anbieter wie Microsoft oder Google anmelden, können Sie das Formular für E-Mail und Passwort ausblenden oder erst nach einem Klick anzeigen. Das gilt auch für die Schaltfläche „Konto erstellen“. Diese Einstellung ändert nur die Anmeldeseite. Wer ein Passwort hat, kann es weiterhin verwenden. Auch die mobile App nutzt weiterhin die Anmeldung mit Passwort."
+      "login_page_description": "Wenn sich alle über einen Anbieter wie Microsoft oder Google anmelden, können Sie das Formular für E-Mail und Passwort ausblenden oder erst nach einem Klick anzeigen. Das gilt auch für die Schaltfläche „Konto erstellen“. Diese Einstellung ändert nur die Anmeldeseite. Wer ein Passwort hat, kann es weiterhin verwenden. Auch die mobile App nutzt weiterhin die Anmeldung mit Passwort.",
+      "share_url_base": "Adresse für Freigabelinks",
+      "share_url_base_description": "Die Adresse, mit der jeder Freigabelink beginnt, in der App und in E-Mails, z. B. https://files.example.com. Nur Schema, Host und optional ein Port, ohne Pfad, weil Erugo seine Seiten vom Stamm einer Domain ausliefert. Lassen Sie das Feld leer, damit die Links bleiben, wie sie sind: die Adresse, unter der Erugo geöffnet ist, oder in E-Mails die URL der Anwendung.",
+      "share_url_base_invalid": "Die Adresse für Freigabelinks darf nur aus http:// oder https://, einem Hostnamen und optional einem Port bestehen, z. B. https://files.example.com, ohne Pfad, ? oder #.",
+      "share_url_base_placeholder": "z. B. https://files.example.com"
     },
     "system_auth_provider_info_link": "Über {name}",
     "table": {

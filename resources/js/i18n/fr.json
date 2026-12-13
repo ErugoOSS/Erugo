@@ -1369,7 +1369,11 @@
         "hex8": "Hexadécimal (8 caractères)",
         "custom": "Personnalisé"
       },
-      "file_replacement": "Remplacement de fichiers"
+      "file_replacement": "Remplacement de fichiers",
+      "share_url_base": "Adresse des liens de partage",
+      "share_url_base_description": "L’adresse par laquelle commence chaque lien de partage, dans l’application et dans les e-mails, par ex. https://files.example.com. Uniquement le schéma, l’hôte et un port facultatif, sans chemin, car Erugo sert ses pages depuis la racine d’un domaine. Laissez vide pour garder les liens tels quels : l’adresse sur laquelle Erugo est ouvert, ou l’URL de l’application dans les e-mails.",
+      "share_url_base_invalid": "L’adresse des liens de partage ne peut contenir que http:// ou https://, un nom d’hôte et un port facultatif, par ex. https://files.example.com, sans chemin, ? ni #.",
+      "share_url_base_placeholder": "par ex. https://files.example.com"
     },
     "system_auth_provider_info_link": "À propos de {name}",
     "table": {
