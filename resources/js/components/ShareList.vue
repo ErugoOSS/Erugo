@@ -18,7 +18,8 @@ import {
   FilePlus2,
   Copy,
   Link2,
-  Search
+  Search,
+  Pencil
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { niceFileSize } from '../utils'
@@ -30,6 +31,7 @@ import ExtendShareSheet from './ExtendShareSheet.vue'
 import { store } from '../store'
 import ShareFilesUploader from './ShareFilesUploader.vue'
 import CloneShareSheet from './CloneShareSheet.vue'
+import EditShareSheet from './EditShareSheet.vue'
 import { useTranslate } from '@tolgee/vue'
 import { useConfirmDialog } from '../composables/useConfirmDialog'
 
@@ -56,6 +58,7 @@ const limitTarget = ref(null)
 // The share the uploader is putting files into, and whether it adds or replaces
 const filesTarget = ref(null)
 const cloneShareTarget = ref(null)
+const editShareTarget = ref(null)
 const search = ref('')
 const statusFilter = ref(props.widget ? 'active' : 'all')
 
@@ -126,11 +129,17 @@ const rowMenuItems = (share, status) => [
     icon: HardDriveDownload,
     action: () => downloadShare(share)
   },
+  !share.deleted && {
+    key: 'edit',
+    label: t.value('settings.myShares.edit_share'),
+    icon: Pencil,
+    divider: true,
+    action: () => (editShareTarget.value = share)
+  },
   !allUsers.value && !share.deleted && {
     key: 'add-files',
     label: t.value('settings.myShares.add_files'),
     icon: FilePlus2,
-    divider: true,
     action: () => (filesTarget.value = { share, mode: 'add' })
   },
   !allUsers.value &&
@@ -264,6 +273,7 @@ const clearFilters = () => {
       @done="!widget && emit('refresh')"
     />
     <CloneShareSheet v-if="!allUsers" :share="cloneShareTarget" @close="cloneShareTarget = null" @done="emit('refresh')" />
+    <EditShareSheet :share="editShareTarget" @close="editShareTarget = null" @done="emit('refresh')" />
     <DownloadLimitSheet :share="limitTarget" @close="limitTarget = null" @saved="emit('limit-saved', $event)" />
   </Teleport>
   <section class="share-list" :class="{ 'sp-card': !widget, compact: widget }">

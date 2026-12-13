@@ -1,12 +1,20 @@
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+// Changes a share's name and message and renames its files. Renames are
+// saved one at a time as they are confirmed; name and message with Save.
+//
+//   <EditShareSheet :share="share" @close="share = null" @done="reload" />
+//
+// Shown while `share` is set; set it to null to close it.
+import { ref, computed, watch, nextTick } from 'vue'
 import { updateShareDetails, renameShareFile } from '../api'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
 import { Pencil, X, Check, Folder } from 'lucide-vue-next'
+import SlideUpSheet from './SlideUpSheet.vue'
+import BusyButton from './busyButton.vue'
 
 const props = defineProps({
-  share: { type: Object, required: true }
+  share: { type: Object, default: null }
 })
 const emit = defineEmits(['close', 'done'])
 
@@ -16,24 +24,13 @@ const toast = useToast()
 const NAME_MAX = 255
 const MESSAGE_MAX = 500
 
-const name = ref(props.share.name || '')
-const message = ref(props.share.description || '')
+const name = ref('')
+const message = ref('')
 const saving = ref(false)
 const error = ref(null)
-// Something was saved, so the list behind the dialog needs reloading.
+const files = ref([])
+// Something was saved, so the list behind the sheet needs reloading.
 let changed = false
-
-// The share list sends file rows as stored; original_name is what people see.
-const files = ref(
-  (props.share.files || []).map((file) => ({
-    id: file.id,
-    name: file.original_name || file.name,
-    folder: (file.full_path || '').replace(/^\/+|\/+$/g, '')
-  }))
-)
-const sortedFiles = computed(() =>
-  [...files.value].sort((a, b) => (a.folder + '/' + a.name).localeCompare(b.folder + '/' + b.name))
-)
 
 const editingId = ref(null)
 const draft = ref('')
@@ -41,17 +38,41 @@ const renaming = ref(false)
 const renameError = ref(null)
 const draftInput = ref(null)
 
+watch(
+  () => props.share,
+  (share) => {
+    if (!share) return
+    name.value = share.name || ''
+    message.value = share.description || ''
+    error.value = null
+    editingId.value = null
+    renameError.value = null
+    changed = false
+    // The share list sends file rows as stored; original_name is what people see.
+    files.value = (share.files || []).map((file) => ({
+      id: file.id,
+      name: file.original_name || file.name,
+      folder: (file.full_path || '').replace(/^\/+|\/+$/g, '')
+    }))
+  },
+  { immediate: true }
+)
+
+const sortedFiles = computed(() =>
+  [...files.value].sort((a, b) => (a.folder + '/' + a.name).localeCompare(b.folder + '/' + b.name))
+)
+
 const detailsChanged = computed(
-  () => name.value.trim() !== (props.share.name || '') || message.value.trim() !== (props.share.description || '')
+  () => name.value.trim() !== (props.share?.name || '') || message.value.trim() !== (props.share?.description || '')
 )
 
 const close = () => {
-  if (saving.value || renaming.value) return
   if (changed) emit('done')
   emit('close')
 }
 
 const saveDetails = async () => {
+  if (saving.value || renaming.value || editingId.value !== null) return
   if (!detailsChanged.value) {
     close()
     return
@@ -118,27 +139,32 @@ const saveRename = async (file) => {
 </script>
 
 <template>
-  <div class="modal-backdrop" @click.self="close">
-    <div class="modal-box" role="dialog" aria-labelledby="edit-share-title">
-      <div class="modal-header">
-        <Pencil />
-        <h3 id="edit-share-title">{{ $t('settings.editShare.title') }}</h3>
-        <button class="close-btn" @click="close" :disabled="saving || renaming" :aria-label="$t('settings.editShare.cancel')">
-          <X />
-        </button>
-      </div>
+  <SlideUpSheet
+    :open="!!share"
+    :title="$t('settings.editShare.title')"
+    :before-close="() => !saving && !renaming"
+    @close="close"
+  >
+    <template #title>
+      <Pencil />
+      {{ $t('settings.editShare.title') }}
+    </template>
 
-      <div class="field">
-        <label for="edit-share-name">{{ $t('settings.editShare.name') }}</label>
-        <input id="edit-share-name" v-model="name" type="text" :maxlength="NAME_MAX" :disabled="saving" />
-      </div>
+    <form id="edit-share-form" class="edit-form" @submit.prevent="saveDetails">
+      <label for="edit-share-name">{{ $t('settings.editShare.name') }}</label>
+      <input
+        id="edit-share-name"
+        v-model="name"
+        type="text"
+        :maxlength="NAME_MAX"
+        :disabled="saving"
+        data-autofocus
+      />
 
-      <div class="field">
-        <label for="edit-share-message">{{ $t('settings.editShare.message') }}</label>
-        <textarea id="edit-share-message" v-model="message" rows="3" :maxlength="MESSAGE_MAX" :disabled="saving" />
-      </div>
+      <label for="edit-share-message">{{ $t('settings.editShare.message') }}</label>
+      <textarea id="edit-share-message" v-model="message" rows="3" :maxlength="MESSAGE_MAX" :disabled="saving" />
 
-      <div v-if="files.length" class="field">
+      <template v-if="files.length">
         <span class="label">{{ $t('settings.editShare.files') }}</span>
         <ul class="file-list">
           <li v-for="file in sortedFiles" :key="file.id">
@@ -154,10 +180,22 @@ const saveRename = async (file) => {
                 @keydown.enter.prevent="saveRename(file)"
                 @keydown.esc.stop.prevent="cancelRename"
               />
-              <button class="icon-btn" :disabled="renaming" :aria-label="$t('settings.editShare.rename')" @click="saveRename(file)">
+              <button
+                type="button"
+                class="icon-btn"
+                :disabled="renaming"
+                :aria-label="$t('settings.editShare.rename')"
+                @click="saveRename(file)"
+              >
                 <Check />
               </button>
-              <button class="icon-btn" :disabled="renaming" :aria-label="$t('settings.editShare.cancel')" @click="cancelRename">
+              <button
+                type="button"
+                class="icon-btn"
+                :disabled="renaming"
+                :aria-label="$t('settings.editShare.cancel')"
+                @click="cancelRename"
+              >
                 <X />
               </button>
             </template>
@@ -166,6 +204,7 @@ const saveRename = async (file) => {
                 <span v-if="file.folder" class="folder"><Folder />{{ file.folder }}/</span>{{ file.name }}
               </span>
               <button
+                type="button"
                 class="icon-btn"
                 :disabled="editingId !== null || saving"
                 :aria-label="$t('settings.editShare.rename_file', { name: file.name })"
@@ -176,87 +215,65 @@ const saveRename = async (file) => {
             </template>
           </li>
         </ul>
-        <div v-if="renameError" class="error-msg" role="alert">{{ renameError }}</div>
+        <p v-if="renameError" class="error" role="alert">{{ renameError }}</p>
         <p class="hint">{{ $t('settings.editShare.link_stays') }}</p>
-      </div>
+      </template>
 
-      <div v-if="error" class="error-msg" role="alert">{{ error }}</div>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+    </form>
 
-      <div class="modal-footer">
-        <button class="secondary" @click="close" :disabled="saving || renaming">{{ $t('settings.editShare.cancel') }}</button>
-        <button @click="saveDetails" :disabled="saving || renaming || editingId !== null">
-          <Check />
-          {{ $t('settings.editShare.save') }}
-        </button>
-      </div>
-    </div>
-  </div>
+    <template #footer-end>
+      <BusyButton
+        type="submit"
+        form="edit-share-form"
+        :busy="saving"
+        :busy-label="$t('settings.button.saving')"
+        :disabled="renaming || editingId !== null"
+      >
+        <template #icon><Check /></template>
+        {{ $t('settings.editShare.save') }}
+      </BusyButton>
+      <button type="button" class="secondary" :disabled="saving || renaming" @click="close">
+        {{ $t('settings.editShare.cancel') }}
+      </button>
+    </template>
+  </SlideUpSheet>
 </template>
 
 <style lang="scss" scoped>
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-box {
-  background: var(--panel-section-background-color);
-  color: var(--panel-section-text-color);
-  border-radius: 10px;
-  padding: 24px;
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-
-  svg { width: 1.2rem; height: 1.2rem; }
-  h3 { flex: 1; margin: 0; font-size: 1.1rem; }
-
-  .close-btn {
-    background: none; border: none; padding: 4px; cursor: pointer;
-    display: flex; align-items: center; color: inherit; opacity: 0.6;
-    &:hover { opacity: 1; }
-    &:disabled { cursor: not-allowed; }
-    svg { width: 1rem; height: 1rem; }
-  }
-}
-
-.field {
+.edit-form {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 16px;
-
-  label, .label { font-size: 0.85rem; opacity: 0.7; }
-}
-
-input, textarea {
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
-  background: var(--panel-section-background-color-alt);
-  color: inherit;
-  font: inherit;
-  font-size: 0.9rem;
-  box-sizing: border-box;
-  &:focus { outline: 2px solid var(--primary-color, #4f6ef7); border-color: transparent; }
-  &:disabled { opacity: 0.5; }
-}
+  margin: 8px 0 10px;
+  font-size: 14px;
 
-textarea { resize: vertical; min-height: 4.5em; }
+  label,
+  .label {
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  input,
+  textarea {
+    margin: 0;
+    padding-inline: 14px;
+    font-size: 16px;
+    border-radius: 9px;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 4.5em;
+    font: inherit;
+  }
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
 
 .file-list {
   list-style: none;
@@ -265,7 +282,7 @@ textarea { resize: vertical; min-height: 4.5em; }
   max-height: 16rem;
   overflow-y: auto;
   border: 1px solid rgba(128, 128, 128, 0.2);
-  border-radius: 6px;
+  border-radius: 9px;
 
   li {
     display: flex;
@@ -273,7 +290,9 @@ textarea { resize: vertical; min-height: 4.5em; }
     gap: 6px;
     padding: 4px 6px 4px 12px;
     min-height: 2.5rem;
-    & + li { border-top: 1px solid rgba(128, 128, 128, 0.15); }
+    & + li {
+      border-top: 1px solid rgba(128, 128, 128, 0.15);
+    }
   }
 }
 
@@ -283,15 +302,23 @@ textarea { resize: vertical; min-height: 4.5em; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.9rem;
 
   .folder {
     opacity: 0.6;
-    svg { width: 0.9rem; height: 0.9rem; vertical-align: -0.1rem; margin-right: 4px; }
+    svg {
+      width: 0.9rem;
+      height: 0.9rem;
+      vertical-align: -0.1rem;
+      margin-right: 4px;
+    }
   }
 }
 
-.rename-input { flex: 1; padding: 6px 8px; }
+.edit-form .rename-input {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 14px;
+}
 
 .icon-btn {
   background: none;
@@ -305,26 +332,25 @@ textarea { resize: vertical; min-height: 4.5em; }
   color: inherit;
   cursor: pointer;
   opacity: 0.7;
-  &:hover:not(:disabled) { opacity: 1; }
-  &:disabled { opacity: 0.3; cursor: not-allowed; }
-  svg { width: 1rem; height: 1rem; }
+  &:hover:not(:disabled) {
+    opacity: 1;
+  }
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
 }
 
-.hint { margin: 0; font-size: 0.8rem; opacity: 0.6; }
-
-.error-msg {
-  background: rgba(220, 53, 69, 0.1);
-  border: 1px solid rgba(220, 53, 69, 0.3);
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 0.85rem;
-  color: #dc3545;
-  margin-bottom: 16px;
+.hint {
+  font-size: 0.8rem;
+  opacity: 0.6;
 }
 
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+.error {
+  color: var(--color-danger);
 }
 </style>
