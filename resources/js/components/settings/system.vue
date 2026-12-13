@@ -13,14 +13,16 @@ import {
   AlertTriangle,
   CircleAlert,
   ArrowUpRight,
-  Bell
+  Bell,
+  Loader2
 } from 'lucide-vue-next'
 import {
   getSettingsByGroup,
   saveSettingsById,
   getProxyStatus,
   getLicenceStatus,
-  refreshLicence
+  refreshLicence,
+  sendTestEmail
 } from '../../api'
 
 import { useToast } from 'vue-toastification'
@@ -68,6 +70,11 @@ const settings = ref({
   smtp_password: '',
   smtp_sender_name: '',
   smtp_sender_address: '',
+  mail_transport: 'smtp',
+  mail_graph_tenant_id: '',
+  mail_graph_client_id: '',
+  mail_graph_client_secret: '',
+  mail_graph_sender: '',
   login_page_mode: 'all',
   self_registration_enabled: false,
   self_registration_allow_any_domain: true,
@@ -525,7 +532,10 @@ const saveSettings = async () => {
     notifySettingsChanged()
   } catch (error) {
     saving.value = false
-    toast.error(t.value('settings.failedToSaveSettings'))
+    // The server says why a save was refused (for example a bad tenant ID
+    // or a secret that has to be entered again), so show that too.
+    const reason = error?.message && error.message !== 'undefined' ? ' ' + error.message : ''
+    toast.error(t.value('settings.failedToSaveSettings') + reason)
     console.error(error)
   }
 }
@@ -537,6 +547,28 @@ defineExpose({
   activeSection,
   backupPanel
 })
+
+// The "Send test email" button. It uses the saved settings, so it says
+// nothing about changes that haven't been saved yet.
+const testEmail = ref({ sending: false, ok: null, summary: '', detail: '' })
+
+const handleSendTestEmail = async () => {
+  testEmail.value = { sending: true, ok: null, summary: '', detail: '' }
+  try {
+    const data = await sendTestEmail()
+    const summary = t.value('settings.system.mail_test.sent', { email: data.to })
+    testEmail.value = { sending: false, ok: true, summary, detail: '' }
+    toast.success(summary)
+  } catch (error) {
+    const key = error.code ? 'settings.system.mail_test.errors.' + error.code : null
+    const translated = key ? t.value(key) : ''
+    const summary = translated && translated !== key ? translated : t.value('settings.system.mail_test.failed')
+    testEmail.value = { sending: false, ok: false, summary, detail: error.message || '' }
+    toast.error(summary)
+  }
+}
+
+const usesMicrosoftGraph = computed(() => settings.value.mail_transport === 'microsoft_graph')
 
 // Placeholder for a secret field that has a value saved on the server.
 const secretPlaceholder = (isSet) => {
@@ -684,19 +716,55 @@ const toggleClearSecret = (key) => {
 
         <div class="sp-section" v-panel-show="activeSection === 'smtp'" data-section="smtp" role="tabpanel" id="sp-panel-smtp" aria-labelledby="sp-tab-smtp">
           <SettingsGroup id="smtp" :icon="Server" :title="label('groups.mail_server')" field-help>
-            <SettingsField v-bind="field('smtp_host')" v-model="settings.smtp_host" />
-            <SettingsField v-bind="field('smtp_port')" type="number" v-model="settings.smtp_port" />
-            <SettingsField v-bind="field('smtp_encryption')" type="select" v-model="settings.smtp_encryption">
-              <option value="tls">TLS</option>
-              <option value="ssl">SSL</option>
-              <option value="">{{ label('smtp_encryption_none') }}</option>
+            <SettingsField v-bind="field('mail_transport')" type="select" v-model="settings.mail_transport">
+              <option value="smtp">{{ label('mail_transport_smtp') }}</option>
+              <option value="microsoft_graph">{{ label('mail_transport_microsoft_graph') }}</option>
+              <template #help v-if="usesMicrosoftGraph">
+                <a href="https://github.com/ErugoOSS/Erugo/blob/main/docs/microsoft_365_mail.md" target="_blank" rel="noopener noreferrer">
+                  {{ label('mail_graph_setup_guide') }}
+                </a>
+              </template>
             </SettingsField>
+            <template v-if="usesMicrosoftGraph">
+              <SettingsField
+                v-bind="field('mail_graph_tenant_id')" v-model="settings.mail_graph_tenant_id"
+                autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000"
+              />
+              <SettingsField
+                v-bind="field('mail_graph_client_id')" v-model="settings.mail_graph_client_id"
+                autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000"
+              />
+            </template>
+            <template v-else>
+              <SettingsField v-bind="field('smtp_host')" v-model="settings.smtp_host" />
+              <SettingsField v-bind="field('smtp_port')" type="number" v-model="settings.smtp_port" />
+              <SettingsField v-bind="field('smtp_encryption')" type="select" v-model="settings.smtp_encryption">
+                <option value="tls">TLS</option>
+                <option value="ssl">SSL</option>
+                <option value="">{{ label('smtp_encryption_none') }}</option>
+              </SettingsField>
+            </template>
           </SettingsGroup>
 
           <SettingsGroup :icon="KeyRound" :title="label('groups.credentials')" field-help>
             <!-- Hidden decoy fields to prevent browser password save prompts -->
             <input type="text" name="prevent_autofill_1" style="display:none" tabindex="-1" autocomplete="off" />
             <input type="password" name="prevent_autofill_2" style="display:none" tabindex="-1" autocomplete="off" />
+            <SettingsField
+              v-if="usesMicrosoftGraph"
+              v-bind="field('mail_graph_client_secret')" type="password" v-model="settings.mail_graph_client_secret" autocomplete="new-password"
+              :placeholder="secretPlaceholder(secretSettings.mail_graph_client_secret?.isSet && !secretSettings.mail_graph_client_secret?.clear)"
+              :disabled="secretSettings.mail_graph_client_secret?.clear"
+            >
+              <template #below v-if="secretSettings.mail_graph_client_secret?.isSet">
+                <template v-if="secretSettings.mail_graph_client_secret.clear">
+                  {{ label('mail_graph_client_secret_will_be_removed') }}
+                  <button type="button" class="sp-link-button" @click="toggleClearSecret('mail_graph_client_secret')">{{ label('secret_keep') }}</button>
+                </template>
+                <button v-else type="button" class="sp-link-button" @click="toggleClearSecret('mail_graph_client_secret')">{{ label('mail_graph_client_secret_remove') }}</button>
+              </template>
+            </SettingsField>
+            <template v-else>
             <SettingsField v-bind="field('smtp_username')" v-model="settings.smtp_username" autocomplete="off" />
             <SettingsField
               v-bind="field('smtp_password')" type="password" v-model="settings.smtp_password" autocomplete="new-password"
@@ -711,11 +779,32 @@ const toggleClearSecret = (key) => {
                 <button v-else type="button" class="sp-link-button" @click="toggleClearSecret('smtp_password')">{{ label('secret_remove') }}</button>
               </template>
             </SettingsField>
+            </template>
           </SettingsGroup>
 
           <SettingsGroup :icon="Send" :title="label('groups.sender')" field-help>
-            <SettingsField v-bind="field('smtp_sender_name')" v-model="settings.smtp_sender_name" />
-            <SettingsField v-bind="field('smtp_sender_address')" v-model="settings.smtp_sender_address" inputmode="email" />
+            <!-- Microsoft 365 shows the mailbox's own display name, so there is no sender name for it. -->
+            <SettingsField
+              v-if="usesMicrosoftGraph"
+              v-bind="field('mail_graph_sender')" type="email" v-model="settings.mail_graph_sender"
+              autocomplete="off" placeholder="noreply@contoso.com"
+            />
+            <template v-else>
+              <SettingsField v-bind="field('smtp_sender_name')" v-model="settings.smtp_sender_name" />
+              <SettingsField v-bind="field('smtp_sender_address')" v-model="settings.smtp_sender_address" inputmode="email" />
+            </template>
+            <div class="mail-test">
+              <button type="button" :disabled="testEmail.sending" @click="handleSendTestEmail">
+                <Loader2 v-if="testEmail.sending" class="spinner" aria-hidden="true" />
+                <Send v-else aria-hidden="true" />
+                {{ testEmail.sending ? label('mail_test.sending') : label('mail_test.button') }}
+              </button>
+              <p class="note">{{ label('mail_test.description') }}</p>
+              <div v-if="testEmail.ok !== null" class="mail-test-result" :class="testEmail.ok ? 'is-ok' : 'is-error'" role="status">
+                <p>{{ testEmail.summary }}</p>
+                <p v-if="testEmail.detail" class="mail-test-detail">{{ testEmail.detail }}</p>
+              </div>
+            </div>
           </SettingsGroup>
         </div>
 
@@ -929,6 +1018,59 @@ const toggleClearSecret = (key) => {
 </template>
 
 <style scoped lang="scss">
+.mail-test {
+  margin-inline: var(--group-pad);
+  padding-block: 16px;
+  border-top: 1px solid var(--sp-card-line);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .spinner {
+      animation: spin 1s linear infinite;
+    }
+  }
+
+  .note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    opacity: 0.75;
+  }
+
+  .mail-test-result {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    border-left: 4px solid currentColor;
+
+    p {
+      margin: 0;
+    }
+
+    &.is-ok {
+      color: var(--color-success, #198754);
+    }
+
+    &.is-error {
+      color: var(--color-danger, #dc3545);
+    }
+
+    .mail-test-detail {
+      margin-top: 0.25rem;
+      font-size: 0.85em;
+      opacity: 0.85;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 .proxy-warning {
   display: flex;
   gap: 8px;

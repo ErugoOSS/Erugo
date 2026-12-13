@@ -617,6 +617,8 @@ Delete a background.
 
 Manage SMTP/mail server configuration for sending emails.
 
+The same endpoints also hold the choice between SMTP and Microsoft 365 (Microsoft Graph API) and the Microsoft 365 settings (`mail_transport` and the `mail_graph_*` fields). They were added later; clients that don't know them can ignore them, and nothing changes for SMTP. See [Microsoft 365 mail](microsoft_365_mail.md) for how to set up the Microsoft side.
+
 ### GET /settings/smtp
 
 Returns all SMTP settings. The password is always masked for security.
@@ -633,7 +635,14 @@ Returns all SMTP settings. The password is always masked for security.
         "smtp_username": "cd144af2c32e10060c56895e72ca0e4b",
         "smtp_password": "********",
         "smtp_sender_name": "Erugo",
-        "smtp_sender_address": "erugo@send.yixe.co.uk"
+        "smtp_sender_address": "erugo@send.yixe.co.uk",
+        "mail_transport": "smtp",
+        "mail_graph_tenant_id": "",
+        "mail_graph_client_id": "",
+        "mail_graph_client_secret": null,
+        "mail_graph_sender": "",
+        "smtp_password_set": true,
+        "mail_graph_client_secret_set": false
     }
 }
 ```
@@ -648,7 +657,16 @@ Returns all SMTP settings. The password is always masked for security.
 | `smtp_username` | `String?` | SMTP authentication username (nullable) |
 | `smtp_password` | `String?` | Always returns `"********"` when set, `null` when not set |
 | `smtp_sender_name` | `String?` | Display name for sent emails (nullable) |
-| `smtp_sender_address` | `String?` | Email address for sent emails (nullable) |
+| `smtp_sender_address` | `String?` | Email address for sent emails (nullable). Not used with Microsoft 365, which sends from `mail_graph_sender`. |
+| `smtp_password_set` | `Bool` | Whether a password is stored |
+| `mail_transport` | `String` | How mail is sent: `"smtp"` (default) or `"microsoft_graph"` (Microsoft 365 through the Graph API) |
+| `mail_graph_tenant_id` | `String?` | Microsoft 365: Directory (tenant) ID, or a domain name of the tenant such as `contoso.onmicrosoft.com` |
+| `mail_graph_client_id` | `String?` | Microsoft 365: Application (client) ID of the app registration |
+| `mail_graph_client_secret` | `String?` | Microsoft 365: always `"********"` when set, `null` when not set, like `smtp_password` |
+| `mail_graph_client_secret_set` | `Bool` | Whether a client secret is stored |
+| `mail_graph_sender` | `String?` | Microsoft 365: the mailbox mail is sent as, which is also the From address |
+
+`smtp_sender_name` and `smtp_sender_address` are only used with SMTP. With Microsoft 365 mail comes from `mail_graph_sender`, and recipients see that mailbox's display name from Microsoft 365.
 
 ---
 
@@ -656,7 +674,7 @@ Returns all SMTP settings. The password is always masked for security.
 
 Update SMTP settings. Supports partial updates - only include fields you want to change.
 
-**Password Handling:** If you send `"********"` as the password value, the existing password is preserved (not overwritten). To clear the password, send `null` or an empty string.
+**Password Handling:** If you send `"********"`, an empty string or `null` as the password value, the existing password is preserved (not overwritten). To clear the password, send `"clear_smtp_password": true`. The Microsoft 365 client secret works the same way: `mail_graph_client_secret` is only changed when a new value is sent, and `"clear_mail_graph_client_secret": true` removes it.
 
 **Request Body:**
 
@@ -681,6 +699,27 @@ All fields are optional. Include only the fields you want to update.
 | `smtp_password` | String, max 255 characters, nullable |
 | `smtp_sender_name` | String, max 255 characters, nullable |
 | `smtp_sender_address` | Valid email address, max 255 characters, nullable |
+| `clear_smtp_password` | Boolean |
+| `mail_transport` | One of: `"smtp"`, `"microsoft_graph"` |
+| `mail_graph_tenant_id` | A GUID or a domain name (such as `contoso.onmicrosoft.com`), max 255 characters, nullable |
+| `mail_graph_client_id` | A GUID, nullable |
+| `mail_graph_client_secret` | String, max 1024 characters, nullable |
+| `clear_mail_graph_client_secret` | Boolean |
+| `mail_graph_sender` | Email address, max 254 characters, nullable |
+
+**Microsoft 365 client secret:** while a client secret is stored, changing `mail_graph_tenant_id`, `mail_graph_client_id` or `mail_graph_sender` needs the client secret sent again in the same request (like the SMTP password for the server settings, since admins never see the stored secret). Otherwise the request fails with HTTP 422 and `"code": "MAIL_GRAPH_SECRET_REQUIRED"`.
+
+Switching to Microsoft 365:
+
+```json
+{
+    "mail_transport": "microsoft_graph",
+    "mail_graph_tenant_id": "contoso.onmicrosoft.com",
+    "mail_graph_client_id": "00000000-0000-0000-0000-000000000000",
+    "mail_graph_client_secret": "the secret's Value",
+    "mail_graph_sender": "noreply@contoso.com"
+}
+```
 
 **Success Response:**
 
