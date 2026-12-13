@@ -767,20 +767,21 @@ class UploadsController extends Controller
    */
   private function sanitizePath(string $path): string
   {
+    // Strip null bytes first so they cannot be used to bypass the ../ checks
+    // below (e.g. ".\0./" becomes "../" after NUL removal if not stripped here).
+    $path = str_replace("\0", '', $path);
+
     // Normalize directory separators
     $path = str_replace('\\', '/', $path);
-    
+
     // Remove any ../ or ..\ sequences (handles encoded variants too)
     $path = preg_replace('/\.\.[\\/\\\\]/', '', $path);
-    
-    // Also remove standalone .. 
+
+    // Also remove standalone ..
     $path = preg_replace('/\.\./', '', $path);
-    
+
     // Remove leading slashes to prevent absolute paths
     $path = ltrim($path, '/');
-    
-    // Remove any null bytes
-    $path = str_replace("\0", '', $path);
     
     // Clean up any double slashes that may have resulted
     $path = preg_replace('/\/+/', '/', $path);
