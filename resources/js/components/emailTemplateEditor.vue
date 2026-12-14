@@ -8,7 +8,6 @@ import { emailTemplateKey } from '../lib/languages'
 import { sampleEmailTemplate } from '../api'
 import SettingsField from './settings/SettingsField.vue'
 import EmailBlockDesigner from './email/EmailBlockDesigner.vue'
-import { vAutoHeight } from './email/autoHeight'
 
 const props = defineProps({
   info: { type: Object, required: true },
@@ -175,8 +174,8 @@ const previewDocument = computed(() => {
       </label>
       <small v-if="legacyDirty">{{ label('legacy') }}</small>
     </div>
-    <div v-auto-height="preview?.templateId" class="mode-stage" :aria-busy="busy === 'preview'">
-      <Transition name="sp-swap" @before-leave="el => el.inert = true">
+    <div class="mode-stage" :aria-busy="busy === 'preview'">
+      <Transition name="mode" @before-leave="el => el.inert = true">
         <div v-if="preview" :key="preview.templateId" class="sample">
           <div class="preview-caption">
             <strong>{{ preview.subject }}</strong>
@@ -196,24 +195,22 @@ const previewDocument = computed(() => {
           </div>
         </div>
       </Transition>
-      <Transition name="sp-swap">
-        <div v-show="!preview" :inert="!!busy || !!preview">
-          <EmailBlockDesigner v-if="draft.design" v-model="draft" :info="info" :globals="globals" :is-base="isBase"
-            :base="base" :palette="palette" :logo="logo" v-model:fallback="fallback"
-            @edit-base="$emit('editBase')" @typing="noteTyping"
-            @history="$event === 'undo' ? restore(past, future) : restore(future, past)" />
-          <div v-else class="legacy">
-            <div class="notice">
-              <span>{{ label('legacy') }}</span>
-              <button type="button" @click="useBlocks">{{ label('useBlocks') }}</button>
-            </div>
-            <SettingsField :id="'subject-' + draft.id" v-model="draft.subject" :label="$t('settings.emailTemplates.sections.subject')" />
-            <SettingsField v-for="key in info.requiredVariables.filter(k => k !== 'subject')" :key="key"
-              :id="key + '-' + draft.id" v-model="draft.variables[key]" :label="$t('settings.emailTemplates.sections.' + key)"
-              :type="key === 'content' ? 'textarea' : 'text'" rows="10" :readonly="key === 'action_url'" />
+      <div class="design-view" :aria-hidden="!!preview" :inert="!!busy || !!preview">
+        <EmailBlockDesigner v-if="draft.design" v-model="draft" :info="info" :globals="globals" :is-base="isBase"
+          :base="base" :palette="palette" :logo="logo" v-model:fallback="fallback"
+          @edit-base="$emit('editBase')" @typing="noteTyping"
+          @history="$event === 'undo' ? restore(past, future) : restore(future, past)" />
+        <div v-else class="legacy">
+          <div class="notice">
+            <span>{{ label('legacy') }}</span>
+            <button type="button" @click="useBlocks">{{ label('useBlocks') }}</button>
           </div>
+          <SettingsField :id="'subject-' + draft.id" v-model="draft.subject" :label="$t('settings.emailTemplates.sections.subject')" />
+          <SettingsField v-for="key in info.requiredVariables.filter(k => k !== 'subject')" :key="key"
+            :id="key + '-' + draft.id" v-model="draft.variables[key]" :label="$t('settings.emailTemplates.sections.' + key)"
+            :type="key === 'content' ? 'textarea' : 'text'" rows="10" :readonly="key === 'action_url'" />
         </div>
-      </Transition>
+      </div>
     </div>
   </section>
 </template>
@@ -288,10 +285,23 @@ const previewDocument = computed(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    &[aria-hidden=true] { opacity: 0; transform: translateY(3px); }
+    &[aria-hidden=true] { opacity: 0; }
   }
 }
-.mode-stage { position: relative; }
+// The design always sizes the page. A temporary drop in height while swapping
+// views would clamp the settings scroller, even if it lasted just one frame.
+.mode-stage {
+  position: relative;
+  min-height: min(480px, 70vh);
+}
+.sample {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.design-view[aria-hidden=true] { visibility: hidden; opacity: 0; }
 .notice { flex-wrap: wrap; span { flex: 1 1 270px; } }
 .preview-caption { justify-content: space-between; font-size: 13px; overflow-wrap: anywhere; span { color: var(--sp-card-muted); } }
 .base-caption {
@@ -329,22 +339,28 @@ const previewDocument = computed(() => {
 .screen {
   position: relative;
   width: 100%;
+  height: 100%;
   max-width: 100%;
   margin: 0 auto;
   &.mobile {
     width: 375px;
     box-shadow: 0 0 0 1px var(--sp-card-line), 0 6px 24px color-mix(in srgb, var(--sp-text) 9%, transparent);
   }
-  iframe { display: block; width: 100%; height: max(580px, 68vh); border: 0; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .design-view, .mode-enter-active, .mode-leave-active { transition: opacity 160ms ease, visibility 160ms; }
+  .mode-enter-from, .mode-leave-to { opacity: 0; }
   .screen { transition: width 300ms var(--editor-ease), box-shadow 220ms ease; }
   .devices::before { transition: transform 220ms var(--editor-ease); }
   .devices button { transition: color 160ms ease, background 160ms ease; }
-  .mode-toggle span { transition: opacity 150ms ease, transform 200ms var(--editor-ease); }
+  .mode-toggle span { transition: opacity 150ms ease; }
   .history { animation: tools-in 200ms var(--editor-ease); }
 }
-@keyframes tools-in { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .mode-leave-active { visibility: hidden; }
+}
+@keyframes tools-in { from { opacity: 0; } }
 .spin { animation: rotate 1s linear infinite; }
 @keyframes rotate { to { transform: rotate(360deg); } }
 @container designer (max-width: 620px) {
