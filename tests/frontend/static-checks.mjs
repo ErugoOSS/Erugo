@@ -211,35 +211,36 @@ reduced = true
 resize(false, true, 80)
 if (!transitions[1]?.cancelled || transitions.length !== 2) fail('reduced motion did not stop the panel transition')
 
-// 16. Lazy settings panels release their editor only after a completed exit.
-const { vPanelShow } = await import('../../resources/js/components/settings/panelShow.js')
-const tab = Object.assign(new EventTarget(), {
-  style: { setProperty() {}, removeProperty() {} },
-  offsetParent: {}, offsetTop: 0, offsetLeft: 0, offsetWidth: 900,
-  animate: panel.animate
-})
-let hiddenCount = 0
-tab.addEventListener('panel-hidden', () => hiddenCount++)
-const showPanel = value => {
-  vPanelShow.beforeUpdate(tab, { value })
-  vPanelShow.updated(tab, { value })
+// 16. Template switches animate only changed content and cancel it on a
+// second switch. Identical text and blocks must stay completely still.
+const { animateTemplateChange } = await import('../../resources/js/components/email/templateChange.js')
+const moved = []
+const templatePanel = {
+  animate() { fail('the whole email editor moved') },
+  querySelectorAll: () => ['name', 'subject', 'title', '0', '1'].map(templatePart => ({
+    dataset: { templatePart },
+    animate(frames) {
+      moved.push(templatePart)
+      return panel.animate(frames)
+    }
+  }))
 }
-vPanelShow.beforeMount(tab, { value: true, modifiers: { lazy: true } })
-tab._panelBorn = performance.now() - 1000
+const previousMail = { id: 'a', subject: 'Welcome', design: { header: plain, blocks: [plain, { text: 'A' }] } }
+const nextMail = { id: 'b', subject: 'Welcome', design: { header: { text: 'New title' }, blocks: [formatted, { text: 'B' }] } }
 reduced = false
-showPanel(false)
-const interrupted = transitions.at(-1)
-showPanel(true)
-interrupted.onfinish()
-if (hiddenCount || tab.style.display === 'none') fail('interrupted exit hid the active editor')
-showPanel(false)
-if (hiddenCount) fail('removed the outgoing editor before its transition')
-transitions.at(-1).onfinish()
-if (hiddenCount !== 1 || tab.style.display !== 'none') fail('did not release the hidden editor')
+const stop = animateTemplateChange(templatePanel, previousMail, nextMail, false)
+if (moved.join() !== 'name,title,1') fail('incorrect email content animated on tab change')
+if (transitions.at(-3).frames[0].transform || transitions.at(-2).frames[0].transform !== 'translateX(20px)') fail('unexpected email transition direction')
+stop()
+if (!transitions.slice(-3).every(animation => animation.cancelled)) fail('previous email animation still running')
+moved.length = 0
+animateTemplateChange(templatePanel, nextMail, { ...previousMail, subject: 'New subject' }, true)()
+if (moved.join() !== 'name,subject,title,1' || transitions.at(-3).frames[0].transform ||
+  transitions.at(-1).frames[0].transform !== 'translateX(-20px)') fail('incorrect reverse email transition')
 reduced = true
-showPanel(true)
-showPanel(false)
-if (hiddenCount !== 2) fail('reduced motion left an inactive editor mounted')
+moved.length = 0
+animateTemplateChange(templatePanel, nextMail, previousMail, true)
+if (moved.length) fail('template switch ignored reduced motion')
 delete globalThis.window
 
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')

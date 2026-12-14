@@ -9,7 +9,7 @@ import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 import EmailTemplateEditor from '../emailTemplateEditor.vue'
-import { vPanelShow } from './panelShow'
+import { animateTemplateChange } from '../email/templateChange'
 
 defineEmits(['navItemClicked'])
 const { t } = useTranslate()
@@ -69,23 +69,26 @@ const sectionTabs = computed(() => templates.value.map(({ id, name }) => ({
 })))
 const { activeSection, selectSection } = useSectionTabs('emailTemplates', sectionTabs)
 const messageTemplates = computed(() => templates.value.slice(1))
-// Keep at most two editors on screen, even when stepping rapidly through tabs.
-// KeepAlive retains the draft selection and undo stack for each hidden editor.
-const leaving = ref(null)
-watch(activeSection, (_, previous) => { leaving.value = previous })
-const finishExit = id => {
-  if (leaving.value === id) leaving.value = null
-}
+const active = computed(() => templates.value.find(item => item.id === activeSection.value))
+const panel = ref(null)
 
-const sampleDraftFor = templateId => {
-  const id = templateId === baseId ? sampleId.value : templateId
+// KeepAlive swaps the editor in one paint and retains per-template selections
+// and history. Only the new message content moves inside the stationary card.
+watch(active, (next, previous, onCleanup) => {
+  if (!panel.value || !previous || !next) return
+  const backwards = templates.value.indexOf(next) < templates.value.indexOf(previous)
+  onCleanup(animateTemplateChange(panel.value, drafts.value[previous.id], drafts.value[next.id], backwards))
+}, { flush: 'post' })
+
+const sampleDraft = computed(() => {
+  const id = activeSection.value === baseId ? sampleId.value : activeSection.value
   const draft = drafts.value[id]
   if (!draft) return null
   if (!isDirty(id)) return { id, subject: draft.subject, saved: true }
   if (!draft.design) return null
   if (subjectOnly(draft)) return { id, subject: draft.subject, subjectOnly: true }
   return draft
-}
+})
 
 const saveEmailTemplates = async () => {
   if (!canSave.value) return
@@ -121,24 +124,20 @@ defineExpose({ canSave, saveEmailTemplates })
 
 <template>
   <div class="container-fluid">
-    <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
+    <SectionTabs :model-value="activeSection" :tabs="sectionTabs" preserve-scroll @update:model-value="selectSection" />
     <SettingsLoading :ready="loaded" variant="profile" :rows="5">
       <div v-if="!templates.length" role="alert">{{ $t('settings.emailTemplates.error_loading_templates') }}</div>
-      <div v-else class="sp-sections">
-        <div v-for="item in templates" :key="item.id" v-panel-show.lazy="item.id === activeSection"
-          class="sp-section" :inert="item.id !== activeSection" :aria-hidden="item.id !== activeSection"
-          @panel-hidden="finishExit(item.id)"
-          :data-section="item.id" role="tabpanel" :id="`sp-panel-${item.id}`" :aria-labelledby="`sp-tab-${item.id}`">
-          <KeepAlive>
-            <EmailTemplateEditor
-              v-if="item.id === activeSection || item.id === leaving" :id="item.id" v-model="drafts[item.id]"
-              :info="item" :leaving="item.id !== activeSection" :recipient="recipient" :globals="globals" :palette="palette" :logo="logo"
-              :base="drafts[baseId].design" :sample-draft="sampleDraftFor(item.id)" :templates="messageTemplates"
-              v-model:sample-id="sampleId" v-model:fallback="globals[fallbackKey]"
-              @edit-base="selectSection(baseId)"
-            />
-          </KeepAlive>
-        </div>
+      <div v-else-if="active" ref="panel" :data-section="active.id" role="tabpanel"
+        :id="`sp-panel-${active.id}`" :aria-labelledby="`sp-tab-${active.id}`">
+        <KeepAlive>
+          <EmailTemplateEditor
+            :key="active.id" :id="active.id" v-model="drafts[active.id]"
+            :info="active" :recipient="recipient" :globals="globals" :palette="palette" :logo="logo"
+            :base="drafts[baseId].design" :sample-draft="sampleDraft" :templates="messageTemplates"
+            v-model:sample-id="sampleId" v-model:fallback="globals[fallbackKey]"
+            @edit-base="selectSection(baseId)"
+          />
+        </KeepAlive>
       </div>
     </SettingsLoading>
   </div>

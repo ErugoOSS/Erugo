@@ -32,18 +32,14 @@ const settle = (el, shown) => {
   el._panelAnimation = null
   unpin(el)
   el.style.display = shown ? '' : 'none'
-  // A lazy panel can now put its contents back in KeepAlive. An interrupted
-  // exit never fires this event, so a panel can be brought straight back.
-  if (!shown && el._panelLazy) el.dispatchEvent(new Event('panel-hidden'))
 }
 
 const shouldAnimate = (el) =>
   !reduceMotion() && performance.now() - el._panelBorn > SETTLE_TIME && typeof el.animate === 'function'
 
 export const vPanelShow = {
-  beforeMount(el, { value, modifiers }) {
+  beforeMount(el, { value }) {
     el._panelShown = !!value
-    el._panelLazy = modifiers.lazy
     el._panelBorn = performance.now()
     el.style.display = value ? '' : 'none'
   },

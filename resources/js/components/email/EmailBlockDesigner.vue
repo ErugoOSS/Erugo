@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, nextTick, watch } from 'vue'
 import EditorSwap from './EditorSwap.vue'
+import EditorSelect from './EditorSelect.vue'
 import { useTranslate } from '@tolgee/vue'
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Braces, ChevronDown, ChevronRight,
@@ -229,16 +230,17 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
   <div class="editor" @dragend="clear">
     <div v-if="!isBase" class="subject">
       <label :for="'subject-' + draft.id">{{ $t('settings.emailTemplates.sections.subject') }}</label>
-      <input :id="'subject-' + draft.id" ref="subject" v-model="draft.subject" maxlength="255" required @focus="selected = null" />
+      <input :id="'subject-' + draft.id" ref="subject" v-model="draft.subject" data-template-part="subject" maxlength="255" required @focus="selected = null" />
       <button type="button" :title="label('insert')" :aria-label="label('insert')" @click="selected = null; showVariables = true"><Braces /></button>
     </div>
     <div class="workspace">
       <div class="email-stage" @click.self="select(null)" @dragenter="over" @dragover="over" @drop.prevent="drop">
         <div class="paper" @click.self="select(null)" :class="{ shared: isBase, dragging: drag !== null }" :style="{ '--accent': accent }">
           <template v-for="zone in zones" :key="zone.key">
-            <div v-if="isBase && zone.key === 'body'" class="body-slot">
+            <div v-if="isBase && zone.key === 'body'" class="body-slot" data-template-part="placeholder">
               <div><LockKeyhole /> {{ label('body') }}</div>
               <span></span><span></span><span></span>
+              <small class="shared-help">{{ label('sharedHelp') }}</small>
               <small>{{ label('bodyHint') }}</small>
             </div>
             <section v-else-if="zone.editable || zone.items.length" :class="['band', zone.key, { inherited: !zone.editable }]">
@@ -251,7 +253,7 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
               </button>
               <div v-else class="mail-title" :class="{ chosen: editingTitle }"
                 :style="{ textAlign: alignment(design.header) }" @click.self="select('header', true)">
-                <RichTextBlock :key="blockKey(design.header)" :ref="el => register(design.header, el)"
+                <RichTextBlock data-template-part="title" :key="blockKey(design.header)" :ref="el => register(design.header, el)"
                   :block="design.header" :active="editingTitle" :examples="examples" :color="accent"
                   @activate="activate('header')" @change="updateText(design.header, $event)"
                   @variables="showVariables = true" @history="history" />
@@ -277,7 +279,8 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
                     <GripVertical />
                   </button>
                   <span v-if="item.when" class="condition">{{ label(item.when) }}</span>
-                  <div class="appearance" :class="item.type" :style="{ textAlign: alignment(item), color: color(item), fontWeight: item.bold || item.type === 'heading' ? 700 : 400 }">
+                  <div class="appearance" :class="item.type" :data-template-part="zone.key === 'body' ? offset : null"
+                    :style="{ textAlign: alignment(item), color: color(item), fontWeight: item.bold || item.type === 'heading' ? 700 : 400 }">
                     <RichTextBlock v-if="richTypes.includes(item.type)" :ref="el => register(item, el)" :block="item"
                       :readonly="!zone.editable" :active="zone.editable && selected === zone.start + offset"
                       :examples="examples" :color="color(item)" @activate="zone.editable && activate(zone.start + offset)"
@@ -345,10 +348,12 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
             </div>
             <small v-if="locked"><LockKeyhole /> {{ label(block.type === 'code' ? 'lockedCode' : 'protected') }}</small>
             <label v-if="block && !editingTitle && !locked && info.conditions.length">{{ label('show') }}
-              <select :value="block.when || ''" @change="$event.target.value ? block.when = $event.target.value : delete block.when">
-                <option value="">{{ label('always') }}</option>
-                <option v-for="key in info.conditions" :key="key" :value="key">{{ label(key) }}</option>
-              </select>
+              <EditorSelect>
+                <select :value="block.when || ''" @change="$event.target.value ? block.when = $event.target.value : delete block.when">
+                  <option value="">{{ label('always') }}</option>
+                  <option v-for="key in info.conditions" :key="key" :value="key">{{ label(key) }}</option>
+                </select>
+              </EditorSelect>
             </label>
           </div>
         </EditorSwap>
@@ -359,10 +364,10 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
         </div>
         <EditorSwap :view="showVariables ? 'variables' : optionsExpanded">
           <div v-if="!showVariables">
-            <div v-if="isBase" class="scopes">
+            <div v-if="isBase" class="palette-intro scopes" :title="label('guide')">
               <button v-for="key in ['header', 'footer']" :key="key" type="button" :aria-pressed="target === key" @click="chooseZone(key)">{{ label(key) }}</button>
             </div>
-            <p class="guide">{{ label('guide') }}</p>
+            <p v-else class="palette-intro guide">{{ label('guide') }}</p>
             <div class="palette">
               <button v-for="(icon, type) in tools" :key="type" type="button" draggable="true" :disabled="blocks.length >= 60"
                 @dragstart="start($event, type)" @click="append(type)">

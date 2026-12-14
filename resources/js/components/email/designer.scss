@@ -23,7 +23,7 @@
     &:disabled { opacity: .35; }
     &:focus:not(:focus-visible) { outline: none; }
   }
-  input:not([type=color], [type=range]), textarea, select {
+  input:not([type=color], [type=range]), textarea {
     margin: 0;
     border: 1px solid var(--input-border-color);
     background: var(--input-background-color);
@@ -126,6 +126,8 @@
 }
 .band {
   &.header { padding-top: 16px; }
+  // Leave the first block at the same height as the inherited header.
+  &.header:not(.inherited) { padding-top: 8px; }
   &.footer { border-top: 1px solid #e2e8f0; margin-top: 20px; padding-top: 16px; }
   .zone-title, .base-link {
     padding: 0 9px;
@@ -165,6 +167,7 @@
   span:nth-of-type(2) { width: 89%; }
   span:last-of-type { width: 58%; margin-bottom: 20px; }
   small { color: color-mix(in srgb, var(--edit-ink) 45%, #625969); font-size: 13px; }
+  .shared-help { display: none; }
 }
 .rows, .row-block { position: relative; }
 // Draw behind the content so selection never changes text wrapping or hit areas.
@@ -381,6 +384,15 @@
   button { flex: auto; font-size: 12px; padding: 0 6px; }
   span { opacity: .7; font-variant-numeric: tabular-nums; }
 }
+// The base layout's header/footer controls occupy the normal two-line hint.
+.palette-intro {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.6;
+  min-height: 2lh;
+  margin: 14px 0;
+}
 .results {
   strong { display: block; margin: 16px 0 5px; font-size: 12px; color: var(--muted); }
   button {
@@ -401,11 +413,12 @@
   .editor { --gap: 12px; }
 }
 @container designer (max-width: 680px) {
+  .body-slot .shared-help { display: block; margin-bottom: 6px; }
   .workspace { display: flex; flex-direction: column; }
   .subject { padding: 8px 12px; gap: 6px; }
   .panel { order: -1; width: 100%; position: static; max-height: none; border-left: 0; }
   .email-stage { padding: 12px; }
-  .guide { margin: 8px 0; }
+  .guide, .palette-intro { margin: 8px 0; }
   .palette {
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;

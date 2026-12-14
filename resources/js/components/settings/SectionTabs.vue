@@ -21,6 +21,8 @@ const props = defineProps({
     type: String,
     default: null
   },
+  // Editors can switch documents in place, keeping their shared tools in view.
+  preserveScroll: Boolean,
   // Jump links to sections that are all on the page, rather than real tabs
   links: {
     type: Boolean,
@@ -133,7 +135,7 @@ const select = async (key) => {
   emit('update:modelValue', key)
   // Switching tabs while the bar is stuck: start the new section at the top,
   // just under the bar. Jump links do their own scrolling.
-  if (props.links || !stuck.value) return
+  if (props.links || props.preserveScroll || !stuck.value) return
   await nextTick()
   const point = stickPoint()
   if (point !== null && point < 0) scroller.scrollTop += point
@@ -149,7 +151,7 @@ const onKeydown = (event, index) => {
   if (next === null) return
   event.preventDefault()
   select(props.tabs[next].key)
-  buttons.value[next]?.focus()
+  buttons.value[next]?.focus({ preventScroll: props.preserveScroll })
 }
 </script>
 

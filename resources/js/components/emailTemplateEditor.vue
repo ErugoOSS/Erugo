@@ -8,10 +8,10 @@ import { emailTemplateKey } from '../lib/languages'
 import { sampleEmailTemplate } from '../api'
 import SettingsField from './settings/SettingsField.vue'
 import EmailBlockDesigner from './email/EmailBlockDesigner.vue'
+import EditorSelect from './email/EditorSelect.vue'
 
 const props = defineProps({
   info: { type: Object, required: true },
-  leaving: Boolean,
   recipient: String,
   globals: Object,
   base: Object,
@@ -26,6 +26,7 @@ const fallback = defineModel('fallback', { type: String })
 defineEmits(['editBase'])
 const isBase = computed(() => props.info.id === 'baseTemplate')
 const { t } = useTranslate()
+const templateName = computed(() => t.value(isBase.value ? 'settings.emailTemplates.baseTemplate' : emailTemplateKey(props.info.name)))
 const label = (key, params) => t.value('settings.emailTemplates.designer.' + key, params)
 const toast = useToast()
 const dialog = useConfirmDialog()
@@ -136,11 +137,6 @@ const sample = async (send = false, variant = scenario.value) => {
     if (send || request === previewRequest) pending.value = ''
   }
 }
-// Keep a visible preview intact for the exit, but don't start a new one
-// inside a panel that's already sliding away.
-watch(() => props.leaving, leaving => {
-  if (leaving && !showingPreview.value) closePreview()
-})
 onDeactivated(closePreview)
 onBeforeUnmount(closePreview)
 watch(() => props.globals['settings.email_template_fallback_text'], closePreview)
@@ -157,7 +153,7 @@ const previewDocument = computed(() => {
     <header class="tools">
       <div class="identity">
         <PanelsTopLeft v-if="isBase" /><Mail v-else />
-        <strong>{{ $t(isBase ? 'settings.emailTemplates.baseTemplate' : emailTemplateKey(info.name)) }}</strong>
+        <strong data-template-part="name" :title="templateName">{{ templateName }}</strong>
       </div>
       <div class="mode-tools">
         <div class="history" :aria-hidden="showingPreview" :inert="showingPreview">
@@ -188,12 +184,14 @@ const previewDocument = computed(() => {
     </header>
 
     <div v-if="isBase" class="base-caption">
-      <span>{{ label('sharedHelp') }}</span>
+      <span class="shared-help">{{ label('sharedHelp') }}</span>
       <label>
         {{ label('sampleEmail') }}
-        <select v-model="sampleId" :disabled="!!busy">
-          <option v-for="item in templates" :key="item.id" :value="item.id">{{ $t(emailTemplateKey(item.name)) }}</option>
-        </select>
+        <EditorSelect>
+          <select v-model="sampleId" :disabled="!!busy">
+            <option v-for="item in templates" :key="item.id" :value="item.id">{{ $t(emailTemplateKey(item.name)) }}</option>
+          </select>
+        </EditorSelect>
       </label>
       <small v-if="legacyDirty">{{ label('legacy') }}</small>
     </div>
@@ -202,11 +200,13 @@ const previewDocument = computed(() => {
         <div v-if="preview" class="sample" :class="{ ready: showingPreview }" :inert="!showingPreview">
           <div class="preview-caption">
             <strong>{{ preview.subject }}</strong>
-            <span>{{ label('sample') }}</span>
-            <select v-if="preview.variants.length" :aria-label="label('sample')" :disabled="!!busy"
-              :value="preview.variant || ''" @change="sample(false, $event.target.value || null)">
-              <option v-for="key in preview.variants" :key="key" :value="key">{{ label(key) }}</option>
-            </select>
+            <span class="sample-label">{{ label('sample') }}</span>
+            <EditorSelect v-if="preview.variants.length">
+              <select :aria-label="label('sample')" :disabled="!!busy"
+                :value="preview.variant || ''" @change="sample(false, $event.target.value || null)">
+                <option v-for="key in preview.variants" :key="key" :value="key">{{ label(key) }}</option>
+              </select>
+            </EditorSelect>
           </div>
           <div class="preview-stage">
             <div class="screen" :class="{ mobile }">
@@ -223,7 +223,7 @@ const previewDocument = computed(() => {
           :base="base" :palette="palette" :logo="logo" v-model:fallback="fallback"
           @edit-base="$emit('editBase')" @typing="noteTyping"
           @history="$event === 'undo' ? restore(past, future) : restore(future, past)" />
-        <div v-else class="legacy">
+        <div v-else class="legacy" data-template-part="legacy">
           <div class="notice">
             <span>{{ label('legacy') }}</span>
             <button type="button" @click="useBlocks">{{ label('useBlocks') }}</button>
@@ -259,8 +259,11 @@ const previewDocument = computed(() => {
 }
 .identity {
   margin-right: auto;
+  min-width: 0;
+  flex: 1 1 0;
   font-size: 16px;
-  svg { color: var(--sp-accent); }
+  svg { color: var(--sp-accent); flex-shrink: 0; }
+  strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .designer svg { margin: 0; width: 17px; height: 17px; }
 .history button, .notice button {
@@ -356,33 +359,29 @@ const previewDocument = computed(() => {
   padding-block: 9px;
   font-size: 13px;
   overflow-wrap: anywhere;
-  span { color: var(--sp-card-muted); }
+  .sample-label { color: var(--sp-card-muted); }
 }
 .base-caption {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px var(--group-pad);
+  min-height: 54px;
+  padding: 9px var(--group-pad);
   border-bottom: 1px solid var(--sp-card-line);
   gap: 8px;
   font-size: 13px;
   flex-wrap: wrap;
-  span { color: var(--sp-card-muted); flex: 1 1 230px; }
+  .shared-help { color: var(--sp-card-muted); flex: 1 1 230px; }
   label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 }
-.sample, .base-caption {
-  select {
-    margin: 0;
-    appearance: auto;
-    background: var(--input-background-color);
-    color: var(--input-text-color);
-    border: 1px solid var(--input-border-color);
-    font: inherit;
-    padding: 5px 10px;
-    border-radius: min(9px, var(--button-border-radius));
-    width: auto;
-    max-width: 100%;
-    height: 34px;
+@container designer (max-width: 680px) {
+  // Keep this row level with Subject. The help moves into the body placeholder.
+  .base-caption {
+    min-height: 50px;
+    padding: 7px 12px;
+    .shared-help { display: none; }
+    label { width: 100%; flex-wrap: nowrap; }
+    .editor-select { flex: 1; }
   }
 }
 .preview-stage {
