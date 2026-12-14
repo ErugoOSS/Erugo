@@ -87,6 +87,9 @@ class EncryptShareFiles implements ShouldQueue
                 $query->whereNull('crc32')->where('size', $file->size)->update(['crc32' => $crc]);
             }
         }
+
+        // The disk usage counted when the files arrived was their plain size.
+        RecalculatePhysicalStorage::dispatch();
     }
 
     /**

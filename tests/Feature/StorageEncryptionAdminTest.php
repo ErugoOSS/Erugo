@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\RecalculatePhysicalStorage;
 use App\Models\File;
 use App\Models\Setting;
 use App\Models\Share;
@@ -366,5 +367,20 @@ class StorageEncryptionAdminTest extends TestCase
         $this->withoutKey();
         $this->artisan('decrypt-files')->assertExitCode(1);
         $this->assertTrue(StorageEncryption::isEncrypted($share->folderPath() . '/a.txt'));
+    }
+
+    public function test_disk_usage_counts_encrypted_files_at_their_plain_size(): void
+    {
+        $share = $this->share(['a.txt' => 'aaa']);
+        $path = $share->folderPath() . '/a.txt';
+        app(StorageEncryption::class)->encryptFile($path);
+        clearstatcache(true, $path);
+        $owner = explode('/', substr($share->folderPath(), strlen(storage_path('app/shares')) + 1))[0];
+
+        (new RecalculatePhysicalStorage())->handle();
+
+        $usage = Cache::get(RecalculatePhysicalStorage::BY_USER)[$owner];
+        $this->assertSame(3, $usage['file_bytes']);
+        $this->assertSame(filesize($path), $usage['disk_bytes']);
     }
 }
