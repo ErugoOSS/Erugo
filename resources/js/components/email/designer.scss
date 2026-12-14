@@ -1,6 +1,8 @@
 .editor {
   --line: var(--sp-card-line);
   --muted: var(--sp-card-muted);
+  --control-radius: min(9px, var(--button-border-radius));
+  --mail-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --gap: 16px;
   line-height: 1.45;
   font-size: 13px;
@@ -14,7 +16,7 @@
     gap: 6px;
     height: 30px;
     min-width: 30px;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     transition: background 120ms, border-color 120ms;
     &:hover { background: var(--sp-card-hover); }
     &[aria-pressed=true] { color: var(--sp-accent); background: var(--sp-accent-soft); }
@@ -26,7 +28,7 @@
     border: 1px solid var(--input-border-color);
     background: var(--input-background-color);
     color: var(--input-text-color);
-    border-radius: 8px;
+    border-radius: var(--control-radius);
     width: 100%;
     min-width: 0;
     height: auto;
@@ -71,33 +73,53 @@
   min-width: 0;
   padding: 32px;
   border-radius: 0 0 0 var(--sp-radius);
-  background: radial-gradient(var(--sp-card-line) .8px, transparent .9px) 0 0 / 15px 15px, var(--sp-card-hover);
+  background: var(--panel-background-color);
 }
-// The paper uses the email's colours, independent of the admin theme.
+// Keep the mail on white. The editor controls use the settings theme, even
+// when the email itself has a custom accent. Limit lightness on white paper.
 .paper {
+  --paper-pad: 30px;
+  --frame-pad: 10px;
+  --edit-ink: color-mix(in srgb, var(--sp-accent) 65%, #211b30);
+  @supports (color: oklch(from red l c h)) {
+    --edit-ink: oklch(from var(--sp-accent) min(l, .51) c h);
+  }
+  --edit-soft: color-mix(in srgb, var(--edit-ink) 9%, white);
+  --edit-line: color-mix(in srgb, var(--edit-ink) 22%, white);
+  isolation: isolate;
   max-width: 600px;
   margin: auto;
-  padding: 0 30px 26px;
+  padding: 0 var(--paper-pad) 26px;
   background: white;
-  color: #1e293b;
-  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  border-radius: 10px;
-  box-shadow: 0 2px 5px #0f172a0a, 0 6px 26px #0f172a10;
+  font-size: 16px;
+  line-height: 1.5;
+  border-radius: var(--sp-radius);
+  box-shadow: 0 0 0 1px var(--line), 0 6px 24px color-mix(in srgb, var(--sp-text) 7%, transparent);
   overflow-wrap: anywhere;
   .mail-title {
     cursor: text;
     position: relative;
-    &:hover { background: #f8faff; }
-    &.chosen { outline: 2px solid #3b82f6; }
     color: var(--accent);
     font-size: 26px;
     font-weight: 700;
     line-height: 1.25;
-    padding: 28px 30px;
+    padding: 28px var(--paper-pad);
     border-bottom: 1px solid #e2e8f0;
-    border-radius: 10px 10px 0 0;
-    margin: 0 -30px 16px;
-    width: calc(100% + 60px);
+    margin: 0 calc(-1 * var(--paper-pad)) 22px;
+    &.chosen { border-bottom-color: transparent; }
+    &::after { inset: 18px calc(var(--paper-pad) - var(--frame-pad)); }
+  }
+  :deep(.email-token) {
+    background: var(--edit-soft);
+    color: var(--edit-ink);
+    border-radius: 5px;
+    padding: 2px 5px;
+    font: 500 min(.84em, 15px)/1.5 ui-monospace, monospace;
+    overflow-wrap: anywhere;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    &.ProseMirror-selectednode { outline: 2px solid var(--edit-ink); }
+    &.unknown { background: #ffe4e6; color: #9f1239; }
   }
 }
 .band {
@@ -105,46 +127,67 @@
   &.footer { border-top: 1px solid #e2e8f0; margin-top: 20px; padding-top: 16px; }
   .zone-title, .base-link {
     padding: 0 9px;
-    font: 550 12px system-ui, sans-serif;
-    color: #64748b;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--edit-ink);
     margin-bottom: 8px;
     svg { width: 13px; height: 13px; }
-    &:hover { background: #f1f5f9; }
-    &[aria-pressed=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, white); }
+    &:hover, &[aria-pressed=true] { color: var(--edit-ink); background: var(--edit-soft); }
   }
-  .base-link { margin: 0 auto; font-weight: 400; color: #64748b; }
+  .base-link { display: flex; margin: 0 auto; font-weight: 500; color: color-mix(in srgb, var(--edit-ink) 42%, #676471); }
   &.inherited .row-block { cursor: default; }
   .empty-band {
     width: 100%;
     min-height: 90px;
     height: auto;
     padding: 16px;
-    border: 1px dashed #bdc9d8;
-    background: #fafbfd;
-    color: #64748b;
-    font: 13px/1.5 system-ui, sans-serif;
-    &:hover, &.dropping { background: #eff6ff; color: #2563eb; border-color: #2563eb; }
+    border: 1px dashed color-mix(in srgb, var(--edit-ink) 42%, white);
+    background: color-mix(in srgb, var(--edit-ink) 3%, white);
+    color: var(--edit-ink);
+    font-size: 13px;
+    line-height: 1.5;
+    &:hover, &.dropping { background: var(--edit-soft); border-color: var(--edit-ink); }
   }
 }
 .shared .band.footer { margin-top: 0; border: 0; }
 .body-slot {
-  background: #f1f5f9;
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--edit-ink) 5%, white);
+  border-radius: var(--control-radius);
   margin: 18px 0 2px;
   padding: 32px 20px;
-  color: #475569;
+  color: var(--edit-ink);
   font-size: 14px;
   text-align: center;
   div { display: flex; gap: 6px; align-items: center; justify-content: center; font-weight: 600; margin-bottom: 20px; }
-  span { display: block; height: 7px; margin: 9px auto; border-radius: 6px; background: #e0e6ee; width: 78%; }
+  span { display: block; height: 7px; margin: 9px auto; border-radius: 6px; background: color-mix(in srgb, var(--edit-ink) 12%, white); width: 78%; }
   span:nth-of-type(2) { width: 89%; }
   span:last-of-type { width: 58%; margin-bottom: 20px; }
-  small { color: #64748b; font-size: 13px; }
+  small { color: color-mix(in srgb, var(--edit-ink) 45%, #625969); font-size: 13px; }
 }
 .rows, .row-block { position: relative; }
-.band:not(.inherited) .row-block {
-  &:hover { background: #f8faff; }
-  &.chosen, &:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+// Draw behind the content so selection never changes text wrapping or hit areas.
+.mail-title, .band:not(.inherited) .row-block {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--frame-pad));
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    transition: background 120ms, box-shadow 120ms, border-color 120ms;
+  }
+  &:hover::after {
+    background: color-mix(in srgb, var(--edit-ink) 3%, white);
+    border-color: var(--edit-line);
+  }
+  &.chosen::after, &:focus-visible::after {
+    border-color: color-mix(in srgb, var(--edit-ink) 70%, white);
+    background: color-mix(in srgb, var(--edit-ink) 3%, white);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--edit-ink) 8%, transparent);
+  }
+  &:focus-visible { outline: none; }
+  &:focus-visible::after { border-color: var(--edit-ink); }
 }
 .row-block {
   cursor: grab;
@@ -154,18 +197,20 @@
   &.moving { opacity: .35; }
   .grip {
     position: absolute;
-    left: -23px;
-    top: calc(50% - 15px);
-    width: 21px;
-    min-width: 21px;
+    left: calc(-17px - var(--frame-pad));
+    top: calc(50% - 12px);
+    width: 17px;
+    min-width: 17px;
+    height: 24px;
+    border-radius: 6px 0 0 6px;
     cursor: grab;
-    color: #94a3b8;
-    opacity: .65;
-    &:hover { background: #eff6ff; }
+    color: color-mix(in srgb, var(--edit-ink) 32%, white);
+    &:focus-visible { outline-color: var(--edit-ink); }
     &:active { cursor: grabbing; }
   }
-  &:hover .grip, &.chosen .grip { opacity: 1; color: #2563eb; }
-  .condition { font: 500 11px/1.5 system-ui, sans-serif; display: block; margin-top: 5px; color: #64748b; }
+  &:hover .grip { background: var(--edit-soft); color: var(--edit-ink); }
+  &.chosen .grip, .grip:hover { background: var(--edit-ink); color: white; }
+  .condition { font-size: 11px; font-weight: 500; display: block; margin-top: 5px; color: var(--edit-ink); }
 }
 .before::before, .drop-end::after {
   content: '';
@@ -173,7 +218,7 @@
   inset: -2px 0 auto;
   height: 3px;
   border-radius: 3px;
-  background: #2563eb;
+  background: var(--edit-ink);
   z-index: 1;
 }
 .drop-end::after { top: auto; bottom: -2px; }
@@ -187,7 +232,7 @@
   &.divider { padding: 16px 0; }
   &.action, &.code { padding: 16px 0; }
   &.spacer { padding: 0; }
-  .action-button { display: inline-block; color: white; background: var(--accent); padding: 12px 24px; border-radius: 6px; font-weight: 600; }
+  .action-button { display: inline-block; color: white; background: var(--accent); padding: 12px 24px; border-radius: 6px; font: 600 16px/1.5 var(--mail-font); }
   .digits { display: inline-block; background: #f1f5f9; border-radius: 8px; padding: 10px 16px; letter-spacing: 6px; font: 700 30px monospace; }
   .space { display: block; background: repeating-linear-gradient(45deg, transparent, transparent 4px, #f1f5f9 4px, #f1f5f9 6px); }
   .rule { display: block; border-top: 1px solid #e2e8f0; }
@@ -195,12 +240,13 @@
   img { max-width: 100%; height: auto; vertical-align: middle; }
 }
 .fallback {
+  font-family: var(--mail-font);
   padding-top: 15px;
   margin-top: 8px;
   border-top: 1px solid #e2e8f0;
   color: #64748b;
   font-size: 13px;
-  span { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 6px; }
+  span { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 6px; color: var(--edit-ink); }
   svg { width: 13px; height: 13px; }
 }
 .panel {
@@ -222,7 +268,7 @@
   border-radius: 9px;
   padding: 4px;
   button { flex: 1; font-weight: 550; }
-  button[aria-pressed=true] { background: var(--panel-section-background-color); color: var(--sp-accent); box-shadow: 0 1px 4px #0001; }
+  button[aria-pressed=true] { background: var(--tabs-tab-background-color-active); color: var(--tabs-tab-text-color-active); }
 }
 .guide { margin: 14px 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .palette {
@@ -233,7 +279,7 @@
     flex-direction: column;
     height: 70px;
     width: 100%;
-    border-radius: 9px;
+    border-radius: var(--control-radius);
     border: 1px solid var(--line);
     cursor: grab;
     gap: 8px;
@@ -352,6 +398,5 @@
   .options:not(.expanded) { display: none; }
   .panel .accent { padding-top: 8px; margin-top: 8px; }
   .results { max-height: 250px; overflow-y: auto; }
-  .paper { padding-inline: 23px; }
-  .paper .mail-title { margin-inline: -23px; padding-inline: 23px; width: calc(100% + 46px); }
+  .paper { --paper-pad: 23px; --frame-pad: 6px; }
 }

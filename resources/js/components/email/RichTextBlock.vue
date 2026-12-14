@@ -139,7 +139,8 @@ defineExpose({
 </script>
 
 <template>
-  <div class="inline-text">
+  <div class="inline-text" :class="{ 'title-text': isTitle }">
+    <div ref="host" class="editable" />
     <div v-if="active && !readonly" class="rich-tools" role="toolbar" :aria-label="label('format')" @click.stop>
       <span class="picker">
         <LetterText aria-hidden="true" />
@@ -170,59 +171,73 @@ defineExpose({
         <button type="button" :aria-label="label('insert')" :title="label('insert')" @mousedown.prevent @click="emit('variables')"><Braces aria-hidden="true" /></button>
       </div>
     </div>
-    <div ref="host" class="editable" />
   </div>
 </template>
 
 <style scoped lang="scss">
-.inline-text { position: relative; }
-.editable { scroll-margin: 140px 0 40px; }
-.editable :deep(.ProseMirror) { outline: none; cursor: text; min-height: 1.5em; }
-.editable :deep(.ProseMirror[contenteditable=false]) { cursor: inherit; }
-.editable :deep(.email-token) {
-  background: #e8efff;
-  color: #254aa7;
-  border-radius: 5px;
-  padding: 2px 5px;
-  font: 500 min(.84em, 15px)/1.5 ui-monospace, monospace;
-  overflow-wrap: anywhere;
+.inline-text {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
 }
-.editable :deep(.email-token.unknown) { background: #ffe4e6; color: #9f1239; }
+.editable { scroll-margin: 80px 0 105px; font-family: var(--mail-font); }
+.editable :deep(.ProseMirror) { outline: none; cursor: text; min-height: 1.5em; caret-color: var(--edit-ink); }
+.editable :deep(.ProseMirror:not(.ProseMirror-hideselection)) {
+  &::selection, *::selection { background: color-mix(in srgb, var(--edit-ink) 22%, transparent); }
+}
+.editable :deep(.ProseMirror[contenteditable=false]) { cursor: inherit; }
 .inline-text .rich-tools {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  left: -6px;
-  z-index: 4;
+  position: relative;
+  isolation: isolate;
+  align-self: center;
+  margin-top: 10px;
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   width: max-content;
-  max-width: calc(100% + 12px);
-  gap: 2px;
-  border-radius: 10px;
+  max-width: 100%;
+  gap: 4px;
+  border-radius: min(13px, var(--sp-radius));
   padding: 5px;
-  box-shadow: 0 2px 12px #0f172a26;
-  background: #fff;
-  color: #1e293b;
-  font: 13px/1.4 system-ui, sans-serif;
-  border: 1px solid #dbe2ea;
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--edit-ink) 8%, transparent);
+  // Layer the panel and section just as settings does. Either one can be
+  // a translucent colour or gradient and the email underneath is white.
+  background: var(--panel-background-color);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--panel-section-background-color);
+    z-index: -1;
+  }
+  color: var(--sp-card-text);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.4;
+  border: 1px solid var(--sp-card-line);
   text-decoration: none;
   .rich-actions { display: flex; flex-wrap: wrap; gap: 2px; }
   button, .colour {
     display: grid;
     place-items: center;
     background: transparent;
-    color: #1e293b;
+    color: inherit;
     padding: 0;
     margin: 0;
     border: 0;
     box-shadow: none;
-    border-radius: 5px;
+    border-radius: min(7px, var(--control-radius));
     min-width: 27px;
     width: 27px;
     height: 28px;
   }
-  button:hover, button[aria-pressed=true], .colour:hover { background: #e8efff; color: #254aa7; }
+  button:hover, .colour:hover { background: var(--sp-card-hover); color: var(--sp-accent); }
+  button[aria-pressed=true] { background: var(--sp-accent-soft); color: var(--sp-accent); }
+  button:focus:not(:focus-visible) { outline: none; }
+  button:focus-visible, .colour:focus-within, select:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
   svg { width: 17px; height: 17px; margin: 0; stroke-width: 2; }
   .picker {
     position: relative;
@@ -230,7 +245,7 @@ defineExpose({
     align-items: center;
     width: 110px;
     &.size { width: 64px; }
-    svg { position: absolute; pointer-events: none; left: 6px; }
+    svg { position: absolute; pointer-events: none; left: 6px; color: var(--input-text-color); }
     svg:last-child { left: auto; right: 4px; width: 13px; }
   }
   select {
@@ -240,10 +255,11 @@ defineExpose({
     font: inherit;
     padding: 0 18px 0 27px;
     text-overflow: ellipsis;
-    border: 1px solid #dbe2ea;
-    border-radius: 5px;
-    background: #fff;
-    color: #1e293b;
+    border: 1px solid var(--sp-card-line);
+    &:hover { border-color: var(--sp-accent-line); }
+    border-radius: min(7px, var(--control-radius));
+    background: var(--input-background-color);
+    color: var(--input-text-color);
     appearance: none;
     cursor: pointer;
   }
@@ -261,8 +277,26 @@ defineExpose({
       box-shadow: 0 0 0 1px #0002;
       pointer-events: none;
     }
-    &:focus-within { outline: 2px solid #254aa7; }
     input { position: absolute; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  }
+}
+// On wide titles the tools fit in the existing gap above the body. When
+// they wrap, let them take their own space below the text instead.
+@container (min-width: 395px) {
+  .title-text .rich-tools {
+    position: absolute;
+    top: calc(100% + 6px);
+    z-index: 1;
+    box-shadow: 0 2px 5px #0001, 0 6px 18px color-mix(in srgb, var(--edit-ink) 12%, transparent);
+  }
+}
+@container (max-width: 394px) {
+  .inline-text .rich-tools { width: 100%; row-gap: 6px; }
+  .picker:not(.size) { min-width: 85px; flex: 1; }
+  .rich-actions { width: 100%; justify-content: space-between; }
+  .inline-text .rich-tools button, .inline-text .rich-tools .colour {
+    width: min(13%, 40px);
+    height: 33px;
   }
 }
 </style>

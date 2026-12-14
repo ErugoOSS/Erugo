@@ -134,14 +134,16 @@ const previewDocument = computed(() => {
           :aria-label="label(i ? 'mobile' : 'desktop')" :title="label(i ? 'mobile' : 'desktop')"
           :aria-pressed="mobile === !!i" @click="mobile = !!i"><component :is="icon" /></button>
       </div>
-      <button type="button" :disabled="!!busy || legacyDirty" @click="preview ? preview = null : sample()">
-        <LoaderCircle v-if="busy === 'preview'" class="spin" /><LayoutTemplate v-else-if="preview" /><Eye v-else />
-        {{ label(preview ? 'design' : 'preview') }}
-      </button>
-      <button type="button" class="send" :disabled="!!busy || legacyDirty" @click="sample(true)">
-        <LoaderCircle v-if="busy === 'test'" class="spin" /><Send v-else />
-        {{ label('test') }}
-      </button>
+      <div class="sp-actions">
+        <button type="button" :disabled="!!busy || legacyDirty" @click="preview ? preview = null : sample()">
+          <LoaderCircle v-if="busy === 'preview'" class="spin" /><LayoutTemplate v-else-if="preview" /><Eye v-else />
+          {{ label(preview ? 'design' : 'preview') }}
+        </button>
+        <button type="button" class="secondary" :disabled="!!busy || legacyDirty" @click="sample(true)">
+          <LoaderCircle v-if="busy === 'test'" class="spin" /><Send v-else />
+          {{ label('test') }}
+        </button>
+      </div>
     </header>
 
     <div v-if="isBase" class="base-caption">
@@ -207,18 +209,18 @@ const previewDocument = computed(() => {
   svg { color: var(--sp-accent); }
 }
 .designer svg { margin: 0; width: 17px; height: 17px; }
-.tools button, .notice button {
+.history button, .notice button {
   background: transparent;
   color: inherit;
   margin: 0;
-  border-radius: 8px;
+  border-radius: min(9px, var(--button-border-radius));
   height: 35px;
   font-size: 13px;
   gap: 7px;
   padding: 0 12px;
   border: 1px solid var(--sp-card-line);
   &:hover { background: var(--sp-card-hover); }
-  &.send, &[aria-pressed=true] { color: var(--sp-accent); background: var(--sp-accent-soft); border-color: var(--sp-accent-line); }
+  &[aria-pressed=true] { color: var(--sp-accent); background: var(--sp-accent-soft); border-color: var(--sp-accent-line); }
   &:disabled { opacity: .4; }
 }
 .history {
@@ -248,7 +250,7 @@ const previewDocument = computed(() => {
     border: 1px solid var(--input-border-color);
     font: inherit;
     padding: 5px 10px;
-    border-radius: 8px;
+    border-radius: min(9px, var(--button-border-radius));
     width: auto;
     max-width: 100%;
     height: 34px;
@@ -262,6 +264,7 @@ const previewDocument = computed(() => {
   .tools { padding: 12px; gap: 6px; }
   .identity { flex-basis: 100%; }
   .history { margin-right: auto; }
-  .tools > button { padding: 0 8px; }
+  .tools .sp-actions { flex-wrap: wrap; gap: 6px; }
+  .tools .sp-actions button { padding: 0 8px; }
 }
 </style>
