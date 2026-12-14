@@ -1383,13 +1383,15 @@
       "default_expiry_time_description": "Duração das novas partilhas quando o remetente não escolhe outro prazo de validade.",
       "size_unit": "Unidade de tamanho",
       "languages": {
+        "basque": "Basco",
         "dutch": "Neerlandês",
         "english": "Inglês",
         "french": "Francês",
         "german": "Alemão",
         "italian": "Italiano",
         "portuguese": "Português (Portugal)",
-        "portuguese_brazil": "Português (Brasil)"
+        "portuguese_brazil": "Português (Brasil)",
+        "spanish": "Espanhol"
       },
       "licence": {
         "add_key": "Adicionar chave",

@@ -1383,13 +1383,15 @@
       "default_expiry_time_description": "So lange bleiben neue Freigaben gültig, wenn der Absender keine andere Dauer wählt.",
       "size_unit": "Größeneinheit",
       "languages": {
+        "basque": "Baskisch",
         "dutch": "Niederländisch",
         "english": "Englisch",
         "french": "Französisch",
         "german": "Deutsch",
         "italian": "Italienisch",
         "portuguese": "Portugiesisch (Portugal)",
-        "portuguese_brazil": "Portugiesisch (Brasilien)"
+        "portuguese_brazil": "Portugiesisch (Brasilien)",
+        "spanish": "Spanisch"
       },
       "licence": {
         "add_key": "Schlüssel hinzufügen",

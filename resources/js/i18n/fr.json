@@ -1189,13 +1189,15 @@
       "default_expiry_time_description": "Durée de validité des nouveaux partages si l’expéditeur ne choisit pas une autre date d’expiration.",
       "size_unit": "Unité de taille",
       "languages": {
+        "basque": "Basque",
         "dutch": "Néerlandais",
         "english": "Anglais",
         "french": "Français",
         "german": "Allemand",
         "italian": "Italien",
         "portuguese": "Portugais (Portugal)",
-        "portuguese_brazil": "Portugais (Brésil)"
+        "portuguese_brazil": "Portugais (Brésil)",
+        "spanish": "Espagnol"
       },
       "login_message": "Message de connexion",
       "login_message_description": "Ce message s’affiche sur l’écran de connexion. Utilisez-le pour souhaiter la bienvenue aux visiteurs ou faire une courte annonce.",

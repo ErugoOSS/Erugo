@@ -8,7 +8,9 @@ export const languages = [
   { code: 'it', name: 'Italiano', label: 'italian', flag: 'it' },
   { code: 'nl', name: 'Nederlands', label: 'dutch', flag: 'nl' },
   { code: 'pt', name: 'Português (Portugal)', label: 'portuguese', flag: 'pt' },
-  { code: 'pt-BR', name: 'Português (Brasil)', label: 'portuguese_brazil', flag: 'br' }
+  { code: 'pt-BR', name: 'Português (Brasil)', label: 'portuguese_brazil', flag: 'br' },
+  { code: 'es', name: 'Español', label: 'spanish', flag: 'es' },
+  { code: 'eu', name: 'Euskara', label: 'basque', flag: 'es-pv' }
 ]
 
 export function languageOptions(preferred, configured) {
