@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useTranslate } from '@tolgee/vue'
-import { Bold, Italic, Underline, Strikethrough, RemoveFormatting, Braces } from 'lucide-vue-next'
+import {
+  ALargeSmall, Bold, Braces, ChevronDown, Eraser, Italic, LetterText, Palette, Strikethrough, Underline
+} from 'lucide-vue-next'
 import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import { baseKeymap, toggleMark } from 'prosemirror-commands'
@@ -127,21 +129,34 @@ defineExpose({
 <template>
   <div class="inline-text">
     <div v-if="active && !readonly" class="rich-tools" role="toolbar" :aria-label="label('format')" @click.stop>
-      <select :value="current.font || ''" :aria-label="label('font')" :title="label('font')" @change="apply('font', $event.target.value || null)">
-        <option value="">{{ label('font') }}</option>
-        <option v-for="font in fonts" :key="font" :style="{ fontFamily: font }">{{ font }}</option>
-      </select>
-      <select :value="current.size || ''" :aria-label="label('size')" :title="label('size')" @change="apply('size', Number($event.target.value) || null)">
-        <option value="">{{ block.type === 'heading' ? 22 : ['note', 'signature'].includes(block.type) ? 13 : 16 }}</option>
-        <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
-      </select>
-      <button v-for="(icon, key) in toggles" :key="key" type="button" :aria-label="label(key)" :title="label(key)"
-        :aria-pressed="!!current[key]" @mousedown.prevent @click="toggle(key)">
-        <component :is="icon" />
-      </button>
-      <input type="color" :aria-label="label('color')" :title="label('color')" :value="current.color || color" @input="apply('color', $event.target.value)" />
-      <button type="button" :aria-label="label('clear')" :title="label('clear')" @mousedown.prevent @click="clearFormatting"><RemoveFormatting /></button>
-      <button type="button" :aria-label="label('insert')" :title="label('insert')" @mousedown.prevent @click="emit('variables')"><Braces /></button>
+      <span class="picker">
+        <LetterText aria-hidden="true" />
+        <select :value="current.font || ''" :aria-label="label('font')" :title="current.font || label('font')" @change="apply('font', $event.target.value || null)">
+          <option value="">{{ label('font') }}</option>
+          <option v-for="font in fonts" :key="font" :style="{ fontFamily: font }">{{ font }}</option>
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </span>
+      <span class="picker size">
+        <ALargeSmall aria-hidden="true" />
+        <select :value="current.size || ''" :aria-label="label('size')" :title="label('size')" @change="apply('size', Number($event.target.value) || null)">
+          <option value="">{{ block.type === 'heading' ? 22 : ['note', 'signature'].includes(block.type) ? 13 : 16 }}</option>
+          <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </span>
+      <div class="rich-actions">
+        <button v-for="(icon, key) in toggles" :key="key" type="button" :aria-label="label(key)" :title="label(key)"
+          :aria-pressed="!!current[key]" @mousedown.prevent @click="toggle(key)">
+          <component :is="icon" aria-hidden="true" />
+        </button>
+        <span class="colour" :style="{ '--ink': current.color || color }">
+          <Palette aria-hidden="true" />
+          <input type="color" :aria-label="label('color')" :title="label('color')" :value="current.color || color" @input="apply('color', $event.target.value)" />
+        </span>
+        <button type="button" :aria-label="label('clear')" :title="label('clear')" @mousedown.prevent @click="clearFormatting"><Eraser aria-hidden="true" /></button>
+        <button type="button" :aria-label="label('insert')" :title="label('insert')" @mousedown.prevent @click="emit('variables')"><Braces aria-hidden="true" /></button>
+      </div>
     </div>
     <div ref="host" class="editable" />
   </div>
@@ -180,7 +195,10 @@ defineExpose({
   font: 13px/1.4 system-ui, sans-serif;
   border: 1px solid #dbe2ea;
   text-decoration: none;
-  button {
+  .rich-actions { display: flex; flex-wrap: wrap; gap: 2px; }
+  button, .colour {
+    display: grid;
+    place-items: center;
     background: transparent;
     color: #1e293b;
     padding: 0;
@@ -192,21 +210,47 @@ defineExpose({
     width: 27px;
     height: 28px;
   }
-  button:hover, button[aria-pressed=true] { background: #e8efff; color: #254aa7; }
-  svg { width: 15px; height: 15px; margin: 0; }
+  button:hover, button[aria-pressed=true], .colour:hover { background: #e8efff; color: #254aa7; }
+  svg { width: 17px; height: 17px; margin: 0; stroke-width: 2; }
+  .picker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 110px;
+    &.size { width: 64px; }
+    svg { position: absolute; pointer-events: none; left: 6px; }
+    svg:last-child { left: auto; right: 4px; width: 13px; }
+  }
   select {
-    width: 95px;
+    width: 100%;
     margin: 0;
     height: 28px;
     font: inherit;
-    padding: 0 5px;
+    padding: 0 18px 0 27px;
+    text-overflow: ellipsis;
     border: 1px solid #dbe2ea;
     border-radius: 5px;
     background: #fff;
     color: #1e293b;
-    appearance: auto;
-    & + select { width: 48px; }
+    appearance: none;
+    cursor: pointer;
   }
-  input[type=color] { margin: 0; padding: 2px; height: 26px; width: 26px; cursor: pointer; border: 0; border-radius: 5px; background: #fff; }
+  .colour {
+    position: relative;
+    padding-bottom: 4px;
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      width: 17px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--ink);
+      box-shadow: 0 0 0 1px #0002;
+      pointer-events: none;
+    }
+    &:focus-within { outline: 2px solid #254aa7; }
+    input { position: absolute; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  }
 }
 </style>

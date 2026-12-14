@@ -4,7 +4,7 @@ import { useTranslate } from '@tolgee/vue'
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Braces, ChevronDown, ChevronRight,
   Copy, GripVertical, Heading2, Image, Info, LayoutGrid, LockKeyhole, Minus, MoveVertical,
-  Pilcrow, Plus, Search, Text, Trash2, X, Link, RotateCcw
+  Pilcrow, Plus, Search, Type, Trash2, X, Link, RotateCcw
 } from 'lucide-vue-next'
 import EmailText from './EmailText.vue'
 import RichTextBlock from './RichTextBlock.vue'
@@ -19,7 +19,7 @@ const props = defineProps({
 const { t } = useTranslate()
 const label = key => t.value('settings.emailTemplates.designer.' + key)
 const tools = computed(() => ({
-  heading: Heading2, text: Text, note: Pilcrow, callout: Info, divider: Minus, spacer: MoveVertical, image: Image,
+  heading: Heading2, text: Type, note: Pilcrow, callout: Info, divider: Minus, spacer: MoveVertical, image: Image,
   logo: Image, ...(props.isBase ? { signature: Link } : {})
 }))
 const design = computed(() => draft.value.design)
