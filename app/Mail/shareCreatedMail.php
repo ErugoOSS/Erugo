@@ -3,17 +3,14 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\User;
 use App\Models\Share;
-use App\Models\Setting;
+
 class shareCreatedMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use HasEmailTemplate, Queueable, SerializesModels;
 
     /**
      * Create a new message instance.
@@ -31,26 +28,6 @@ class shareCreatedMail extends Mailable
         $this->recipient = $recipient;
         $this->recipient_name = explode(' ', $recipient['name'])[0];
         $this->sender_name = explode(' ', $user->name)[0];
-    }
-
-    /**
-     * Get the message envelope.
-     */
-    public function envelope(): Envelope
-    {
-        return new Envelope(
-            subject: Setting::where('key', 'email_subject_shareCreatedMail.twig')->first()->value,
-        );
-    }
-
-    /**
-     * Get the message content definition.
-     */
-    public function content(): Content
-    {
-        return new Content(
-            view: 'emails.shareCreatedMail',
-        );
     }
 
     /**

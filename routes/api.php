@@ -254,6 +254,9 @@ Route::group([], function ($router) {
     Route::group(['prefix' => 'email-templates', 'middleware' => ['auth', Admin::class]], function ($router) {
         Route::get('/', [EmailTemplatesController::class, 'index'])->name('email-templates.index');
         Route::put('/', [EmailTemplatesController::class, 'update'])->name('email-templates.update');
+        Route::post('/preview', [EmailTemplatesController::class, 'preview'])->name('email-templates.preview');
+        Route::post('/test', [EmailTemplatesController::class, 'sendTest'])
+            ->middleware('throttle:5,1,email-tests')->name('email-templates.test');
     });
 
     //manage database backups [auth, admin]

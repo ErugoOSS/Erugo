@@ -2,205 +2,219 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Setting;
-use Illuminate\Support\Facades\Validator;
-use App\Utils\FileHelper;
+use App\Services\EmailConfigService;
+use App\Services\EmailTemplates\Design;
+use App\Services\EmailTemplates\Renderer;
+use App\Services\EmailTemplates\StarterDesign;
+use App\Services\EmailTemplates\Variables;
 use App\Support\Liveshares;
+use Illuminate\Http\Request;
+use Illuminate\Mail\Mailable;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class EmailTemplatesController extends Controller
 {
-  public function index()
-  {
-    //get all email templates (all .twig file in /resources/views/emails)
-    $template_files = glob(resource_path('views/emails/*.twig'));
-    //load the content of each file
-    $templates = [];
-    foreach ($template_files as $template_file) {
-      $templateName = basename($template_file, '.twig');
-      //skip 'layout.twig'
-      if ($templateName === 'layout') {
-        continue;
-      }
-      //hide the live share invite while live shares are switched off
-      if ($templateName === 'liveshareInviteMail' && !Liveshares::available()) {
-        continue;
-      }
-      // Strip version suffix (e.g., V2, V3) from display name
-      $displayName = preg_replace('/V\d+$/', '', $templateName);
-      
-      // Get required variables from the original template (not customized)
-      $originalContent = file_get_contents($template_file);
-      $originalBlocks = $this->extractVariables($originalContent);
-      $requiredVariables = array_merge(['subject'], array_keys($originalBlocks));
-      
-      $templates[] = [
-        'name' => $displayName,
-        'id' => $templateName,
-        'content' => $this->getTemplateContent($template_file),
-        'variables' => $this->extractVariables($this->getTemplateContent($template_file)),
-        'subject' => $this->getSubject($templateName),
-        'requiredVariables' => $requiredVariables
-      ];
-    }
-    return response()->json([
-      'status' => 'success',
-      'message' => 'Email templates fetched successfully',
-      'data' => [
-        'templates' => $templates
-      ]
-    ]);
-  }
-
-  private function getTemplateContent($template_file)
-  {
-    //first see if we have the same filename in storage/templates/emails
-    $template_file_path = storage_path('templates/emails/' . basename($template_file));
-    if (file_exists($template_file_path)) {
-      return file_get_contents($template_file_path);
-    }
-    return file_get_contents($template_file);
-  }
-
-  private function extractVariables($content)
-  {
-    $variables = [];
-    //find content inside blocks like {% block name %}, extract the name and the content
-    preg_match_all('/{% block (.*?) %}(.*?){% endblock %}/s', $content, $matches);
-    foreach ($matches[1] as $key => $match) {
-      $variables[$match] = $this->treatContent($matches[2][$key], $match);
-    }
-    return $variables;
-  }
-
-  /**
-   * A mail's subject is stored under its name without the template's version
-   * suffix (reverseShareInviteMailV2.twig is sent by reverseShareInviteMail,
-   * which reads email_subject_reverseShareInviteMail.twig).
-   */
-  private function subjectKey($templateId)
-  {
-    return 'email_subject_' . preg_replace('/V\d+$/', '', $templateId) . '.twig';
-  }
-
-  private function getSubject($templateId)
-  {
-    $setting = Setting::where('key', $this->subjectKey($templateId))->first();
-    if ($setting) {
-      return $setting->value;
-    }
-    return null;
-  }
-
-  private function treatContent($content, $name)
-  {
-    if ($name == 'header' || $name == 'action_text' || $name == 'action_url') {
-      $content = str_replace("\n", "", $content);
-      $content = trim($content);
-    }
-
-    if ($name == 'content') {
-      //remove leading and trailing newlines
-      $content = trim($content, "\n");
-    }
-    return $content;
-  }
-
-  public function update(Request $request)
-  {
-    $templates = $request->all();
-    foreach ($templates as $template) {
-      // Validate template ID to prevent path traversal attacks
-      $templateId = $template['id'] ?? '';
-      if (!preg_match('/^[a-zA-Z0-9_-]+$/', $templateId)) {
-        return response()->json([
-          'status' => 'error',
-          'message' => 'Invalid template ID',
-          'data' => []
-        ], 400);
-      }
-      
-      // Build dynamic validation rules based on original template
-      $originalPath = resource_path('views/emails/' . $templateId . '.twig');
-      if (!file_exists($originalPath)) {
-        return response()->json([
-          'status' => 'error',
-          'message' => 'Template not found: ' . $templateId,
-          'data' => []
-        ], 404);
-      }
-      $originalContent = file_get_contents($originalPath);
-      $originalBlocks = $this->extractVariables($originalContent);
-
-      $rules = [
-        'content' => 'required|string',
-        'id' => 'required|string',
-        'subject' => 'required|string',
-      ];
-
-      // Only require blocks that exist in the original template
-      foreach (['header', 'content', 'action_text', 'action_url'] as $block) {
-        if (array_key_exists($block, $originalBlocks)) {
-          $rules["variables.$block"] = 'required|string';
+    public function index(Request $request)
+    {
+        $templates = [];
+        foreach ($this->files() as $id => $file) {
+            $original = $this->blocks(file_get_contents($file));
+            $name = $this->name($id);
+            $path = $this->path($id);
+            $custom = is_file($path);
+            $source = file_get_contents($custom ? $path : $file);
+            $starter = StarterDesign::make($name, $original);
+            $templates[] = [
+                'id' => $id,
+                'name' => $name,
+                'subject' => $this->subject($id),
+                'content' => $source,
+                'variables' => $this->blocks($source),
+                'requiredVariables' => ['subject', ...array_keys($original)],
+                'design' => $custom ? Design::read($source) : $starter,
+                'starter' => $starter,
+                'examples' => Arr::dot(Variables::example($name)),
+                'conditions' => array_keys(Design::conditions($name)),
+            ];
         }
-      }
-
-      $validator = Validator::make($template, $rules);
-
-      if ($validator->fails()) {
-        return response()->json([
-          'status' => 'error',
-          'message' => 'Invalid template',
-          'data' => $validator->errors()
-        ], 422);
-      }
-
+        return response()->json(['status' => 'success', 'data' => [
+            'templates' => $templates,
+            'globals' => Arr::dot(['settings' => Variables::globals()]),
+            'testRecipient' => $request->user()->email,
+        ]]);
     }
 
-    foreach ($templates as $template) {
-      $this->updateTemplate($template);
+    /** The same list gates reads, writes, previews and test sends. */
+    private function files(): array
+    {
+        $files = [];
+        foreach (glob(resource_path('views/emails/*.twig')) as $file) {
+            $id = basename($file, '.twig');
+            if ($id === 'layout' || ($id === 'liveshareInviteMail' && !Liveshares::available())) {
+                continue;
+            }
+            $files[$id] = $file;
+        }
+
+        return $files;
     }
 
-    return response()->json([
-      'status' => 'success',
-      'message' => 'Email templates updated successfully',
-      'data' => $templates
-    ]);
-  }
-
-  private function updateTemplate($template)
-  {
-    // Template ID should already be validated by update() method
-    // but add basename() as defense-in-depth
-    $safeId = basename($template['id']);
-    
-    $template_file_path = storage_path('templates/emails/' . $safeId . '.twig');
-    Setting::updateOrCreate(
-      ['key' => $this->subjectKey($safeId)],
-      ['value' => $template['subject'], 'group' => 'system.emails.subjects']
-    );
-    if (!file_exists(dirname($template_file_path))) {
-      mkdir(dirname($template_file_path), 0755, true);
+    private function path(string $id): string
+    {
+        return storage_path("templates/emails/$id.twig");
     }
-    $date = date('Y-m-d H:i:s');
 
-    // Conditionally build block strings - only include if they exist in the template
-    $actionUrlBlock = isset($template['variables']['action_url'])
-      ? "{% block action_url %}{$template['variables']['action_url']}{% endblock %}"
-      : '';
-    $actionTextBlock = isset($template['variables']['action_text'])
-      ? "{% block action_text %}{$template['variables']['action_text']}{% endblock %}"
-      : '';
+    private function blocks(string $source): array
+    {
+        preg_match_all('/{% block (\w+) %}(.*?){% endblock %}/s', $source, $matches);
+        $blocks = [];
+        foreach ($matches[1] as $i => $key) {
+            if (in_array($key, ['header', 'content', 'action_text', 'action_url'], true)) {
+                $blocks[$key] = trim($matches[2][$i]);
+            }
+        }
+        return $blocks;
+    }
 
-    $template_twig = <<<TWIG
-      {% extends 'emails/layout' %}
-      {% block header %}{$template['variables']['header']}{% endblock %}
-      {% block content %}{$template['variables']['content']}{% endblock %}
-      {$actionUrlBlock}
-      {$actionTextBlock}
-      {# file generated at {$date} #}
-    TWIG;
+    // The subject belongs to the mailable, even when its view has a version suffix.
+    private function name(string $id): string
+    {
+        return preg_replace('/V\d+$/', '', $id);
+    }
 
-    file_put_contents($template_file_path, $template_twig);
-  }
+    private function subjectKey(string $id): string
+    {
+        return 'email_subject_' . $this->name($id) . '.twig';
+    }
+
+    private function subject(string $id): ?string
+    {
+        return Setting::where('key', $this->subjectKey($id))->value('value');
+    }
+
+    public function update(Request $request)
+    {
+        $templates = $request->all();
+        Validator::make(['templates' => $templates], [
+            'templates' => 'required|array|list|max:20',
+            'templates.*' => 'required|array',
+            'templates.*.id' => 'required|string|distinct',
+        ])->validate();
+
+        // Validate the entire batch before changing any subject or file.
+        $sources = [];
+        foreach ($templates as $template) {
+            try {
+                $sources[$template['id']] = $this->draft($template, true);
+            } catch (ValidationException $e) {
+                return response()->json([
+                    'status' => 'error', 'id' => $template['id'], 'message' => $e->getMessage(), 'errors' => $e->errors(),
+                ], 422);
+            }
+        }
+        File::ensureDirectoryExists(storage_path('templates/emails'), 0755);
+        foreach ($templates as $template) {
+            $id = $template['id'];
+            if (($template['subjectOnly'] ?? false) !== true) {
+                File::replace($this->path($id), $sources[$id], 0644);
+            }
+            Setting::updateOrCreate(
+                ['key' => $this->subjectKey($id)],
+                ['value' => $template['subject'], 'group' => 'system.emails.subjects']
+            );
+        }
+
+        return response()->json(['status' => 'success', 'data' => $templates]);
+    }
+
+    private function draft(array $template, bool $saving = false): string
+    {
+        Validator::make($template, [
+            'id' => 'required|string',
+            'subject' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1f\x7f]/'],
+            'design' => 'sometimes|required|array',
+        ])->validate();
+        $id = $template['id'];
+        $file = $this->files()[$id] ?? null;
+        abort_unless($file, 404, 'Template not found');
+        $original = $this->blocks(file_get_contents($file));
+
+        if (($template['subjectOnly'] ?? false) === true) {
+            // Changing the subject alone must not convert a bundled template
+            // to a custom design or change the live HTML.
+            Variables::checkSubject($this->name($id), $template['subject']);
+            $path = $this->path($id);
+            return file_get_contents(is_file($path) ? $path : $file);
+        }
+
+        if (isset($template['design'])) {
+            $name = $this->name($id);
+            Variables::checkSubject($name, $template['subject']);
+            return Design::compile($name, $template['design'], $original);
+        }
+
+        // Old custom HTML stays editable. Only preview it from disk, never
+        // execute arbitrary Twig supplied in a preview or test request.
+        if (!$saving) {
+            if (($template['saved'] ?? false) !== true || $template['subject'] !== $this->subject($id)) {
+                throw ValidationException::withMessages(['design' => 'A design is required.']);
+            }
+            $path = $this->path($id);
+            return file_get_contents(is_file($path) ? $path : $file);
+        }
+
+        $rules = ['content' => 'required|string', 'variables' => 'required|array'];
+        foreach ($original as $key => $_) {
+            $rules["variables.$key"] = 'required|string';
+        }
+        Validator::make($template, $rules)->validate();
+        $source = "{% extends 'emails/layout' %}\n";
+        foreach ($original as $key => $default) {
+            $value = $key === 'action_url' ? $default : $template['variables'][$key];
+            $source .= "{% block $key %}$value{% endblock %}\n";
+        }
+
+        return $source;
+    }
+
+    private function sample(Request $request): array
+    {
+        $request->validate([
+            'fallback' => 'nullable|string|max:4000',
+            'scenario' => 'nullable|string',
+            'to' => 'missing', 'recipient' => 'missing', 'email' => 'missing', 'cc' => 'missing', 'bcc' => 'missing',
+        ]);
+        $source = $this->draft($request->all());
+        return Renderer::sample(
+            $this->name($request->input('id')), $source, $request->input('subject'),
+            $request->has('fallback') ? (string) $request->input('fallback') : null, $request->input('scenario')
+        );
+    }
+
+    public function preview(Request $request)
+    {
+        return response()->json(['status' => 'success', 'data' => $this->sample($request)]);
+    }
+
+    public function sendTest(Request $request, EmailConfigService $email)
+    {
+        $sample = $this->sample($request);
+        $recipient = $request->user()->email;
+        try {
+            $message = (new Mailable())->subject('[Test] ' . $sample['subject'])->html($sample['html']);
+            $sent = $email->configureMailer()->to($recipient)->send($email->configureMailable($message));
+        } catch (\Throwable $e) {
+            // SMTP exceptions can include server details and credentials.
+            $sent = null;
+        }
+        if (!$sent) {
+            return response()->json(['status' => 'error', 'message' => 'Could not send the test email. Check SMTP settings.'], 502);
+        }
+
+        return response()->json(['status' => 'success', 'data' => ['recipient' => $recipient]]);
+    }
 }

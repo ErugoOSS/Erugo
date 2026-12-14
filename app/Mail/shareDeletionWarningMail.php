@@ -3,16 +3,13 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Share;
-use App\Models\Setting;
+
 class shareDeletionWarningMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use HasEmailTemplate, Queueable, SerializesModels;
 
     /**
      * Create a new message instance.
@@ -26,26 +23,6 @@ class shareDeletionWarningMail extends Mailable
         $this->share = $share;
         $this->deletion_date = $share->expires_at;
         $this->deletes_in = $share->expires_at->diffForHumans();
-    }
-
-    /**
-     * Get the message envelope.
-     */
-    public function envelope(): Envelope
-    {
-        return new Envelope(
-            subject: Setting::where('key', 'email_subject_shareDeletionWarningMail.twig')->first()->value,
-        );
-    }
-
-    /**
-     * Get the message content definition.
-     */
-    public function content(): Content
-    {
-        return new Content(
-            view: 'emails.shareDeletionWarningMail',
-        );
     }
 
     /**

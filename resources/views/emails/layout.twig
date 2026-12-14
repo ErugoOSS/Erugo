@@ -19,6 +19,7 @@
 			.container {
 				max-width: 600px;
 				margin: 0 auto;
+				overflow-wrap: anywhere;
 				padding: 20px;
 			}
 
@@ -57,7 +58,7 @@
 				background-color: #1d4ed8;
 			}
 
-			@media only screen and(max-width: 600px) {
+			@media only screen and (max-width: 600px) {
 				.container {
 					padding: 10px;
 				}
@@ -81,10 +82,12 @@
 
 			<div class="content"> {% block content %}{% endblock %}
 				{% if block('action_url') is defined %}
+					{% block button %}
 					<div style="text-align: center">
 						<a href="{{ block('action_url') }}" class="button">{{ block('action_text')|default('Click Here') }}</a>
 					</div>
 					<br><br>
+					{% endblock %}
 					<p class="f-fallback sub">{{ settings.email_template_fallback_text }}</p>
 					<p class="f-fallback sub">{{ block('action_url') }}</p>
 				{% endif %}

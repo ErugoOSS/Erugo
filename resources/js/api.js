@@ -1574,7 +1574,18 @@ export const getEmailTemplates = async () => {
   if (!response.ok) {
     throw new Error(data.message)
   }
-  return data.data.templates
+  return data.data
+}
+
+export const sampleEmailTemplate = async (draft, send = false) => {
+  const response = await fetchWithAuth(`${apiUrl}/api/email-templates/${send ? 'test' : 'preview'}`, {
+    method: 'POST',
+    headers: addJsonHeader(),
+    body: JSON.stringify(draft)
+  })
+  const data = await response.json()
+  if (!response.ok) throw Object.assign(new Error(data.message), { status: response.status, id: data.id })
+  return data.data
 }
 
 // System Stats Methods
@@ -1601,9 +1612,7 @@ export const updateEmailTemplates = async (templates) => {
     body: JSON.stringify(templates)
   })
   const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message)
-  }
+  if (!response.ok) throw Object.assign(new Error(data.message), { status: response.status, id: data.id })
   return data.data
 }
 
