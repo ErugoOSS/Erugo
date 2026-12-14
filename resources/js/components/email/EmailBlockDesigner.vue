@@ -193,24 +193,28 @@ const start = (event, item) => {
   event.dataTransfer.effectAllowed = typeof item === 'number' ? 'move' : 'copy'
   event.dataTransfer.setData('text/plain', String(item))
 }
-const over = event => {
-  if (drag.value === null) return
-  event.preventDefault()
-  const footer = props.isBase && event.clientY > canvases.footer.getBoundingClientRect().top - 70
+const insertionIndex = clientY => {
+  const footer = props.isBase && clientY > canvases.footer.getBoundingClientRect().top - 70
   const zone = props.isBase ? zones.value[footer ? 2 : 0] : zones.value[1]
   const rows = [...canvases[zone.key].children]
   const index = rows.findIndex(row => {
     const rect = row.getBoundingClientRect()
-    return event.clientY < rect.top + rect.height / 2
+    return clientY < rect.top + rect.height / 2
   })
-  line.value = zone.start + (index === -1 ? rows.length : index)
+  return zone.start + (index === -1 ? rows.length : index)
+}
+const over = event => {
+  if (drag.value === null) return
+  event.preventDefault()
+  line.value = insertionIndex(event.clientY)
 }
 const clear = () => { drag.value = line.value = null }
-const drop = () => {
+const drop = event => {
   const item = drag.value
-  const index = line.value
+  if (item === null) return
+  // A quick drag can end beyond the last dragover event.
+  const index = insertionIndex(event.clientY)
   clear()
-  if (item === null || index === null) return
   if (typeof item === 'number') move(item, index > item ? index - 1 : index)
   else add(item, index)
 }
@@ -228,8 +232,8 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
       <button type="button" :title="label('insert')" :aria-label="label('insert')" @click="selected = null; showVariables = true"><Braces /></button>
     </div>
     <div class="workspace">
-      <div class="email-stage" @click.self="select(null)" @dragover="over" @drop.prevent="drop">
-        <div class="paper" @click.self="select(null)" :class="{ shared: isBase }" :style="{ '--accent': accent }">
+      <div class="email-stage" @click.self="select(null)" @dragenter="over" @dragover="over" @drop.prevent="drop">
+        <div class="paper" @click.self="select(null)" :class="{ shared: isBase, dragging: drag !== null }" :style="{ '--accent': accent }">
           <template v-for="zone in zones" :key="zone.key">
             <div v-if="isBase && zone.key === 'body'" class="body-slot">
               <div><LockKeyhole /> {{ label('body') }}</div>

@@ -79,7 +79,7 @@
 // when the email itself has a custom accent. Limit lightness on white paper.
 .paper {
   --paper-pad: 30px;
-  --frame-pad: 10px;
+  --frame-pad: calc(var(--paper-pad) - 6px);
   --edit-ink: color-mix(in srgb, var(--sp-accent) 65%, #211b30);
   @supports (color: oklch(from red l c h)) {
     --edit-ink: oklch(from var(--sp-accent) min(l, .51) c h);
@@ -96,6 +96,8 @@
   border-radius: var(--sp-radius);
   box-shadow: 0 0 0 1px var(--line), 0 6px 24px color-mix(in srgb, var(--sp-text) 7%, transparent);
   overflow-wrap: anywhere;
+  // Keep one drop target across the text, toolbar and padding between blocks.
+  &.dragging { pointer-events: none; }
   .mail-title {
     cursor: text;
     position: relative;
@@ -195,21 +197,34 @@
   &:active { cursor: grabbing; }
   &.rich { cursor: text; }
   &.moving { opacity: .35; }
+  // Use the paper gutter for the grip. Its hit area runs the height of the
+  // block, inside the same rounded frame, without moving the message.
   .grip {
     position: absolute;
-    left: calc(-17px - var(--frame-pad));
-    top: calc(50% - 12px);
-    width: 17px;
-    min-width: 17px;
-    height: 24px;
-    border-radius: 6px 0 0 6px;
+    left: calc(-1 * var(--frame-pad));
+    top: 0;
+    width: var(--frame-pad);
+    min-width: 0;
+    height: 100%;
+    border-radius: var(--control-radius) 0 0 var(--control-radius);
     cursor: grab;
     color: color-mix(in srgb, var(--edit-ink) 32%, white);
-    &:focus-visible { outline-color: var(--edit-ink); }
+    transition: color 120ms, background 120ms;
+    &:focus-visible { outline: 2px solid var(--edit-ink); outline-offset: -3px; }
     &:active { cursor: grabbing; }
   }
-  &:hover .grip { background: var(--edit-soft); color: var(--edit-ink); }
-  &.chosen .grip, .grip:hover { background: var(--edit-ink); color: white; }
+  // Stay with the first line when the formatting toolbar opens below it.
+  &.rich .grip {
+    display: grid;
+    align-content: start;
+    grid-template-rows: min(100%, 40px);
+  }
+  &:has(.heading) .grip { grid-template-rows: min(100%, 49px); }
+  &:hover .grip, &.chosen .grip, .grip:focus-visible { color: var(--edit-ink); }
+  .grip:hover, .grip:focus-visible {
+    background: linear-gradient(to right, color-mix(in srgb, var(--edit-ink) 10%, transparent) 55%, transparent);
+  }
+  .grip ~ .spacer { min-height: 24px; align-content: center; }
   .condition { font-size: 11px; font-weight: 500; display: block; margin-top: 5px; color: var(--edit-ink); }
 }
 .before::before, .drop-end::after {
@@ -398,5 +413,5 @@
   .options:not(.expanded) { display: none; }
   .panel .accent { padding-top: 8px; margin-top: 8px; }
   .results { max-height: 250px; overflow-y: auto; }
-  .paper { --paper-pad: 23px; --frame-pad: 6px; }
+  .paper { --paper-pad: 27px; }
 }
