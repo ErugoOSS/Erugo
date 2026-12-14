@@ -11,6 +11,7 @@ import EmailBlockDesigner from './email/EmailBlockDesigner.vue'
 
 const props = defineProps({
   info: { type: Object, required: true },
+  leaving: Boolean,
   recipient: String,
   globals: Object,
   base: Object,
@@ -135,6 +136,11 @@ const sample = async (send = false, variant = scenario.value) => {
     if (send || request === previewRequest) pending.value = ''
   }
 }
+// Keep a visible preview intact for the exit, but don't start a new one
+// inside a panel that's already sliding away.
+watch(() => props.leaving, leaving => {
+  if (leaving && !showingPreview.value) closePreview()
+})
 onDeactivated(closePreview)
 onBeforeUnmount(closePreview)
 watch(() => props.globals['settings.email_template_fallback_text'], closePreview)
