@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import EditorSwap from './EditorSwap.vue'
 import { useTranslate } from '@tolgee/vue'
 import {
   ALargeSmall, Bold, Braces, ChevronDown, Eraser, Italic, LetterText, Palette, Strikethrough, Underline
@@ -141,36 +142,38 @@ defineExpose({
 <template>
   <div class="inline-text" :class="{ 'title-text': isTitle }">
     <div ref="host" class="editable" />
-    <div v-if="active && !readonly" class="rich-tools" role="toolbar" :aria-label="label('format')" @click.stop>
-      <span class="picker">
-        <LetterText aria-hidden="true" />
-        <select :value="current.font || ''" :aria-label="label('font')" :title="current.font || label('font')" @change="apply('font', $event.target.value || null)">
-          <option value="">{{ label('font') }}</option>
-          <option v-for="font in fonts" :key="font" :style="{ fontFamily: font }">{{ font }}</option>
-        </select>
-        <ChevronDown aria-hidden="true" />
-      </span>
-      <span class="picker size">
-        <ALargeSmall aria-hidden="true" />
-        <select :value="current.size || ''" :aria-label="label('size')" :title="label('size')" @change="apply('size', Number($event.target.value) || null)">
-          <option value="">{{ defaultSize }}</option>
-          <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
-        </select>
-        <ChevronDown aria-hidden="true" />
-      </span>
-      <div class="rich-actions">
-        <button v-for="(icon, key) in toggles" :key="key" type="button" :aria-label="label(key)" :title="label(key)"
-          :aria-pressed="!!current[key]" @mousedown.prevent @click="toggle(key)">
-          <component :is="icon" aria-hidden="true" />
-        </button>
-        <span class="colour" :style="{ '--ink': current.color || color }">
-          <Palette aria-hidden="true" />
-          <input type="color" :aria-label="label('color')" :title="label('color')" :value="current.color || color" @input="apply('color', $event.target.value)" />
+    <EditorSwap v-if="!readonly" class="format-slot" :view="active">
+      <div v-if="active" class="rich-tools" role="toolbar" :aria-label="label('format')" @click.stop>
+        <span class="picker">
+          <LetterText aria-hidden="true" />
+          <select :value="current.font || ''" :aria-label="label('font')" :title="current.font || label('font')" @change="apply('font', $event.target.value || null)">
+            <option value="">{{ label('font') }}</option>
+            <option v-for="font in fonts" :key="font" :style="{ fontFamily: font }">{{ font }}</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
         </span>
-        <button type="button" :aria-label="label('clear')" :title="label('clear')" @mousedown.prevent @click="clearFormatting"><Eraser aria-hidden="true" /></button>
-        <button type="button" :aria-label="label('insert')" :title="label('insert')" @mousedown.prevent @click="emit('variables')"><Braces aria-hidden="true" /></button>
+        <span class="picker size">
+          <ALargeSmall aria-hidden="true" />
+          <select :value="current.size || ''" :aria-label="label('size')" :title="label('size')" @change="apply('size', Number($event.target.value) || null)">
+            <option value="">{{ defaultSize }}</option>
+            <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
+        </span>
+        <div class="rich-actions">
+          <button v-for="(icon, key) in toggles" :key="key" type="button" :aria-label="label(key)" :title="label(key)"
+            :aria-pressed="!!current[key]" @mousedown.prevent @click="toggle(key)">
+            <component :is="icon" aria-hidden="true" />
+          </button>
+          <span class="colour" :style="{ '--ink': current.color || color }">
+            <Palette aria-hidden="true" />
+            <input type="color" :aria-label="label('color')" :title="label('color')" :value="current.color || color" @input="apply('color', $event.target.value)" />
+          </span>
+          <button type="button" :aria-label="label('clear')" :title="label('clear')" @mousedown.prevent @click="clearFormatting"><Eraser aria-hidden="true" /></button>
+          <button type="button" :aria-label="label('insert')" :title="label('insert')" @mousedown.prevent @click="emit('variables')"><Braces aria-hidden="true" /></button>
+        </div>
       </div>
-    </div>
+    </EditorSwap>
   </div>
 </template>
 
@@ -188,10 +191,9 @@ defineExpose({
 }
 .editable :deep(.ProseMirror[contenteditable=false]) { cursor: inherit; }
 .inline-text .rich-tools {
-  position: relative;
+  &:not(.sp-swap-leave-active) { position: relative; }
   isolation: isolate;
-  align-self: center;
-  margin-top: 10px;
+  margin: 10px auto 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -283,10 +285,12 @@ defineExpose({
 // On wide titles the tools fit in the existing gap above the body. When
 // they wrap, let them take their own space below the text instead.
 @container (min-width: 395px) {
-  .title-text .rich-tools {
+  .title-text .format-slot {
     position: absolute;
-    top: calc(100% + 6px);
+    inset: calc(100% + 6px) 0 auto;
     z-index: 1;
+  }
+  .title-text .rich-tools {
     box-shadow: 0 2px 5px #0001, 0 6px 18px color-mix(in srgb, var(--edit-ink) 12%, transparent);
   }
 }

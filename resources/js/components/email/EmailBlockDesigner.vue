@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, nextTick, watch } from 'vue'
+import EditorSwap from './EditorSwap.vue'
 import { useTranslate } from '@tolgee/vue'
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Braces, ChevronDown, ChevronRight,
@@ -306,109 +307,113 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
       </div>
 
       <aside ref="inspector" class="panel">
-        <div v-if="selected !== null" :key="selected" class="properties">
-          <div class="row-tools">
-            <strong>{{ title }}</strong>
-            <template v-if="block && !editingTitle">
-              <button type="button" :title="label('up')" :aria-label="label('up')" :disabled="selected === 0" @click="move(selected, selected - 1)"><ArrowUp /></button>
-              <button type="button" :title="label('down')" :aria-label="label('down')" :disabled="selected === blocks.length - 1" @click="move(selected, selected + 1)"><ArrowDown /></button>
-              <button v-if="!locked" type="button" :title="label('duplicate')" :aria-label="label('duplicate')" :disabled="blocks.length >= 60" @click="duplicate"><Copy /></button>
-              <button v-if="!locked" type="button" :title="$t('settings.users.delete')" :aria-label="$t('settings.users.delete')" @click="remove"><Trash2 /></button>
+        <EditorSwap :view="selected">
+          <div v-if="selected !== null" :key="selected" class="properties">
+            <div class="row-tools">
+              <strong>{{ title }}</strong>
+              <template v-if="block && !editingTitle">
+                <button type="button" :title="label('up')" :aria-label="label('up')" :disabled="selected === 0" @click="move(selected, selected - 1)"><ArrowUp /></button>
+                <button type="button" :title="label('down')" :aria-label="label('down')" :disabled="selected === blocks.length - 1" @click="move(selected, selected + 1)"><ArrowDown /></button>
+                <button v-if="!locked" type="button" :title="label('duplicate')" :aria-label="label('duplicate')" :disabled="blocks.length >= 60" @click="duplicate"><Copy /></button>
+                <button v-if="!locked" type="button" :title="$t('settings.users.delete')" :aria-label="$t('settings.users.delete')" @click="remove"><Trash2 /></button>
+              </template>
+              <button type="button" :title="$t('settings.close')" :aria-label="$t('settings.close')" @click="select(null)"><X /></button>
+            </div>
+            <template v-if="['image', 'logo'].includes(block?.type)">
+              <label v-if="block.type === 'image'">{{ label('source') }}<input v-model="block.url" type="url" placeholder="https://" maxlength="2048" /></label>
+              <label>{{ label('width') }} · {{ block.width }} px<input v-model.number="block.width" type="range" min="40" max="540" /></label>
+              <label v-if="block.type === 'image'" :for="'text-' + draft.id">{{ label('alt') }}</label>
             </template>
-            <button type="button" :title="$t('settings.close')" :aria-label="$t('settings.close')" @click="select(null)"><X /></button>
+            <label v-if="block?.type === 'spacer'">{{ label('height') }} · {{ block.height }} px<input v-model.number="block.height" type="range" min="8" max="100" /></label>
+            <textarea v-if="hasText && !rich" :id="'text-' + draft.id" ref="field" v-model="block.text" :aria-label="title" :rows="block.type === 'action' ? 2 : 4" maxlength="4000" @focus="editingAlternate = false" />
+            <label v-if="block?.existingText != null">{{ label('existing') }}
+              <input ref="alternate" v-model="block.existingText" maxlength="300" @focus="editingAlternate = true" />
+            </label>
+            <small v-if="rich">{{ label(editingTitle ? 'titleHint' : 'formatHint') }}</small>
+            <div v-if="hasText || block?.type === 'logo'" class="format">
+              <template v-if="block">
+                <button v-for="(icon, align) in { left: AlignLeft, center: AlignCenter, right: AlignRight }" :key="align"
+                  type="button" :aria-pressed="alignment(block) === align" :title="label(align)" :aria-label="label(align)" @click="block.align = align">
+                  <component :is="icon" />
+                </button>
+              </template>
+              <button v-if="hasText" type="button" class="insert" :title="label('insert')" :aria-label="label('insert')" @click="showVariables = true"><Braces /><Plus /></button>
+            </div>
+            <div v-if="rich" class="swatches" role="group" :aria-label="label('palette')">
+              <button v-for="hex in palette" :key="hex" type="button" :style="{ background: hex }"
+                :aria-label="label('color') + ' ' + hex" :title="label('palette') + ' · ' + hex" @mousedown.prevent @click="editors.get(block)?.apply('color', hex)" />
+            </div>
+            <small v-if="locked"><LockKeyhole /> {{ label(block.type === 'code' ? 'lockedCode' : 'protected') }}</small>
+            <label v-if="block && !editingTitle && !locked && info.conditions.length">{{ label('show') }}
+              <select :value="block.when || ''" @change="$event.target.value ? block.when = $event.target.value : delete block.when">
+                <option value="">{{ label('always') }}</option>
+                <option v-for="key in info.conditions" :key="key" :value="key">{{ label(key) }}</option>
+              </select>
+            </label>
           </div>
-          <template v-if="['image', 'logo'].includes(block?.type)">
-            <label v-if="block.type === 'image'">{{ label('source') }}<input v-model="block.url" type="url" placeholder="https://" maxlength="2048" /></label>
-            <label>{{ label('width') }} · {{ block.width }} px<input v-model.number="block.width" type="range" min="40" max="540" /></label>
-            <label v-if="block.type === 'image'" :for="'text-' + draft.id">{{ label('alt') }}</label>
-          </template>
-          <label v-if="block?.type === 'spacer'">{{ label('height') }} · {{ block.height }} px<input v-model.number="block.height" type="range" min="8" max="100" /></label>
-          <textarea v-if="hasText && !rich" :id="'text-' + draft.id" ref="field" v-model="block.text" :aria-label="title" :rows="block.type === 'action' ? 2 : 4" maxlength="4000" @focus="editingAlternate = false" />
-          <label v-if="block?.existingText != null">{{ label('existing') }}
-            <input ref="alternate" v-model="block.existingText" maxlength="300" @focus="editingAlternate = true" />
-          </label>
-          <small v-if="rich">{{ label(editingTitle ? 'titleHint' : 'formatHint') }}</small>
-          <div v-if="hasText || block?.type === 'logo'" class="format">
-            <template v-if="block">
-              <button v-for="(icon, align) in { left: AlignLeft, center: AlignCenter, right: AlignRight }" :key="align"
-                type="button" :aria-pressed="alignment(block) === align" :title="label(align)" :aria-label="label(align)" @click="block.align = align">
-                <component :is="icon" />
-              </button>
-            </template>
-            <button v-if="hasText" type="button" class="insert" :title="label('insert')" :aria-label="label('insert')" @click="showVariables = true"><Braces /><Plus /></button>
-          </div>
-          <div v-if="rich" class="swatches" role="group" :aria-label="label('palette')">
-            <button v-for="hex in palette" :key="hex" type="button" :style="{ background: hex }"
-              :aria-label="label('color') + ' ' + hex" :title="label('palette') + ' · ' + hex" @mousedown.prevent @click="editors.get(block)?.apply('color', hex)" />
-          </div>
-          <small v-if="locked"><LockKeyhole /> {{ label(block.type === 'code' ? 'lockedCode' : 'protected') }}</small>
-          <label v-if="block && !editingTitle && !locked && info.conditions.length">{{ label('show') }}
-            <select :value="block.when || ''" @change="$event.target.value ? block.when = $event.target.value : delete block.when">
-              <option value="">{{ label('always') }}</option>
-              <option v-for="key in info.conditions" :key="key" :value="key">{{ label(key) }}</option>
-            </select>
-          </label>
-        </div>
+        </EditorSwap>
 
         <div class="switcher">
           <button type="button" :aria-pressed="!showVariables" @click="showVariables = false"><LayoutGrid /> {{ label('blocks') }}</button>
           <button type="button" :aria-pressed="showVariables" @click="showVariables = true"><Braces /> {{ label('variables') }}</button>
         </div>
-        <div v-if="!showVariables">
-          <div v-if="isBase" class="scopes">
-            <button v-for="key in ['header', 'footer']" :key="key" type="button" :aria-pressed="target === key" @click="chooseZone(key)">{{ label(key) }}</button>
-          </div>
-          <p class="guide">{{ label('guide') }}</p>
-          <div class="palette">
-            <button v-for="(icon, type) in tools" :key="type" type="button" draggable="true" :disabled="blocks.length >= 60"
-              @dragstart="start($event, type)" @click="append(type)">
-              <img v-if="type === 'logo'" class="logo-icon" :src="logo" alt="" draggable="false" />
-              <component v-else :is="icon" /> {{ label(type) }}
-            </button>
-          </div>
-          <button type="button" class="options-toggle" :aria-expanded="optionsExpanded" @click="optionsExpanded = !optionsExpanded">
-            <span :style="{ background: accent }"></span>{{ label('options') }} <ChevronDown />
-          </button>
-          <div class="options" :class="{ expanded: optionsExpanded }">
-            <label class="accent">
-              {{ label('accent') }}
-              <span>{{ accent }}</span>
-              <input :value="accent" type="color" @input="design.accent = $event.target.value" />
-            </label>
-            <div class="swatches" role="group" :aria-label="label('palette')">
-              <button v-for="hex in palette" :key="hex" type="button" :style="{ background: hex }"
-                :aria-label="label('accent') + ' ' + hex" :title="label('palette') + ' · ' + hex" @click="design.accent = hex" />
+        <EditorSwap :view="showVariables ? 'variables' : optionsExpanded">
+          <div v-if="!showVariables">
+            <div v-if="isBase" class="scopes">
+              <button v-for="key in ['header', 'footer']" :key="key" type="button" :aria-pressed="target === key" @click="chooseZone(key)">{{ label(key) }}</button>
             </div>
-            <button type="button" class="inherit" @click="design.accent = isBase ? 'theme' : 'inherit'">
-              <RotateCcw /> {{ label(isBase ? 'theme' : 'inherit') }}
-            </button>
-            <label v-if="isBase" class="fallback-field">
-              {{ $t('settings.emailTemplates.sections.fallbackText') }}
-              <textarea id="baseTemplateFallbackText" v-model="fallback" rows="4" maxlength="4000" />
-            </label>
-          </div>
-        </div>
-        <div v-else class="variables">
-          <p class="guide">{{ label('insert') }} · <strong>{{ hasText ? title : isBase ? label(target) : $t('settings.emailTemplates.sections.subject') }}</strong></p>
-          <div class="search">
-            <Search /><input v-model="search" :placeholder="label('search')" :aria-label="label('search')" type="search" />
-          </div>
-          <div class="scopes">
-            <button v-for="group in groups" :key="group.key" type="button" :aria-pressed="scope === group.key"
-              @click="scope = group.key; search = ''">
-              {{ label(group.key) }} <span>{{ group.items.length }}</span>
-            </button>
-          </div>
-          <div class="results">
-            <div v-for="group in groups" v-show="search || scope === group.key" :key="group.key">
-              <strong v-if="search && group.items.length">{{ label(group.key) }}</strong>
-              <button v-for="[name, sample] in group.items" :key="name" type="button" @mousedown.prevent @click="insert(name)">
-                <span><code>{{ name }}</code><small>{{ String(sample ?? '') || '—' }}</small></span><ChevronRight />
+            <p class="guide">{{ label('guide') }}</p>
+            <div class="palette">
+              <button v-for="(icon, type) in tools" :key="type" type="button" draggable="true" :disabled="blocks.length >= 60"
+                @dragstart="start($event, type)" @click="append(type)">
+                <img v-if="type === 'logo'" class="logo-icon" :src="logo" alt="" draggable="false" />
+                <component v-else :is="icon" /> {{ label(type) }}
               </button>
             </div>
-            <p v-if="groups.every(group => !group.items.length)" class="guide">{{ label('noResults') }}</p>
+            <button type="button" class="options-toggle" :aria-expanded="optionsExpanded" @click="optionsExpanded = !optionsExpanded">
+              <span :style="{ background: accent }"></span>{{ label('options') }} <ChevronDown />
+            </button>
+            <div class="options" :class="{ expanded: optionsExpanded }">
+              <label class="accent">
+                {{ label('accent') }}
+                <span>{{ accent }}</span>
+                <input :value="accent" type="color" @input="design.accent = $event.target.value" />
+              </label>
+              <div class="swatches" role="group" :aria-label="label('palette')">
+                <button v-for="hex in palette" :key="hex" type="button" :style="{ background: hex }"
+                  :aria-label="label('accent') + ' ' + hex" :title="label('palette') + ' · ' + hex" @click="design.accent = hex" />
+              </div>
+              <button type="button" class="inherit" @click="design.accent = isBase ? 'theme' : 'inherit'">
+                <RotateCcw /> {{ label(isBase ? 'theme' : 'inherit') }}
+              </button>
+              <label v-if="isBase" class="fallback-field">
+                {{ $t('settings.emailTemplates.sections.fallbackText') }}
+                <textarea id="baseTemplateFallbackText" v-model="fallback" rows="4" maxlength="4000" />
+              </label>
+            </div>
           </div>
-        </div>
+          <div v-else class="variables">
+            <p class="guide">{{ label('insert') }} · <strong>{{ hasText ? title : isBase ? label(target) : $t('settings.emailTemplates.sections.subject') }}</strong></p>
+            <div class="search">
+              <Search /><input v-model="search" :placeholder="label('search')" :aria-label="label('search')" type="search" />
+            </div>
+            <div class="scopes">
+              <button v-for="group in groups" :key="group.key" type="button" :aria-pressed="scope === group.key"
+                @click="scope = group.key; search = ''">
+                {{ label(group.key) }} <span>{{ group.items.length }}</span>
+              </button>
+            </div>
+            <div class="results">
+              <div v-for="group in groups" v-show="search || scope === group.key" :key="group.key">
+                <strong v-if="search && group.items.length">{{ label(group.key) }}</strong>
+                <button v-for="[name, sample] in group.items" :key="name" type="button" @mousedown.prevent @click="insert(name)">
+                  <span><code>{{ name }}</code><small>{{ String(sample ?? '') || '—' }}</small></span><ChevronRight />
+                </button>
+              </div>
+              <p v-if="groups.every(group => !group.items.length)" class="guide">{{ label('noResults') }}</p>
+            </div>
+          </div>
+        </EditorSwap>
       </aside>
     </div>
   </div>

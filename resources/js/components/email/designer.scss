@@ -279,11 +279,25 @@
 }
 .switcher, .format, .row-tools, .accent, .search { display: flex; align-items: center; gap: 3px; }
 .switcher {
+  position: relative;
   background: var(--sp-card-hover);
   border-radius: 9px;
   padding: 4px;
-  button { flex: 1; font-weight: 550; }
-  button[aria-pressed=true] { background: var(--tabs-tab-background-color-active); color: var(--tabs-tab-text-color-active); }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 11px) / 2);
+    border-radius: var(--control-radius);
+    background: var(--tabs-tab-background-color-active);
+  }
+  &:has(button:last-child[aria-pressed=true])::before { transform: translateX(calc(100% + 3px)); }
+  button { position: relative; flex: 1; font-weight: 550; }
+  button[aria-pressed=true] { background: transparent; color: var(--tabs-tab-text-color-active); }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before { transition: transform 240ms var(--editor-ease); }
+    button { transition: background 120ms, color 160ms; }
+  }
 }
 .guide { margin: 14px 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .palette {
@@ -408,6 +422,9 @@
     font-size: 12px;
     color: var(--muted);
     span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); }
+    @media (prefers-reduced-motion: no-preference) {
+      svg { transition: transform 200ms var(--editor-ease); }
+    }
     &[aria-expanded=true] svg { transform: rotate(180deg); }
   }
   .options:not(.expanded) { display: none; }

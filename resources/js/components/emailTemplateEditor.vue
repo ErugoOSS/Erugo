@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onDeactivated, nextTick, toRaw } from 'vue'
+import { computed, ref, watch, onDeactivated, onBeforeUnmount, nextTick, toRaw } from 'vue'
 import { Eye, LayoutTemplate, Send, Monitor, Smartphone, Undo2, Redo2, LoaderCircle, Mail, PanelsTopLeft } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
@@ -8,6 +8,7 @@ import { emailTemplateKey } from '../lib/languages'
 import { sampleEmailTemplate } from '../api'
 import SettingsField from './settings/SettingsField.vue'
 import EmailBlockDesigner from './email/EmailBlockDesigner.vue'
+import { vAutoHeight } from './email/autoHeight'
 
 const props = defineProps({
   info: { type: Object, required: true },
@@ -35,11 +36,17 @@ const scenarios = computed(() => sampleInfo.value.conditions.filter(key => key !
 const scenario = ref(scenarios.value.at(-1) || null)
 const busy = ref('')
 const legacyDirty = computed(() => !props.sampleDraft)
+let previewRequest = 0
+const closePreview = () => {
+  // An old response mustn't reopen this editor after a tab switch.
+  previewRequest++
+  if (busy.value === 'preview') busy.value = ''
+  preview.value = null
+}
 watch(sampleInfo, () => {
   scenario.value = scenarios.value.at(-1) || null
-  const refresh = !!preview.value
-  preview.value = null
-  if (refresh) sample()
+  if (legacyDirty.value) closePreview()
+  else if (preview.value) sample()
 })
 const past = ref([])
 const future = ref([])
@@ -89,6 +96,9 @@ const sample = async (send = false, variant = scenario.value) => {
   })) return
 
   busy.value = send ? 'test' : 'preview'
+  const request = previewRequest
+  const templateId = sampleInfo.value.id
+  const variants = scenarios.value
   try {
     const result = await sampleEmailTemplate({
       ...props.sampleDraft,
@@ -97,19 +107,23 @@ const sample = async (send = false, variant = scenario.value) => {
       fallback: fallback.value
     }, send)
     if (send) toast.success(label('sent', { email: result.recipient }))
-    else {
+    else if (request === previewRequest) {
       scenario.value = variant
-      preview.value = result
+      // Swap the subject, scenario choices and email together once ready.
+      preview.value = { ...result, templateId, variants, variant }
     }
   } catch (error) {
+    if (!send && request !== previewRequest) return
+    if (!send && preview.value && preview.value.templateId !== templateId) closePreview()
     if (error.status === 422) toast.error(error.message)
     else toast.error(label(error.status === 429 ? 'rateLimit' : send ? 'sendFailed' : 'previewFailed'))
   } finally {
-    busy.value = ''
+    if (send || request === previewRequest) busy.value = ''
   }
 }
-onDeactivated(() => { preview.value = null })
-watch(() => props.globals['settings.email_template_fallback_text'], () => { preview.value = null })
+onDeactivated(closePreview)
+onBeforeUnmount(closePreview)
+watch(() => props.globals['settings.email_template_fallback_text'], closePreview)
 
 // No scripts, forms, external styles, navigation or shared origin in the preview.
 const previewDocument = computed(() => {
@@ -129,15 +143,20 @@ const previewDocument = computed(() => {
         <button type="button" :aria-label="label('undo')" :title="label('undo')" :disabled="!past.length" @click="restore(past, future)"><Undo2 /></button>
         <button type="button" :aria-label="label('redo')" :title="label('redo')" :disabled="!future.length" @click="restore(future, past)"><Redo2 /></button>
       </div>
-      <div v-else class="history">
+      <div v-else class="history devices" :class="{ mobile }">
         <button v-for="(icon, i) in [Monitor, Smartphone]" :key="i" type="button"
           :aria-label="label(i ? 'mobile' : 'desktop')" :title="label(i ? 'mobile' : 'desktop')"
           :aria-pressed="mobile === !!i" @click="mobile = !!i"><component :is="icon" /></button>
       </div>
       <div class="sp-actions">
-        <button type="button" :disabled="!!busy || legacyDirty" @click="preview ? preview = null : sample()">
-          <LoaderCircle v-if="busy === 'preview'" class="spin" /><LayoutTemplate v-else-if="preview" /><Eye v-else />
-          {{ label(preview ? 'design' : 'preview') }}
+        <button type="button" class="mode-toggle" :disabled="!!busy || legacyDirty"
+          :aria-busy="busy === 'preview'" @click="preview ? closePreview() : sample()">
+          <span :aria-hidden="!!preview">
+            <LoaderCircle v-if="busy === 'preview'" class="spin" /><Eye v-else /> {{ label('preview') }}
+          </span>
+          <span :aria-hidden="!preview">
+            <LoaderCircle v-if="busy === 'preview'" class="spin" /><LayoutTemplate v-else /> {{ label('design') }}
+          </span>
         </button>
         <button type="button" class="secondary" :disabled="!!busy || legacyDirty" @click="sample(true)">
           <LoaderCircle v-if="busy === 'test'" class="spin" /><Send v-else />
@@ -156,32 +175,45 @@ const previewDocument = computed(() => {
       </label>
       <small v-if="legacyDirty">{{ label('legacy') }}</small>
     </div>
-    <div v-if="preview" class="sample">
-      <div class="preview-caption">
-        <strong>{{ preview.subject }}</strong>
-        <span>{{ label('sample') }}</span>
-        <select v-if="scenarios.length" :aria-label="label('sample')" :disabled="!!busy"
-          :value="scenario || ''" @change="sample(false, $event.target.value || null)">
-          <option v-for="key in scenarios" :key="key" :value="key">{{ label(key) }}</option>
-        </select>
-      </div>
-      <iframe :title="label('preview')" :class="{ mobile }" sandbox="" tabindex="-1" referrerpolicy="no-referrer" :srcdoc="previewDocument" />
-    </div>
-    <div v-show="!preview" :inert="!!busy">
-      <EmailBlockDesigner v-if="draft.design" v-model="draft" :info="info" :globals="globals" :is-base="isBase"
-        :base="base" :palette="palette" :logo="logo" v-model:fallback="fallback"
-        @edit-base="$emit('editBase')" @typing="noteTyping"
-        @history="$event === 'undo' ? restore(past, future) : restore(future, past)" />
-      <div v-else class="legacy">
-        <div class="notice">
-          <span>{{ label('legacy') }}</span>
-          <button type="button" @click="useBlocks">{{ label('useBlocks') }}</button>
+    <div v-auto-height="preview?.templateId" class="mode-stage" :aria-busy="busy === 'preview'">
+      <Transition name="sp-swap" @before-leave="el => el.inert = true">
+        <div v-if="preview" :key="preview.templateId" class="sample">
+          <div class="preview-caption">
+            <strong>{{ preview.subject }}</strong>
+            <span>{{ label('sample') }}</span>
+            <select v-if="preview.variants.length" :aria-label="label('sample')" :disabled="!!busy"
+              :value="preview.variant || ''" @change="sample(false, $event.target.value || null)">
+              <option v-for="key in preview.variants" :key="key" :value="key">{{ label(key) }}</option>
+            </select>
+          </div>
+          <div class="preview-stage">
+            <div class="screen" :class="{ mobile }">
+              <Transition name="sp-swap" @before-leave="el => el.inert = true">
+                <iframe :key="preview.variant" :title="label('preview')"
+                  sandbox="" tabindex="-1" referrerpolicy="no-referrer" :srcdoc="previewDocument" />
+              </Transition>
+            </div>
+          </div>
         </div>
-        <SettingsField :id="'subject-' + draft.id" v-model="draft.subject" :label="$t('settings.emailTemplates.sections.subject')" />
-        <SettingsField v-for="key in info.requiredVariables.filter(k => k !== 'subject')" :key="key"
-          :id="key + '-' + draft.id" v-model="draft.variables[key]" :label="$t('settings.emailTemplates.sections.' + key)"
-          :type="key === 'content' ? 'textarea' : 'text'" rows="10" :readonly="key === 'action_url'" />
-      </div>
+      </Transition>
+      <Transition name="sp-swap">
+        <div v-show="!preview" :inert="!!busy || !!preview">
+          <EmailBlockDesigner v-if="draft.design" v-model="draft" :info="info" :globals="globals" :is-base="isBase"
+            :base="base" :palette="palette" :logo="logo" v-model:fallback="fallback"
+            @edit-base="$emit('editBase')" @typing="noteTyping"
+            @history="$event === 'undo' ? restore(past, future) : restore(future, past)" />
+          <div v-else class="legacy">
+            <div class="notice">
+              <span>{{ label('legacy') }}</span>
+              <button type="button" @click="useBlocks">{{ label('useBlocks') }}</button>
+            </div>
+            <SettingsField :id="'subject-' + draft.id" v-model="draft.subject" :label="$t('settings.emailTemplates.sections.subject')" />
+            <SettingsField v-for="key in info.requiredVariables.filter(k => k !== 'subject')" :key="key"
+              :id="key + '-' + draft.id" v-model="draft.variables[key]" :label="$t('settings.emailTemplates.sections.' + key)"
+              :type="key === 'content' ? 'textarea' : 'text'" rows="10" :readonly="key === 'action_url'" />
+          </div>
+        </div>
+      </Transition>
     </div>
   </section>
 </template>
@@ -189,6 +221,7 @@ const previewDocument = computed(() => {
 <style scoped lang="scss">
 .designer {
   --group-pad: 20px;
+  --editor-ease: cubic-bezier(.22, .8, .3, 1);
   container: designer / inline-size;
   min-width: 0;
   font-size: 14px;
@@ -227,6 +260,38 @@ const previewDocument = computed(() => {
   gap: 2px;
   button { width: 32px; border: 0; }
 }
+.devices {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 32px;
+    border-radius: min(9px, var(--button-border-radius));
+    background: var(--sp-accent-soft);
+  }
+  &.mobile::before { transform: translateX(calc(100% + 2px)); }
+  button { position: relative; }
+  button[aria-pressed=true] { background: transparent; }
+}
+// Both labels size the same grid cell, so translated text never moves the
+// device buttons or wraps the toolbar when the mode changes.
+.tools .mode-toggle {
+  display: grid;
+  place-items: center;
+  &[aria-busy=true] {
+    background: var(--primary-button-background-color);
+    color: var(--primary-button-text-color);
+  }
+  span {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    &[aria-hidden=true] { opacity: 0; transform: translateY(3px); }
+  }
+}
+.mode-stage { position: relative; }
 .notice { flex-wrap: wrap; span { flex: 1 1 270px; } }
 .preview-caption { justify-content: space-between; font-size: 13px; overflow-wrap: anywhere; span { color: var(--sp-card-muted); } }
 .base-caption {
@@ -255,9 +320,31 @@ const previewDocument = computed(() => {
     max-width: 100%;
     height: 34px;
   }
-  iframe { display: block; width: 100%; height: max(580px, 68vh); margin: 0 auto; border: 0; border-radius: 0 0 var(--sp-radius) var(--sp-radius); }
-  iframe.mobile { max-width: 375px; }
 }
+.preview-stage {
+  overflow: clip;
+  border-radius: 0 0 var(--sp-radius) var(--sp-radius);
+  background: var(--panel-background-color);
+}
+.screen {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  &.mobile {
+    width: 375px;
+    box-shadow: 0 0 0 1px var(--sp-card-line), 0 6px 24px color-mix(in srgb, var(--sp-text) 9%, transparent);
+  }
+  iframe { display: block; width: 100%; height: max(580px, 68vh); border: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .screen { transition: width 300ms var(--editor-ease), box-shadow 220ms ease; }
+  .devices::before { transition: transform 220ms var(--editor-ease); }
+  .devices button { transition: color 160ms ease, background 160ms ease; }
+  .mode-toggle span { transition: opacity 150ms ease, transform 200ms var(--editor-ease); }
+  .history { animation: tools-in 200ms var(--editor-ease); }
+}
+@keyframes tools-in { from { opacity: 0; transform: translateY(3px); } }
 .spin { animation: rotate 1s linear infinite; }
 @keyframes rotate { to { transform: rotate(360deg); } }
 @container designer (max-width: 620px) {

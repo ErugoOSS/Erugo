@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { PanelsTopLeft } from 'lucide-vue-next'
 import { getEmailTemplates, updateEmailTemplates, saveSettingsById } from '../../api'
 import { useToast } from 'vue-toastification'
@@ -9,6 +9,8 @@ import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 import EmailTemplateEditor from '../emailTemplateEditor.vue'
+import { vAutoHeight } from '../email/autoHeight'
+import { MOTION, DISTANCE, reduceMotion } from './panelShow'
 
 defineEmits(['navItemClicked'])
 const { t } = useTranslate()
@@ -68,6 +70,19 @@ const sectionTabs = computed(() => templates.value.map(({ id, name }) => ({
 })))
 const { activeSection, selectSection } = useSectionTabs('emailTemplates', sectionTabs)
 const active = computed(() => templates.value.find(({ id }) => id === activeSection.value))
+const panel = ref(null)
+// Keep only the active editor in the document, including during rapid tab
+// changes. SettingsLoading already handles the first entrance.
+watch(active, (next, previous, onCleanup) => {
+  if (!previous || !next || !panel.value?.animate || reduceMotion()) return
+  const backwards = templates.value.indexOf(next) < templates.value.indexOf(previous)
+  const animation = panel.value.animate([
+    { opacity: 0.25, transform: `translateX(${backwards ? '-' : ''}${DISTANCE})` },
+    { opacity: 1, transform: 'none' }
+  ], MOTION)
+  onCleanup(() => animation.cancel())
+}, { flush: 'post' })
+
 const sampleDraft = computed(() => {
   const id = activeSection.value === baseId ? sampleId.value : activeSection.value
   const draft = drafts.value[id]
@@ -115,7 +130,8 @@ defineExpose({ canSave, saveEmailTemplates })
     <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
     <SettingsLoading :ready="loaded" variant="profile" :rows="5">
       <div v-if="!templates.length" role="alert">{{ $t('settings.emailTemplates.error_loading_templates') }}</div>
-      <div v-else :data-section="activeSection" role="tabpanel" :id="`sp-panel-${activeSection}`" :aria-labelledby="`sp-tab-${activeSection}`">
+      <div v-else ref="panel" v-auto-height="activeSection" :data-section="activeSection"
+        role="tabpanel" :id="`sp-panel-${activeSection}`" :aria-labelledby="`sp-tab-${activeSection}`">
         <KeepAlive>
           <EmailTemplateEditor
             v-if="active" :key="active.id" :id="active.id" v-model="drafts[active.id]"

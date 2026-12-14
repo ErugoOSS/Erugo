@@ -180,5 +180,37 @@ if (formatted.text !== plain.text || formatted.runs[0].text !== 'H' || !formatte
 state = state.apply(state.tr.removeMark(0, state.doc.content.size))
 if (JSON.stringify(textFor(state.doc)) !== JSON.stringify(plain)) fail('clearing email formatting changed plain text')
 
+// 15. Reversing a panel transition should continue from its visible height.
+// Ordinary edits and reduced motion must leave the layout alone.
+const { vAutoHeight } = await import('../../resources/js/components/email/autoHeight.js')
+let reduced = false
+globalThis.window = { matchMedia: () => ({ matches: reduced }) }
+const transitions = []
+const panel = {
+  isConnected: true,
+  height: 0,
+  getBoundingClientRect() { return { height: this.height } },
+  animate(frames) {
+    const animation = { frames, cancel() { this.cancelled = true } }
+    transitions.push(animation)
+    return animation
+  }
+}
+const resize = (oldValue, value, height) => {
+  vAutoHeight.beforeUpdate(panel, { oldValue, value })
+  panel.height = height
+  vAutoHeight.updated(panel, { oldValue, value })
+}
+resize(false, true, 80)
+panel.height = 35
+resize(true, true, 35)
+if (transitions.length !== 1 || transitions[0].cancelled) fail('editing restarted the panel transition')
+resize(true, false, 0)
+if (!transitions[0]?.cancelled || transitions[1]?.frames[0].height !== '35px') fail('panel jumped when reversed')
+reduced = true
+resize(false, true, 80)
+if (!transitions[1]?.cancelled || transitions.length !== 2) fail('reduced motion did not stop the panel transition')
+delete globalThis.window
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
