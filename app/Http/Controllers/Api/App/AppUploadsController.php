@@ -419,6 +419,9 @@ class AppUploadsController extends Controller
 
             $invite->finishGuestUpload();
 
+            \App\Services\Notifications\NotificationEvents::shareCreated($share);
+            \App\Services\Notifications\NotificationEvents::reverseShareCompleted($share, $invite);
+
             // Log the user out and delete the guest user
             Auth::logout();
             $user->delete();
@@ -455,6 +458,9 @@ class AppUploadsController extends Controller
             $activeInvite->guest_user_id = null;
             $activeInvite->save();
 
+            \App\Services\Notifications\NotificationEvents::shareCreated($share);
+            \App\Services\Notifications\NotificationEvents::reverseShareCompleted($share, $activeInvite);
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Share created',
@@ -472,6 +478,8 @@ class AppUploadsController extends Controller
                 }
             }
         }
+
+        \App\Services\Notifications\NotificationEvents::shareCreated($share);
 
         return response()->json([
             'status' => 'success',
@@ -529,20 +537,21 @@ class AppUploadsController extends Controller
      */
     private function sanitizePath(string $path): string
     {
+        // Strip null bytes first so they cannot be used to bypass the ../ checks
+        // below (e.g. ".\0./" becomes "../" after NUL removal if not stripped here).
+        $path = str_replace("\0", '', $path);
+
         // Normalize directory separators
         $path = str_replace('\\', '/', $path);
-        
+
         // Remove any ../ or ..\ sequences
         $path = preg_replace('/\.\.[\\/\\\\]/', '', $path);
-        
+
         // Also remove standalone ..
         $path = preg_replace('/\.\./', '', $path);
-        
+
         // Remove leading slashes to prevent absolute paths
         $path = ltrim($path, '/');
-        
-        // Remove any null bytes
-        $path = str_replace("\0", '', $path);
         
         // Clean up any double slashes that may have resulted
         $path = preg_replace('/\/+/', '/', $path);

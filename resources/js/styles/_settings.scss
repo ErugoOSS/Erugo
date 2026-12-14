@@ -265,6 +265,13 @@
     svg {
       width: 18px;
       height: 18px;
+      margin: 0;
+    }
+
+    &:focus-visible {
+      opacity: 1;
+      outline: 2px solid var(--sp-focus);
+      outline-offset: 2px;
     }
 
     &:hover {
@@ -275,6 +282,29 @@
     &:disabled {
       opacity: 0.35;
       cursor: default;
+    }
+  }
+
+  .sp-help-toggle {
+    all: unset;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    color: color-mix(in srgb, var(--sp-card-text) 72%, transparent);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+
+    svg { width: 16px; height: 16px; margin: 0; }
+    &:hover { background: var(--sp-card-hover); color: var(--sp-accent); }
+    &[aria-expanded='true'] { background: var(--sp-accent-soft); color: var(--sp-accent); }
+    &:focus-visible { outline: 2px solid var(--sp-focus); outline-offset: 2px; }
+    @media (prefers-reduced-motion: no-preference) {
+      transition: color 150ms, background-color 150ms;
     }
   }
 
@@ -296,7 +326,59 @@
   .sp-main-inner {
     position: relative;
     max-width: 1600px;
+    margin-inline: auto;
     padding: 32px 48px 64px;
+  }
+
+  .sp-app-banner {
+    font-size: 14px;
+    color: var(--sp-card-text);
+    background: linear-gradient(110deg, var(--sp-accent-soft), transparent), var(--panel-section-background-color);
+    border-bottom: 1px solid var(--sp-accent-line);
+
+    .sp-main-inner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      padding-block: 14px;
+    }
+  }
+
+  .sp-app-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 270px;
+    min-width: 0;
+
+    img {
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 1px solid var(--sp-card-line);
+    }
+
+    strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      text-wrap: balance;
+    }
+
+    span {
+      font-size: 13px;
+      color: var(--sp-card-muted);
+    }
+  }
+
+  // Keep form headings, sticky actions, tabs and fields on the same grid.
+  // Lists and dashboards can use the full width of the main column.
+  .sp-form-page {
+    max-width: 960px;
+    margin-inline: auto;
+
+    .sp-tabs { gap: 16px; }
+    .sp-tab { gap: 6px; padding-inline: 0; }
   }
 
   // A grid so the page's buttons can sit beside the header and still stick
@@ -363,6 +445,7 @@
 
   .sp-header-actions {
     display: flex;
+    &:empty { display: none; }
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
@@ -376,14 +459,17 @@
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .backup-refreshing { animation: sp-spin 0.85s linear infinite; }
+  }
+
   // Buttons in the page header, toolbars and cards are a little smaller than
   // the theme's full-size buttons, but keep its colours and corner radius.
   .sp-header-actions,
   .sp-toolbar,
   .sp-card-actions,
   .sp-actions {
-    > button,
-    .button-with-menu > button {
+    > button {
       height: var(--sp-control-height);
       padding: 0 16px;
       margin: 0;
@@ -397,7 +483,7 @@
         margin: 0;
       }
 
-      &.icon-only {
+      &.icon-only, &.sp-row-menu-button {
         width: var(--sp-control-height);
         padding: 0;
       }
@@ -800,71 +886,8 @@
     display: inline-flex;
   }
 
-  .sp-row-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 6px);
-    z-index: 20;
-    min-width: 210px;
-    padding: 5px;
-    text-align: left;
-    background: var(--panel-section-background-color);
-    color: var(--panel-section-text-color);
-    border: 1px solid var(--sp-card-line);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-
-    &.up {
-      top: auto;
-      bottom: calc(100% + 6px);
-    }
-
-    button {
-      all: unset;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      cursor: pointer;
-      white-space: nowrap;
-      color: inherit;
-
-      svg {
-        width: 15px;
-        height: 15px;
-        opacity: 0.8;
-      }
-
-      &:hover,
-      &:focus-visible {
-        background: var(--sp-card-hover);
-      }
-
-      &:disabled {
-        opacity: 0.4;
-        cursor: default;
-        background: none;
-      }
-
-      &.danger {
-        color: var(--color-danger);
-      }
-    }
-
-    .sp-menu-divider {
-      height: 1px;
-      margin: 5px 4px;
-      background: var(--sp-card-line);
-    }
-  }
-
   // ---------------------------------------------------------------------------
-  // The older settings layouts (system, email templates, account, stats) keep
-  // their markup and pick up the new card look here.
+  // Section tabs and settings forms
   // ---------------------------------------------------------------------------
   .sp-content > .container-fluid {
     padding: 0;
@@ -905,6 +928,7 @@
   }
 
   .sp-tabs {
+    --tab-fade: 36px;
     position: relative;
     display: flex;
     gap: 28px;
@@ -922,15 +946,15 @@
 
     // A mask fades the tabs themselves, so it works on any theme background
     &.more-after {
-      mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - var(--tab-fade)), transparent);
     }
 
     &.more-before {
-      mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+      mask-image: linear-gradient(to left, #000 calc(100% - var(--tab-fade)), transparent);
     }
 
     &.more-before.more-after {
-      mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent);
     }
   }
 
@@ -987,99 +1011,33 @@
     }
   }
 
-  // Each section: the settings card, with its help text alongside
+  // Groups stack within the current panel. Wide controls and their help must
+  // be able to shrink with the page, including during tab transitions.
   .sp-sections > .sp-section {
-    margin: 0 0 24px !important;
-    row-gap: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 18px;
 
-    > [class*='col'] {
-      padding-left: 0 !important;
-      padding-right: 0 !important;
-    }
-
-    @media (min-width: 768px) {
-      column-gap: 20px;
-      flex-wrap: nowrap;
-
-      > [class*='col-md-'],
-      > [class*='col-lg-'] {
-        flex: 1 1 62%;
-        width: auto;
-        max-width: 760px;
-      }
-
-      > .col {
-        flex: 1 1 38%;
-        max-width: 440px;
-      }
-    }
+    > .sp-card + .sp-card { margin-top: 0; }
   }
 
-  .setting-group {
-    height: 100%;
-    padding: 24px;
-    gap: 14px;
-    border: 1px solid var(--sp-card-line);
-    border-radius: var(--sp-radius);
-    color: var(--panel-section-text-color);
+  .field-columns {
+    @container settings-group (min-width: 720px) {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      column-gap: 24px;
+      margin-inline: var(--group-pad);
 
-    .setting-group-header {
-      margin: 0 0 4px;
-      padding: 0;
-      width: 100%;
-      background: none;
-      color: var(--panel-section-text-color);
-
-      h3 {
-        font-size: 17px;
-        font-weight: 600;
-
-        svg {
-          width: 18px;
-          height: 18px;
-          color: var(--sp-accent);
-        }
-      }
-
-      p {
-        color: var(--sp-card-muted);
+      &.paired {
+        grid-template-rows: auto auto;
+        column-gap: 36px;
       }
     }
 
-    .setting-group-body {
-      h6,
-      label {
-        font-size: 13px;
-        font-weight: 600;
-      }
-    }
-  }
-
-  // Side-by-side help panels sit next to their group, so give them matching corners
-  .row > [class*='col'] > .setting-group {
-    border-radius: var(--sp-radius);
-  }
-
-  .section-help {
-    padding: 24px;
-    border-radius: var(--sp-radius);
-    border: 1px solid var(--sp-card-line);
-    font-size: 14px;
-    line-height: 1.6;
-
-    h5 {
-      font-size: 16px;
-    }
-
-    h6 {
-      font-size: 13px;
-      font-weight: 600;
-      margin-top: 16px;
-    }
-
-    p {
-      color: color-mix(in srgb, var(--panel-section-text-color) 75%, transparent);
-    }
+    + .settings-field { border-top: 1px solid var(--sp-card-line); }
   }
 
   // Old-style tables that haven't moved to .sp-table get the card corners
@@ -1213,9 +1171,15 @@
 
   .sp-skeleton-form {
     display: grid;
-    grid-template-columns: minmax(0, 760px) minmax(0, 440px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     align-items: start;
+
+    @media (min-width: 851px) {
+      &:has(.sp-skeleton-help) {
+        grid-template-columns: minmax(0, 760px) minmax(0, 440px);
+      }
+    }
   }
 
   .sp-skeleton-field {
@@ -1423,7 +1387,8 @@
       z-index: 50;
       width: min(280px, 85vw);
       transform: translateX(-100%);
-      transition: transform 200ms ease;
+      visibility: hidden;
+      transition: transform 200ms ease, visibility 0s 200ms;
       box-shadow: 10px 0 50px rgba(0, 0, 0, 0.2);
     }
 
@@ -1445,6 +1410,8 @@
     &.nav-open {
       .sp-sidebar {
         transform: none;
+        visibility: visible;
+        transition-delay: 0s;
       }
 
       .sp-backdrop {
@@ -1503,6 +1470,16 @@
       padding: 16px 16px 40px;
     }
 
+    .sp-app-banner .sp-main-inner {
+      padding-block: 12px;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .sp-app-summary span {
+      display: none;
+    }
+
     .sp-header {
       flex-wrap: wrap;
       align-items: flex-start;
@@ -1543,9 +1520,7 @@
       width: 100%;
     }
 
-    .sp-card-body,
-    .setting-group,
-    .section-help {
+    .sp-card-body {
       padding: 18px;
     }
   }

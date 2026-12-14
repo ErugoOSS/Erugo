@@ -1,6 +1,11 @@
 <script setup>
 import { ref, defineProps, onMounted, nextTick } from 'vue'
 import { CircleMinus } from 'lucide-vue-next'
+import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../composables/useConfirmDialog'
+
+const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 const props = defineProps({
   recipient: {
     type: Object,
@@ -60,9 +65,16 @@ const moveFocusToEmail = () => {
     emailInput.value.focus()
   }
 }
-const removeRecipient = () => {
-  const confirm = window.confirm('Are you sure you want to remove this recipient?')
-  if (confirm) {
+// The popover sits above the confirmation sheet, so it closes first
+const removeRecipient = async () => {
+  isPopoverOpen.value = false
+  const confirmed = await confirmDialog.show({
+    title: t.value('uploader.remove_recipient'),
+    message: t.value('uploader.confirm_remove_recipient'),
+    okText: t.value('uploader.remove'),
+    cancelText: t.value('settings.close')
+  })
+  if (confirmed) {
     emit('remove', props.recipient)
   }
 }

@@ -415,14 +415,34 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: var(--panel-background-color);
+  color: var(--panel-text-color);
   backdrop-filter: blur(10px);
   z-index: 101;
   padding: 20px;
-  border-radius: 10px;
-  width: 400px;
+  border-radius: var(--panel-border-radius);
+  width: min(400px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+
+  .input-container {
+    label { color: inherit; font-weight: 500; font-size: 14px; }
+    input {
+      border-radius: 9px;
+      padding-inline: 13px;
+      &:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--link-color) 12%, transparent); }
+    }
+  }
+
+  @media (max-width: 440px) {
+    padding: 16px;
+    button.block { padding-inline: 9px; min-height: var(--button-height); height: auto; line-height: 1.3; }
+  }
   .auth-container-inner {
+    flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -443,207 +463,6 @@ body {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-}
-
-.setting-group {
-  border-radius: 8px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 10px;
-  height: 100%;
-  background: var(--panel-section-background-color);
-  border-radius: 5px 0 0 5px;
-
-  .setting-group-header {
-    padding: 20px 10px;
-    border-radius: 8px 8px 0 0;
-    color: var(--panel-section-text-color);
-    font-size: 1.2rem;
-    font-weight: bold;
-    margin-top: -20px;
-    margin-left: -20px;
-    margin-right: -20px;
-    padding-left: 20px;
-    padding-right: 20px;
-    width: calc(100% + 40px);
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    margin-bottom: 15px;
-    border-radius: 5px 0 0 0;
-    h3 {
-      font-size: 1.2rem;
-      font-weight: bold;
-      margin: 0;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 10px;
-      svg {
-        width: 20px;
-        height: 20px;
-      }
-    }
-    p {
-      font-size: 0.8rem;
-      margin: 0;
-    }
-  }
-  .settings-group-info {
-    font-size: 0.8rem;
-    margin-top: 4px;
-  }
-
-  .setting-group-body {
-    width: 100%;
-
-    .setting-group-body-item {
-      width: 100%;
-      label {
-        // display: block;
-        margin-bottom: 5px;
-      }
-    }
-
-    input,
-    select,
-    .background-image,
-    .file-input {
-      width: 100%;
-    }
-
-    h6,
-    label {
-      font-weight: bold;
-      font-size: 1rem;
-      margin: 0;
-      margin-bottom: 10px;
-      color: var(--label-text-color);
-      small {
-        font-weight: normal;
-        font-size: 0.7rem;
-        color: color-mix(in srgb, var(--panel-section-text-color) 60%, transparent 40%);
-      }
-    }
-  }
-}
-
-.setting-group-body-item {
-  .background-images {
-    .background-image {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 5px;
-      padding-right: 10px;
-      border-radius: 5px;
-      border: 1px solid var(--input-border-color);
-      background: var(--input-background-color);
-      margin-bottom: 5px;
-      img {
-        width: 50px;
-        height: 50px;
-        object-fit: cover;
-        border-radius: 10px 50%;
-      }
-      .name {
-        font-size: 0.8rem;
-        color: var(--input-text-color);
-      }
-      button {
-        width: 40px;
-        height: 40px;
-        padding: 0px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        svg {
-          width: 20px;
-          height: 20px;
-          margin-right: 0px;
-          margin-top: 0px;
-        }
-      }
-    }
-  }
-
-  .favicon-preview {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 5px;
-    border: 1px solid var(--input-border-color);
-    background: var(--input-background-color);
-    margin-bottom: 10px;
-
-    .favicon-img {
-      width: 32px;
-      height: 32px;
-      object-fit: contain;
-    }
-
-    .favicon-filename {
-      flex: 1;
-      font-size: 0.85rem;
-      color: var(--input-text-color);
-    }
-
-    .delete-favicon {
-      width: 32px;
-      height: 32px;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: var(--input-text-color);
-      opacity: 0.7;
-      transition: opacity 0.2s;
-
-      &:hover {
-        opacity: 1;
-      }
-
-      svg {
-        width: 18px;
-        height: 18px;
-      }
-    }
-  }
-}
-
-.section-help {
-  height: 100%;
-  margin-top: 0px;
-  background: var(--panel-section-background-color-alt);
-  color: var(--panel-section-text-color);
-  padding: 20px;
-  border-radius: 0 5px 5px 0;
-  h5 {
-    font-size: 1.2rem;
-    font-weight: bold;
-    margin: 0;
-    margin-bottom: 10px;
-  }
-  h6 {
-    font-size: 1rem;
-
-    margin-bottom: 10px;
-    margin-top: 10px;
-    font-weight: bold;
-  }
 }
 
 .hu-color-picker {

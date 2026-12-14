@@ -49,7 +49,7 @@ const commands = computed(() => {
     // Branding sections (admin only)
     { id: 'branding.background-images', label: t.value('settings.branding.background_images') || 'Background Images', keywords: 'background images wallpaper slideshow', path: 'branding.background-images', icon: Images, category: 'branding', adminOnly: true },
     { id: 'branding.logo-settings', label: t.value('settings.branding.logo') || 'Logo Settings', keywords: 'logo image brand icon favicon', path: 'branding.logo-settings', icon: Image, category: 'branding', adminOnly: true },
-    { id: 'branding.ui-colours', label: t.value('settings.branding.colours') || 'UI Colours', keywords: 'colors colours theme primary secondary accent', path: 'branding.ui-colours', icon: Pipette, category: 'branding', adminOnly: true },
+    { id: 'branding.ui-colours', label: t.value('settings.branding.tabs.themes'), keywords: 'colors colours theme primary secondary accent', path: 'branding.ui-colours', icon: Pipette, category: 'branding', adminOnly: true },
   ]
   
   // Filter out admin-only commands if user is not admin

@@ -70,11 +70,17 @@ export function useSectionTabs(tab, sections, { scroll = false } = {}) {
     const limit = scroller.getBoundingClientRect().top + barHeight() + 100
     const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
     let current = null
+    let currentTop = null
     for (const key of keys()) {
       const element = document.querySelector(`[data-section="${key}"]`)
       if (!element || element.offsetParent === null) continue
-      // Above the first section, the first one counts as current
-      if (!current || atBottom || element.getBoundingClientRect().top <= limit) current = key
+      const top = element.getBoundingClientRect().top
+      // Storage and Shares sit side by side on desktop. Keep the chosen tab
+      // while both cards are at the same scroll position.
+      if (!current || atBottom || (top <= limit && (top !== currentTop || key === selected.value))) {
+        current = key
+        currentTop = top
+      }
     }
     if (current) selected.value = current
   }

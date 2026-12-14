@@ -33,7 +33,9 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Empty on purpose. Erugo has no session sign-in, so Sanctum only ever
+    // accepts a personal API token sent as a bearer token.
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------
@@ -61,7 +63,7 @@ return [
     |
     */
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'erugo_'),
 
     /*
     |--------------------------------------------------------------------------

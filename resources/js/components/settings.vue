@@ -9,8 +9,7 @@ import {
   User,
   Boxes,
   Plus,
-  EllipsisVertical,
-  Bomb,
+  Trash2,
   Mail,
   HelpCircle,
   BarChart3,
@@ -20,8 +19,7 @@ import {
   Share2,
   ArrowLeft,
   Menu,
-  X,
-  ArrowUpRight
+  X
 } from 'lucide-vue-next'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Users from './settings/users.vue'
@@ -35,13 +33,13 @@ import AllShares from './settings/allShares.vue'
 import MyLiveshares from './settings/myLiveshares.vue'
 import AllLiveshares from './settings/allLiveshares.vue'
 import About from './settings/about.vue'
+import IosAppLinks from './settings/IosAppLinks.vue'
+import iosAppIcon from '../assets/ios-app/erugo-ios-icon.png'
 import { getMyProfile } from '../api'
-import ButtonWithMenu from './buttonWithMenu.vue'
+import RowMenu from './settings/RowMenu.vue'
 import BusyButton from './busyButton.vue'
-import { useSetting } from '../composables/useSetting'
 import { holdBusy } from '../composables/useBusy'
 import {
-  useSettingsNavigation,
   updateSettingsUrl,
   buildSettingsPath,
   closeSettings,
@@ -52,10 +50,15 @@ import { setPageTitle } from '../pageTitle'
 import { useTranslate } from '@tolgee/vue'
 
 const { t } = useTranslate()
-const { navigateTo } = useSettingsNavigation()
 
 //settings panels
 const usersPanel = ref(null)
+const systemStats = ref(null)
+const brandingSettings = ref(null)
+const systemSettings = ref(null)
+const emailTemplates = ref(null)
+const myProfilePanel = ref(null)
+const backupPanel = computed(() => systemSettings.value?.backupPanel)
 const mySharesPanel = ref(null)
 const allSharesPanel = ref(null)
 const myLivesharesPanel = ref(null)
@@ -65,10 +68,12 @@ const mainScroller = ref(null)
 const liveshareOwners = ref([])
 const selectedLiveshareOwnerId = ref(null)
 const mobileNavOpen = ref(false)
+const menuToggle = ref(null)
+const desktop = window.matchMedia('(min-width: 851px)')
+const closeMobileNav = () => { mobileNavOpen.value = false }
+onMounted(() => desktop.addEventListener('change', closeMobileNav))
+onBeforeUnmount(() => desktop.removeEventListener('change', closeMobileNav))
 const profile = ref(null)
-
-// Subscribe to self_registration_enabled setting - auto-updates when settings change
-const { value: selfRegistrationEnabled } = useSetting('self_registration_enabled', 'system.auth', false)
 
 const logoUrl = `/images/logo.png?t=${Date.now()}`
 
@@ -207,29 +212,8 @@ const navGroups = computed(() => {
     .filter((group) => group.items.length > 0)
 })
 
-const tabTitle = (tab) => {
-  const fallbackTitles = {
-    stats: 'System Stats',
-    branding: 'Branding',
-    system: 'System',
-    users: 'Users',
-    myProfile: 'My Account',
-    myShares: 'My Shares',
-    allShares: 'All Shares',
-    myLiveshares: 'My Liveshares',
-    allLiveshares: 'All Liveshares',
-    emailTemplates: 'Email Templates',
-    about: 'About'
-  }
-  if (!tab) return ''
-  if (!t.value) return fallbackTitles[tab] || 'Erugo'
-  return t.value(`settings.title.${tab}`) || fallbackTitles[tab]
-}
-
-const tabDescription = (tab) => {
-  if (!tab || !t.value) return ''
-  return t.value(`settings.description.${tab}`)
-}
+const tabTitle = (tab) => tab ? t.value(`settings.title.${tab}`) : ''
+const tabDescription = (tab) => tab ? t.value(`settings.description.${tab}`) : ''
 
 const pageTitle = computed(() => tabTitle(activeTab.value))
 const pageDescription = computed(() => tabDescription(activeTab.value))
@@ -268,6 +252,11 @@ const pinLeavingPage = (el) => {
 
 // Side nav: one highlight that slides to whichever page is open
 const navEl = ref(null)
+watch(mobileNavOpen, (open) => {
+  if (!store.settingsOpen || desktop.matches) return
+  const target = open ? navEl.value?.querySelector('.sp-nav-item.active') : menuToggle.value
+  target?.focus({ preventScroll: !open })
+}, { flush: 'post' })
 const navIndicator = ref(null)
 const navAnimate = ref(false)
 const placeNavIndicator = () => {
@@ -336,7 +325,6 @@ watch(
       }
     } else if (wasOpen) {
       mobileNavOpen.value = false
-      setPageTitle(store.mode === 'download' ? 'Download Share' : 'Create Share')
     }
   }
 )
@@ -379,12 +367,11 @@ const goToHelp = () => {
   window.open('https://erugo.app/docs/', '_blank')
 }
 
-const handleViewUserShares = (user) => {
+const handleViewUserShares = async (user) => {
   setActiveTab('allShares')
   // Wait for the All shares panel to mount before setting its filter
-  setTimeout(() => {
-    allSharesPanel.value?.setUserFilter(user.id)
-  }, 100)
+  await nextTick()
+  allSharesPanel.value?.setUserFilter(user.id)
 }
 
 const handleLiveshareOwnerFilterChange = (event) => {
@@ -474,9 +461,27 @@ const onKeydown = (event) => {
 
     <div class="sp-backdrop" @click="mobileNavOpen = false"></div>
 
-    <main class="sp-main" ref="mainScroller">
-      <div class="sp-main-inner" :style="{ '--sp-actions-space': hasStickyTabs ? `${actionsWidth + 20}px` : null }">
+    <main class="sp-main" ref="mainScroller" :inert="mobileNavOpen">
+      <aside
+        v-if="activeTab === 'myShares' || activeTab === 'myProfile'"
+        class="sp-app-banner"
+        :aria-label="$t('settings.about.ios_app.title')"
+      >
+        <div class="sp-main-inner">
+          <div class="sp-app-summary">
+            <img :src="iosAppIcon" alt="" width="44" height="44" />
+            <div>
+              <strong>{{ $t('settings.about.ios_app.app_name') }}</strong>
+              <span>{{ $t('settings.about.ios_app.tagline') }}</span>
+            </div>
+          </div>
+          <IosAppLinks />
+        </div>
+      </aside>
+
+      <div class="sp-main-inner" :style="{ '--sp-actions-space': hasStickyTabs && actionsWidth ? `${actionsWidth + 20}px` : null }">
         <button
+          ref="menuToggle"
           class="sp-menu-toggle secondary"
           type="button"
           :aria-expanded="mobileNavOpen"
@@ -489,7 +494,7 @@ const onKeydown = (event) => {
         <!-- Moving to another page: this one slides up and out as the new one
              comes in from below -->
         <Transition name="sp-page" @before-leave="pinLeavingPage">
-          <div class="sp-page" :key="activeTab">
+          <div class="sp-page" :key="activeTab" :class="{ 'sp-form-page': ['system', 'myProfile', 'emailTemplates'].includes(activeTab) }">
           <div class="sp-breadcrumb">
             <span>{{ $t('settings.nav.settings') }}</span>
             <span aria-hidden="true">/</span>
@@ -511,39 +516,58 @@ const onKeydown = (event) => {
             :class="{ 'is-sticky': hasStickyTabs }"
           >
             <template v-if="activeTab === 'stats'">
-              <button class="secondary" @click="$refs['systemStats'].refreshStats()">
-                <RefreshCw />
+              <BusyButton type="button" class="secondary" :busy="systemStats?.loading" :disabled="!systemStats || systemStats.loading" @click="systemStats.refreshStats()">
+                <template #icon><RefreshCw aria-hidden="true" /></template>
                 {{ $t('settings.stats.refresh') }}
-              </button>
+              </BusyButton>
             </template>
             <template v-else-if="activeTab === 'branding'">
               <BusyButton
                 :busy="savingTab === 'branding'"
+                :disabled="!brandingSettings?.canSave"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('branding', () => $refs['brandingSettings'].saveSettings())"
+                @click="runSave('branding', () => brandingSettings.saveSettings())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.branding.save') }}
+                {{ $t('settings.users.save_changes') }}
+              </BusyButton>
+            </template>
+            <template v-else-if="activeTab === 'system' && systemSettings?.activeSection === 'backups'">
+              <button
+                type="button" class="secondary icon-only"
+                :aria-label="$t('settings.system.backups.refresh')" :title="$t('settings.system.backups.refresh')"
+                :disabled="!backupPanel || backupPanel.busy" @click="backupPanel.refresh()"
+              >
+                <RefreshCw :class="{ 'backup-refreshing': backupPanel?.loading }" aria-hidden="true" />
+              </button>
+              <BusyButton
+                type="button" :busy="backupPanel?.creating"
+                :disabled="!backupPanel || backupPanel.busy" @click="backupPanel.create()"
+              >
+                <template #icon><Plus aria-hidden="true" /></template>
+                {{ $t('settings.system.backups.create_backup') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'system'">
               <BusyButton
                 :busy="savingTab === 'system'"
+                :disabled="!systemSettings?.canSave"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('system', () => $refs['systemSettings'].saveSettings())"
+                @click="runSave('system', () => systemSettings.saveSettings())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.system.save') }}
+                {{ $t('settings.users.save_changes') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'emailTemplates'">
               <BusyButton
                 :busy="savingTab === 'emailTemplates'"
+                :disabled="!emailTemplates?.canSave"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('emailTemplates', () => $refs['emailTemplates'].saveEmailTemplates())"
+                @click="runSave('emailTemplates', () => emailTemplates.saveEmailTemplates())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.emailTemplates.save') }}
+                {{ $t('settings.users.save_changes') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'users'">
@@ -552,14 +576,15 @@ const onKeydown = (event) => {
                 {{ $t('settings.button.users.add') }}
               </button>
             </template>
-            <template v-else-if="activeTab === 'myProfile'">
+            <template v-else-if="activeTab === 'myProfile' && myProfilePanel?.activeSection === 'my_account'">
               <BusyButton
+                :disabled="!myProfilePanel.canSave"
                 :busy="savingTab === 'myProfile'"
                 :busy-label="$t('settings.button.saving')"
-                @click="runSave('myProfile', () => $refs['myProfilePanel'].saveUser())"
+                @click="runSave('myProfile', () => myProfilePanel.saveUser())"
               >
                 <template #icon><Save /></template>
-                {{ $t('settings.button.myProfile.save') }}
+                {{ $t('settings.users.save_changes') }}
               </BusyButton>
             </template>
             <template v-else-if="activeTab === 'myShares'">
@@ -567,19 +592,15 @@ const onKeydown = (event) => {
                 <Plus />
                 {{ $t('settings.button.myShares.create') }}
               </button>
-              <ButtonWithMenu
-                :items="[
-                  {
-                    icon: Bomb,
-                    label: t('settings.button.myShares.pruneExpired'),
-                    action: handlePruneExpiredShares
-                  }
-                ]"
-              >
-                <template #icon>
-                  <EllipsisVertical />
-                </template>
-              </ButtonWithMenu>
+              <RowMenu
+                :label="$t('settings.table.more_actions')"
+                :items="[{
+                  icon: Trash2,
+                  label: t('settings.button.myShares.pruneExpired'),
+                  action: handlePruneExpiredShares,
+                  danger: true
+                }]"
+              />
             </template>
             <template v-else-if="activeTab === 'myLiveshares'">
               <button @click="createLiveshare">
@@ -601,24 +622,6 @@ const onKeydown = (event) => {
                 </option>
               </select>
             </template>
-          </div>
-
-          <div
-            v-if="activeTab === 'users' && store.isAdmin()"
-            class="sp-notice"
-          >
-            <Info />
-            <span>
-              {{
-                selfRegistrationEnabled
-                  ? $t('settings.users.self_registration_on')
-                  : $t('settings.users.self_registration_off')
-              }}
-            </span>
-            <button class="sp-link-button" type="button" @click="navigateTo('system.auth.self_registration')">
-              {{ $t('settings.users.manage_registration') }}
-              <ArrowUpRight />
-            </button>
           </div>
 
           <!-- Tabs mount only while settings is open, so each visit loads fresh data -->

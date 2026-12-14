@@ -76,7 +76,7 @@ const handleContextMenu = (file, event) => {
           class="tile-check"
           :class="{ checked: isSelected(file.id) }"
           @click.stop="emit('select', { file, additive: true, range: false })"
-          :title="isSelected(file.id) ? 'Deselect' : 'Select'"
+          :title="$t(isSelected(file.id) ? 'liveshare.files.deselect' : 'liveshare.files.select')"
         >
           <Check v-if="isSelected(file.id)" />
         </button>
@@ -103,8 +103,8 @@ const handleContextMenu = (file, event) => {
 
   <div class="grid-empty" v-else>
     <FileQuestion />
-    <p v-if="filtered">No files match your filters</p>
-    <p v-else>No files yet</p>
+    <p v-if="filtered">{{ $t('liveshare.files.no_matches') }}</p>
+    <p v-else>{{ $t('liveshare.files.empty') }}</p>
   </div>
 </template>
 

@@ -4,19 +4,19 @@ import {
   Pipette,
   Image,
   X,
-  Dice5,
+  BadgeInfo,
+  PanelsTopLeft,
   Images,
   FileDown,
   Trash,
   FileUp,
-  Clock8,
+  CircleAlert,
   RotateCcw,
   Upload,
   Info,
   LayoutPanelLeft
 } from 'lucide-vue-next'
 import injectThemeVariables from '../../lib/injectThemeVariables'
-import ButtonWithMenu from '../buttonWithMenu.vue'
 
 import {
   getSettingsByGroup,
@@ -24,7 +24,6 @@ import {
   saveLogo,
   resetLogo,
   saveFavicon,
-  deleteFavicon,
   resetFavicon,
   getFaviconStatus,
   getBackgroundImages,
@@ -36,13 +35,15 @@ import {
   deleteTheme,
   installCustomTheme
 } from '../../api'
-import FileInput from '../fileInput.vue'
 import { useToast } from 'vue-toastification'
+import { brandingErrorKey } from '../../lib/brandingErrorKey.js'
 import { niceFileName, mapSettings } from '../../utils'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
+import SettingsGroup from './SettingsGroup.vue'
+import SettingsField from './SettingsField.vue'
 import LayoutPicker from './LayoutPicker.vue'
 import { useUploadLayout } from '../../composables/useUploadLayout'
 import SectionTabs from './SectionTabs.vue'
@@ -52,8 +53,6 @@ import { useSectionTabs } from '../../composables/useSectionTabs'
 const { t } = useTranslate()
 const toast = useToast()
 const confirmDialog = useConfirmDialog()
-const themeEditor = ref(null)
-const showThemeEditor = ref(false)
 
 const settings = ref({
   logo: null,
@@ -82,6 +81,7 @@ const newBackgroundImage = ref(null)
 const backgroundImages = ref([])
 
 const settingsLoaded = ref(false)
+const loadFailed = ref(false)
 const saving = ref(false)
 const logoTimestamp = ref(Date.now())
 const faviconTimestamp = ref(Date.now())
@@ -114,7 +114,7 @@ const tabs = computed(() => [
   {
     key: 'attribution',
     panel: 'other-ui-settings',
-    icon: Dice5,
+    icon: BadgeInfo,
     label: t.value('settings.branding.tabs.attribution')
   }
 ])
@@ -127,8 +127,12 @@ onMounted(async () => {
 const loadingSettings = ref(false)
 const loadSettings = async () => {
   loadingSettings.value = true
+  loadFailed.value = false
   try {
-    const loadedSettings = mapSettings(await getSettingsByGroup('ui.*'))
+    const [values, availableThemes, backgrounds] = await Promise.all([
+      getSettingsByGroup('ui.*'), getThemes(), getBackgroundImages()
+    ])
+    const loadedSettings = mapSettings(values)
     // Use the logo setting value as a string to show in the input
     // This is just for display - when saving, we only save if it's a File object
     settings.value = {
@@ -138,17 +142,16 @@ const loadSettings = async () => {
       logo: settings.value.logo instanceof File ? settings.value.logo : (loadedSettings.logo || null)
     }
 
+    themes.value = availableThemes
+    backgroundImages.value = backgrounds.files
     settingsLoaded.value = true
+    loadFaviconStatus()
   } catch (error) {
-    toast.error('Failed to load settings')
+    loadFailed.value = true
     console.error(error)
   } finally {
     loadingSettings.value = false
   }
-
-  loadBackgroundImages()
-  loadThemes()
-  loadFaviconStatus()
 }
 
 const loadFaviconStatus = async () => {
@@ -161,6 +164,7 @@ const loadFaviconStatus = async () => {
 
 const themes = ref(null)
 const activeTheme = ref(null)
+const canSave = computed(() => settingsLoaded.value && !loadingSettings.value && !saving.value && !!activeTheme.value?.name)
 const loadThemes = async () => {
   themes.value = await getThemes()
 }
@@ -254,12 +258,16 @@ const loadBackgroundImages = async () => {
 }
 
 const saveSettings = async () => {
-  console.log('saving settings')
+  if (!canSave.value) return
   saving.value = true
   try {
     // Upload logo if user selected a new file
     if (settings.value.logo instanceof File) {
-      await saveLogo(settings.value.logo)
+      await saveLogo(settings.value.logo).catch((error) => {
+        // Logo and favicon share error codes but not limits, so tell them apart.
+        error.upload = 'logo'
+        throw error
+      })
       logoTimestamp.value = Date.now()
       // Update the logo in the browser by forcing a cache refresh
       updateBrowserLogo()
@@ -297,10 +305,7 @@ const saveSettings = async () => {
   } catch (error) {
     saving.value = false
     // Use error code for specific translated message, fallback to generic
-    const errorKey = error.code 
-      ? `settings.branding.errors.${error.code}`
-      : 'settings.branding.failed_to_save_settings'
-    toast.error(t.value(errorKey, t.value('settings.branding.failed_to_save_settings')))
+    toast.error(t.value(brandingErrorKey(error), t.value('settings.branding.failed_to_save_settings')))
     console.error(error)
   }
 }
@@ -346,7 +351,7 @@ const applySettingsWithoutRefresh = () => {
   //update the logo width
   const logo = document.getElementById('logo')
   if (logo) {
-    logo.style.width = `${settings.value.logo_width}`
+    logo.style.width = `${logoWidthPx.value}px`
   }
 }
 
@@ -357,33 +362,15 @@ watch(newBackgroundImage, async () => {
       .then((data) => {
         loadBackgroundImages()
         newBackgroundImage.value = null
-        toast.success('Background image uploaded successfully')
+        toast.success(t.value('settings.branding.background_uploaded'))
       })
       .catch((error) => {
-        toast.error('Failed to upload background image')
+        toast.error(t.value('settings.branding.background_upload_failed'))
       })
   }
 })
 
 // No auto-upload for favicon - it's saved with other settings in saveSettings()
-
-const handleDeleteFavicon = async () => {
-  const reallyDelete = confirm(t.value('settings.branding.confirm_delete_favicon'))
-  if (!reallyDelete) {
-    return
-  }
-  deleteFavicon()
-    .then((data) => {
-      faviconTimestamp.value = Date.now()
-      loadFaviconStatus()
-      toast.success(t.value('settings.branding.favicon_deleted'))
-      // Update the favicon in the browser
-      updateBrowserFavicon()
-    })
-    .catch((error) => {
-      toast.error(t.value('settings.branding.favicon_delete_failed'))
-    })
-}
 
 const handleResetLogo = async () => {
   const reallyReset = await confirmDialog.show({
@@ -420,6 +407,7 @@ const handleResetFavicon = async () => {
   }
   resetFavicon()
     .then((data) => {
+      pendingFavicon.value = null
       faviconTimestamp.value = Date.now()
       loadFaviconStatus()
       toast.success(t.value('settings.branding.favicon_reset_success'))
@@ -456,18 +444,23 @@ watch(backgroundImages, () => {
   }
 })
 
-const handleDeleteBackgroundImage = (file) => {
-  const reallyDelete = confirm('Are you sure you want to delete this background image?')
+const handleDeleteBackgroundImage = async (file) => {
+  const reallyDelete = await confirmDialog.show({
+    title: t.value('settings.branding.confirm'),
+    message: t.value('settings.branding.confirm_delete_background'),
+    okText: t.value('settings.branding.delete'),
+    cancelText: t.value('settings.close')
+  })
   if (!reallyDelete) {
     return
   }
   deleteBackgroundImage(file)
     .then((data) => {
       loadBackgroundImages()
-      toast.success('Background image deleted successfully')
+      toast.success(t.value('settings.branding.background_deleted'))
     })
     .catch((error) => {
-      toast.error('Failed to delete background image')
+      toast.error(t.value('settings.branding.background_delete_failed'))
     })
 }
 
@@ -479,6 +472,7 @@ const LOGO_ACCEPT = LOGO_TYPES.join(', ')
 const draggingBackground = ref(false)
 const logoInput = ref(null)
 const faviconInput = ref(null)
+const themeInput = ref(null)
 
 // Picking a background uploads it straight away (see the watch on newBackgroundImage)
 const onBackgroundPicked = (event) => {
@@ -578,7 +572,7 @@ onBeforeUnmount(async () => {
 
 const downloadTheme = () => {
   if (!activeTheme.value) {
-    toast.error('No theme selected')
+    toast.error(t.value('settings.branding.theme_required'))
     return
   }
   const theme = activeTheme.value.theme
@@ -588,7 +582,7 @@ const downloadTheme = () => {
   a.href = url
   a.download = `${activeTheme.value.name}.json`
   a.click()
-  toast.success('Theme downloaded')
+  toast.success(t.value('settings.branding.theme_downloaded'))
 }
 
 const customTheme = ref({
@@ -598,18 +592,18 @@ const customTheme = ref({
 
 const handleInstallCustomTheme = async () => {
   if (!customTheme.value.file) {
-    toast.error('No theme file selected')
+    toast.error(t.value('settings.branding.theme_file_required'))
     return
   }
 
   if (!customTheme.value.name) {
-    toast.error('No theme name provided')
+    toast.error(t.value('settings.branding.theme_name_required'))
     return
   }
 
   const installedTheme = await installCustomTheme(customTheme.value.name, customTheme.value.file)
   console.log('installedTheme', installedTheme)
-  toast.success('Theme installed successfully')
+  toast.success(t.value('settings.branding.theme_installed'))
   loadThemes()
 }
 
@@ -633,61 +627,22 @@ const handleDeleteTheme = async () => {
     })
 }
 
-const backgroundSlideshowSpeedOptions = [
-  {
-    label: t.value('settings.branding.background_slideshow_speed_3_minutes'),
-    value: 180,
-    icon: Clock8,
-    action: () => {
-      settings.value.background_slideshow_speed = 180
-    }
-  },
-  {
-    label: t.value('settings.branding.background_slideshow_speed_5_minutes'),
-    value: 300,
-    icon: Clock8,
-    action: () => {
-      settings.value.background_slideshow_speed = 300
-    }
-  },
-  {
-    label: t.value('settings.branding.background_slideshow_speed_1_hour'),
-    value: 3600,
-    icon: Clock8,
-    action: () => {
-      settings.value.background_slideshow_speed = 3600
-    }
-  },
-  {
-    label: t.value('settings.branding.background_slideshow_speed_2_hours'),
-    value: 7200,
-    icon: Clock8,
-    action: () => {
-      settings.value.background_slideshow_speed = 7200
-    }
-  },
-  {
-    label: t.value('settings.branding.background_slideshow_speed_1_day'),
-    value: 86400,
-    icon: Clock8,
-    action: () => {
-      settings.value.background_slideshow_speed = 86400
-    }
-  },
-  {
-    label: t.value('settings.branding.background_slideshow_speed_off'),
-    value: 0,
-    icon: Clock8,
-    action: () => {
-      settings.value.background_slideshow_speed = 0
-    }
-  }
+const intervalPresets = [
+  { label: '3_minutes', seconds: 180 },
+  { label: '5_minutes', seconds: 300 },
+  { label: '1_hour', seconds: 3600 },
+  { label: '2_hours', seconds: 7200 },
+  { label: '1_day', seconds: 86400 },
+  { label: 'off', seconds: 0 }
 ]
 
-//define exposed methods
-defineExpose({
-  saveSettings
-})
+const applyIntervalPreset = (event) => {
+  settings.value.background_slideshow_speed = Number(event.target.value)
+  // The value is always stored and displayed in seconds.
+  event.target.value = ''
+}
+
+defineExpose({ saveSettings, canSave })
 </script>
 <template>
   <div class="branding-page">
@@ -698,20 +653,27 @@ defineExpose({
       @update:model-value="selectTab"
     />
 
-    <SettingsLoading :ready="settingsLoaded" :loading="loadingSettings" variant="form" :rows="4">
+    <div v-if="loadFailed" class="sp-card sp-empty" role="alert">
+      <CircleAlert aria-hidden="true" />
+      {{ $t('settings.load_failed') }}
+      <button type="button" class="sp-link-button" @click="loadSettings">{{ $t('settings.myShares.retry') }}</button>
+    </div>
+    <SettingsLoading v-else :ready="settingsLoaded" :loading="loadingSettings" variant="form" :rows="4">
     <div class="br-layout">
-      <div class="br-settings">
+      <div class="br-settings sp-sections">
         <!-- Backgrounds -->
         <section
           v-panel-show="activeTab === 'backgrounds'"
+          class="sp-section"
           id="background-images"
           role="tabpanel"
           aria-labelledby="sp-tab-backgrounds"
         >
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <p class="br-help">{{ $t('settings.branding.backgrounds_intro') }}</p>
-
+          <SettingsGroup
+            :icon="Images" :title="$t('settings.branding.tabs.backgrounds')"
+            :help="$t('settings.branding.backgrounds_intro')"
+          >
+            <div class="br-body">
               <div class="br-sources" role="radiogroup" :aria-label="$t('settings.branding.background_source')">
                 <label class="br-source" :class="{ selected: !settings.use_my_backgrounds }">
                   <input
@@ -785,39 +747,36 @@ defineExpose({
                 </li>
               </ul>
               <p v-else class="br-empty">{{ $t('settings.branding.no_backgrounds') }}</p>
-
-              <div class="br-rule"></div>
-
-              <label class="br-label" for="backgroundSlideshowSpeed">
-                {{ $t('settings.branding.background_slideshow_speed') }}
-                <small>({{ $t('settings.branding.in_seconds') }})</small>
-              </label>
-              <div class="input-with-button br-interval">
-                <input id="backgroundSlideshowSpeed" type="number" min="0" v-model="settings.background_slideshow_speed" />
-                <buttonWithMenu
-                  :items="backgroundSlideshowSpeedOptions"
-                  :secondary="false"
-                  :title="$t('settings.branding.interval_presets')"
-                >
-                  <template #icon>
-                    <Clock8 />
-                  </template>
-                </buttonWithMenu>
-              </div>
-              <p class="br-help br-help-after">{{ $t('settings.branding.background_slideshow_speed_description') }}</p>
             </div>
-          </div>
+            <SettingsField
+              id="backgroundSlideshowSpeed" type="number" min="0"
+              v-model="settings.background_slideshow_speed"
+              :label="$t('settings.branding.background_slideshow_speed')"
+              :help="$t('settings.branding.background_slideshow_speed_description')"
+            >
+              <template #unit-select>
+                <select
+                  class="br-presets"
+                  :aria-label="$t('settings.branding.interval_presets')"
+                  :title="$t('settings.branding.interval_presets')"
+                  @change="applyIntervalPreset"
+                >
+                  <option value="" selected disabled>{{ $t('settings.branding.in_seconds') }}</option>
+                  <optgroup :label="$t('settings.branding.interval_presets')">
+                    <option v-for="preset in intervalPresets" :key="preset.seconds" :value="preset.seconds">
+                      {{ $t(`settings.branding.background_slideshow_speed_${preset.label}`) }}
+                    </option>
+                  </optgroup>
+                </select>
+              </template>
+            </SettingsField>
+          </SettingsGroup>
         </section>
 
         <!-- Logo & favicon -->
-        <section v-panel-show="activeTab === 'logo'" id="logo-settings" role="tabpanel" aria-labelledby="sp-tab-logo">
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <h3 class="br-card-title">
-                {{ $t('settings.branding.logo') }}
-              </h3>
-              <p class="br-help">{{ $t('settings.branding.logo_description') }}</p>
-
+        <section v-panel-show="activeTab === 'logo'" class="sp-section" id="logo-settings" role="tabpanel" aria-labelledby="sp-tab-logo">
+          <SettingsGroup :icon="Image" :title="$t('settings.branding.logo')" :help="$t('settings.branding.logo_description')">
+            <div class="br-body">
               <div class="br-logo-tile">
                 <img :src="logoPreview.url" :alt="$t('settings.branding.logo')" :style="{ width: `${logoWidthPx}px` }" />
               </div>
@@ -852,24 +811,17 @@ defineExpose({
                   <span class="sp-pill warning small">{{ $t('settings.branding.not_saved_yet') }}</span>
                 </span>
               </div>
-
-              <div class="br-field">
-                <label class="br-label" for="logoWidth">
-                  {{ $t('settings.branding.logo_width') }}
-                  <small>({{ $t('settings.branding.in_pixels') }})</small>
-                </label>
-                <input id="logoWidth" class="br-number" type="number" min="50" max="500" v-model="settings.logo_width" />
-              </div>
             </div>
-          </div>
+            <SettingsField
+              id="logoWidth" type="number" min="50" max="500" unit="px"
+              :label="$t('settings.branding.logo_width')" v-model="settings.logo_width"
+            />
+          </SettingsGroup>
 
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <h3 class="br-card-title">
-                {{ $t('settings.branding.favicon') }}
-              </h3>
-              <p class="br-help">{{ $t('settings.branding.favicon_description') }}</p>
-
+          <SettingsGroup
+            :icon="PanelsTopLeft" :title="$t('settings.branding.favicon')" :help="$t('settings.branding.favicon_description')"
+          >
+            <div class="br-body">
               <div class="br-favicon-bar">
                 <div class="br-favicon-tab">
                   <img :src="faviconPreview.url" alt="" />
@@ -911,19 +863,18 @@ defineExpose({
                 </span>
               </div>
             </div>
-          </div>
+          </SettingsGroup>
         </section>
 
         <!-- Themes -->
-        <section v-panel-show="activeTab === 'themes'" id="ui-colours" role="tabpanel" aria-labelledby="sp-tab-themes">
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <h3 class="br-card-title">
-                {{ $t('settings.branding.select_theme') }}
-              </h3>
-              <p class="br-help">{{ $t('settings.branding.theme_description') }}</p>
-
-              <template v-if="settingsLoaded && themes">
+        <section v-panel-show="activeTab === 'themes'" class="sp-section" id="ui-colours" role="tabpanel" aria-labelledby="sp-tab-themes">
+          <SettingsGroup :icon="Pipette" :title="$t('settings.branding.select_theme')">
+            <template #help>
+              <p>{{ $t('settings.branding.theme_description') }}</p>
+              <p>{{ $t('settings.branding.download_theme_description') }}</p>
+            </template>
+            <div class="br-body">
+              <template v-if="themes">
                 <div v-for="(categoryThemes, category) in groupedThemes" :key="category" class="br-theme-group">
                   <h4 class="br-group-label">{{ category }}</h4>
                   <div class="br-theme-grid">
@@ -956,131 +907,103 @@ defineExpose({
                 <div class="br-rule"></div>
 
                 <div class="br-actions sp-card-actions">
-                  <button type="button" class="secondary" @click="downloadTheme">
+                  <button type="button" class="secondary" :disabled="!activeTheme" @click="downloadTheme">
                     <FileDown />
-                    {{ $t('settings.branding.download') }} {{ activeTheme?.name }}
+                    <span>{{ $t('settings.branding.download') }} {{ activeTheme?.name }}</span>
                   </button>
                   <button
                     type="button"
                     class="secondary"
                     @click="handleDeleteTheme"
-                    :disabled="activeTheme?.active || activeTheme?.bundled"
+                    :disabled="!activeTheme || activeTheme.active || activeTheme.bundled"
                   >
                     <Trash />
-                    {{ $t('settings.branding.delete') }} {{ activeTheme?.name }}
+                    <span>{{ $t('settings.branding.delete') }} {{ activeTheme?.name }}</span>
                   </button>
                 </div>
-                <p class="br-help br-help-after">
-                  {{ $t('settings.branding.download_theme_description') }}
-                  <template v-if="activeTheme?.active || activeTheme?.bundled">
-                    {{ $t('settings.branding.delete_theme_disabled') }}
-                  </template>
+                <p v-if="activeTheme?.active || activeTheme?.bundled" class="br-empty">
+                  {{ $t('settings.branding.delete_theme_disabled') }}
                 </p>
               </template>
             </div>
-          </div>
+          </SettingsGroup>
 
-          <div class="sp-card" id="install-custom-theme">
-            <div class="sp-card-body">
-              <h3 class="br-card-title">
-                {{ $t('settings.branding.install_custom_theme') }}
-              </h3>
-              <p class="br-help">{{ $t('settings.branding.install_custom_theme_description') }}</p>
-
+          <SettingsGroup
+            id="install-custom-theme" :icon="FileUp"
+            :title="$t('settings.branding.install_custom_theme')"
+            :help="$t('settings.branding.install_custom_theme_description')"
+          >
+            <div class="br-body">
               <div class="sp-notice warning br-notice">
-                <Info />
+                <Info aria-hidden="true" />
                 <span>{{ $t('settings.branding.install_custom_theme_description_2') }}</span>
               </div>
-
-              <template v-if="settingsLoaded">
-                <div class="br-install-grid">
-                  <div>
-                    <label class="br-label">{{ $t('settings.branding.theme_file') }}</label>
-                    <FileInput v-model="customTheme.file" accept="application/json" />
-                  </div>
-                  <div>
-                    <label class="br-label" for="theme_name">{{ $t('settings.branding.theme_name') }}</label>
-                    <input
-                      type="text"
-                      id="theme_name"
-                      v-model="customTheme.name"
-                      :placeholder="$t('settings.branding.theme_name_placeholder')"
-                    />
-                  </div>
-                </div>
+              <div class="br-file-row">
+                <input
+                  ref="themeInput" type="file" hidden accept="application/json"
+                  @change="customTheme.file = $event.target.files[0] || null"
+                />
                 <div class="br-actions sp-card-actions">
-                  <button type="button" @click="handleInstallCustomTheme">
+                  <button type="button" class="secondary" @click="themeInput.click()">
                     <FileUp />
-                    {{ $t('settings.branding.install_theme') }}
+                    {{ $t('settings.branding.choose_file') }}
                   </button>
                 </div>
-              </template>
+                <span class="br-file-name" role="status">
+                  <span :title="customTheme.file?.name">{{ customTheme.file?.name || $t('settings.branding.theme_file') }}</span>
+                </span>
+              </div>
             </div>
-          </div>
+            <SettingsField
+              id="theme_name" v-model="customTheme.name"
+              :label="$t('settings.branding.theme_name')" :placeholder="$t('settings.branding.theme_name_placeholder')"
+            />
+            <div class="br-actions sp-card-actions br-install">
+              <button type="button" @click="handleInstallCustomTheme" :disabled="!customTheme.file || !customTheme.name.trim()">
+                <FileUp />
+                {{ $t('settings.branding.install_theme') }}
+              </button>
+            </div>
+          </SettingsGroup>
         </section>
 
         <!-- Where the upload panel sits -->
         <section
           v-panel-show="activeTab === 'layout'"
+          class="sp-section"
           id="upload-layout"
           role="tabpanel"
           aria-labelledby="sp-tab-layout"
         >
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <h3 class="br-card-title">{{ $t('upload_layout.title') }}</h3>
-              <p class="br-help">{{ $t('upload_layout.admin_description') }}</p>
+          <SettingsGroup :icon="LayoutPanelLeft" :title="$t('upload_layout.title')" :help="$t('upload_layout.admin_description')">
+            <div class="br-body">
               <LayoutPicker
                 v-model="settings.upload_layout"
                 :show-shares="settings.upload_show_my_shares"
                 name="admin-upload-layout"
               />
             </div>
-          </div>
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <label class="br-toggle-row" for="uploadShowMyShares">
-                <span class="br-toggle-text">
-                  <span class="br-card-title">{{ $t('upload_layout.show_my_shares') }}</span>
-                  <span class="br-help">{{ $t('upload_layout.show_my_shares_admin_description') }}</span>
-                </span>
-                <span class="br-switch">
-                  <input
-                    type="checkbox"
-                    id="uploadShowMyShares"
-                    role="switch"
-                    v-model="settings.upload_show_my_shares"
-                  />
-                  <span aria-hidden="true"></span>
-                </span>
-              </label>
-            </div>
-          </div>
+            <SettingsField
+              id="uploadShowMyShares" type="checkbox" v-model="settings.upload_show_my_shares"
+              :label="$t('upload_layout.show_my_shares')" :help="$t('upload_layout.show_my_shares_admin_description')"
+            />
+          </SettingsGroup>
         </section>
 
         <!-- Attribution -->
         <section
           v-panel-show="activeTab === 'attribution'"
+          class="sp-section"
           id="other-ui-settings"
           role="tabpanel"
           aria-labelledby="sp-tab-attribution"
         >
-          <div class="sp-card">
-            <div class="sp-card-body">
-              <label class="br-toggle-row" for="showPoweredBy">
-                <span class="br-toggle-text">
-                  <span class="br-card-title">
-                    {{ $t('settings.branding.show_powered_by') }}
-                  </span>
-                  <span class="br-help">{{ $t('settings.branding.show_powered_by_description') }}</span>
-                </span>
-                <span class="br-switch">
-                  <input type="checkbox" id="showPoweredBy" role="switch" v-model="settings.show_powered_by" />
-                  <span aria-hidden="true"></span>
-                </span>
-              </label>
-            </div>
-          </div>
+          <SettingsGroup :icon="BadgeInfo" :title="$t('settings.branding.tabs.attribution')" field-help>
+            <SettingsField
+              id="showPoweredBy" type="checkbox" v-model="settings.show_powered_by"
+              :label="$t('settings.branding.show_powered_by')" :help="$t('settings.branding.show_powered_by_description')"
+            />
+          </SettingsGroup>
         </section>
       </div>
 
@@ -1175,36 +1098,12 @@ defineExpose({
   min-width: 0;
 }
 
-// Card contents
-.br-card-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 6px;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--sp-card-text);
+// Keep the custom pickers aligned with the shared headers and fields.
+.br-body {
+  margin-inline: var(--group-pad);
+  padding-block: 18px;
 
-  svg {
-    width: 18px;
-    height: 18px;
-    color: var(--sp-accent);
-  }
-}
-
-.br-help {
-  display: block;
-  margin: 0 0 18px;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.55;
-  color: var(--sp-card-muted);
-  white-space: pre-line;
-}
-
-.br-help-after {
-  margin: 10px 0 0;
+  &:has(+ .settings-field) { border-bottom: 1px solid var(--sp-card-line); }
 }
 
 .br-subtitle {
@@ -1215,23 +1114,6 @@ defineExpose({
   font-size: 14px;
   font-weight: 600;
   color: var(--sp-card-text);
-}
-
-.br-label {
-  display: block;
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--sp-card-text);
-
-  small {
-    font-weight: 400;
-    color: var(--sp-card-muted);
-  }
-}
-
-.br-field {
-  margin-top: 22px;
 }
 
 .br-rule {
@@ -1251,6 +1133,16 @@ defineExpose({
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+
+  button { max-width: 100%; }
+  button > span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 .br-hidden-input {
@@ -1266,16 +1158,10 @@ defineExpose({
   pointer-events: none;
 }
 
-input.br-number {
-  width: 160px;
-  max-width: 100%;
-  margin: 0;
-}
-
 // Background source choice
 .br-sources {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 12px;
 }
 
@@ -1430,6 +1316,7 @@ input.br-number {
   svg {
     width: 14px;
     height: 14px;
+    margin: 0;
   }
 
   &:hover {
@@ -1442,14 +1329,28 @@ input.br-number {
   }
 }
 
-.br-interval {
-  max-width: 260px;
-  margin-bottom: 0;
+.br-presets {
+  max-width: 118px;
+}
+
+// Leave space for the longest preset (86400) and the translated unit.
+@container settings-group (min-width: 481px) and (max-width: 719px) {
+  .br-body + .settings-field:has(.br-presets) {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+}
+
+@container settings-group (max-width: 480px) {
+  .br-body + .settings-field:has(.br-presets) {
+    grid-template-columns: minmax(0, 1fr);
+    :deep(label) { margin-bottom: 7px; }
+  }
 }
 
 // Logo and favicon
 .br-logo-tile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 130px;
   padding: 20px;
@@ -1553,7 +1454,7 @@ input.br-number {
 
 .br-theme-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
   gap: 12px;
 }
 
@@ -1621,6 +1522,7 @@ input.br-number {
 
 .br-theme-caption {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -1637,92 +1539,19 @@ input.br-number {
   }
 }
 
-.br-notice {
-  margin-bottom: 18px;
+.br-body .br-notice {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  padding: 12px 14px;
   font-size: 13px;
+  line-height: 1.55;
   color: var(--sp-card-text);
 }
 
-.br-install-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 6px 16px;
-  margin-bottom: 8px;
-
-  input[type='text'] {
-    margin-bottom: 10px;
-  }
-}
-
-// Attribution toggle
-.br-toggle-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  cursor: pointer;
-
-  .br-help {
-    margin: 0;
-  }
-}
-
-.br-toggle-text {
-  min-width: 0;
-}
-
-.br-switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 40px;
-  height: 24px;
-  margin-top: 2px;
-
-  input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  > span {
-    position: absolute;
-    inset: 0;
-    border-radius: 12px;
-    pointer-events: none;
-    background: color-mix(in srgb, var(--panel-section-text-color) 25%, transparent);
-    transition: background 150ms ease;
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--panel-section-background-color);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-      transition: transform 150ms ease;
-    }
-  }
-
-  input:checked + span {
-    background: var(--checkbox-checked-background-color);
-
-    &::after {
-      transform: translateX(16px);
-      background: var(--checkbox-checked-check-color);
-    }
-  }
-
-  input:focus-visible + span {
-    outline: 2px solid var(--sp-focus);
-    outline-offset: 2px;
-  }
+.br-install {
+  padding: 0 var(--group-pad) 18px;
+  justify-content: flex-end;
 }
 
 // Live preview
@@ -1731,10 +1560,12 @@ input.br-number {
   // Clear of the tab bar when that's stuck to the top
   top: calc(var(--sp-tabs-stick-space) + var(--sp-tabs-height) + 20px);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .br-preview-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -1810,6 +1641,7 @@ input.br-number {
   flex-direction: column;
   min-height: 300px;
   aspect-ratio: 4 / 3;
+  max-width: 100%;
   padding: 14px;
   overflow: hidden;
   background-size: cover;
@@ -2060,10 +1892,6 @@ input.br-number {
 @container branding (max-width: 480px) {
   .br-stage {
     min-height: 240px;
-  }
-
-  .br-interval {
-    max-width: none;
   }
 }
 </style>

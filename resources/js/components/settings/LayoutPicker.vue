@@ -45,7 +45,7 @@ const select = (value) => emit('update:modelValue', value)
 </script>
 
 <template>
-  <div class="layout-picker" role="radiogroup">
+  <div class="layout-picker" role="radiogroup" :aria-label="$t('upload_layout.title')">
     <label
       v-for="choice in choices"
       :key="choice.value ?? 'default'"
@@ -72,7 +72,7 @@ const select = (value) => emit('update:modelValue', value)
 <style scoped lang="scss">
 .layout-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
   gap: 10px;
 }
 
@@ -80,46 +80,55 @@ const select = (value) => emit('update:modelValue', value)
   position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 4px;
   margin: 0;
   padding: 8px 8px 10px;
   border-radius: 10px;
-  border: 2px solid transparent;
-  background: var(--panel-section-background-color);
-  color: var(--panel-section-text-color);
+  border: 1px solid var(--sp-card-line);
+  color: var(--sp-card-text);
   cursor: pointer;
-  transition: border-color 120ms ease;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
 
   &:hover {
-    border-color: color-mix(in srgb, var(--checkbox-checked-background-color) 45%, transparent);
+    border-color: var(--sp-accent-line);
+    background: var(--sp-card-hover);
   }
 
   &.selected {
-    border-color: var(--checkbox-checked-background-color);
+    border-color: var(--sp-accent);
+    background: var(--sp-accent-soft);
   }
 
   input {
     position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: 0;
     opacity: 0;
     pointer-events: none;
   }
 
   &:has(input:focus-visible) {
-    outline: 2px solid var(--checkbox-checked-background-color);
+    outline: 2px solid var(--sp-focus);
     outline-offset: 2px;
   }
 }
 
 .layout-label {
   font-weight: 600;
-  font-size: 0.85rem;
-  line-height: 1.2;
+  font-size: 14px;
+  line-height: 1.3;
 }
 
 .layout-hint {
-  font-size: 0.72rem;
-  line-height: 1.3;
-  opacity: 0.7;
+  font-size: 12px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--sp-card-text) 74%, transparent);
 }
 
 // A tiny page: logo, panel and maybe My Shares, placed by layout
@@ -132,8 +141,8 @@ const select = (value) => emit('update:modelValue', value)
   overflow: hidden;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--checkbox-checked-background-color) 45%, var(--panel-background-color)),
-    color-mix(in srgb, var(--checkbox-checked-background-color) 25%, var(--panel-background-color))
+    color-mix(in srgb, var(--sp-accent) 32%, transparent),
+    var(--sp-accent-soft)
   );
 
   .d-logo,
@@ -159,7 +168,7 @@ const select = (value) => emit('update:modelValue', value)
     background: var(--panel-background-color);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
     outline: 1px solid color-mix(in srgb, var(--panel-section-text-color) 20%, transparent);
-    border-top: 3px solid var(--checkbox-checked-background-color);
+    border-top: 3px solid var(--sp-accent);
   }
 
   .d-shares {
@@ -169,7 +178,7 @@ const select = (value) => emit('update:modelValue', value)
     border-radius: 3px;
     background: repeating-linear-gradient(
       to bottom,
-      var(--panel-background-color) 0 5px,
+      color-mix(in srgb, var(--sp-card-text) 35%, transparent) 0 5px,
       transparent 5px 8px
     );
     opacity: 0.85;

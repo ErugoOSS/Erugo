@@ -1,11 +1,11 @@
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import {
   CircleSlash2,
+  CircleX,
   FilePlus,
   FolderPlus,
   Upload,
-  Trash,
   Copy,
   X,
   Loader,
@@ -14,6 +14,7 @@ import {
   Pause,
   Play,
   Clock9,
+  ChevronDown,
   Lock,
   LockOpen,
   RotateCcw,
@@ -21,8 +22,8 @@ import {
   EyeOff,
   Dices
 } from 'lucide-vue-next'
-import { generatePassword, niceFileSize, niceFileType, niceTime, simpleUUID } from '../utils'
-import { getHealth, getMyProfile, uploadFilesInChunks, logout } from '../api'
+import { generatePassword, niceFileSize, niceTime, simpleUUID } from '../utils'
+import { getHealth, getMyProfile, uploadFilesInChunks, uploadFilesToShare, logout } from '../api'
 import Recipient from './recipient.vue'
 import { uploadController } from '../store'
 import { domData } from '../domData'
@@ -30,6 +31,27 @@ import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
 import { store, emitter } from '../store'
 import DirectoryItem from './directory-item.vue'
+import SlideUpSheet from './SlideUpSheet.vue'
+import ExpiryPicker from './ExpiryPicker.vue'
+import { expiryDateFrom, maxExpiryDays } from '../lib/expiry'
+import { filesByDirectory, withoutFile } from '../lib/uploadBasket'
+
+const props = defineProps({
+  // A share that already exists, for the files to go into. Without one the
+  // uploader makes a new share, as on the upload page.
+  targetShare: { type: Object, default: null },
+  // With a targetShare: 'add' puts the files beside the share's own, and
+  // 'replace' swaps a single-file share's file for one new file.
+  targetMode: { type: String, default: 'add' }
+})
+
+// done: the files are in targetShare, with the share as the server now has it
+// uploading: true when an upload starts, false when it ends either way
+const emit = defineEmits(['done', 'uploading'])
+
+const addingToShare = computed(() => !!props.targetShare)
+const replacing = computed(() => addingToShare.value && props.targetMode === 'replace')
+
 const { t } = useTranslate()
 const toast = useToast()
 const fileInput = ref(null)
@@ -41,9 +63,13 @@ const maxShareSize = ref(0)
 const uploadProgress = ref(0)
 const uploadedBytes = ref(0)
 const totalBytes = ref(0)
-const shareName = ref('')
+// Replacing a file can rename the share, so the name starts as it is now
+const shareName = ref(props.targetShare?.name ?? '')
 const shareDescription = ref('')
 const isPaused = ref(false)
+const pauseLabel = computed(() => isPaused.value
+  ? t.value('uploader.resume', 'Resume upload')
+  : t.value('uploader.pause', 'Pause upload'))
 const currentFileName = ref('')
 const currentFileIndex = ref(0)
 const totalFiles = ref(0)
@@ -59,6 +85,7 @@ const activeUploads = ref({})
 const uploadStartTime = ref(null)
 const uploadTick = ref(0) // Reactive trigger for time-based computed properties
 let uploadTickInterval = null
+onBeforeUnmount(() => clearInterval(uploadTickInterval))
 
 // Speed calculation baseline (reset on pause/resume to keep speed accurate)
 const speedBaselineTime = ref(null)
@@ -100,7 +127,6 @@ const timeRemainingText = computed(() =>
 )
 const expiryValue = ref(domData().default_expiry_time)
 const expiryUnit = ref('days')
-const maxExpiryTime = ref(domData().max_expiry_time)
 const errors = ref({
   shareName: null
 })
@@ -190,9 +216,14 @@ onMounted(async () => {
   const health = await getHealth()
   maxShareSize.value = health.max_share_size
 
-  // Check for interrupted upload
-  checkForInterruptedUpload()
+  // Check for interrupted upload. Only the upload page saves one, so only it
+  // offers to pick it up again.
+  if (!addingToShare.value) {
+    checkForInterruptedUpload()
+  }
 })
+
+watch(currentlyUploading, (uploading) => emit('uploading', uploading))
 
 const showFilePicker = () => {
   fileInput.value.webkitdirectory = false
@@ -222,6 +253,8 @@ const handleDrop = (e) => {
       // For Chromium-based browsers
       const entry = item.webkitGetAsEntry?.()
       if (entry?.isDirectory) {
+        // A single-file share can't take a folder
+        if (replacing.value) continue
         console.log(`Got directory: ${entry.name}`)
         recurseDirectory(entry, entry.name)
         continue
@@ -230,6 +263,8 @@ const handleDrop = (e) => {
       const file = item.getAsFile()
       if (file) {
         pushFile(file, '')
+        // Replacing takes the first file dropped
+        if (replacing.value) break
       }
     }
   }
@@ -327,6 +362,17 @@ const pushFile = (file) => {
     return
   }
 
+  // Replacing takes one file, so a new one takes the place of the last. If
+  // the share was named after its old file, it follows the new one.
+  if (replacing.value) {
+    const oldFileName = uploadBasket.value[0]?.name ?? props.targetShare.files?.[0]?.name
+    if (shareName.value === '' || shareName.value === oldFileName) {
+      shareName.value = file.name
+    }
+    uploadBasket.value = [file]
+    return
+  }
+
   // Check if the file has path information
   const fileKey = file.fullPath || file.name
 
@@ -335,7 +381,7 @@ const pushFile = (file) => {
     uploadBasket.value.push(file)
 
     // If the share name is empty, set it to the top-level directory name or file name
-    if (shareName.value === '') {
+    if (shareName.value === '' && !addingToShare.value) {
       if (file.path) {
         // Use the top directory name
         const topDir = file.path.split('/')[0]
@@ -348,14 +394,31 @@ const pushFile = (file) => {
 }
 
 const removeFile = (file) => {
-  uploadBasket.value = uploadBasket.value.filter((item) => item.fullPath !== file.fullPath)
+  uploadBasket.value = withoutFile(uploadBasket.value, file)
 }
 
 const totalSize = computed(() => {
   return uploadBasket.value.reduce((acc, file) => acc + file.size, 0)
 })
 
+// Added files count towards the max share size along with the share's own.
+// A replaced file doesn't, since it goes.
+const existingShareSize = computed(() => {
+  if (!addingToShare.value || replacing.value) return 0
+  const share = props.targetShare
+  return Number(share.size) || (share.files || []).reduce((acc, file) => acc + (Number(file.size) || 0), 0)
+})
+const shareSizeAfterUpload = computed(() => existingShareSize.value + totalSize.value)
+
 const uploadFiles = async () => {
+  if (currentlyUploading.value || !uploadBasket.value.length) return
+  if (shareSizeAfterUpload.value > maxShareSize.value) {
+    toast.error(t.value('uploader.size_exceeded', 'This share exceeds the {limit} size limit.', {
+      limit: niceFileSize(maxShareSize.value)
+    }))
+    return
+  }
+
   const uploadId = simpleUUID()
   currentlyUploading.value = true
   isPaused.value = false
@@ -371,63 +434,53 @@ const uploadFiles = async () => {
   }, 1000)
   uploadController.resumeUpload()
 
-  if (totalSize.value > maxShareSize.value) {
-    alert(`Total size of files is greater than the max share size of ${niceFileSize(maxShareSize.value)}`)
-    currentlyUploading.value = false
-    return
-  }
-
-  // Save upload state to localStorage so we can detect interrupted uploads
-  saveUploadState()
-
-  // Dismiss the interrupted upload panel if it's showing (user is resuming)
-  showInterruptedUploadPanel.value = false
-
-  //before we try uploading lets just check we're logged in still
-  await getMyProfile()
-
   await doTusUpload(uploadId)
 }
 
-const calculateExpiryDate = () => {
-  const now = new Date()
-  const expiryDate = new Date(now)
-  const currentTimestamp = now.getTime()
-  const multiplier = multiplierFromUnit(expiryUnit.value)
-  const expiryTimestamp = currentTimestamp + expiryValue.value * multiplier
-  expiryDate.setTime(expiryTimestamp)
-  return expiryDate
-}
-
-const multiplierFromUnit = (unit) => {
-  const baseMultiplier = 1000 * 60 * 60 * 24 //1 day in milliseconds
-  switch (unit) {
-    case 'days':
-      return 1 * baseMultiplier
-    case 'weeks':
-      return 7 * baseMultiplier
-    case 'months':
-      return 30 * baseMultiplier
-    case 'years':
-      return 365 * baseMultiplier
-    default:
-      throw new Error('Invalid expiry unit')
+// Into a new share, or into targetShare. Either way the progress and the end
+// come back the same.
+const startUpload = (uploadId, onProgress, onComplete, onError) => {
+  if (addingToShare.value) {
+    const newName = replacing.value ? shareName.value.trim() || null : null
+    return uploadFilesToShare(
+      uploadBasket.value,
+      props.targetShare.id,
+      props.targetMode,
+      newName,
+      onProgress,
+      onComplete,
+      onError
+    )
   }
+  return uploadFilesInChunks(
+    uploadBasket.value,
+    uploadId,
+    shareName.value,
+    shareDescription.value,
+    recipients.value,
+    expiryDateFrom(expiryValue.value, expiryUnit.value),
+    sharePassword.value,
+    sharePasswordConfirm.value,
+    onProgress,
+    onComplete,
+    onError
+  )
 }
 
 const doTusUpload = async (uploadId) => {
-  let pageTitleAtStart = document.title
+  const pageTitleAtStart = document.title
+  const reportError = (error) => {
+    console.error('Upload error:', error)
+    toast.error(t.value('uploader.upload_failed', 'Upload failed. {reason}', { reason: error.message }))
+  }
 
   try {
-    await uploadFilesInChunks(
-      uploadBasket.value,
+    await getMyProfile()
+    if (!addingToShare.value) saveUploadState()
+    showInterruptedUploadPanel.value = false
+
+    await startUpload(
       uploadId,
-      shareName.value,
-      shareDescription.value,
-      recipients.value,
-      calculateExpiryDate(),
-      sharePassword.value,
-      sharePasswordConfirm.value,
       (progress) => {
         uploadProgress.value = progress.percentage
         uploadedBytes.value = progress.uploadedBytes
@@ -479,36 +532,35 @@ const doTusUpload = async (uploadId) => {
         document.title = `${Math.round(progress.percentage)}% - ${currentFileName.value}`
       },
       (result) => {
-        document.title = pageTitleAtStart
         // Mark the last file as completed
         if (currentFilePath.value && !completedFiles.value.includes(currentFilePath.value)) {
           completedFiles.value.push(currentFilePath.value)
         }
-        // Clear the interrupted upload state on successful completion
-        clearUploadState()
-        if (store.isGuest()) {
-          thankGuestForUpload()
+        if (addingToShare.value) {
+          // The share already has its link, so there's no panel to show it
+          emit('done', result.data.share)
+          emitter.emit('shareUpdated', result.data.share)
         } else {
-          showSharePanel(createShareURL(result.data.share.long_id))
-          // The My Shares panel beside the uploader picks this up
-          emitter.emit('shareCreated', result.data.share)
+          // Clear the interrupted upload state on successful completion
+          clearUploadState()
+          if (store.isGuest()) {
+            thankGuestForUpload()
+          } else {
+            showSharePanel(createShareURL(result.data.share.long_id))
+            // The My Shares panel beside the uploader picks this up
+            emitter.emit('shareCreated', result.data.share)
+          }
         }
         uploadBasket.value = []
         shareName.value = ''
         shareDescription.value = ''
-        currentlyUploading.value = false
-        resetUploadState()
       },
-      (error) => {
-        console.error('Upload error:', error)
-        alert(`Upload failed: ${error.message}`)
-        currentlyUploading.value = false
-        resetUploadState()
-      }
+      reportError
     )
   } catch (error) {
-    console.error('Upload error:', error)
-    alert(`Upload failed: ${error.message}`)
+    reportError(error)
+  } finally {
+    document.title = pageTitleAtStart
     currentlyUploading.value = false
     resetUploadState()
   }
@@ -520,28 +572,26 @@ const resetUploadState = () => {
     clearInterval(uploadTickInterval)
     uploadTickInterval = null
   }
-  setTimeout(() => {
-    uploadProgress.value = 0
-    uploadedBytes.value = 0
-    totalBytes.value = 0
-    currentFileName.value = ''
-    currentFileIndex.value = 0
-    totalFiles.value = 0
-    currentChunk.value = 0
-    totalChunks.value = 0
-    currentFileProgress.value = 0
-    currentFileUploadedBytes.value = 0
-    currentFileTotalBytes.value = 0
-    currentFilePath.value = ''
-    completedFiles.value = []
-    activeUploads.value = {}
-    uploadStartTime.value = null
-    speedBaselineTime.value = null
-    speedBaselineBytes.value = 0
-    accumulatedElapsedTime.value = 0
-    lastKnownSpeed.value = 0
-    uploadTick.value = 0
-  }, 1000)
+  uploadProgress.value = 0
+  uploadedBytes.value = 0
+  totalBytes.value = 0
+  currentFileName.value = ''
+  currentFileIndex.value = 0
+  totalFiles.value = 0
+  currentChunk.value = 0
+  totalChunks.value = 0
+  currentFileProgress.value = 0
+  currentFileUploadedBytes.value = 0
+  currentFileTotalBytes.value = 0
+  currentFilePath.value = ''
+  completedFiles.value = []
+  activeUploads.value = {}
+  uploadStartTime.value = null
+  speedBaselineTime.value = null
+  speedBaselineBytes.value = 0
+  accumulatedElapsedTime.value = 0
+  lastKnownSpeed.value = 0
+  uploadTick.value = 0
 }
 
 const createShareURL = (longId) => {
@@ -562,21 +612,25 @@ const showSharePanel = (url) => {
 
 const showCopySuccess = ref(false)
 
-const copyShareUrl = () => {
-  navigator.clipboard.writeText(shareUrl.value)
-  showCopySuccess.value = true
-  setTimeout(() => {
-    showCopySuccess.value = false
-  }, 1000)
+const copyShareUrl = async () => {
+  try {
+    await navigator.clipboard.writeText(shareUrl.value)
+    showCopySuccess.value = true
+    setTimeout(() => {
+      showCopySuccess.value = false
+    }, 1000)
+  } catch {
+    toast.error(t.value('settings.myShares.link_copy_failed'))
+  }
 }
 
 const removeRecipient = (recipient) => {
-  console.log('remove recipient', recipient)
-  recipients.value = recipients.value.filter((item) => item.email !== recipient.email)
+  recipients.value = recipients.value.filter((item) => item !== recipient)
 }
 
 const addRecipient = () => {
   const recipient = {
+    id: Symbol('recipient'),
     email: null,
     name: null,
     showPopover: true
@@ -609,106 +663,19 @@ const toggleExpirySettings = () => {
   showExpirySettings.value = !showExpirySettings.value
 }
 
-const expiryValueWatchEnabled = ref(true)
-watch(expiryValue, () => {
-  if (expiryValueWatchEnabled.value) {
-    checkExpiryValue()
-  }
-})
-
-const timeUnitConversions = {
-  days: 1,
-  weeks: 7,
-  months: 30,
-  years: 365
-}
-
-// Single watch function with cleaner conversion logic
-watch(expiryUnit, (newUnit, oldUnit) => {
-  // Skip if units are the same
-  if (newUnit === oldUnit) return
-
-  // Get the conversion factor between old and new units
-  const oldUnitValue = timeUnitConversions[oldUnit]
-  const newUnitValue = timeUnitConversions[newUnit]
-  const conversionFactor = oldUnitValue / newUnitValue
-
-  // Apply conversion with a minimum value of 1
-  const newValue = Math.round(expiryValue.value * conversionFactor)
-  expiryValue.value = Math.max(1, newValue)
-
-  // Check if the new value exceeds maximum allowed time
-  checkExpiryValue(false)
-})
-
-const checkExpiryValue = (showError = true) => {
-  if (maxExpiryTime.value == null) {
-    return
-  }
-  const currentTimestamp = new Date().getTime()
-  const selectedUnitMultiplier = multiplierFromUnit(expiryUnit.value)
-  const expiryTimestamp = currentTimestamp + expiryValue.value * selectedUnitMultiplier
-
-  const maxExpiryTimeStamp = currentTimestamp + maxExpiryTime.value * 1000 * 60 * 60 * 24 //days in milliseconds (this setting is always in days)
-  if (expiryTimestamp > maxExpiryTimeStamp) {
-    if (showError) {
-      toast.error(t.value('uploader.expiry_too_long', { value: maxExpiryTimeInSelectedUnit.value }))
-    }
-    console.log('max expiry time in selected unit', maxExpiryTimeInSelectedUnit.value)
-    setNewExpiryValueWithoutLoop(maxExpiryTimeInSelectedUnit.value)
-  }
-}
-
-const maxExpiryTimeInSelectedUnit = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return null
-  }
-  const maxExpiryTimeInMilliseconds = maxExpiryTime.value * 1000 * 60 * 60 * 24
-  const maxExpiryTimeInSelectedUnit = maxExpiryTimeInMilliseconds / multiplierFromUnit(expiryUnit.value)
-  return maxExpiryTimeInSelectedUnit
-})
-
-const RoundedMaxExpiryTimeInSelectedUnit = computed(() => {
-  return Math.max(1, Math.floor(maxExpiryTimeInSelectedUnit.value))
-})
-
-const setNewExpiryValueWithoutLoop = (value) => {
-  expiryValueWatchEnabled.value = false
-  nextTick(() => {
-    expiryValue.value = Math.floor(value)
-    expiryValueWatchEnabled.value = true
-  })
-}
-
-const canExpireInWeeks = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 7
-})
-
-const canExpireInMonths = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 30
-})
-
-const canExpireInYears = computed(() => {
-  if (maxExpiryTime.value == null) {
-    return true
-  }
-  return maxExpiryTime.value >= 365
-})
-
 const showPasswordForm = ref(false)
-const passwordFormClickOutside = (e) => {
-  // Only the backdrop itself counts. Checking closest('.user-form') breaks when
-  // a button swaps its icon on click: the clicked icon is gone from the page by
-  // the time the event gets here, so it looks like a click outside.
-  if (e.target === e.currentTarget) {
-    showPasswordForm.value = false
-  }
+const showFormPassword = ref(false)
+const showPasswordCopySuccess = ref(false)
+const passwordInput = ref(null)
+const passwordConfirmInput = ref(null)
+
+const openPasswordForm = () => {
+  shareFormPassword.value = sharePassword.value
+  shareFormPasswordConfirm.value = sharePasswordConfirm.value
+  passwordFormErrors.value = {}
+  showPasswordCopySuccess.value = false
+  showFormPassword.value = false
+  showPasswordForm.value = true
 }
 
 const passwordProtected = computed(() => {
@@ -725,16 +692,19 @@ const setPassword = () => {
 
   if (shareFormPassword.value.length === 0) {
     passwordFormErrors.value.password = t.value('uploader.password_required')
+    passwordInput.value.focus()
     return
   }
 
   if (shareFormPasswordConfirm.value.length === 0) {
     passwordFormErrors.value.passwordConfirm = t.value('uploader.password_confirmation_required')
+    passwordConfirmInput.value.focus()
     return
   }
 
   if (shareFormPassword.value !== shareFormPasswordConfirm.value) {
     passwordFormErrors.value.passwordConfirm = t.value('uploader.password_mismatch')
+    passwordConfirmInput.value.focus()
     return
   }
 
@@ -743,13 +713,11 @@ const setPassword = () => {
   showPasswordForm.value = false
 }
 
-const showFormPassword = ref(false)
-const showPasswordCopySuccess = ref(false)
-
 const generateSharePassword = () => {
   const password = generatePassword()
   shareFormPassword.value = password
   shareFormPasswordConfirm.value = password
+  showPasswordCopySuccess.value = false
   passwordFormErrors.value.password = null
   passwordFormErrors.value.passwordConfirm = null
   // Show it, otherwise the user can't see what was made
@@ -780,15 +748,6 @@ const removePassword = () => {
   showPasswordForm.value = false
 }
 
-const passwordInput = ref(null)
-watch(showPasswordForm, (newVal) => {
-  if (newVal) {
-    passwordInput.value.focus()
-  } else {
-    showFormPassword.value = false
-  }
-})
-
 const handleDragOver = (e) => {
   e.preventDefault()
   e.stopPropagation()
@@ -814,131 +773,82 @@ const dropBoxRemoveActiveClass = (e) => {
 }
 
 const handleDropzoneClick = (e) => {
-  console.log(e)
   if (e.target === dropzone.value) {
     showFilePicker()
   }
 }
 
 
-const filesByDirectory = computed(() => {
-  const structure = {}
-
-  uploadBasket.value.forEach((file) => {
-    const path = file.path || ''
-    const dirs = path ? path.split('/') : ['']
-
-    // Create nested structure
-    let current = structure
-    for (const dir of dirs) {
-      if (dir) {
-        if (!current[dir]) {
-          current[dir] = { files: [], directories: {} }
-        }
-        current = current[dir].directories
-      }
-    }
-
-    // Add file to its directory
-    if (path) {
-      const parentDir = dirs.reduce((acc, dir, index) => {
-        if (index < dirs.length - 1 && dir) {
-          return acc[dir].directories
-        }
-        return acc
-      }, structure)
-
-      const lastDir = dirs[dirs.length - 1]
-      if (lastDir) {
-        parentDir[lastDir].files.push(file)
-      }
-    } else {
-      // Root files
-      if (!structure.files) {
-        structure.files = []
-      }
-      structure.files.push(file)
-    }
-  })
-
-  return structure
-})
+const fileTree = computed(() => filesByDirectory(uploadBasket.value))
 </script>
 
 <template>
   <div class="upload-form">
-    <div class="buttons">
-      <button class="upload-files block text-large" @click="showFilePicker">
-        <FilePlus />
-        {{ $t('Add Files') }}
-      </button>
-      <button class="upload-folder block text-large secondary" @click="showFolderPicker">
-        <FolderPlus />
-        {{ $t('Add Folders') }}
-      </button>
-    </div>
-    <div class="max-size-label">{{ niceFileSize(totalSize) }} / {{ niceFileSize(maxShareSize) }}</div>
-
-
-      <div class="progress-bar-container" :class="{ visible: currentlyUploading }">
-
-        <div class="progress-bar-text">
-          <template v-if="uploadProgress < 100">
-            <div class="progress-item percentage-text">
-              {{ Math.round(uploadProgress) }}%
-            </div>
-            <div class="progress-item upload-speed-text ">
-              {{ niceFileSize(uploadSpeed) }}/s
-            </div>
-            <div class="progress-item time-remaining-text">
-              {{ timeRemainingText }} {{ t('uploader.time_remaining_text', 'remaining') }}
-            </div>
-            
-            <div v-if="currentFileName" class="progress-item file-name-text">
-              {{ currentFileIndex }} / {{ totalFiles }}
-            </div>
-          </template>
-          <template v-else>
-            {{ $t('Processing uploaded files') }}
-          </template>
-        </div>
-
-        <div class="progress-bar">
-          <div class="progress-bar-fill" :style="{ width: `${uploadProgress}%` }"></div>
-        </div>
-        <div class="pause-button" @click="togglePause">
-          <Pause v-if="!isPaused" />
-          <Play v-else />
-        </div>
-      </div>
-
-  </div>
-  <div class="expiry-settings-container">
-    <span class="expiry-label" @click="toggleExpirySettings">
-      <Clock9 />
-      {{ $t('uploader.expiry_label', { value: expiryValue, unit: t('uploader.expiry_unit.' + expiryUnit) }) }}
-    </span>
-    <div class="expiry-settings" :class="{ visible: showExpirySettings }">
-      <input type="number" v-model="expiryValue" />
-      <span class="maxValueOverlay" v-if="maxExpiryTimeInSelectedUnit != null">
-        {{ t('uploader.expiry_max_value', { value: RoundedMaxExpiryTimeInSelectedUnit }) }}
-      </span>
-      <select v-model="expiryUnit">
-        <option value="days">{{ $t('uploader.expiry_unit.days') }}</option>
-        <option value="weeks" v-if="canExpireInWeeks">{{ $t('uploader.expiry_unit.weeks') }}</option>
-        <option value="months" v-if="canExpireInMonths">{{ $t('uploader.expiry_unit.months') }}</option>
-        <option value="years" v-if="canExpireInYears">{{ $t('uploader.expiry_unit.years') }}</option>
-      </select>
-    </div>
-  </div>
-  <div class="upload-basket-details pt-2">
-    <div class="recipients" v-if="!store.isGuest()">
-      <div class="button-outside-label uploader-add-recipient">
-        <button class="icon-only round" @click="addRecipient">
-          <Plus />
+    <template v-if="!currentlyUploading">
+      <div class="buttons">
+        <button type="button" class="upload-files block text-large" @click="showFilePicker">
+          <FilePlus aria-hidden="true" />
+          {{ replacing ? $t('uploader.choose_file') : $t('Add Files') }}
         </button>
-        <div class="button-outside-label-text">{{ $t('Add Recipient') }}</div>
+        <button type="button" class="upload-folder block text-large secondary" @click="showFolderPicker" v-if="!replacing">
+          <FolderPlus aria-hidden="true" />
+          {{ $t('Add Folders') }}
+        </button>
       </div>
+      <div class="max-size-label" :class="{ exceeded: shareSizeAfterUpload > maxShareSize }">
+        {{ niceFileSize(shareSizeAfterUpload) }} / {{ niceFileSize(maxShareSize) }}
+      </div>
+    </template>
+    <div v-else class="progress-bar-container">
+      <div class="progress-bar-text">
+        <template v-if="uploadProgress < 100">
+          <strong>{{ Math.round(uploadProgress) }}%</strong>
+          <div class="progress-stats">
+            <span>{{ niceFileSize(Math.round(uploadSpeed)) }}/s</span>
+            <span>{{ timeRemainingText }} {{ t('uploader.time_remaining_text', 'remaining') }}</span>
+            <span v-if="currentFileName">{{ currentFileIndex }} / {{ totalFiles }}</span>
+          </div>
+        </template>
+        <span v-else>{{ $t('Processing uploaded files') }}</span>
+      </div>
+      <button
+        v-if="uploadProgress < 100 || isPaused"
+        type="button"
+        class="pause-button"
+        :aria-label="pauseLabel"
+        :title="pauseLabel"
+        @click="togglePause"
+      >
+        <Play v-if="isPaused" aria-hidden="true" />
+        <Pause v-else aria-hidden="true" />
+      </button>
+      <div
+        class="progress-bar"
+        role="progressbar"
+        :aria-label="$t('uploader.upload', 'Upload')"
+        :aria-valuenow="Math.round(uploadProgress)"
+      >
+        <div class="progress-bar-fill" :style="{ width: `${uploadProgress}%` }"></div>
+      </div>
+    </div>
+  </div>
+  <!-- A share that already exists keeps its own expiry, recipients, message and password -->
+  <div class="expiry-settings-container" v-if="!addingToShare">
+    <button type="button" class="expiry-label" :aria-expanded="showExpirySettings" @click="toggleExpirySettings">
+      <Clock9 aria-hidden="true" />
+      {{ $t('uploader.expiry_label', { value: expiryValue, unit: t('uploader.expiry_unit.' + expiryUnit, { value: Number(expiryValue) }) }) }}
+      <ChevronDown aria-hidden="true" />
+    </button>
+    <div class="expiry-settings" :class="{ visible: showExpirySettings }" :inert="!showExpirySettings">
+      <ExpiryPicker v-model:value="expiryValue" v-model:unit="expiryUnit" :max-days="maxExpiryDays()" />
+    </div>
+  </div>
+  <div class="upload-basket-details pt-2" v-if="!addingToShare || replacing">
+    <div class="recipients" v-if="!store.isGuest() && !addingToShare">
+      <button type="button" class="uploader-add-recipient" @click="addRecipient">
+        <Plus aria-hidden="true" />
+        {{ $t('Add Recipient') }}
+      </button>
       <div class="recipient-list">
         <template v-if="recipients.length > 0">
           <Recipient
@@ -950,11 +860,7 @@ const filesByDirectory = computed(() => {
           />
         </template>
         <template v-else>
-          <div class="recipient-list-empty">
-            {{ $t('No recipients') }}
-            <br />
-            <small>{{ $t("We'll provide you with a link instead.") }}</small>
-          </div>
+          <div class="recipient-list-empty">{{ $t("We'll provide you with a link instead.") }}</div>
         </template>
       </div>
     </div>
@@ -964,6 +870,7 @@ const filesByDirectory = computed(() => {
         type="text"
         v-model="shareName"
         :placeholder="$t('Share Name')"
+        :aria-label="$t('Share Name')"
         required
         :class="{ error: errors.shareName }"
         class="mb-0"
@@ -977,11 +884,11 @@ const filesByDirectory = computed(() => {
       </div>
     </div>
 
-    <div class="input-container mt-0 mb-0">
+    <div class="input-container mt-0 mb-0" v-if="!addingToShare">
       <textarea
         v-model="shareDescription"
         :placeholder="$t('Message to share recipients (optional)')"
-        required
+        :aria-label="$t('Message to share recipients (optional)')"
         :class="{ error: errors.shareDescription }"
         rows="1"
         class="mt-0 mb-0"
@@ -1004,7 +911,7 @@ const filesByDirectory = computed(() => {
     >
       <template v-if="uploadBasket.length > 0">
         <directory-item 
-          :structure="filesByDirectory" 
+          :structure="fileTree"
           :is-root="true" 
           @remove-file="removeFile"
           :is-uploading="currentlyUploading"
@@ -1042,14 +949,24 @@ const filesByDirectory = computed(() => {
               {{ $t('uploading.files', 'Uploading {value} files', { value: uploadBasket.length }) }}
             </template>
             <template v-if="uploadBasket.length > 0 && !currentlyUploading">
-              {{ $t('upload.files', 'Upload {value} files', { value: uploadBasket.length }) }}
+              <template v-if="replacing">{{ $t('settings.myShares.replace_file') }}</template>
+              <template v-else-if="addingToShare">
+                {{ $t('uploader.add_to_share', { value: uploadBasket.length }) }}
+              </template>
+              <template v-else>
+                {{ $t('upload.files', 'Upload {value} files', { value: uploadBasket.length }) }}
+              </template>
             </template>
-            <template v-if="uploadBasket.length === 0">{{ $t('No files added yet') }}</template>
+            <template v-if="uploadBasket.length === 0">{{ $t('uploader.upload', 'Upload') }}</template>
           </button>
         </div>
 
-        <div class="ps-0 col-auto">
-          <button class="icon-only secondary" @click="showPasswordForm = !showPasswordForm">
+        <div class="ps-0 col-auto" v-if="!addingToShare">
+          <button
+            type="button" class="icon-only secondary" @click="openPasswordForm" aria-haspopup="dialog"
+            :aria-label="$t('settings.title.share.password_protect')"
+            :title="$t('settings.title.share.password_protect')"
+          >
             <Lock v-if="passwordProtected" />
             <LockOpen v-else />
           </button>
@@ -1065,17 +982,17 @@ const filesByDirectory = computed(() => {
     webkitdirectory
     directory
     ref="fileInput"
-    multiple
+    :multiple="!replacing"
   />
-  <div class="sharePanel" :class="{ visible: sharePanelVisible }">
+  <div class="sharePanel" :class="{ visible: sharePanelVisible }" :inert="!sharePanelVisible">
     <div class="sharePanel-content">
-      <div class="sharePanel-close" @click="sharePanelVisible = false">
+      <button type="button" class="sharePanel-close" :aria-label="$t('settings.close')" @click="sharePanelVisible = false">
         <X />
-      </div>
+      </button>
       <div class="sharePanel-title">{{ $t('Share URL') }}</div>
       <div class="sharePanel-url">
         {{ shareUrl }}
-        <button class="sharePanel-copy-button icon-only" @click="copyShareUrl">
+        <button class="sharePanel-copy-button icon-only" :aria-label="$t('settings.myShares.copy_link')" @click="copyShareUrl">
           <Check v-if="showCopySuccess" />
           <Copy v-else />
         </button>
@@ -1083,31 +1000,32 @@ const filesByDirectory = computed(() => {
     </div>
   </div>
 
-  <div class="user-form-overlay" :class="{ active: showPasswordForm }" @click="passwordFormClickOutside">
-    <div class="user-form">
-      <h2>
-        <Lock />
-        {{ $t('settings.title.share.password_protect') }}
-      </h2>
-      <p>{{ $t('settings.share.password_protect_description') }}</p>
-      <div class="input-container">
+  <SlideUpSheet
+    v-if="!addingToShare"
+    v-model:open="showPasswordForm"
+    :description="$t('settings.share.password_protect_description')"
+    teleport-to="body"
+  >
+    <template #title><Lock aria-hidden="true" />{{ $t('settings.title.share.password_protect') }}</template>
+    <form class="sheet-form" id="share-password-form" novalidate @submit.prevent="setPassword">
+      <div>
         <label for="edit_share_password">{{ $t('settings.share.password') }}</label>
         <div class="password-input-group">
           <input
-            :type="showFormPassword ? 'text' : 'password'"
-            v-model="shareFormPassword"
             id="edit_share_password"
-            :placeholder="$t('settings.share.password')"
-            required
-            :class="{ error: passwordFormErrors.password }"
-            @keyup.enter="setPassword"
             ref="passwordInput"
+            v-model="shareFormPassword"
+            :type="showFormPassword ? 'text' : 'password'"
+            :aria-invalid="!!passwordFormErrors.password"
+            :aria-describedby="passwordFormErrors.password ? 'share-password-error' : undefined"
             autocomplete="new-password"
+            required
+            data-autofocus
+            @input="passwordFormErrors = {}; showPasswordCopySuccess = false"
           />
           <div class="password-input-actions">
             <button
               type="button"
-              class="icon-only"
               @click="showFormPassword = !showFormPassword"
               :title="showFormPassword ? $t('uploader.hide_password') : $t('uploader.show_password')"
               :aria-label="showFormPassword ? $t('uploader.hide_password') : $t('uploader.show_password')"
@@ -1117,7 +1035,6 @@ const filesByDirectory = computed(() => {
             </button>
             <button
               type="button"
-              class="icon-only"
               @click="copySharePassword"
               :disabled="!shareFormPassword"
               :title="$t('uploader.copy_password')"
@@ -1128,50 +1045,50 @@ const filesByDirectory = computed(() => {
             </button>
           </div>
         </div>
-        <div class="error-message" v-if="passwordFormErrors.password">
+        <span v-if="passwordFormErrors.password" class="field-error" id="share-password-error" role="alert">
           {{ passwordFormErrors.password }}
-        </div>
+        </span>
       </div>
-
-      <div class="input-container">
+      <div>
         <label for="edit_share_password_confirm">{{ $t('settings.share.password_confirm') }}</label>
         <input
-          :type="showFormPassword ? 'text' : 'password'"
-          v-model="shareFormPasswordConfirm"
           id="edit_share_password_confirm"
-          :placeholder="$t('settings.share.password_confirm')"
-          required
-          :class="{ error: passwordFormErrors.passwordConfirm }"
-          @keyup.enter="setPassword"
+          ref="passwordConfirmInput"
+          v-model="shareFormPasswordConfirm"
+          :type="showFormPassword ? 'text' : 'password'"
+          :aria-invalid="!!passwordFormErrors.passwordConfirm"
+          :aria-describedby="passwordFormErrors.passwordConfirm ? 'share-confirm-error' : undefined"
           autocomplete="new-password"
+          required
+          @input="passwordFormErrors.passwordConfirm = null"
         />
-
-        <div class="error-message" v-if="passwordFormErrors.passwordConfirm">
+        <span v-if="passwordFormErrors.passwordConfirm" class="field-error" id="share-confirm-error" role="alert">
           {{ passwordFormErrors.passwordConfirm }}
-        </div>
+        </span>
       </div>
-
-      <button type="button" class="secondary generate-password-button" @click="generateSharePassword">
-        <Dices />
-        {{ $t('uploader.generate_password') }}
+      <div class="password-tools">
+        <button type="button" @click="generateSharePassword">
+          <Dices aria-hidden="true" />{{ $t('uploader.generate_password') }}
+        </button>
+        <button v-if="passwordProtected" type="button" class="remove-password" @click="removePassword">
+          <LockOpen aria-hidden="true" />{{ $t('settings.share.remove_password') }}
+        </button>
+      </div>
+    </form>
+    <template #footer-end>
+      <button type="submit" form="share-password-form">
+        <Lock aria-hidden="true" />{{ $t('button.share.password_protect') }}
       </button>
-
-      <div class="button-bar">
-        <button @click="setPassword">
-          <Lock />
-          {{ $t('button.share.password_protect') }}
-        </button>
-        <button class="secondary close-button" @click="removePassword">
-          <LockOpen />
-          {{ $t('settings.share.remove_password') }}
-        </button>
-      </div>
-    </div>
-  </div>
+      <button type="button" class="secondary" @click="showPasswordForm = false">
+        <CircleX aria-hidden="true" />{{ $t('settings.cancel') }}
+      </button>
+    </template>
+  </SlideUpSheet>
 
   <!-- Interrupted Upload Panel -->
   <div
     class="user-form-overlay interrupted-upload-panel"
+    :inert="!showInterruptedUploadPanel"
     :class="{ active: showInterruptedUploadPanel }"
     @click="(e) => !e.target.closest('.user-form') && dismissInterruptedUploadPanel()"
   >
@@ -1248,6 +1165,69 @@ const filesByDirectory = computed(() => {
 }
 
 
+.sharePanel {
+  button.sharePanel-close {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    background: transparent;
+  }
+
+  .sharePanel-content .sharePanel-url {
+    height: auto;
+    gap: 8px;
+    overflow-wrap: anywhere;
+    button { flex: none; }
+  }
+}
+
+.sheet-form {
+  .password-input-group {
+    position: relative;
+    input { padding-right: 88px; }
+  }
+
+  .password-input-actions {
+    position: absolute;
+    inset: 0 6px 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .password-tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+
+  .password-input-actions button, .password-tools button {
+    margin: 0;
+    padding: 0 8px;
+    width: auto;
+    min-height: 36px;
+    height: auto;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    border-radius: 8px;
+    color: var(--link-color);
+    background: transparent;
+
+    svg { flex: none; width: 17px; height: 17px; margin: 0; }
+    &:disabled { opacity: 0.45; }
+    &:hover, &:focus-visible { background: color-mix(in srgb, currentColor 9%, transparent); }
+    &.remove-password { color: var(--color-danger); }
+  }
+
+  .password-input-group .password-input-actions button {
+    width: 36px;
+    color: var(--input-text-color);
+  }
+}
+
 .user-form-overlay {
   border-radius: var(--panel-border-radius) var(--panel-border-radius) 0 0;
   position: fixed;
@@ -1283,6 +1263,8 @@ const filesByDirectory = computed(() => {
     left: 50%;
     transform: translate(-50%, 100%);
     width: min(500px, 100vw);
+    max-height: 100%;
+    overflow-y: auto;
     background: var(--panel-background-color);
     color: var(--panel-text-color);
     padding: 20px;
@@ -1299,43 +1281,6 @@ const filesByDirectory = computed(() => {
       width: 100%;
     }
 
-    .password-input-group {
-      position: relative;
-      width: 100%;
-
-      input {
-        padding-right: 86px;
-      }
-
-      & + .error-message {
-        right: 86px;
-      }
-    }
-
-    // Sits over the 50px-high input (its bottom margin is left out)
-    .password-input-actions {
-      position: absolute;
-      top: 0;
-      right: 10px;
-      height: 50px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-
-      button {
-        display: inline-flex;
-        width: 30px;
-        height: 30px;
-        margin: 0;
-        border-radius: 100%;
-
-        svg {
-          width: 16px;
-          height: 16px;
-          margin: 0;
-        }
-      }
-    }
   }
 
   &.active {

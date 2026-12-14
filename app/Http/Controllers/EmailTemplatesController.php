@@ -39,7 +39,7 @@ class EmailTemplatesController extends Controller
         'id' => $templateName,
         'content' => $this->getTemplateContent($template_file),
         'variables' => $this->extractVariables($this->getTemplateContent($template_file)),
-        'subject' => $this->getSubject($templateName . '.twig'),
+        'subject' => $this->getSubject($templateName),
         'requiredVariables' => $requiredVariables
       ];
     }
@@ -73,9 +73,19 @@ class EmailTemplatesController extends Controller
     return $variables;
   }
 
-  private function getSubject($name)
+  /**
+   * A mail's subject is stored under its name without the template's version
+   * suffix (reverseShareInviteMailV2.twig is sent by reverseShareInviteMail,
+   * which reads email_subject_reverseShareInviteMail.twig).
+   */
+  private function subjectKey($templateId)
   {
-    $setting =  Setting::where('key', 'email_subject_' . $name)->first();
+    return 'email_subject_' . preg_replace('/V\d+$/', '', $templateId) . '.twig';
+  }
+
+  private function getSubject($templateId)
+  {
+    $setting = Setting::where('key', $this->subjectKey($templateId))->first();
     if ($setting) {
       return $setting->value;
     }
@@ -166,7 +176,7 @@ class EmailTemplatesController extends Controller
     
     $template_file_path = storage_path('templates/emails/' . $safeId . '.twig');
     Setting::updateOrCreate(
-      ['key' => 'email_subject_' . $safeId . '.twig'],
+      ['key' => $this->subjectKey($safeId)],
       ['value' => $template['subject'], 'group' => 'system.emails.subjects']
     );
     if (!file_exists(dirname($template_file_path))) {

@@ -475,6 +475,10 @@ class AppAuthController extends Controller
                     'email_unconfirmed' => false,
                 ])->save();
 
+                // A reset is what someone does when the account may not be
+                // theirs alone any more, so API tokens go with the sessions.
+                $user->tokens()->delete();
+
                 event(new PasswordReset($user));
             }
         );

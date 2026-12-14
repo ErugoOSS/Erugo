@@ -1,10 +1,12 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { createLiveshareTag, updateLiveshareTag, deleteLiveshareTag } from '../../api'
 import { Plus, Edit3, Trash2, X, Check, Loader2, ChevronDown } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
+const { t } = useTranslate()
 const props = defineProps({
   liveshareLongId: { type: String, required: true },
   tags: { type: Array, default: () => [] }
@@ -70,13 +72,13 @@ const handleCreate = async () => {
   creating.value = true
   try {
     await createLiveshareTag(props.liveshareLongId, newName.value.trim(), newColor.value)
-    toast.success('Tag created')
+    toast.success(t.value('liveshare.tags.created'))
     newName.value = ''
     newColor.value = PRESET_COLORS[0]
     showCreateForm.value = false
     emit('tagsChanged')
   } catch (err) {
-    toast.error(err.message || 'Failed to create tag')
+    toast.error(err.message || t.value('liveshare.tags.create_failed'))
   }
   creating.value = false
 }
@@ -101,30 +103,30 @@ const saveEdit = async (tag) => {
 
     if (Object.keys(updates).length > 0) {
       await updateLiveshareTag(props.liveshareLongId, tag.id, updates)
-      toast.success('Tag updated')
+      toast.success(t.value('liveshare.tags.updated'))
       emit('tagsChanged')
     }
     editingTagId.value = null
   } catch (err) {
-    toast.error(err.message || 'Failed to update tag')
+    toast.error(err.message || t.value('liveshare.tags.update_failed'))
   }
   savingEdit.value = false
 }
 
 const handleDelete = async (tag) => {
   const confirmed = await confirmDialog.show({
-    title: 'Delete Tag',
-    message: `Delete "${tag.name}"? This will remove it from all files.`,
-    okText: 'Delete',
-    cancelText: 'Cancel'
+    title: t.value('liveshare.tags.delete'),
+    message: t.value('liveshare.tags.confirm_delete', { name: tag.name }),
+    okText: t.value('settings.branding.delete'),
+    cancelText: t.value('settings.cancel')
   })
   if (!confirmed) return
   try {
     await deleteLiveshareTag(props.liveshareLongId, tag.id)
-    toast.success('Tag deleted')
+    toast.success(t.value('liveshare.tags.deleted'))
     emit('tagsChanged')
   } catch (err) {
-    toast.error(err.message || 'Failed to delete tag')
+    toast.error(err.message || t.value('liveshare.tags.delete_failed'))
   }
 }
 
@@ -158,7 +160,7 @@ defineExpose({ openCreateForm })
     <!-- Custom tags section -->
     <div class="tag-section">
       <div class="section-header">
-        <h3>Custom Tags</h3>
+        <h3>{{ $t('liveshare.tags.custom') }}</h3>
       </div>
 
       <!-- Create form -->
@@ -183,7 +185,7 @@ defineExpose({ openCreateForm })
           <input
             type="text"
             v-model="newName"
-            placeholder="Tag name"
+            :placeholder="$t('liveshare.tags.name')"
             class="tag-name-input"
             maxlength="50"
             @keyup.enter="handleCreate"
@@ -193,10 +195,10 @@ defineExpose({ openCreateForm })
           <button @click="handleCreate" :disabled="creating || !newName.trim()">
             <Loader2 v-if="creating" class="spin" />
             <Plus v-else />
-            Create
+            {{ $t('liveshare.tags.create') }}
           </button>
           <button class="secondary" @click="showCreateForm = false" :disabled="creating">
-            Cancel
+            {{ $t('settings.cancel') }}
           </button>
         </div>
       </div>
@@ -255,12 +257,12 @@ defineExpose({ openCreateForm })
               </span>
             </div>
             <div class="card-bottom">
-              <span class="tag-count">{{ tag.files_count }} file{{ tag.files_count === 1 ? '' : 's' }}</span>
+              <span class="tag-count">{{ $t('settings.liveshares.fileCount', { count: tag.files_count }) }}</span>
               <div class="card-actions">
-                <button class="secondary icon-only" @click="startEdit(tag)" title="Edit">
+                <button class="secondary icon-only" @click="startEdit(tag)" :title="$t('settings.provider.edit')">
                   <Edit3 />
                 </button>
-                <button class="secondary icon-only" @click="handleDelete(tag)" title="Delete">
+                <button class="secondary icon-only" @click="handleDelete(tag)" :title="$t('settings.branding.delete')">
                   <Trash2 />
                 </button>
               </div>
@@ -268,20 +270,20 @@ defineExpose({ openCreateForm })
           </template>
         </div>
       </div>
-      <p class="empty-text" v-else-if="!showCreateForm">No custom tags yet</p>
+      <p class="empty-text" v-else-if="!showCreateForm">{{ $t('liveshare.tags.no_custom') }}</p>
     </div>
 
     <!-- Auto tags section -->
     <div class="tag-section" v-if="autoTags.length > 0">
       <div class="section-header">
-        <h3>Auto Tags</h3>
-        <span class="section-hint">Generated automatically from file metadata</span>
+        <h3>{{ $t('liveshare.tags.auto') }}</h3>
+        <span class="section-hint">{{ $t('liveshare.tags.generated') }}</span>
       </div>
       <div class="tag-list">
         <div class="tag-item tag-item--auto" v-for="tag in autoTags" :key="tag.id">
           <div class="tag-display">
             <span class="tag-name">{{ tag.name }}</span>
-            <span class="tag-count">{{ tag.files_count }} file{{ tag.files_count === 1 ? '' : 's' }}</span>
+            <span class="tag-count">{{ $t('settings.liveshares.fileCount', { count: tag.files_count }) }}</span>
           </div>
         </div>
       </div>

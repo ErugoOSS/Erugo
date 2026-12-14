@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\RecalculatePhysicalStorage;
 use App\Services\TwoFactor;
 use App\Support\AuthTokens;
 use App\Support\UploadLayout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Password as PasswordFacade;
@@ -240,16 +242,22 @@ class UsersController extends Controller
 
 
   //get all users
-  public function index()
+  public function index(Request $request)
   {
     $twoFactor = app(TwoFactor::class);
-    $users = User::where('is_guest', false)->withExists('passkeys')->get()
+    $users = User::where('is_guest', false)->withExists('passkeys')->withCount('tokens as api_tokens_count')->get()
       ->each(function (User $user) use ($twoFactor) {
         $user->setAttribute('two_factor_enabled', $user->totp_enabled_at !== null || $user->passkeys_exists);
         // The admin policy requires it for this user.
         $user->setAttribute('two_factor_required', $twoFactor->isRequiredFor($user));
         $user->makeHidden(['passkeys_exists', 'totp_enabled_at']);
       });
+
+    // User pickers only need names. The directory gets a single grouped
+    // query for all rows, without loading shares or their files into PHP.
+    if ($request->boolean('include_share_stats')) {
+      $this->addShareStats($users);
+    }
 
     return response()->json([
       'status' => 'success',
@@ -258,6 +266,39 @@ class UsersController extends Controller
         'users' => $users
       ]
     ]);
+  }
+
+  private function addShareStats($users): void
+  {
+    // Use the same owner as the View shares filter. Expired and pending
+    // shares still occupy space until cleanup marks them deleted.
+    $totals = DB::table('shares')
+      ->where('status', '!=', 'deleted')
+      ->whereNotNull('user_id')
+      ->groupBy('user_id')
+      ->select('user_id')
+      ->selectRaw('COUNT(*) AS share_count, SUM(file_count) AS files, SUM(size) AS file_bytes, SUM(download_count) AS downloads')
+      // Match Share::getExpiredAttribute and the share list's download cap.
+      ->selectRaw('SUM(CASE WHEN status != ? AND (expires_at IS NULL OR expires_at >= ?)
+        AND (download_limit IS NULL OR download_count < download_limit) THEN 1 ELSE 0 END) AS active_count',
+        ['pending_deletion', now()->addMinute()])
+      ->get()->keyBy('user_id');
+
+    $storage = Cache::get(RecalculatePhysicalStorage::BY_USER, []);
+    foreach ($users as $user) {
+      $total = $totals->get($user->id);
+      $bytes = (int) ($total->file_bytes ?? 0);
+      $scan = $storage[$user->id] ?? null;
+      $user->setAttribute('share_stats', [
+        'count' => (int) ($total->share_count ?? 0),
+        'active' => (int) ($total->active_count ?? 0),
+        'files' => (int) ($total->files ?? 0),
+        'downloads' => (int) ($total->downloads ?? 0),
+        'file_bytes' => $bytes,
+        // Don't present an old scan, or a legacy zip, as current disk usage.
+        'disk_bytes' => $scan && $scan['file_bytes'] === $bytes ? $scan['disk_bytes'] : null,
+      ]);
+    }
   }
 
   //create a new user
@@ -502,6 +543,9 @@ class UsersController extends Controller
       // Sign the user out everywhere.
       $user->token_version = (int) $user->token_version + 1;
       $user->save();
+      // API tokens too. Otherwise one made by whoever got into the
+      // account would work again as soon as the new password is set.
+      $user->tokens()->delete();
 
       // Send password reset email
       $token = PasswordFacade::createToken($user);

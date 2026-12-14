@@ -15,9 +15,11 @@ import { useToast } from 'vue-toastification'
 import { niceFileSize, niceDate } from '../../utils'
 import RowMenu from './RowMenu.vue'
 import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import SettingsLoading from './SettingsLoading.vue'
 
 const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 const toast = useToast()
 const liveshares = ref([])
 const loaded = ref(false)
@@ -63,7 +65,12 @@ const handleCreateLiveshare = async () => {
 }
 
 const handleDeleteLiveshare = async (liveshare) => {
-  const confirmed = confirm(t.value('settings.liveshares.confirmDelete', { name: liveshare.name }))
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.liveshares.delete'),
+    message: t.value('settings.liveshares.confirmDelete', { name: liveshare.name }),
+    okText: t.value('settings.liveshares.delete'),
+    cancelText: t.value('settings.close')
+  })
   if (!confirmed) return
 
   try {
@@ -148,7 +155,7 @@ defineExpose({
                 </div>
               </td>
               <td class="nowrap">
-                <span class="sp-pill role-pill" :class="{ accent: ls.my_role === 'owner' }">{{ ls.my_role }}</span>
+                <span class="sp-pill" :class="{ accent: ls.my_role === 'owner' }">{{ $t('liveshare.role.' + ls.my_role) }}</span>
               </td>
               <td class="nowrap">
                 <div class="stat-cell">
@@ -313,10 +320,6 @@ defineExpose({
 
 .nowrap {
   white-space: nowrap;
-}
-
-.role-pill {
-  text-transform: capitalize;
 }
 
 .stat-cell {

@@ -9,14 +9,9 @@ import Toast, { POSITION } from 'vue-toastification'
 import 'vue-toastification/dist/index.css'
 import { domData } from './domData'
 import { keepCheckboxOutlineVisible } from './lib/injectThemeVariables'
+import { languages, languageOptions, formatLocale, localeFor } from './lib/languages'
+import english from './i18n/en.json'
 
-//import languages
-import en from './i18n/en.json'
-import de from './i18n/de.json'
-import fr from './i18n/fr.json'
-import it from './i18n/it.json'
-import nl from './i18n/nl.json'
-import pt from './i18n/pt.json'
 let clickOutsideEvent = null
 
 const showHelpTip = (event, helpTipId) => {
@@ -109,24 +104,36 @@ const observer = new MutationObserver((mutations) => {
 
 observer.observe(document.body, { childList: true, subtree: true })
 
+// Always ship English. Only fetch another catalogue when it's selected.
+const catalogs = import.meta.glob(['./i18n/*.json', '!./i18n/en.json'], { import: 'default' })
+const staticData = { en: english }
+for (const { code } of languages) {
+  if (code === 'en') continue
+  staticData[code] = async () => {
+    try {
+      return await catalogs[`./i18n/${code}.json`]()
+    } catch (error) {
+      console.warn(`Unable to load ${code} translations, falling back to English`, error)
+      return {}
+    }
+  }
+}
+
 const tolgee = Tolgee().use(DevTools()).use(FormatIcu()).init({
-  language: localStorage.getItem('language') || domData().default_language || 'en',
+  ...languageOptions(localStorage.getItem('language'), domData().default_language),
+  staticData,
 
   // for development
   apiUrl:  import.meta.env.VITE_APP_TOLGEE_API_URL,
-  apiKey:  import.meta.env.VITE_APP_TOLGEE_API_KEY,
-
-  // for production
-  staticData: {
-    en,
-    de,
-    fr,
-    it,
-    nl,
-    pt
-  }
+  apiKey:  import.meta.env.VITE_APP_TOLGEE_API_KEY
 })
 
+const syncLanguage = (code) => {
+  document.documentElement.lang = code
+  formatLocale.value = localeFor(code, navigator.language)
+}
+syncLanguage(tolgee.getLanguage())
+tolgee.on('language', ({ value }) => syncLanguage(value))
 
 // The server writes the active theme's colours into the page
 keepCheckboxOutlineVisible()

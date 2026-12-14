@@ -1,3 +1,4 @@
+import { formatLocale } from '../../lib/languages'
 import {
   Archive,
   BookOpen,
@@ -14,12 +15,12 @@ import { store } from '../../store'
 // Media types mirror the auto-tag names produced by AutoTaggingService, which is
 // what the files endpoint matches its `type` filter against.
 export const MEDIA_TYPES = [
-  { name: 'image', label: 'Images', icon: Image },
-  { name: 'video', label: 'Videos', icon: Film },
-  { name: 'audio', label: 'Audio', icon: Music },
-  { name: 'document', label: 'Documents', icon: FileText },
-  { name: 'archive', label: 'Archives', icon: Archive },
-  { name: 'ebook', label: 'Ebooks', icon: BookOpen }
+  { name: 'image', label: 'settings.stats.file_types.categories.images', icon: Image },
+  { name: 'video', label: 'settings.stats.file_types.categories.videos', icon: Film },
+  { name: 'audio', label: 'settings.stats.file_types.categories.audio', icon: Music },
+  { name: 'document', label: 'settings.stats.file_types.categories.documents', icon: FileText },
+  { name: 'archive', label: 'settings.stats.file_types.categories.archives', icon: Archive },
+  { name: 'ebook', label: 'liveshare.files.ebooks', icon: BookOpen }
 ]
 
 export const getFileIcon = (type) => {
@@ -49,7 +50,7 @@ export const niceType = (file) => {
   if (type && type !== 'unknown' && type.includes('/')) {
     return type.split('/')[1].split('+')[0].split('.').pop().toLowerCase()
   }
-  return fileExtension(file).toLowerCase() || 'unknown'
+  return fileExtension(file).toLowerCase()
 }
 
 export const thumbnailSrc = (file, size = 'small') => {
@@ -71,7 +72,7 @@ export const niceDateTime = (value) => {
   if (!value) return '--'
   const date = new Date(value)
   if (isNaN(date.getTime())) return '--'
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(formatLocale.value, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -84,7 +85,7 @@ export const niceShortDate = (value) => {
   if (!value) return '--'
   const date = new Date(value)
   if (isNaN(date.getTime())) return '--'
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return date.toLocaleDateString(formatLocale.value, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export const triggerFileDownload = (liveshareLongId, file) => {

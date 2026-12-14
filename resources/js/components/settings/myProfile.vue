@@ -1,32 +1,48 @@
 <script setup>
-import { ref, onMounted, defineExpose, nextTick, computed } from 'vue'
-import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider } from '../../api'
-import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck, LayoutPanelLeft } from 'lucide-vue-next'
+import { ref, onMounted, defineExpose, nextTick, computed, watch } from 'vue'
+import { getMyProfile, updateMyProfile, getAvailableAuthProviders, unlinkProvider, getNotificationChannels } from '../../api'
+import { User, CircleX, UserRoundCheck, UserRoundPen, Fingerprint, Link, Unlink, ShieldCheck, LayoutPanelLeft, KeyRound, Bell } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { sanitizeSvg } from '../../lib/sanitize'
 import { store } from '../../store'
 
 import { useTranslate } from '@tolgee/vue'
+import { useConfirmDialog } from '../../composables/useConfirmDialog'
+import SettingsField from './SettingsField.vue'
+import SettingsGroup from './SettingsGroup.vue'
 import SettingsLoading from './SettingsLoading.vue'
+import SlideUpSheet from '../SlideUpSheet.vue'
 import BusyButton from '../busyButton.vue'
 import { useBusy } from '../../composables/useBusy'
 import SectionTabs from './SectionTabs.vue'
 import TwoFactorSettings from './TwoFactorSettings.vue'
+import ApiTokenSettings from './ApiTokenSettings.vue'
 import UploadLayoutPreferences from './UploadLayoutPreferences.vue'
+import NotificationChannels from './NotificationChannels.vue'
+import { useSetting } from '../../composables/useSetting'
 import { vPanelShow } from './panelShow'
 import { useSectionTabs } from '../../composables/useSectionTabs'
 
 const { t } = useTranslate()
+const confirmDialog = useConfirmDialog()
 
 const toast = useToast()
 const profile = ref(null)
-const editUserFormActive = ref(false)
-const editUser = ref({})
+const passwordOpen = ref(false)
+const emptyPassword = () => ({ current_password: '', password: '', password_confirmation: '' })
+const password = ref(emptyPassword())
+const passwordErrors = ref({})
+const passwordFields = ['current_password', 'password', 'password_confirmation']
+watch(passwordOpen, (open) => {
+  if (!open) {
+    password.value = emptyPassword()
+    passwordErrors.value = {}
+  }
+})
 const errors = ref({})
 const { busy: savingPassword, run: runSavePassword } = useBusy()
 const availableAuthProviders = ref([])
 const providersLoaded = ref(false)
-const onLocalhost = ref(false)
 
 // Changing the email needs the current password, so ask for it once the
 // email field differs from the saved one.
@@ -37,19 +53,36 @@ const emailChanging = computed(
 )
 const firstError = (e) => (Array.isArray(e) ? e[0] : e)
 
+// Notification channels are for admins, and for everyone else unless an admin
+// has turned them off. Restricted users have no shares to be told about.
+const { value: userChannelsEnabled } = useSetting('notification_channels_user_enabled', 'system.notifications', true)
+// Someone who set channels up before they were turned off still gets the
+// tab, so they can see why nothing is sent and delete what they have.
+const hasLeftoverChannels = ref(false)
+watch(
+  userChannelsEnabled,
+  async (enabled) => {
+    if (enabled !== false || store.isAdmin() || store.isRestricted()) return
+    try {
+      hasLeftoverChannels.value = (await getNotificationChannels('user')).channels.length > 0
+    } catch (error) {
+      // No tab, then. There is nothing here the user needs to be told about.
+    }
+  },
+  { immediate: true }
+)
+const showNotifications = computed(
+  () =>
+    !store.isRestricted() &&
+    (store.isAdmin() || userChannelsEnabled.value !== false || hasLeftoverChannels.value)
+)
+
 onMounted(async () => {
   await loadEverything()
-  editUser.value = {
-    ...profile.value,
-    password: null,
-    password_confirmation: null,
-    current_password: null
-  }
   if (store.autoShowProfileEdit) {
-    editUserFormActive.value = true
+    passwordOpen.value = true
     store.autoShowProfileEdit = false
   }
-  onLocalhost.value = window.location.hostname === 'localhost'
 })
 
 const loadEverything = async () => {
@@ -79,13 +112,9 @@ const loadAvailableAuthProviders = async () => {
   providersLoaded.value = true
 }
 
-const editUserFormClickOutside = (e) => {
-  if (!e.target.closest('.user-form')) {
-    editUserFormActive.value = false
-  }
-}
-
+const canSave = computed(() => !!profile.value?.email?.trim() && !!profile.value?.name?.trim())
 const saveUser = async () => {
+  if (!canSave.value) return
   errors.value = {}
 
   if (emailChanging.value && !emailPassword.value) {
@@ -116,49 +145,23 @@ const saveUser = async () => {
   }
 }
 
-const savePassword = async () => {
-  errors.value = {}
-
-  if (!editUser.value.password) {
-    errors.value.password = t.value('settings.users.password_required')
-  }
-
-  if (editUser.value.password.length < 8) {
-    errors.value.password = t.value('settings.users.password_min_length', { length: 8 })
-  }
-
-  if (editUser.value.password !== editUser.value.password_confirmation) {
-    errors.value.password_confirmation = t.value('settings.users.password_confirmation_mismatch')
-  }
-
-  if (editUser.value.password && editUser.value.current_password === null) {
-    errors.value.current_password = t.value('settings.users.current_password_required')
-  }
-
-  if (Object.keys(errors.value).length > 0) {
-    toast.error(t.value('settings.users.password_errors'))
+const savePassword = () => runSavePassword(async () => {
+  const draft = password.value
+  passwordErrors.value = {}
+  if (draft.password !== draft.password_confirmation) {
+    passwordErrors.value.password_confirmation = t.value('settings.users.password_confirmation_mismatch')
     return
   }
-
   try {
-    const passwordData = {
-      password: editUser.value.password,
-      password_confirmation: editUser.value.password_confirmation,
-      current_password: editUser.value.current_password
-    }
-    const updatedUser = await updateMyProfile(passwordData)
-    profile.value = updatedUser
-    editUserFormActive.value = false
+    await updateMyProfile({ ...draft })
+    // A password change shouldn't overwrite a pending name or email edit.
+    emailPassword.value = ''
+    passwordOpen.value = false
     toast.success(t.value('settings.users.password_updated'))
   } catch (error) {
+    passwordErrors.value = error?.data?.errors || {}
     toast.error(t.value('settings.users.password_update_failed'))
-    errors.value = error.data.errors
   }
-}
-
-//define exposed methods
-defineExpose({
-  saveUser
 })
 
 defineEmits(['navItemClicked'])
@@ -167,16 +170,26 @@ const sectionTabs = computed(() => [
   { key: 'my_account', icon: User, label: t.value('settings.title.myProfile') },
   { key: 'two_factor', icon: ShieldCheck, label: t.value('settings.title.two_factor') },
   { key: 'linked_accounts', icon: Link, label: t.value('settings.title.linked_accounts') },
+  { key: 'api_tokens', icon: KeyRound, label: t.value('settings.title.api_tokens') },
   // Restricted users never see the upload page
   ...(store.isRestricted()
     ? []
-    : [{ key: 'upload_layout', icon: LayoutPanelLeft, label: t.value('upload_layout.profile_tab') }])
+    : [{ key: 'upload_layout', icon: LayoutPanelLeft, label: t.value('upload_layout.profile_tab') }]),
+  ...(showNotifications.value
+    ? [{ key: 'notifications', icon: Bell, label: t.value('notification_channels.title') }]
+    : [])
 ])
 const { activeSection, selectSection } = useSectionTabs('myProfile', sectionTabs)
+defineExpose({ saveUser, activeSection, canSave })
 
-const handleLinkProvider = (provider) => {
-  const confirm = window.confirm(t.value('settings.users.link_provider_confirm'))
-  if (confirm) {
+const handleLinkProvider = async (provider) => {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.account.create_link'),
+    message: t.value('settings.users.link_provider_confirm'),
+    okText: t.value('settings.account.create_link'),
+    cancelText: t.value('settings.cancel')
+  })
+  if (confirmed) {
     try {
       window.location.href = `/auth/provider/${provider.id}/link`
     } catch (error) {
@@ -186,8 +199,13 @@ const handleLinkProvider = (provider) => {
 }
 
 const handleUnlinkProvider = async (provider) => {
-  const confirm = window.confirm(t.value('settings.users.unlink_provider_confirm'))
-  if (confirm) {
+  const confirmed = await confirmDialog.show({
+    title: t.value('settings.account.unlink'),
+    message: t.value('settings.users.unlink_provider_confirm'),
+    okText: t.value('settings.account.unlink'),
+    cancelText: t.value('settings.cancel')
+  })
+  if (confirmed) {
     try {
       await unlinkProvider(provider.id)
       toast.success(t.value('settings.users.provider_unlinked'))
@@ -205,86 +223,40 @@ const handleUnlinkProvider = async (provider) => {
 
 <template>
   <SettingsLoading :ready="!!profile" variant="profile" :rows="3">
-  <div class="container-fluid" v-if="profile">
+  <div v-if="profile">
     <SectionTabs :model-value="activeSection" :tabs="sectionTabs" @update:model-value="selectSection" />
     <div class="sp-sections">
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'my_account'" data-section="my_account" role="tabpanel" id="sp-panel-my_account" aria-labelledby="sp-tab-my_account">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="my_account">
-              <div class="setting-group-body">
-                <div class="setting-group-body-item">
-                  <label for="email">{{ $t('settings.account.email') }}</label>
-                  <input type="text" id="email" v-model="profile.email" />
-                </div>
-
-                <div class="setting-group-body-item" v-if="emailChanging">
-                  <label for="email_current_password">{{ $t('settings.users.current_password') }}</label>
-                  <input
-                    type="password"
-                    id="email_current_password"
-                    v-model="emailPassword"
-                    autocomplete="current-password"
-                    :class="{ error: errors?.current_password }"
-                  />
-                  <div class="error-message" v-if="errors?.current_password">
-                    {{ firstError(errors.current_password) }}
-                  </div>
-                </div>
-
-                <div class="setting-group-body-item">
-                  <label for="name">{{ $t('settings.account.name') }}</label>
-                  <input type="text" id="name" v-model="profile.name" />
-                </div>
-
-                <div class="setting-group-body-item mt-3">
-                  <button class="secondary" @click="editUserFormActive = true">
-                    <UserRoundPen />
-                    {{ $t('settings.account.change_password') }}
-                  </button>
-                </div>
-
-                <!--
-                <div class="setting-group-body-item">
-                  <label for="default_language">{{ $t('settings.system.default_language') }}</label>
-                  <select id="default_language" v-model="settings.default_language">
-                    <option value="en">{{ t('settings.system.languages.english') }}</option>
-                    <option value="de">{{ t('settings.system.languages.german') }}</option>
-                    <option value="fr">{{ t('settings.system.languages.french') }}</option>
-                    <option value="it">{{ t('settings.system.languages.italian') }}</option>
-                    <option value="nl">{{ t('settings.system.languages.dutch') }}</option>
-                  </select>
-                </div>
-                -->
-              </div>
+        <div class="sp-section" v-panel-show="activeSection === 'my_account'" data-section="my_account" role="tabpanel" id="sp-panel-my_account" aria-labelledby="sp-tab-my_account">
+          <SettingsGroup id="my_account" :icon="User" :title="$t('settings.account.details')" :help="$t('settings.account.myProfile_description')">
+            <SettingsField id="email" :label="$t('settings.account.email')" v-model="profile.email" inputmode="email" autocomplete="email" :error="firstError(errors.email)" @input="errors.email = null" />
+            <SettingsField
+              v-if="emailChanging" id="email_current_password" type="password" :label="$t('settings.users.current_password')"
+              v-model="emailPassword" autocomplete="current-password" :error="firstError(errors?.current_password)"
+            />
+            <SettingsField id="name" :label="$t('settings.account.name')" v-model="profile.name" autocomplete="name" :error="firstError(errors.name)" @input="errors.name = null" />
+            <div class="account-actions">
+              <button class="secondary" type="button" @click="passwordOpen = true">
+                <UserRoundPen />
+                {{ $t('settings.account.change_password') }}
+              </button>
             </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.title.myProfile') }}</h6>
-              <p>{{ $t('settings.account.myProfile_description') }}</p>
-            </div>
-          </div>
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'two_factor'" data-section="two_factor" role="tabpanel" id="sp-panel-two_factor" aria-labelledby="sp-tab-two_factor">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="two_factor">
-              <TwoFactorSettings />
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.title.two_factor') }}</h6>
+        <div class="sp-section" v-panel-show="activeSection === 'two_factor'" data-section="two_factor" role="tabpanel" id="sp-panel-two_factor" aria-labelledby="sp-tab-two_factor">
+          <SettingsGroup id="two_factor" :icon="ShieldCheck" :title="$t('settings.title.two_factor')">
+            <template #help>
               <p>{{ $t('settings.two_factor.description') }}</p>
               <p>{{ $t('settings.two_factor.app_note') }}</p>
-            </div>
-          </div>
+            </template>
+            <div class="sp-card-body"><TwoFactorSettings /></div>
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-panel-show="activeSection === 'linked_accounts'" data-section="linked_accounts" role="tabpanel" id="sp-panel-linked_accounts" aria-labelledby="sp-tab-linked_accounts">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="linked_accounts">
-              <div class="setting-group-body" v-if="availableAuthProviders.length > 0 && profile">
+        <div class="sp-section" v-panel-show="activeSection === 'linked_accounts'" data-section="linked_accounts" role="tabpanel" id="sp-panel-linked_accounts" aria-labelledby="sp-tab-linked_accounts">
+          <SettingsGroup id="linked_accounts" :icon="Link" :title="$t('settings.title.linked_accounts')" :help="$t('settings.account.linked_accounts_description')">
+            <div class="sp-card-body">
+              <div class="linked-accounts" v-if="availableAuthProviders.length > 0 && profile">
                 <svg id="gradientDefs">
                   <linearGradient id="icon-gradient">
                     <stop offset="0%" style="stop-color: var(--link-color); stop-opacity: 1" />
@@ -324,244 +296,79 @@ const handleUnlinkProvider = async (provider) => {
                 {{ $t('settings.account.no_providers') }}
               </p>
             </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('settings.title.linked_accounts') }}</h6>
-              <p>{{ $t('settings.account.linked_accounts_description') }}</p>
-            </div>
-          </div>
+          </SettingsGroup>
         </div>
 
-        <div class="row mb-5 sp-section" v-if="!store.isRestricted()" v-panel-show="activeSection === 'upload_layout'" data-section="upload_layout" role="tabpanel" id="sp-panel-upload_layout" aria-labelledby="sp-tab-upload_layout">
-          <div class="col-12 col-md-6 pe-0 ps-0 ps-md-3">
-            <div class="setting-group" id="upload_layout">
-              <UploadLayoutPreferences />
-            </div>
-          </div>
-          <div class="d-none d-md-block col ps-0">
-            <div class="section-help">
-              <h6>{{ $t('upload_layout.profile_tab') }}</h6>
-              <p>{{ $t('upload_layout.profile_description') }}</p>
-            </div>
-          </div>
+        <div class="sp-section" v-panel-show="activeSection === 'api_tokens'" data-section="api_tokens" role="tabpanel" id="sp-panel-api_tokens" aria-labelledby="sp-tab-api_tokens">
+          <SettingsGroup id="api_tokens" :icon="KeyRound" :title="$t('settings.title.api_tokens')">
+            <template #help>
+              <p>{{ $t('settings.api_tokens.description') }}</p>
+              <p>{{ $t('settings.api_tokens.limits_note') }}</p>
+              <p>{{ $t('settings.api_tokens.password_note') }}</p>
+            </template>
+            <div class="sp-card-body"><ApiTokenSettings :email="savedEmail" /></div>
+          </SettingsGroup>
+        </div>
+
+        <div class="sp-section" v-if="!store.isRestricted()" v-panel-show="activeSection === 'upload_layout'" data-section="upload_layout" role="tabpanel" id="sp-panel-upload_layout" aria-labelledby="sp-tab-upload_layout">
+          <SettingsGroup id="upload_layout" :icon="LayoutPanelLeft" :title="$t('upload_layout.profile_tab')" :help="$t('upload_layout.profile_description')">
+            <UploadLayoutPreferences />
+          </SettingsGroup>
+        </div>
+
+        <div class="sp-section" v-if="showNotifications" v-panel-show="activeSection === 'notifications'" data-section="notifications" role="tabpanel" id="sp-panel-notifications" aria-labelledby="sp-tab-notifications">
+          <div id="notifications"><NotificationChannels scope="user" /></div>
         </div>
     </div>
   </div>
   </SettingsLoading>
 
-  <div class="user-form-overlay" :class="{ active: editUserFormActive }" @click="editUserFormClickOutside">
-    <div class="user-form">
-      <h2>
-        <UserRoundPen />
-        {{ $t('settings.account.change_password') }}
-      </h2>
-
-      <div class="input-container">
-        <label for="current_password">{{ $t('settings.users.current_password') }}</label>
+  <SlideUpSheet v-model:open="passwordOpen" :before-close="() => !savingPassword">
+    <template #title><UserRoundPen aria-hidden="true" />{{ $t('settings.account.change_password') }}</template>
+    <form id="change-password" class="sheet-form" @submit.prevent="savePassword">
+      <label v-for="field in passwordFields" :key="field">
+        {{ $t('settings.users.' + field) }}
         <input
           type="password"
-          v-model="editUser.current_password"
-          :placeholder="$t('settings.users.current_password')"
+          v-model="password[field]"
+          :autocomplete="field === 'current_password' ? 'current-password' : 'new-password'"
+          :data-autofocus="field === 'current_password' ? '' : undefined"
+          :minlength="field === 'current_password' ? undefined : 8"
           required
-          :class="{ error: errors.current_password }"
+          :disabled="savingPassword"
+          :aria-invalid="!!passwordErrors[field]"
+          @input="passwordErrors[field] = null"
         />
-        <div class="error-message" v-if="errors.current_password">
-          {{ errors.current_password }}
-        </div>
-      </div>
-      <div class="input-container">
-        <label for="password">{{ $t('settings.users.password') }}</label>
-        <input
-          type="password"
-          v-model="editUser.password"
-          :placeholder="$t('settings.users.password')"
-          required
-          :class="{ error: errors.password }"
-        />
-        <div class="error-message" v-if="errors.password">
-          {{ errors.password }}
-        </div>
-      </div>
-      <div class="input-container">
-        <label for="password_confirmation">{{ $t('settings.users.password_confirmation') }}</label>
-        <input
-          type="password"
-          v-model="editUser.password_confirmation"
-          :placeholder="$t('settings.users.password_confirmation')"
-          required
-          :class="{ error: errors.password_confirmation }"
-        />
-        <div class="error-message" v-if="errors.password_confirmation">
-          {{ errors.password_confirmation }}
-        </div>
-      </div>
-
-      <div class="button-bar">
-        <BusyButton :busy="savingPassword" :busy-label="$t('settings.button.saving')" @click="runSavePassword(savePassword)">
-          <template #icon><UserRoundCheck /></template>
-          {{ $t('settings.users.save_changes') }}
-        </BusyButton>
-        <button class="secondary close-button" @click="editUserFormActive = false">
-          <CircleX />
-          {{ $t('settings.users.close') }}
-        </button>
-      </div>
-    </div>
-  </div>
+        <span v-if="passwordErrors[field]" class="field-error" role="alert">{{ firstError(passwordErrors[field]) }}</span>
+      </label>
+    </form>
+    <template #footer-end>
+      <BusyButton type="submit" form="change-password" :busy="savingPassword" :busy-label="$t('settings.button.saving')">
+        <template #icon><UserRoundCheck aria-hidden="true" /></template>
+        {{ $t('settings.users.update_password') }}
+      </BusyButton>
+      <button type="button" class="secondary" :disabled="savingPassword" @click="passwordOpen = false">
+        <CircleX aria-hidden="true" />{{ $t('settings.cancel') }}
+      </button>
+    </template>
+  </SlideUpSheet>
 </template>
 
 <style lang="scss" scoped>
+.account-actions {
+  margin-inline: var(--group-pad);
+  padding-block: 16px;
+  border-top: 1px solid var(--sp-card-line);
+  display: flex;
+  justify-content: flex-end;
+  button { margin: 0; }
+}
+
 .linked-accounts-empty {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--sp-card-muted);
-}
-
-.profile-card {
-  width: 450px;
-  border-radius: 10px;
-  background: var(--panel-item-background-color);
-
-  .profile-card-header {
-    background: var(--panel-header-background-color);
-    border-radius: 8px 8px 0 0;
-    padding-left: 20px;
-    padding-right: 20px;
-    height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    h1 {
-      font-size: 24px;
-      font-weight: 600;
-      color: var(--panel-text-color);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      svg {
-        width: 24px;
-        height: 24px;
-        color: var(--panel-text-color);
-      }
-    }
-  }
-
-  .profile-card-tags {
-    padding: 20px;
-    background: var(--panel-item-background-color);
-    border-radius: 8px 8px 0 0;
-    margin-bottom: 0px;
-    margin-right: 5px;
-    margin-left: 5px;
-    margin-top: -10px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    .profile-card-tag {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--panel-text-color);
-      background: var(--panel-background-color);
-      padding: 5px 10px;
-      border-radius: 5px;
-    }
-  }
-
-  .profile-card-profile-item {
-    padding: 10px 20px;
-    background: var(--panel-background-color);
-    h2 {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--panel-text-color);
-    }
-    p {
-      font-size: 19px;
-      font-weight: 400;
-      color: var(--panel-text-color);
-      padding: 0;
-      margin: 0;
-    }
-
-    &:last-child {
-      border-radius: 0 0 8px 8px;
-      border-bottom: none;
-    }
-  }
-
-  .profile-card-footer {
-    padding: 10px 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    button {
-      display: block;
-      width: 100%;
-    }
-  }
-}
-
-.user-form-overlay {
-  border-radius: 10px 10px 0 0;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--overlay-background-color);
-  backdrop-filter: blur(10px);
-  z-index: 230;
-  opacity: 0;
-  pointer-events: none;
-  transition: all 0.3s ease;
-
-  h2 {
-    margin-bottom: 10px;
-    font-size: 24px;
-    color: var(--panel-text-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    svg {
-      width: 24px;
-      height: 24px;
-      margin-right: 10px;
-    }
-  }
-  .user-form {
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    transform: translate(-50%, 100%);
-    width: min(500px, 100vw);
-    background: var(--panel-background-color);
-    color: var(--panel-text-color);
-    padding: 20px;
-    border-radius: 10px 10px 0 0;
-    box-shadow: 0 0 100px 0 rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 10px;
-    transition: all 0.3s ease;
-    padding-bottom: 20px;
-    button {
-      display: block;
-      width: 100%;
-    }
-  }
-
-  &.active {
-    opacity: 1;
-    pointer-events: auto;
-    .user-form {
-      transform: translate(-50%, 0%);
-    }
-  }
 }
 
 .provider {

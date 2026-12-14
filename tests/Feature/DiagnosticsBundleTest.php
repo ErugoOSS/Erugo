@@ -205,6 +205,20 @@ class DiagnosticsBundleTest extends TestCase
         $this->assertStringNotContainsString('eyJhbGciOiJIUzI1NiJ9', $log);
     }
 
+    public function test_bundle_logs_never_hold_the_smtp_password(): void
+    {
+        Setting::where('key', 'smtp_password')->update(['value' => 'Sm7p-Pa55word']);
+        file_put_contents($this->storage . '/logs/erugo-2026-01-02.log',
+            "[2026-01-02 10:00:00] production.ERROR: Failed to authenticate with password \"Sm7p-Pa55word\"\n");
+
+        $files = $this->openBundle(
+            $this->actingAs($this->admin(), 'sanctum')->postJson(self::URL)->assertOk()->json('data')
+        );
+
+        $this->assertStringNotContainsString('Sm7p-Pa55word', $files['logs/erugo.log']);
+        $this->assertStringContainsString('password "[secret]"', $files['logs/erugo.log']);
+    }
+
     public function test_bundles_are_rate_limited(): void
     {
         $admin = $this->admin();

@@ -972,6 +972,10 @@ class SharesController extends Controller
       $this->sendShareDownloadedEmail($share);
     }
 
+    // The email only goes out for the first download. Notification channels
+    // hear about every one that is counted.
+    \App\Services\Notifications\NotificationEvents::shareDownloaded($share);
+
     return $download;
   }
 
@@ -1085,6 +1089,8 @@ class SharesController extends Controller
     // along with the original's name for it.
     EncryptShareFiles::afterFilesAdded($clone->id);
     RecalculatePhysicalStorage::dispatch();
+
+    \App\Services\Notifications\NotificationEvents::shareCreated($clone);
 
     return response()->json([
       'status' => 'success',

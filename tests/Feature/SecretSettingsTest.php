@@ -68,15 +68,12 @@ class SecretSettingsTest extends TestCase
 
     private function providerPayload(AuthProvider $provider, array $config): array
     {
-        return ['providers' => [[
-            'id' => $provider->id,
+        return [
             'name' => $provider->name,
-            'class' => 'OIDC',
             'enabled' => true,
             'allow_registration' => false,
-            'uuid' => $provider->uuid,
             'provider_config' => $config,
-        ]]];
+        ];
     }
 
     public function test_group_read_does_not_send_smtp_password(): void
@@ -121,7 +118,6 @@ class SecretSettingsTest extends TestCase
     {
         $token = $this->adminToken();
 
-        // Changing the password moves the old one into previous_value.
         $this->withToken($token)->putJson('/api/settings', [
             'settings' => [['key' => 'smtp_password', 'value' => 'new-password']],
         ])->assertOk();
@@ -131,6 +127,37 @@ class SecretSettingsTest extends TestCase
         $this->assertStringNotContainsString(self::SMTP_PASSWORD, $response->getContent());
         $this->assertStringNotContainsString('new-password', $response->getContent());
         $this->assertArrayNotHasKey('previous_value', $response->json('data.settings.0'));
+    }
+
+    public function test_a_replaced_password_is_not_kept(): void
+    {
+        $token = $this->adminToken();
+
+        $this->withToken($token)->putJson('/api/settings', [
+            'settings' => [['key' => 'smtp_password', 'value' => 'new-password']],
+        ])->assertOk();
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+
+        $this->withToken($token)->putJson('/api/settings', [
+            'settings' => [['key' => 'smtp_password', 'value' => '', 'clear' => true]],
+        ])->assertOk();
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+
+        $this->withToken($token)->putJson('/api/app/v1/settings/smtp', ['smtp_password' => 'from-the-app'])->assertOk();
+        $this->assertSame('from-the-app', $this->smtpPassword());
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+    }
+
+    public function test_migration_forgets_previous_passwords(): void
+    {
+        Setting::where('key', 'smtp_password')->update(['previous_value' => 'old-password']);
+        Setting::where('key', 'smtp_host')->update(['previous_value' => 'old.example.com']);
+
+        $migration = require database_path('migrations/2026_12_09_200000_forget_previous_secret_values.php');
+        $migration->up();
+
+        $this->assertNull(Setting::where('key', 'smtp_password')->value('previous_value'));
+        $this->assertSame('old.example.com', Setting::where('key', 'smtp_host')->value('previous_value'));
     }
 
     public function test_saving_with_empty_password_keeps_the_stored_one(): void
@@ -204,7 +231,7 @@ class SecretSettingsTest extends TestCase
         $provider = $this->makeProvider();
         $token = $this->adminToken();
 
-        $this->withToken($token)->putJson('/api/auth-providers/bulk-update', $this->providerPayload($provider, [
+        $this->withToken($token)->putJson('/api/auth-providers/' . $provider->id, $this->providerPayload($provider, [
             'client_id' => 'changed-client-id',
             'client_secret' => '',
             'base_url' => 'https://sso.example.com',
@@ -220,7 +247,7 @@ class SecretSettingsTest extends TestCase
         $provider = $this->makeProvider();
         $token = $this->adminToken();
 
-        $this->withToken($token)->putJson('/api/auth-providers/bulk-update', $this->providerPayload($provider, [
+        $this->withToken($token)->putJson('/api/auth-providers/' . $provider->id, $this->providerPayload($provider, [
             'client_id' => 'client-id',
             'client_secret' => 'rotated-secret',
             'base_url' => 'https://sso.example.com',
@@ -233,7 +260,7 @@ class SecretSettingsTest extends TestCase
     {
         $token = $this->adminToken();
 
-        $this->withToken($token)->putJson('/api/auth-providers/bulk-update', ['providers' => [[
+        $this->withToken($token)->postJson('/api/auth-providers', [
             'name' => 'New SSO',
             'class' => 'OIDC',
             'enabled' => false,
@@ -243,7 +270,7 @@ class SecretSettingsTest extends TestCase
                 'client_secret' => '',
                 'base_url' => 'https://sso.example.com',
             ],
-        ]]])->assertStatus(422);
+        ])->assertStatus(422);
 
         $this->assertSame(0, AuthProvider::count());
     }

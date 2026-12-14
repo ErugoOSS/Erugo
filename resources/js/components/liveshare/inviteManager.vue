@@ -1,4 +1,5 @@
 <script setup>
+import { useTranslate } from '@tolgee/vue'
 import { ref, onMounted } from 'vue'
 import {
   createLiveshareEmailInvite,
@@ -23,6 +24,7 @@ import { useToast } from 'vue-toastification'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 import QrCode from './qrCode.vue'
 
+const { t } = useTranslate()
 const props = defineProps({
   liveshareLongId: { type: String, required: true }
 })
@@ -82,7 +84,7 @@ const copyFallbackUrl = async () => {
   try {
     await navigator.clipboard.writeText(fallbackUrl.value)
     fallbackCopied.value = true
-    toast.success('Link copied')
+    toast.success(t.value('settings.myShares.link_copied'))
     setTimeout(() => {
       fallbackCopied.value = false
     }, 2000)
@@ -131,7 +133,7 @@ const loadInvites = async () => {
   try {
     invites.value = await getLiveshareInvites(props.liveshareLongId)
   } catch (error) {
-    toast.error(error.message || 'Failed to load invites')
+    toast.error(error.message || t.value('liveshare.invites.load_failed'))
   }
   loadingInvites.value = false
 }
@@ -142,13 +144,13 @@ const handleSendEmailInvite = async () => {
   sendingEmail.value = true
   try {
     await createLiveshareEmailInvite(props.liveshareLongId, emailInviteEmail.value.trim(), emailInviteRole.value)
-    toast.success('Invite sent')
+    toast.success(t.value('liveshare.invites.sent'))
     emailInviteEmail.value = ''
     emailInviteRole.value = 'collaborator'
     closeCreateOverlay()
     loadInvites()
   } catch (error) {
-    toast.error(error.message || 'Failed to send invite')
+    toast.error(error.message || t.value('liveshare.invites.send_failed'))
   }
   sendingEmail.value = false
 }
@@ -165,7 +167,7 @@ const handleGenerateLink = async () => {
     linkCopied.value = false
     loadInvites()
   } catch (error) {
-    toast.error(error.message || 'Failed to generate link')
+    toast.error(error.message || t.value('liveshare.invites.generate_failed'))
   }
   generatingLink.value = false
 }
@@ -174,7 +176,7 @@ const copyLink = async () => {
   try {
     await navigator.clipboard.writeText(generatedLink.value)
     linkCopied.value = true
-    toast.success('Link copied')
+    toast.success(t.value('settings.myShares.link_copied'))
     setTimeout(() => {
       linkCopied.value = false
     }, 2000)
@@ -185,23 +187,23 @@ const copyLink = async () => {
 
 const handleRevokeInvite = async (invite) => {
   const confirmed = await confirmDialog.show({
-    title: 'Revoke Invite',
-    message: 'Revoke this invite? It will no longer be usable.',
-    okText: 'Revoke',
-    cancelText: 'Cancel'
+    title: t.value('liveshare.invites.revoke'),
+    message: t.value('liveshare.invites.confirm_revoke'),
+    okText: t.value('liveshare.invites.revoke'),
+    cancelText: t.value('settings.cancel')
   })
   if (!confirmed) return
 
   try {
     await revokeLiveshareInvite(props.liveshareLongId, invite.id)
-    toast.success('Invite revoked')
+    toast.success(t.value('liveshare.invites.revoked'))
     // Clear generated link if this was that invite
     if (generatedLink.value && generatedLink.value.includes(invite.token)) {
       generatedLink.value = ''
     }
     loadInvites()
   } catch (error) {
-    toast.error(error.message || 'Failed to revoke invite')
+    toast.error(error.message || t.value('liveshare.invites.revoke_failed'))
   }
 }
 
@@ -210,7 +212,7 @@ const copyInviteLink = async (invite) => {
   try {
     await navigator.clipboard.writeText(invite.invite_url)
     copiedInviteId.value = invite.id
-    toast.success('Link copied')
+    toast.success(t.value('settings.myShares.link_copied'))
     setTimeout(() => {
       copiedInviteId.value = null
     }, 2000)
@@ -252,7 +254,7 @@ const downloadQr = async () => {
     a.click()
     URL.revokeObjectURL(url)
   } catch {
-    toast.error('Failed to download QR code')
+    toast.error(t.value('liveshare.invites.qr_failed'))
   }
 }
 
@@ -261,7 +263,7 @@ const shareQr = async () => {
   if (!navigator.share) {
     try {
       await navigator.clipboard.writeText(qrModalUrl.value)
-      toast.success('Link copied to clipboard')
+      toast.success(t.value('settings.myShares.link_copied'))
     } catch {
       showFallbackUrl(qrModalUrl.value)
     }
@@ -276,7 +278,7 @@ const shareQr = async () => {
     const file = new File([blob], 'invite-qr.png', { type: 'image/png' })
 
     const shareData = {
-      title: 'Liveshare Invite',
+      title: t.value('Liveshare Invite'),
       url: qrModalUrl.value
     }
 
@@ -289,15 +291,9 @@ const shareQr = async () => {
   } catch (err) {
     // User cancelled share -- not an error
     if (err.name !== 'AbortError') {
-      toast.error('Failed to share')
+      toast.error(t.value('liveshare.invites.share_failed'))
     }
   }
-}
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return 'Never'
-  const d = new Date(dateStr)
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 defineExpose({ openCreateOverlay })
@@ -309,16 +305,16 @@ defineExpose({ openCreateOverlay })
     <table v-if="invites.length > 0">
       <thead class="secondary">
         <tr>
-          <th colspan="99" style="text-align: center">Invites</th>
+          <th colspan="99" style="text-align: center">{{ $t('liveshare.invites.title') }}</th>
         </tr>
       </thead>
       <thead>
         <tr>
-          <th>Target</th>
-          <th>Role</th>
-          <th>Uses</th>
-          <th>Status</th>
-          <th width="1px">Actions</th>
+          <th>{{ $t('liveshare.invites.target') }}</th>
+          <th>{{ $t('settings.liveshares.table.role') }}</th>
+          <th>{{ $t('liveshare.invites.uses') }}</th>
+          <th>{{ $t('settings.users.status') }}</th>
+          <th width="1px">{{ $t('settings.liveshares.table.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -329,14 +325,14 @@ defineExpose({ openCreateOverlay })
                 <Mail v-if="invite.type === 'email'" class="invite-type-icon" />
                 <Link v-else class="invite-type-icon" />
                 <span v-if="invite.type === 'email'">{{ invite.email }}</span>
-                <span v-else class="invite-target-link">Shareable link</span>
+                <span v-else class="invite-target-link">{{ $t('liveshare.invites.link') }}</span>
               </span>
             </td>
-            <td>{{ invite.role }}</td>
+            <td>{{ $t('liveshare.role.' + invite.role) }}</td>
             <td style="text-align: center">{{ invite.use_count }}{{ invite.max_uses ? '/' + invite.max_uses : '' }}</td>
             <td>
               <span class="invite-status" :class="{ expired: !invite.can_be_used }">
-                {{ invite.can_be_used ? 'Active' : 'Expired/Used' }}
+                {{ $t(invite.can_be_used ? 'liveshare.invites.active' : 'liveshare.invites.inactive') }}
               </span>
             </td>
             <td>
@@ -345,7 +341,7 @@ defineExpose({ openCreateOverlay })
                   v-if="invite.type === 'link' && invite.invite_url && invite.can_be_used"
                   class="clear-button icon-only"
                   @click="copyInviteLink(invite)"
-                  :title="copiedInviteId === invite.id ? 'Copied' : 'Copy link'"
+                  :title="copiedInviteId === invite.id ? $t('settings.system.callback_url_copied') : $t('settings.myShares.copy_link')"
                 >
                   <Check v-if="copiedInviteId === invite.id" />
                   <Copy v-else />
@@ -354,14 +350,14 @@ defineExpose({ openCreateOverlay })
                   v-if="invite.type === 'link' && invite.invite_url && invite.can_be_used"
                   class="clear-button icon-only"
                   @click="openQrModal(invite.invite_url)"
-                  title="Show QR code"
+                  :title="$t('liveshare.invites.show_qr')"
                 >
                   <QrCodeIcon />
                 </button>
                 <button
                   class="clear-button icon-only secondary"
                   @click="handleRevokeInvite(invite)"
-                  title="Revoke invite"
+                  :title="$t('liveshare.invites.revoke')"
                 >
                   <Trash2 />
                 </button>
@@ -378,7 +374,7 @@ defineExpose({ openCreateOverlay })
     </table>
 
     <div class="no-invites" v-else-if="!loadingInvites">
-      <p>No pending invites</p>
+      <p>{{ $t('liveshare.invites.empty') }}</p>
     </div>
 
     <!-- Create Invite overlay -->
@@ -389,9 +385,9 @@ defineExpose({ openCreateOverlay })
             <ArrowLeft v-if="selectedType" />
             <X v-else />
           </button>
-          <h3 v-if="!selectedType">Create Invite</h3>
-          <h3 v-else-if="selectedType === 'email'">Email Invite</h3>
-          <h3 v-else>Link / QR Invite</h3>
+          <h3 v-if="!selectedType">{{ $t('liveshare.invites.new') }}</h3>
+          <h3 v-else-if="selectedType === 'email'">{{ $t('liveshare.invites.email') }}</h3>
+          <h3 v-else>{{ $t('liveshare.invites.link_type') }}</h3>
           <button class="secondary icon-only" @click="closeCreateOverlay" v-if="selectedType">
             <X />
           </button>
@@ -399,17 +395,17 @@ defineExpose({ openCreateOverlay })
 
         <!-- Type selection -->
         <div class="create-invite-body" v-if="!selectedType">
-          <p class="type-select-hint">How would you like to invite someone?</p>
+          <p class="type-select-hint">{{ $t('liveshare.invites.method') }}</p>
           <div class="invite-type-options">
             <button class="invite-type-option" @click="selectedType = 'email'">
               <Mail />
-              <span class="option-label">Email Invite</span>
-              <span class="option-desc">Send an invitation to a specific email address</span>
+              <span class="option-label">{{ $t('liveshare.invites.email') }}</span>
+              <span class="option-desc">{{ $t('liveshare.invites.by_email') }}</span>
             </button>
             <button class="invite-type-option" @click="selectedType = 'link'">
               <Link />
-              <span class="option-label">Link / QR Invite</span>
-              <span class="option-desc">Generate a shareable link or QR code</span>
+              <span class="option-label">{{ $t('liveshare.invites.link_type') }}</span>
+              <span class="option-desc">{{ $t('liveshare.invites.by_link') }}</span>
             </button>
           </div>
         </div>
@@ -417,18 +413,18 @@ defineExpose({ openCreateOverlay })
         <!-- Email form -->
         <div class="create-invite-body" v-else-if="selectedType === 'email'">
           <div class="overlay-form">
-            <label>Email address</label>
+            <label>{{ $t('settings.account.email') }}</label>
             <input
               type="email"
               v-model="emailInviteEmail"
               placeholder="name@example.com"
               @keyup.enter="handleSendEmailInvite"
             />
-            <label>Role</label>
+            <label>{{ $t('settings.liveshares.table.role') }}</label>
             <select v-model="emailInviteRole">
-              <option value="manager">Manager</option>
-              <option value="collaborator">Collaborator</option>
-              <option value="viewer">Viewer</option>
+              <option value="manager">{{ $t('liveshare.role.manager') }}</option>
+              <option value="collaborator">{{ $t('liveshare.role.collaborator') }}</option>
+              <option value="viewer">{{ $t('liveshare.role.viewer') }}</option>
             </select>
             <button
               class="send-btn"
@@ -437,7 +433,7 @@ defineExpose({ openCreateOverlay })
             >
               <Loader2 v-if="sendingEmail" class="spin" />
               <Mail v-else />
-              Send Invite
+              {{ $t('liveshare.invites.send') }}
             </button>
           </div>
         </div>
@@ -445,18 +441,18 @@ defineExpose({ openCreateOverlay })
         <!-- Link form -->
         <div class="create-invite-body" v-else-if="selectedType === 'link'">
           <div class="overlay-form">
-            <label>Role</label>
+            <label>{{ $t('settings.liveshares.table.role') }}</label>
             <select v-model="linkInviteRole">
-              <option value="manager">Manager</option>
-              <option value="collaborator">Collaborator</option>
-              <option value="viewer">Viewer</option>
+              <option value="manager">{{ $t('liveshare.role.manager') }}</option>
+              <option value="collaborator">{{ $t('liveshare.role.collaborator') }}</option>
+              <option value="viewer">{{ $t('liveshare.role.viewer') }}</option>
             </select>
-            <label>Max uses (leave blank for unlimited)</label>
-            <input type="number" v-model.number="linkInviteMaxUses" placeholder="Unlimited" min="1" />
+            <label>{{ $t('liveshare.invites.max_uses') }}</label>
+            <input type="number" v-model.number="linkInviteMaxUses" :placeholder="$t('settings.downloadLimit.unlimited')" min="1" />
             <button class="send-btn" @click="handleGenerateLink" :disabled="generatingLink">
               <Loader2 v-if="generatingLink" class="spin" />
               <Link v-else />
-              Generate Link
+              {{ $t('liveshare.invites.generate') }}
             </button>
           </div>
 
@@ -464,11 +460,11 @@ defineExpose({ openCreateOverlay })
           <div class="generated-link" v-if="generatedLink">
             <div class="link-row">
               <input type="text" :value="generatedLink" readonly class="link-input" @focus="$event.target.select()" />
-              <button class="secondary icon-only" @click="copyLink" :title="linkCopied ? 'Copied' : 'Copy link'">
+              <button class="secondary icon-only" @click="copyLink" :title="linkCopied ? $t('settings.system.callback_url_copied') : $t('settings.myShares.copy_link')">
                 <Check v-if="linkCopied" />
                 <Copy v-else />
               </button>
-              <button class="secondary icon-only" @click="openQrModal(generatedLink)" title="Show QR code">
+              <button class="secondary icon-only" @click="openQrModal(generatedLink)" :title="$t('liveshare.invites.show_qr')">
                 <QrCodeIcon />
               </button>
             </div>
@@ -481,7 +477,7 @@ defineExpose({ openCreateOverlay })
     <div class="qr-modal-overlay" :class="{ visible: qrModalVisible }" @click="qrModalClickOutside">
       <div class="qr-modal">
         <div class="qr-modal-header">
-          <h3>Liveshare QR Code</h3>
+          <h3>{{ $t('liveshare.invites.qr') }}</h3>
           <button class="secondary icon-only" @click="closeQrModal">
             <X />
           </button>
@@ -492,11 +488,11 @@ defineExpose({ openCreateOverlay })
         <div class="qr-modal-actions">
           <button class="secondary" @click="downloadQr">
             <Download />
-            Download
+            {{ $t('share.browse.download') }}
           </button>
           <button class="secondary" @click="shareQr">
             <Share2 />
-            Share
+            {{ $t('liveshare.invites.share') }}
           </button>
         </div>
       </div>
@@ -508,10 +504,10 @@ defineExpose({ openCreateOverlay })
         <div class="fallback-url-close" @click="closeFallbackUrl">
           <X />
         </div>
-        <div class="fallback-url-title">Invite Link</div>
+        <div class="fallback-url-title">{{ $t('liveshare.invites.invite_link') }}</div>
         <div class="fallback-url-row">
           <input type="text" :value="fallbackUrl" readonly class="fallback-url-input" @focus="$event.target.select()" />
-          <button class="secondary icon-only" @click="copyFallbackUrl" :title="fallbackCopied ? 'Copied' : 'Copy link'">
+          <button class="secondary icon-only" @click="copyFallbackUrl" :title="fallbackCopied ? $t('settings.system.callback_url_copied') : $t('settings.myShares.copy_link')">
             <Check v-if="fallbackCopied" />
             <Copy v-else />
           </button>
