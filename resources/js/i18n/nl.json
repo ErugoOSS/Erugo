@@ -1038,6 +1038,8 @@
         "bodyHint": "Elke sjabloon bevat een eigen titel, bericht en actie.",
         "drop": "Sleep blokken hierheen of kies er een uit het paneel",
         "move": "Verplaatsen",
+        "title": "E-mailtitel",
+        "titleHint": "De opmaak geldt voor de hele titel. Selecteer tekst om alleen dat deel op te maken.",
         "formatHint": "Selecteer tekst in de e-mail om afzonderlijke tekens op te maken.",
         "format": "Tekstopmaak",
         "font": "Lettertype",

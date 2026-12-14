@@ -41,7 +41,11 @@ onMounted(async () => {
     logo.value = data.logo
     const base = { id: baseId, design: data.base, examples: {}, conditions: [] }
     savedFallback.value = data.globals[fallbackKey]
-    for (const { id, subject, design, content, variables } of [base, ...data.templates]) {
+    for (const { id, subject, design, starter, content, variables } of [base, ...data.templates]) {
+      // Open plain titles as editable blocks without marking the template dirty.
+      for (const layout of [design, starter]) {
+        if (typeof layout?.header === 'string') layout.header = { type: 'title', text: layout.header }
+      }
       const draft = design ? { id, subject, design } : { id, subject, content, variables }
       originals.value[id] = JSON.stringify(draft)
       drafts.value[id] = JSON.parse(originals.value[id])

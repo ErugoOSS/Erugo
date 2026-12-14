@@ -85,18 +85,15 @@
   box-shadow: 0 2px 5px #0f172a0a, 0 6px 26px #0f172a10;
   overflow-wrap: anywhere;
   .mail-title {
-    display: block;
-    height: auto;
-    white-space: pre-wrap;
+    cursor: text;
     position: relative;
-    &:hover, &[aria-pressed=true] { background: #f8faff; }
-    &.chosen, &:focus-visible { outline: 2px solid #3b82f6; outline-offset: 0; }
-    text-align: center;
+    &:hover { background: #f8faff; }
+    &.chosen { outline: 2px solid #3b82f6; }
     color: var(--accent);
     font-size: 26px;
     font-weight: 700;
     line-height: 1.25;
-    padding: 28px 14px;
+    padding: 28px 30px;
     border-bottom: 1px solid #e2e8f0;
     border-radius: 10px 10px 0 0;
     margin: 0 -30px 16px;
@@ -356,5 +353,5 @@
   .panel .accent { padding-top: 8px; margin-top: 8px; }
   .results { max-height: 250px; overflow-y: auto; }
   .paper { padding-inline: 23px; }
-  .paper .mail-title { margin-inline: -23px; width: calc(100% + 46px); font-size: 22px; }
+  .paper .mail-title { margin-inline: -23px; padding-inline: 23px; width: calc(100% + 46px); }
 }

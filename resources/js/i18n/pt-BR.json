@@ -1038,6 +1038,8 @@
         "bodyHint": "Cada modelo fornece um título, uma mensagem e uma ação.",
         "drop": "Solte blocos aqui ou escolha um no painel",
         "move": "Mover",
+        "title": "Título do e-mail",
+        "titleHint": "A formatação se aplica a todo o título. Selecione um trecho para formatar apenas essa parte.",
         "formatHint": "Selecione texto no e-mail para formatar caracteres individuais.",
         "format": "Formatação do texto",
         "font": "Fonte",

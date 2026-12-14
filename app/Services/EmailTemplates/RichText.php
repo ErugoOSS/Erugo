@@ -29,7 +29,7 @@ class RichText
 
         $runs = $block['runs'];
         if (!is_array($runs) || !array_is_list($runs) || count($runs) > 500
-            || !in_array($block['type'], ['heading', 'text', 'note', 'callout', 'signature'], true)) {
+            || !in_array($block['type'], ['title', 'heading', 'text', 'note', 'callout', 'signature'], true)) {
             self::invalid();
         }
 

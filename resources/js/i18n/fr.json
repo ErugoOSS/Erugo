@@ -888,6 +888,8 @@
         "bodyHint": "Chaque modèle fournit son titre, son message et son action.",
         "drop": "Déposez des blocs ici ou choisissez-en un dans le panneau",
         "move": "Déplacer",
+        "title": "Titre de l’e-mail",
+        "titleHint": "La mise en forme s’applique à tout le titre. Sélectionnez du texte pour modifier uniquement cette partie.",
         "formatHint": "Sélectionnez du texte dans l’e-mail pour formater des caractères individuels.",
         "format": "Mise en forme du texte",
         "font": "Police",

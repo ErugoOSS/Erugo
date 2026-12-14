@@ -20,7 +20,9 @@ const label = key => t.value('settings.emailTemplates.designer.' + key)
 const host = ref(null)
 const state = shallowRef(null)
 const toggles = { bold: Bold, italic: Italic, underline: Underline, strike: Strikethrough }
-const normalBold = computed(() => props.block.type === 'heading' || !!props.block.bold)
+const isTitle = computed(() => props.block.type === 'title')
+const normalBold = computed(() => isTitle.value || props.block.type === 'heading' || !!props.block.bold)
+const defaultSize = computed(() => ({ title: 26, heading: 22, note: 13, signature: 13 })[props.block.type] ?? 16)
 const current = computed(() => {
   if (!state.value) return {}
   const { selection, storedMarks } = state.value
@@ -31,10 +33,17 @@ const current = computed(() => {
 })
 let view
 
+// A title is usually styled as a whole. Leave the caret in place so typing
+// or inserting a variable afterwards cannot overwrite the entire title.
+const formattingRange = () => {
+  const { selection, doc } = view.state
+  return isTitle.value && selection.empty ? { from: 0, to: doc.content.size } : selection
+}
 const apply = (key, value) => {
-  const { tr, selection: { from, to, empty } } = view.state
+  const { tr } = view.state
+  const { from, to } = formattingRange()
   const type = schema.marks[key]
-  if (empty) {
+  if (from === to) {
     tr.removeStoredMark(type)
     if (value != null) tr.addStoredMark(type.create({ value }))
   } else {
@@ -47,6 +56,8 @@ const apply = (key, value) => {
 const toggle = key => {
   if (key === 'bold') {
     apply(key, current.value.bold === normalBold.value ? !normalBold.value : null)
+  } else if (isTitle.value && view.state.selection.empty) {
+    apply(key, current.value[key] ? null : true)
   } else {
     toggleMark(schema.marks[key], null, { includeWhitespace: true })(view.state, view.dispatch)
     view.focus()
@@ -54,8 +65,9 @@ const toggle = key => {
   return true
 }
 const clearFormatting = () => {
-  const { tr, selection: { from, to, empty } } = view.state
-  view.dispatch(empty ? tr.setStoredMarks([]) : tr.removeMark(from, to))
+  const { tr } = view.state
+  const { from, to } = formattingRange()
+  view.dispatch(from === to ? tr.setStoredMarks([]) : tr.removeMark(from, to))
   view.focus()
 }
 const insert = text => {
@@ -95,7 +107,7 @@ onMounted(() => {
       const next = view.state.apply(tr)
       if (tr.docChanged) {
         const content = textFor(next.doc)
-        if (content.text.length > 4000 || content.runs?.length > 500) return
+        if (content.text.length > (isTitle.value ? 300 : 4000) || content.runs?.length > 500) return
         emit('change', content)
       }
       state.value = next
@@ -140,7 +152,7 @@ defineExpose({
       <span class="picker size">
         <ALargeSmall aria-hidden="true" />
         <select :value="current.size || ''" :aria-label="label('size')" :title="label('size')" @change="apply('size', Number($event.target.value) || null)">
-          <option value="">{{ block.type === 'heading' ? 22 : ['note', 'signature'].includes(block.type) ? 13 : 16 }}</option>
+          <option value="">{{ defaultSize }}</option>
           <option v-for="size in sizes" :key="size" :value="size">{{ size }}</option>
         </select>
         <ChevronDown aria-hidden="true" />

@@ -1038,6 +1038,8 @@
         "bodyHint": "Titel, Nachricht und Aktion stammen aus der jeweiligen Vorlage.",
         "drop": "Blöcke hier ablegen oder im Bedienfeld auswählen",
         "move": "Verschieben",
+        "title": "E-Mail-Titel",
+        "titleHint": "Die Formatierung gilt für den gesamten Titel. Markiere Text, um nur diesen Teil zu formatieren.",
         "formatHint": "Text in der E-Mail auswählen, um einzelne Zeichen zu formatieren.",
         "format": "Textformatierung",
         "font": "Schriftart",

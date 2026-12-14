@@ -888,6 +888,8 @@
         "bodyHint": "Ogni modello fornisce titolo, messaggio e azione.",
         "drop": "Trascina qui i blocchi o scegline uno dal pannello",
         "move": "Sposta",
+        "title": "Titolo dell’email",
+        "titleHint": "La formattazione si applica a tutto il titolo. Seleziona il testo per modificare solo quella parte.",
         "formatHint": "Seleziona il testo nell’email per formattare i singoli caratteri.",
         "format": "Formattazione testo",
         "font": "Carattere",

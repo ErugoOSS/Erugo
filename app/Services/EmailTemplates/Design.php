@@ -38,7 +38,13 @@ class Design
         $colour = ['required', 'regex:/^#[a-fA-F0-9]{6}$/D'];
         Validator::make(['design' => $design], [
             'design' => $base ? 'array:accent,blocks' : 'array:header,accent,blocks',
-            'design.header' => $base ? 'prohibited' : 'required|string|max:300',
+            ...($base ? [] : [
+                'design.header' => 'required|array:type,text,align,runs',
+                'design.header.type' => 'required|string|in:title',
+                'design.header.text' => 'required|string|max:300',
+                'design.header.align' => 'sometimes|string|in:left,center,right',
+                'design.header.runs' => 'sometimes|array|list|max:500',
+            ]),
             'design.accent' => ($design['accent'] ?? null) === ($base ? 'theme' : 'inherit') ? 'string' : $colour,
             'design.blocks' => 'required|array|list|min:1|max:60',
             'design.blocks.*' => 'array:type,text,align,color,bold,when,existingText,url,width,height,runs',
@@ -77,7 +83,12 @@ class Design
 
     public static function compile(string $name, array $design, array $original): string
     {
-        self::validate($design, false);
+        // Normalise old plain titles for rendering, preserving the saved design format.
+        $title = $design['header'] ?? null;
+        if (is_string($title)) {
+            $title = ['type' => 'title', 'text' => $title];
+        }
+        self::validate(['header' => $title] + $design, false);
         $blocks = $design['blocks'];
         $counts = array_count_values(array_column($blocks, 'type'));
         if (($counts['action'] ?? 0) !== (int) isset($original['action_url'])
@@ -87,7 +98,8 @@ class Design
         }
 
         $keys = Variables::keys($name);
-        $header = RichText::render(['text' => $design['header']], $keys);
+        $header = RichText::render($title, $keys);
+        $align = $title['align'] ?? 'center';
         $accent = $design['accent'] === 'inherit' ? '{{ emailBase.accent }}' : $design['accent'];
         [$body, $action] = self::blocks($name, $blocks, $keys, $accent, $original);
         $metadata = base64_encode(json_encode($design, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
@@ -95,7 +107,7 @@ class Design
         return <<<TWIG
             {# erugo-design-v1 $metadata #}
             {% extends 'emails/layout' %}
-            {% block header %}<span style="color:$accent">$header</span>{% endblock %}
+            {% block header %}<span style="display:block;text-align:$align;color:$accent">$header</span>{% endblock %}
             {% block content %}$body{% endblock %}
             $action
             TWIG;

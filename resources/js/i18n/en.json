@@ -1038,6 +1038,8 @@
         "bodyHint": "Each template supplies its own title, message and action.",
         "drop": "Drop blocks here or choose one from the panel",
         "move": "Move",
+        "title": "Email title",
+        "titleHint": "Formatting applies to the whole title. Select text to style just that part.",
         "formatHint": "Select text in the email to format individual characters.",
         "format": "Text formatting",
         "font": "Font",

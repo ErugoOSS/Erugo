@@ -34,7 +34,9 @@ const zones = computed(() => [
   { key: 'footer', editable: props.isBase, items: props.base.blocks.slice(boundary.value + 1), start: boundary.value + 1 }
 ])
 const selected = ref(null)
-const block = computed(() => blocks.value[selected.value])
+const blockAt = index => index === 'header' ? design.value.header : blocks.value[index]
+const block = computed(() => blockAt(selected.value))
+const editingTitle = computed(() => selected.value === 'header')
 const locked = computed(() => ['action', 'code'].includes(block.value?.type))
 const subject = ref(null)
 const field = ref(null)
@@ -46,9 +48,9 @@ const search = ref('')
 const scope = ref(props.isBase ? 'global' : 'specific')
 const examples = computed(() => ({ ...props.info.examples, ...props.globals }))
 const action = computed(() => blocks.value.some(item => item.type === 'action'))
-const title = computed(() => selected.value === 'header' ? label('header') : label(block.value?.type))
+const title = computed(() => label(block.value?.type))
 const rich = computed(() => richTypes.includes(block.value?.type))
-const hasText = computed(() => selected.value === 'header' || block.value?.text != null)
+const hasText = computed(() => block.value?.text != null)
 const insertTarget = computed(() => hasText.value ? (editingAlternate.value ? alternate.value : field.value) : subject.value)
 const groups = computed(() => {
   const normalise = value => value.toLowerCase().replace(/[_.\s]+/g, '')
@@ -123,7 +125,7 @@ const history = async (direction, position) => {
   const type = block.value?.type
   emit('history', direction)
   await nextTick()
-  const item = blocks.value[index]
+  const item = blockAt(index)
   if (item && item.type === type) {
     await select(index)
     editors.get(item)?.focus(false, position)
@@ -160,6 +162,7 @@ const add = (type, index, text) => {
   select(index, true, true)
 }
 const append = type => {
+  if (editingTitle.value) return add(type, 0)
   const index = block.value ? selected.value + 1 : props.isBase
     ? (target.value === 'header' ? boundary.value : blocks.value.length)
     : blocks.value.findIndex(item => item.type === 'action')
@@ -212,7 +215,7 @@ const drop = () => {
   else add(item, index)
 }
 
-const alignment = item => item.align || (['image', 'action', 'code', 'logo', 'signature'].includes(item.type) ? 'center' : 'left')
+const alignment = item => item.align || (['title', 'image', 'action', 'code', 'logo', 'signature'].includes(item.type) ? 'center' : 'left')
 const color = item => item.type === 'signature' ? baseAccent.value : item.color || (item.type === 'note' ? '#64748b' : '#1e293b')
 const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
 </script>
@@ -241,9 +244,13 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
               <button v-else-if="!zone.editable" type="button" class="base-link" @click="$emit('editBase')">
                 <LockKeyhole /> {{ label(zone.key) }} · {{ $t('settings.emailTemplates.baseTemplate') }}
               </button>
-              <button v-else type="button" class="mail-title" :class="{ chosen: selected === 'header' }" @click="select('header', true)">
-                <EmailText :text="design.header" :examples="examples" />
-              </button>
+              <div v-else class="mail-title" :class="{ chosen: editingTitle }"
+                :style="{ textAlign: alignment(design.header) }" @click.self="select('header', true)">
+                <RichTextBlock :key="blockKey(design.header)" :ref="el => register(design.header, el)"
+                  :block="design.header" :active="editingTitle" :examples="examples" :color="accent"
+                  @activate="activate('header')" @change="updateText(design.header, $event)"
+                  @variables="showVariables = true" @history="history" />
+              </div>
               <div :ref="el => { canvases[zone.key] = el }" class="rows" :class="{ 'drop-end': zone.editable && line === zone.start + zone.items.length }">
                 <div
                   v-for="(item, offset) in zone.items" :key="zone.editable ? blockKey(item) : JSON.stringify(item) + offset"
@@ -298,7 +305,7 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
         <div v-if="selected !== null" :key="selected" class="properties">
           <div class="row-tools">
             <strong>{{ title }}</strong>
-            <template v-if="block">
+            <template v-if="block && !editingTitle">
               <button type="button" :title="label('up')" :aria-label="label('up')" :disabled="selected === 0" @click="move(selected, selected - 1)"><ArrowUp /></button>
               <button type="button" :title="label('down')" :aria-label="label('down')" :disabled="selected === blocks.length - 1" @click="move(selected, selected + 1)"><ArrowDown /></button>
               <button v-if="!locked" type="button" :title="label('duplicate')" :aria-label="label('duplicate')" :disabled="blocks.length >= 60" @click="duplicate"><Copy /></button>
@@ -312,12 +319,11 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
             <label v-if="block.type === 'image'" :for="'text-' + draft.id">{{ label('alt') }}</label>
           </template>
           <label v-if="block?.type === 'spacer'">{{ label('height') }} · {{ block.height }} px<input v-model.number="block.height" type="range" min="8" max="100" /></label>
-          <textarea v-if="selected === 'header'" ref="field" v-model="design.header" rows="3" :aria-label="title" maxlength="300" />
-          <textarea v-else-if="hasText && !rich" :id="'text-' + draft.id" ref="field" v-model="block.text" :aria-label="title" :rows="block.type === 'action' ? 2 : 4" maxlength="4000" @focus="editingAlternate = false" />
+          <textarea v-if="hasText && !rich" :id="'text-' + draft.id" ref="field" v-model="block.text" :aria-label="title" :rows="block.type === 'action' ? 2 : 4" maxlength="4000" @focus="editingAlternate = false" />
           <label v-if="block?.existingText != null">{{ label('existing') }}
             <input ref="alternate" v-model="block.existingText" maxlength="300" @focus="editingAlternate = true" />
           </label>
-          <small v-if="rich">{{ label('formatHint') }}</small>
+          <small v-if="rich">{{ label(editingTitle ? 'titleHint' : 'formatHint') }}</small>
           <div v-if="hasText || block?.type === 'logo'" class="format">
             <template v-if="block">
               <button v-for="(icon, align) in { left: AlignLeft, center: AlignCenter, right: AlignRight }" :key="align"
@@ -332,7 +338,7 @@ const validImage = url => /^https:\/\/[^\s{}]+$/i.test(url)
               :aria-label="label('color') + ' ' + hex" :title="label('palette') + ' · ' + hex" @mousedown.prevent @click="editors.get(block)?.apply('color', hex)" />
           </div>
           <small v-if="locked"><LockKeyhole /> {{ label(block.type === 'code' ? 'lockedCode' : 'protected') }}</small>
-          <label v-if="block && !locked && info.conditions.length">{{ label('show') }}
+          <label v-if="block && !editingTitle && !locked && info.conditions.length">{{ label('show') }}
             <select :value="block.when || ''" @change="$event.target.value ? block.when = $event.target.value : delete block.when">
               <option value="">{{ label('always') }}</option>
               <option v-for="key in info.conditions" :key="key" :value="key">{{ label(key) }}</option>

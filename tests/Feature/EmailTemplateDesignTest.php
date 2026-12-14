@@ -163,6 +163,53 @@ class EmailTemplateDesignTest extends TestCase
         $this->assertStringContainsString('font-weight:400">&lt;b&gt;!</span>', $html);
     }
 
+    public function test_email_title_styles_and_alignment_survive_preview_save_and_delivery(): void
+    {
+        $draft = $this->draft();
+        $draft['design']['accent'] = '#123456';
+        $draft['design']['header'] = [
+            'type' => 'title', 'text' => 'Welcome {{ user.name }} <team>', 'align' => 'left',
+            'runs' => [
+                ['text' => 'Welcome ', 'font' => 'Georgia', 'size' => 20, 'bold' => false],
+                ['text' => '{{ user.name }}', 'color' => '#456789', 'italic' => true],
+                ['text' => ' <team>'],
+            ],
+        ];
+        $preview = $this->postJson('/api/email-templates/preview', $draft, $this->headers)
+            ->assertOk()->json('data.html');
+        $this->assertFileDoesNotExist(storage_path('templates/emails/accountCreatedMail.twig'));
+        $this->putJson('/api/email-templates', [$draft], $this->headers)->assertOk();
+        $saved = collect($this->getJson('/api/email-templates', $this->headers)->json('data.templates'))
+            ->firstWhere('id', $draft['id']);
+        $this->assertSame($draft['design'], $saved['design']);
+        $mail = (new accountCreatedMail('link', $this->admin))->render();
+        foreach (['Alex Morgan' => $preview, 'Admin' => $mail] as $name => $html) {
+            $this->assertStringContainsString('display:block;text-align:left;color:#123456', $html);
+            $this->assertStringContainsString('font-family:Georgia, serif;font-size:20px;font-weight:400">Welcome </span>', $html);
+            $this->assertStringContainsString('color:#456789;font-style:italic">' . $name . '</span> &lt;team&gt;', $html);
+        }
+    }
+
+    public function test_email_title_rejects_unsafe_styles_invalid_fields_and_unknown_variables(): void
+    {
+        $draft = $this->draft();
+        $valid = ['type' => 'title', 'text' => 'Welcome'];
+        foreach ([
+            ['align' => 'right;color:red'],
+            ['type' => 'heading'],
+            ['when' => 'guest'],
+            ['text' => str_repeat('a', 301)],
+            ['text' => '{{ user.password }}'],
+            ['runs' => [['text' => 'Welcome', 'font' => 'Arial;display:none']]],
+            ['runs' => [['text' => 'Something else']]],
+        ] as $invalid) {
+            $draft['design']['header'] = $invalid + $valid;
+            $this->postJson('/api/email-templates/preview', $draft, $this->headers)->assertUnprocessable();
+            $this->putJson('/api/email-templates', [$draft], $this->headers)->assertUnprocessable();
+        }
+        $this->assertFileDoesNotExist(storage_path('templates/emails/accountCreatedMail.twig'));
+    }
+
     public function test_unsafe_or_inconsistent_formatting_is_rejected_before_preview_and_save(): void
     {
         $draft = $this->draft();

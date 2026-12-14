@@ -2,7 +2,7 @@ import { Schema } from 'prosemirror-model'
 
 export const fonts = ['Arial', 'Georgia', 'Tahoma', 'Verdana', 'Times New Roman', 'Courier New', 'Trebuchet MS']
 export const sizes = [8, 10, 12, 13, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 42, 48, 56, 64, 72]
-export const richTypes = ['heading', 'text', 'note', 'callout', 'signature']
+export const richTypes = ['title', 'heading', 'text', 'note', 'callout', 'signature']
 
 const styleMark = style => ({
   attrs: { value: {} },
