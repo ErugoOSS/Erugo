@@ -25,7 +25,7 @@
 
 			.header {
 				text-align: center;
-				padding: 20px 0;
+				padding: 20px 30px;
 				background-color: #ffffff;
 				border-radius: 8px 8px 0 0;
 				border-bottom: 2px solid #e5e7eb;
@@ -47,7 +47,7 @@
 			.button {
 				display: inline-block;
 				padding: 12px 24px;
-				background-color: #2563eb;
+				background-color: {{ emailBase.accent|default('#2563eb') }};
 				color: #ffffff;
 				text-decoration: none;
 				border-radius: 6px;
@@ -55,7 +55,7 @@
 			}
 
 			.button:hover {
-				background-color: #1d4ed8;
+				background-color: {{ emailBase.accent|default('#1d4ed8') }};
 			}
 
 			@media only screen and (max-width: 600px) {
@@ -63,7 +63,7 @@
 					padding: 10px;
 				}
 
-				.content {
+				.header, .content {
 					padding: 20px;
 				}
 			}
@@ -74,8 +74,8 @@
 		<div class="container">
 			<div
 				class="header">
-				<!-- You can add your logo here -->
-				<h1>
+				{{ emailBase.header }}
+				<h1 style="color:{{ emailBase.accent|default('#374151') }}">
 					{% block header %}{% endblock %}
 				</h1>
 			</div>
@@ -84,7 +84,7 @@
 				{% if block('action_url') is defined %}
 					{% block button %}
 					<div style="text-align: center">
-						<a href="{{ block('action_url') }}" class="button">{{ block('action_text')|default('Click Here') }}</a>
+						<a href="{{ block('action_url') }}" class="button" style="background-color:{{ emailBase.accent|default('#2563eb') }}">{{ block('action_text')|default('Click Here') }}</a>
 					</div>
 					<br><br>
 					{% endblock %}
@@ -93,13 +93,11 @@
 				{% endif %}
 			</div>
 
-			<div class="footer">
-				<p>
-					<small>
-						<a href="{{ settings.application_url }}">{{ settings.application_name }}</a>
-					</small>
-				</p>
-			</div>
+			{% if emailBase is defined %}
+				{% if emailBase.footer %}<div class="footer">{{ emailBase.footer }}</div>{% endif %}
+			{% else %}
+				<div class="footer"><a href="{{ settings.application_url }}">{{ settings.application_name }}</a></div>
+			{% endif %}
 		</div>
 	</body>
 </html>

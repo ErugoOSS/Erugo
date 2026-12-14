@@ -163,5 +163,22 @@ if (tree.files.length !== 2 || tree.directories.files?.directories.trip?.files[0
 const remaining = withoutFile(basket, tree.files[0])
 if (remaining.length !== 2 || remaining[0] !== another || remaining[1] !== nested) fail('removing a file also removed other uploads')
 
+// 14. Rich text must round-trip without HTML. Each variable is one position,
+// so a single-character selection cannot split its template expression.
+const { documentFor, textFor, schema } = await import('../../resources/js/components/email/richText.js')
+const { EditorState } = await import('prosemirror-state')
+const plain = { text: 'Hi {{ user.name }}!\nWelcome' }
+const emailDoc = documentFor(plain)
+if (emailDoc.child(1).type !== schema.nodes.variable || emailDoc.child(1).nodeSize !== 1) fail('email variable is not atomic')
+let state = EditorState.create({ doc: emailDoc })
+state = state.apply(state.tr.addMark(0, 1, schema.mark('bold', { value: true }))
+  .addMark(3, 4, schema.mark('font', { value: 'Georgia' })))
+const formatted = textFor(state.doc)
+if (formatted.text !== plain.text || formatted.runs[0].text !== 'H' || !formatted.runs[0].bold ||
+  formatted.runs[1].text !== 'i ' || formatted.runs[2].text !== '{{ user.name }}' ||
+  formatted.runs[2].font !== 'Georgia' || !documentFor(formatted).eq(state.doc)) fail('email formatting round-trip')
+state = state.apply(state.tr.removeMark(0, state.doc.content.size))
+if (JSON.stringify(textFor(state.doc)) !== JSON.stringify(plain)) fail('clearing email formatting changed plain text')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

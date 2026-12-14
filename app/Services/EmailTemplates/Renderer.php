@@ -15,8 +15,17 @@ class Renderer
     // Only the supplied source and the bundled layout are reachable. The
     // array loader keys compiled classes by content, so a long-running queue
     // worker also picks up edits to a design it has already sent.
-    public static function html(string $source, array $data): string
+    public static function html(string $source, array $data, ?array $base = null, bool $preview = false): string
     {
+        $data['emailBase'] = BaseTemplate::context($data['settings'], $base, $preview);
+        return self::fragment($source, $data);
+    }
+
+    public static function fragment(string $source, array $data): string
+    {
+        if ($source === '') {
+            return '';
+        }
         $loader = new ArrayLoader([
             'emails/layout' => file_get_contents(resource_path('views/emails/layout.twig')),
             'draft' => $source,
@@ -32,7 +41,7 @@ class Renderer
         return $sandbox->render('draft', $data);
     }
 
-    public static function sample(string $name, string $source, string $subject, ?string $fallback, ?string $scenario): array
+    public static function sample(string $name, string $source, string $subject, ?string $fallback, ?string $scenario, ?array $base, bool $preview): array
     {
         $settings = Variables::globals();
         if ($fallback !== null) {
@@ -57,7 +66,7 @@ class Renderer
         try {
             return [
                 'subject' => Variables::subject($name, $subject, $data),
-                'html' => self::html($source, $data),
+                'html' => self::html($source, $data, $base, $preview),
             ];
         } catch (Error $e) {
             throw ValidationException::withMessages(['design' => 'This email could not be rendered safely.']);

@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Spaces either side of a formatting boundary are part of the email.
+        $middleware->trimStrings(except: ['*.design.blocks.*.text', 'design.blocks.*.text', 'base.blocks.*.text']);
+
         $middleware->encryptCookies(except: [
             'refresh_token',
         ]);

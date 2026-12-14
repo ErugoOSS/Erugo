@@ -9,6 +9,7 @@ use App\Models\LiveshareInvite;
 use App\Models\ReverseShareInvite;
 use App\Models\Share;
 use App\Models\Setting;
+use App\Models\Theme;
 use App\Models\User;
 use App\Services\EmailConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,6 +53,135 @@ class EmailTemplateDesignTest extends TestCase
     private function draft(string $id = 'accountCreatedMail'): array
     {
         return array_intersect_key($this->templates[$id], array_flip(['id', 'subject', 'design']));
+    }
+
+    private function baseDraft(): array
+    {
+        return ['id' => 'baseTemplate', 'design' => [
+            'accent' => 'theme',
+            'blocks' => [
+                ['type' => 'logo', 'width' => 128],
+                ['type' => 'heading', 'text' => 'Shared header {{ settings.application_name }}'],
+                ['type' => 'body'],
+                ['type' => 'note', 'text' => 'Shared footer'],
+            ],
+        ]];
+    }
+
+    public function test_shared_branding_wraps_bundled_and_designed_mail_and_tracks_the_theme(): void
+    {
+        Theme::query()->update(['active' => false]);
+        $theme = Theme::create(['name' => 'Email test', 'active' => true, 'theme' => [
+            'links' => ['default' => '#123'],
+            'buttons' => ['primary' => ['default' => ['background' => 'linear-gradient(#334455, rgb(8, 4, 255))']]],
+        ]]);
+        $data = $this->getJson('/api/email-templates', $this->headers)->assertOk()->json('data');
+        $this->assertSame('theme', $data['base']['accent']);
+        $this->assertSame('inherit', $this->draft()['design']['accent']);
+        $this->assertSame(['#112233', '#334455', '#0804ff'], array_slice($data['palette'], 0, 3));
+        $this->assertSame('/api/app/v1/branding/logo.png', $data['logo']);
+        $base = $this->baseDraft();
+        $this->putJson('/api/email-templates', [$base], $this->headers)->assertOk();
+        $this->assertSame($base['design'], $this->getJson('/api/email-templates', $this->headers)->json('data.base'));
+        $logo = rtrim($data['globals']['settings.application_url'], '/') . $data['logo'];
+        $render = fn () => (new accountCreatedMail('protected-link', $this->admin))->render();
+        $check = function (string $html, string $color) use ($logo) {
+            $this->assertStringContainsString('src="' . $logo . '" width="128"', $html);
+            $this->assertStringContainsString($color, $html);
+            $this->assertMatchesRegularExpression('~Shared header.*Account Created!.*reset-password/protected-link.*Shared footer~s', $html);
+            $this->assertSame(1, substr_count($html, 'Shared footer'));
+        };
+        $check($render(), '#112233');
+
+        $this->putJson('/api/email-templates', [$this->draft()], $this->headers)->assertOk();
+        $theme->update(['theme' => ['links' => ['default' => '#cafe42']]]);
+        $check($render(), '#cafe42');
+        $base['design']['accent'] = '#456789';
+        $this->putJson('/api/email-templates', [$base], $this->headers)->assertOk();
+        $check($render(), '#456789');
+        $mail = $this->draft();
+        $mail['design']['accent'] = '#654321';
+        $this->putJson('/api/email-templates', [$mail], $this->headers)->assertOk();
+        $this->assertStringContainsString('background:#654321', $render());
+    }
+
+    public function test_shared_preview_uses_each_email_body_without_publishing(): void
+    {
+        $base = $this->baseDraft()['design'];
+        foreach ($this->templates as $id => $template) {
+            $sample = ['id' => $id, 'subject' => $template['subject'], 'saved' => true, 'base' => $base];
+            $html = $this->postJson('/api/email-templates/preview', $sample, $this->headers)->assertOk()->json('data.html');
+            $this->assertStringContainsString('src="/api/app/v1/branding/logo.png"', $html);
+            $this->assertStringContainsString('Shared header', $html);
+            $this->assertStringContainsString('Shared footer', $html);
+            if ($id === 'emailVerificationMail') {
+                $this->assertStringContainsString('482916', $html);
+            }
+        }
+        $this->assertFileDoesNotExist(storage_path('templates/emails/base.json'));
+    }
+
+    public function test_shared_blocks_require_a_single_body_and_only_global_variables(): void
+    {
+        $body = ['type' => 'body'];
+        foreach ([
+            [['type' => 'logo']], [$body, $body], [$body + ['text' => 'Override']],
+            [$body, ['type' => 'heading', 'text' => '{{ user.name }}']],
+            [$body, ['type' => 'note', 'text' => '{{ settings.smtp_password }}']],
+            [$body, ['type' => 'text', 'text' => 'Hidden', 'when' => 'guest']],
+            [$body, ['type' => 'action', 'text' => 'Other action']],
+            [$body, ['type' => 'logo', 'url' => 'https://example.com/spoof.png']],
+            [$body, ['type' => 'signature', 'url' => 'https://example.com', 'text' => 'Test']],
+        ] as $blocks) {
+            $base = ['id' => 'baseTemplate', 'design' => ['accent' => 'theme', 'blocks' => $blocks]];
+            $this->postJson('/api/email-templates/preview', $this->draft() + ['base' => $base['design']], $this->headers)
+                ->assertUnprocessable();
+            $this->putJson('/api/email-templates', [$this->draft(), $base], $this->headers)
+                ->assertUnprocessable()->assertJsonPath('id', 'baseTemplate');
+        }
+        $this->assertFileDoesNotExist(storage_path('templates/emails/base.json'));
+        $this->assertFileDoesNotExist(storage_path('templates/emails/accountCreatedMail.twig'));
+    }
+
+    public function test_rich_text_preserves_spaces_variables_and_character_styles_in_the_design_and_mail(): void
+    {
+        $draft = $this->draft();
+        $draft['design']['blocks'][0] = ['type' => 'text', 'text' => 'A large {{ user.name }} <b>!', 'runs' => [
+            ['text' => 'A', 'font' => 'Georgia', 'size' => 28, 'color' => '#123456', 'bold' => true],
+            ['text' => ' large '],
+            ['text' => '{{ user.name }}', 'italic' => true, 'underline' => true, 'strike' => true],
+            ['text' => ' '],
+            ['text' => '<b>!', 'bold' => false],
+        ]];
+        $this->putJson('/api/email-templates', [$draft], $this->headers)->assertOk();
+        $saved = collect($this->getJson('/api/email-templates', $this->headers)->json('data.templates'))
+            ->firstWhere('id', $draft['id']);
+        $this->assertSame($draft['design'], $saved['design']);
+        $html = (new accountCreatedMail('token', $this->admin))->render();
+        $this->assertStringContainsString('font-family:Georgia, serif;font-size:28px;color:#123456;font-weight:700">A</span> large ', $html);
+        $this->assertStringContainsString('font-style:italic;text-decoration:underline line-through">Admin</span> ', $html);
+        $this->assertStringContainsString('font-weight:400">&lt;b&gt;!</span>', $html);
+    }
+
+    public function test_unsafe_or_inconsistent_formatting_is_rejected_before_preview_and_save(): void
+    {
+        $draft = $this->draft();
+        foreach ([
+            [['text' => 't', 'font' => 'Arial;display:none']],
+            [['text' => 't', 'size' => 73]],
+            [['text' => 't', 'bold' => 'true']],
+            [['text' => 't', 'color' => '#ffffff;']],
+            [['text' => 't', 'html' => '<i>']],
+            [['text' => 't', 'style' => 'display:none']],
+            [['text' => '{{ user.'], ['text' => 'name }}', 'bold' => true]],
+            [['text' => '{{ user.password }}']],
+            [['text' => 'different']],
+        ] as $runs) {
+            $text = implode('', array_column($runs, 'text'));
+            $draft['design']['blocks'][0] = ['type' => 'text', 'text' => $text === 'different' ? 't' : $text, 'runs' => $runs];
+            $this->postJson('/api/email-templates/preview', $draft, $this->headers)->assertUnprocessable();
+            $this->putJson('/api/email-templates', [$draft], $this->headers)->assertUnprocessable();
+        }
     }
 
     public function test_every_bundled_design_and_saved_email_can_be_previewed_without_saving(): void
@@ -185,6 +315,7 @@ class EmailTemplateDesignTest extends TestCase
         $draft = $this->draft();
         $draft['subject'] = 'Welcome {{ user.name }}';
         $draft['design']['header'] = 'Unpublished heading';
+        $draft['base'] = $this->baseDraft()['design'];
         $this->postJson('/api/email-templates/test', $draft + ['to' => 'other@example.com'], $this->headers)->assertUnprocessable();
         $this->postJson('/api/email-templates/test', $draft, $this->headers)->assertOk();
         $message = $mailer->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
@@ -192,6 +323,8 @@ class EmailTemplateDesignTest extends TestCase
         $this->assertCount(1, $message->getTo());
         $this->assertSame($this->admin->email, $message->getTo()[0]->getAddress());
         $this->assertStringContainsString('Unpublished heading', $message->getHtmlBody());
+        $this->assertStringContainsString('Shared footer', $message->getHtmlBody());
+        $this->assertFileDoesNotExist(storage_path('templates/emails/base.json'));
         $this->assertStringContainsString('/reset-password/example-only', $message->getHtmlBody());
         $this->assertFileDoesNotExist(storage_path('templates/emails/accountCreatedMail.twig'));
         $this->assertNotSame($draft['subject'], Setting::where('key', 'email_subject_accountCreatedMail.twig')->value('value'));
@@ -240,7 +373,7 @@ class EmailTemplateDesignTest extends TestCase
         $legacy = array_intersect_key($data, array_flip(['id', 'subject', 'content', 'variables']));
         $legacy['variables']['content'] = '<p>{{ user.name|upper }}</p>';
         $legacy['variables']['action_url'] = 'https://other.example';
-        $this->putJson('/api/email-templates', [$legacy], $this->headers)->assertOk();
+        $this->putJson('/api/email-templates', [$legacy, $this->baseDraft()], $this->headers)->assertOk();
         $template = collect($this->getJson('/api/email-templates', $this->headers)->json('data.templates'))
             ->firstWhere('id', $legacy['id']);
         $this->assertNull($template['design']);
@@ -250,6 +383,7 @@ class EmailTemplateDesignTest extends TestCase
         $html = $this->postJson('/api/email-templates/preview', $legacy + ['saved' => true], $this->headers)
             ->assertOk()->json('data.html');
         $this->assertStringContainsString('ALEX MORGAN', $html);
+        $this->assertStringContainsString('Shared header', $html);
         $this->assertStringNotContainsString('Never from request', $html);
         $this->assertStringNotContainsString('other.example', $html);
     }

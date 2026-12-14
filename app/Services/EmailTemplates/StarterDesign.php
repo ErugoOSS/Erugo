@@ -84,7 +84,7 @@ class StarterDesign
                 : ['type' => 'action', 'text' => preg_replace('/\s+/', ' ', $original['action_text'])];
         }
 
-        return ['header' => $original['header'], 'accent' => '#2563eb', 'blocks' => $blocks];
+        return ['header' => $original['header'], 'accent' => 'inherit', 'blocks' => $blocks];
     }
 
     private static function text(string $text, ?string $when = null): array

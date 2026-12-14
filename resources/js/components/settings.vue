@@ -21,12 +21,11 @@ import {
   Menu,
   X
 } from 'lucide-vue-next'
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, defineAsyncComponent, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Users from './settings/users.vue'
 import BrandingSettings from './settings/branding.vue'
 import SystemSettings from './settings/system.vue'
 import SystemStats from './settings/systemStats.vue'
-import EmailTemplates from './settings/emailTemplates.vue'
 import MyProfile from './settings/myProfile.vue'
 import MyShares from './settings/myShares.vue'
 import AllShares from './settings/allShares.vue'
@@ -49,6 +48,7 @@ import { setPageTitle } from '../pageTitle'
 
 import { useTranslate } from '@tolgee/vue'
 
+const EmailTemplates = defineAsyncComponent(() => import('./settings/emailTemplates.vue'))
 const { t } = useTranslate()
 
 //settings panels
@@ -494,7 +494,7 @@ const onKeydown = (event) => {
         <!-- Moving to another page: this one slides up and out as the new one
              comes in from below -->
         <Transition name="sp-page" @before-leave="pinLeavingPage">
-          <div class="sp-page" :key="activeTab" :class="{ 'sp-form-page': ['system', 'myProfile', 'emailTemplates'].includes(activeTab) }">
+          <div class="sp-page" :key="activeTab" :class="{ 'sp-form-page': ['system', 'myProfile'].includes(activeTab) }">
           <div class="sp-breadcrumb">
             <span>{{ $t('settings.nav.settings') }}</span>
             <span aria-hidden="true">/</span>

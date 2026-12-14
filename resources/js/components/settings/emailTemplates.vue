@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { Mail } from 'lucide-vue-next'
+import { PanelsTopLeft } from 'lucide-vue-next'
 import { getEmailTemplates, updateEmailTemplates, saveSettingsById } from '../../api'
 import { useToast } from 'vue-toastification'
 import { emailTemplateKey } from '../../lib/languages'
@@ -8,8 +8,6 @@ import { useTranslate } from '@tolgee/vue'
 import SettingsLoading from './SettingsLoading.vue'
 import SectionTabs from './SectionTabs.vue'
 import { useSectionTabs } from '../../composables/useSectionTabs'
-import SettingsField from './SettingsField.vue'
-import SettingsGroup from './SettingsGroup.vue'
 import EmailTemplateEditor from '../emailTemplateEditor.vue'
 
 defineEmits(['navItemClicked'])
@@ -20,13 +18,16 @@ const drafts = ref({})
 const originals = ref({})
 const globals = ref({})
 const recipient = ref('')
+const palette = ref([])
+const logo = ref('')
+const sampleId = ref('accountCreatedMail')
+const baseId = 'baseTemplate'
 const fallbackKey = 'settings.email_template_fallback_text'
 const savedFallback = ref('')
 const loaded = ref(false)
 const isDirty = id => JSON.stringify(drafts.value[id]) !== originals.value[id]
-const subjectOnly = draft => draft.design && JSON.stringify({
-  ...draft, subject: JSON.parse(originals.value[draft.id]).subject
-}) === originals.value[draft.id]
+const subjectOnly = draft => draft.id !== baseId && draft.design &&
+  JSON.stringify(draft.design) === JSON.stringify(JSON.parse(originals.value[draft.id]).design)
 const dirty = computed(() => templates.value.filter(({ id }) => isDirty(id)))
 const fallbackChanged = computed(() => globals.value[fallbackKey] !== savedFallback.value)
 const canSave = computed(() => loaded.value && templates.value.length > 0 && (dirty.value.length > 0 || fallbackChanged.value))
@@ -36,13 +37,16 @@ onMounted(async () => {
     const data = await getEmailTemplates()
     globals.value = data.globals
     recipient.value = data.testRecipient
+    palette.value = data.palette
+    logo.value = data.logo
+    const base = { id: baseId, design: data.base, examples: {}, conditions: [] }
     savedFallback.value = data.globals[fallbackKey]
-    for (const { id, subject, design, content, variables } of data.templates) {
+    for (const { id, subject, design, content, variables } of [base, ...data.templates]) {
       const draft = design ? { id, subject, design } : { id, subject, content, variables }
       originals.value[id] = JSON.stringify(draft)
       drafts.value[id] = JSON.parse(originals.value[id])
     }
-    templates.value = data.templates
+    templates.value = [base, ...data.templates]
   } catch {
     toast.error(t.value('settings.emailTemplates.error_loading_templates'))
   } finally {
@@ -50,16 +54,25 @@ onMounted(async () => {
   }
 })
 
-const sectionTabs = computed(() => [
-  ...templates.value.map(({ id, name }) => ({
-    key: id,
-    label: t.value(emailTemplateKey(name)) + (isDirty(id) ? ' •' : ''),
-    aliases: ['subject', 'header', 'action-text', 'action-url', 'content'].map(field => field + '-' + id)
-  })),
-  { key: 'baseTemplate', label: t.value('settings.emailTemplates.baseTemplate') + (fallbackChanged.value ? ' •' : '') }
-])
+const sectionTabs = computed(() => templates.value.map(({ id, name }) => ({
+  key: id,
+  icon: id === baseId ? PanelsTopLeft : null,
+  label: t.value(id === baseId ? 'settings.emailTemplates.baseTemplate' : emailTemplateKey(name)) +
+    (isDirty(id) || (id === baseId && fallbackChanged.value) ? ' •' : ''),
+  aliases: id === baseId ? ['baseTemplateFallbackText'] :
+    ['subject', 'header', 'action-text', 'action-url', 'content'].map(field => field + '-' + id)
+})))
 const { activeSection, selectSection } = useSectionTabs('emailTemplates', sectionTabs)
 const active = computed(() => templates.value.find(({ id }) => id === activeSection.value))
+const sampleDraft = computed(() => {
+  const id = activeSection.value === baseId ? sampleId.value : activeSection.value
+  const draft = drafts.value[id]
+  if (!draft) return null
+  if (!isDirty(id)) return { id, subject: draft.subject, saved: true }
+  if (!draft.design) return null
+  if (subjectOnly(draft)) return { id, subject: draft.subject, subjectOnly: true }
+  return draft
+})
 
 const saveEmailTemplates = async () => {
   if (!canSave.value) return
@@ -99,18 +112,13 @@ defineExpose({ canSave, saveEmailTemplates })
     <SettingsLoading :ready="loaded" variant="profile" :rows="5">
       <div v-if="!templates.length" role="alert">{{ $t('settings.emailTemplates.error_loading_templates') }}</div>
       <div v-else :data-section="activeSection" role="tabpanel" :id="`sp-panel-${activeSection}`" :aria-labelledby="`sp-tab-${activeSection}`">
-        <SettingsGroup v-if="!active" id="baseTemplate" :title="$t('settings.emailTemplates.baseTemplate')" :icon="Mail" :help="$t('settings.emailTemplates.baseTemplateDescription')">
-          <SettingsField
-            id="baseTemplateFallbackText" v-model="globals[fallbackKey]" type="textarea" rows="3" maxlength="4000"
-            :label="$t('settings.emailTemplates.sections.fallbackText')"
-            :help="$t('settings.emailTemplates.sections.fallbackTextDescription')"
-          />
-        </SettingsGroup>
         <KeepAlive>
           <EmailTemplateEditor
             v-if="active" :key="active.id" :id="active.id" v-model="drafts[active.id]"
-            :info="active" :recipient="recipient" :globals="globals" :dirty="isDirty(active.id)"
-            :subject-only="!!subjectOnly(drafts[active.id])"
+            :info="active" :recipient="recipient" :globals="globals" :palette="palette" :logo="logo"
+            :base="drafts[baseId].design" :sample-draft="sampleDraft" :templates="templates.slice(1)"
+            v-model:sample-id="sampleId" v-model:fallback="globals[fallbackKey]"
+            @edit-base="selectSection(baseId)"
           />
         </KeepAlive>
       </div>

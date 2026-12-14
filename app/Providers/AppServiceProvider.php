@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use App\Auth\JwtGuard;
 use Illuminate\Support\Facades\Auth;
 use App\Services\SettingsService;
+use App\Services\EmailTemplates\BaseTemplate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -37,9 +38,10 @@ class AppServiceProvider extends ServiceProvider
                 $settingsService = app(SettingsService::class);
                 $settings = $settingsService->getGlobalViewData();
                 $view->with('settings', $settings);
+                $view->with('emailBase', BaseTemplate::context($settings));
             } catch (\Exception $e) {
                 // If settings can't be loaded, provide empty defaults
-                $view->with('settings', []);
+                $view->with('settings', $settings ?? []);
             }
         });
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use App\Services\EmailConfigService;
+use App\Services\EmailTemplates\BaseTemplate;
 use App\Services\EmailTemplates\Design;
 use App\Services\EmailTemplates\Renderer;
 use App\Services\EmailTemplates\StarterDesign;
@@ -43,6 +44,9 @@ class EmailTemplatesController extends Controller
         }
         return response()->json(['status' => 'success', 'data' => [
             'templates' => $templates,
+            'base' => BaseTemplate::read(),
+            'palette' => BaseTemplate::palette(),
+            'logo' => BaseTemplate::logoPath(),
             'globals' => Arr::dot(['settings' => Variables::globals()]),
             'testRecipient' => $request->user()->email,
         ]]);
@@ -119,6 +123,10 @@ class EmailTemplatesController extends Controller
         File::ensureDirectoryExists(storage_path('templates/emails'), 0755);
         foreach ($templates as $template) {
             $id = $template['id'];
+            if ($id === 'baseTemplate') {
+                File::replace(BaseTemplate::path(), $sources[$id], 0644);
+                continue;
+            }
             if (($template['subjectOnly'] ?? false) !== true) {
                 File::replace($this->path($id), $sources[$id], 0644);
             }
@@ -133,6 +141,12 @@ class EmailTemplatesController extends Controller
 
     private function draft(array $template, bool $saving = false): string
     {
+        if ($saving && $template['id'] === 'baseTemplate') {
+            Validator::make($template, ['design' => 'required|array'])->validate();
+            Design::shared($template['design']);
+            return json_encode($template['design'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        }
+
         Validator::make($template, [
             'id' => 'required|string',
             'subject' => ['required', 'string', 'max:255', 'not_regex:/[\x00-\x1f\x7f]/'],
@@ -181,28 +195,30 @@ class EmailTemplatesController extends Controller
         return $source;
     }
 
-    private function sample(Request $request): array
+    private function sample(Request $request, bool $preview): array
     {
         $request->validate([
             'fallback' => 'nullable|string|max:4000',
+            'base' => 'sometimes|required|array',
             'scenario' => 'nullable|string',
             'to' => 'missing', 'recipient' => 'missing', 'email' => 'missing', 'cc' => 'missing', 'bcc' => 'missing',
         ]);
         $source = $this->draft($request->all());
         return Renderer::sample(
             $this->name($request->input('id')), $source, $request->input('subject'),
-            $request->has('fallback') ? (string) $request->input('fallback') : null, $request->input('scenario')
+            $request->has('fallback') ? (string) $request->input('fallback') : null, $request->input('scenario'),
+            $request->input('base'), $preview
         );
     }
 
     public function preview(Request $request)
     {
-        return response()->json(['status' => 'success', 'data' => $this->sample($request)]);
+        return response()->json(['status' => 'success', 'data' => $this->sample($request, true)]);
     }
 
     public function sendTest(Request $request, EmailConfigService $email)
     {
-        $sample = $this->sample($request);
+        $sample = $this->sample($request, false);
         $recipient = $request->user()->email;
         try {
             $message = (new Mailable())->subject('[Test] ' . $sample['subject'])->html($sample['html']);

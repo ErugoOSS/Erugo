@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, onDeactivated, nextTick, toRaw } from 'vue'
-import { Eye, LayoutTemplate, Send, Monitor, Smartphone, Undo2, Redo2, LoaderCircle, Mail } from 'lucide-vue-next'
+import { Eye, LayoutTemplate, Send, Monitor, Smartphone, Undo2, Redo2, LoaderCircle, Mail, PanelsTopLeft } from 'lucide-vue-next'
 import { useTranslate } from '@tolgee/vue'
 import { useToast } from 'vue-toastification'
 import { useConfirmDialog } from '../composables/useConfirmDialog'
@@ -13,28 +13,54 @@ const props = defineProps({
   info: { type: Object, required: true },
   recipient: String,
   globals: Object,
-  dirty: Boolean,
-  subjectOnly: Boolean
+  base: Object,
+  palette: Array,
+  logo: String,
+  sampleDraft: Object,
+  templates: Array
 })
 const draft = defineModel({ type: Object, required: true })
+const sampleId = defineModel('sampleId', { type: String })
+const fallback = defineModel('fallback', { type: String })
+defineEmits(['editBase'])
+const isBase = computed(() => props.info.id === 'baseTemplate')
 const { t } = useTranslate()
 const label = (key, params) => t.value('settings.emailTemplates.designer.' + key, params)
 const toast = useToast()
 const dialog = useConfirmDialog()
 const preview = ref(null)
 const mobile = ref(false)
-const scenarios = computed(() => props.info.conditions.filter(key => key !== 'message'))
+const sampleInfo = computed(() => isBase.value ? props.templates.find(item => item.id === sampleId.value) : props.info)
+const scenarios = computed(() => sampleInfo.value.conditions.filter(key => key !== 'message'))
 const scenario = ref(scenarios.value.at(-1) || null)
 const busy = ref('')
-const legacyDirty = computed(() => !draft.value.design && props.dirty)
+const legacyDirty = computed(() => !props.sampleDraft)
+watch(sampleInfo, () => {
+  scenario.value = scenarios.value.at(-1) || null
+  const refresh = !!preview.value
+  preview.value = null
+  if (refresh) sample()
+})
 const past = ref([])
 const future = ref([])
 const snapshot = computed(() => JSON.stringify(draft.value))
 let restoring = false
+// A burst of typing in the same paragraph should take one undo. A separate
+// formatting, move or insert operation still gets its own undo step.
+let typing = null
+let lastParagraph = null
+let lastEdit = 0
+const noteTyping = block => { typing = block }
 watch(snapshot, (_, previous) => {
   if (restoring) return
-  past.value.push(previous)
-  if (past.value.length > 60) past.value.shift()
+  const now = Date.now()
+  if (!typing || typing !== lastParagraph || now - lastEdit > 600) {
+    past.value.push(previous)
+    if (past.value.length > 60) past.value.shift()
+  }
+  lastEdit = now
+  lastParagraph = typing
+  typing = null
   future.value = []
 })
 
@@ -63,13 +89,12 @@ const sample = async (send = false, variant = scenario.value) => {
   })) return
 
   busy.value = send ? 'test' : 'preview'
-  const { id, subject, design } = draft.value
   try {
     const result = await sampleEmailTemplate({
-      id, subject,
-      ...(!props.dirty ? { saved: true } : props.subjectOnly ? { subjectOnly: true } : { design }),
+      ...props.sampleDraft,
+      base: props.base,
       scenario: variant,
-      fallback: props.globals['settings.email_template_fallback_text']
+      fallback: fallback.value
     }, send)
     if (send) toast.success(label('sent', { email: result.recipient }))
     else {
@@ -97,8 +122,8 @@ const previewDocument = computed(() => {
   <section class="sp-card designer">
     <header class="tools">
       <div class="identity">
-        <Mail />
-        <strong>{{ $t(emailTemplateKey(info.name)) }}</strong>
+        <PanelsTopLeft v-if="isBase" /><Mail v-else />
+        <strong>{{ $t(isBase ? 'settings.emailTemplates.baseTemplate' : emailTemplateKey(info.name)) }}</strong>
       </div>
       <div v-if="!preview" class="history">
         <button type="button" :aria-label="label('undo')" :title="label('undo')" :disabled="!past.length" @click="restore(past, future)"><Undo2 /></button>
@@ -119,6 +144,16 @@ const previewDocument = computed(() => {
       </button>
     </header>
 
+    <div v-if="isBase" class="base-caption">
+      <span>{{ label('sharedHelp') }}</span>
+      <label>
+        {{ label('sampleEmail') }}
+        <select v-model="sampleId" :disabled="!!busy">
+          <option v-for="item in templates" :key="item.id" :value="item.id">{{ $t(emailTemplateKey(item.name)) }}</option>
+        </select>
+      </label>
+      <small v-if="legacyDirty">{{ label('legacy') }}</small>
+    </div>
     <div v-if="preview" class="sample">
       <div class="preview-caption">
         <strong>{{ preview.subject }}</strong>
@@ -131,7 +166,10 @@ const previewDocument = computed(() => {
       <iframe :title="label('preview')" :class="{ mobile }" sandbox="" tabindex="-1" referrerpolicy="no-referrer" :srcdoc="previewDocument" />
     </div>
     <div v-show="!preview" :inert="!!busy">
-      <EmailBlockDesigner v-if="draft.design" v-model="draft" :info="info" :globals="globals" />
+      <EmailBlockDesigner v-if="draft.design" v-model="draft" :info="info" :globals="globals" :is-base="isBase"
+        :base="base" :palette="palette" :logo="logo" v-model:fallback="fallback"
+        @edit-base="$emit('editBase')" @typing="noteTyping"
+        @history="$event === 'undo' ? restore(past, future) : restore(future, past)" />
       <div v-else class="legacy">
         <div class="notice">
           <span>{{ label('legacy') }}</span>
@@ -189,8 +227,22 @@ const previewDocument = computed(() => {
 }
 .notice { flex-wrap: wrap; span { flex: 1 1 270px; } }
 .preview-caption { justify-content: space-between; font-size: 13px; overflow-wrap: anywhere; span { color: var(--sp-card-muted); } }
-.sample {
+.base-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--group-pad);
+  border-bottom: 1px solid var(--sp-card-line);
+  gap: 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+  span { color: var(--sp-card-muted); flex: 1 1 230px; }
+  label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+}
+.sample, .base-caption {
   select {
+    margin: 0;
+    appearance: auto;
     background: var(--input-background-color);
     color: var(--input-text-color);
     border: 1px solid var(--input-border-color);
