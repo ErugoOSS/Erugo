@@ -68,7 +68,7 @@
   input:not([type=color], [type=range]) { font-size: 14px; padding: 5px 9px; }
   button { color: var(--sp-accent); background: var(--sp-accent-soft); }
 }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 28%, 360px); }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) var(--inspector-width); }
 .email-stage {
   min-width: 0;
   padding: 32px;
@@ -397,7 +397,6 @@
   }
 }
 @container designer (max-width: 800px) {
-  .workspace { grid-template-columns: minmax(0, 1fr) 260px; }
   .email-stage { padding: 16px; }
   .editor { --gap: 12px; }
 }
