@@ -12,6 +12,7 @@ use App\Jobs\backUpDatabase;
 use App\Jobs\ConvertZippedShares;
 use App\Jobs\refreshLicence;
 use App\Services\SettingsService;
+use App\Models\AppAuthState;
 
 //daily jobs
 Schedule::job(cleanExpiredShares::class)->daily();
@@ -27,6 +28,8 @@ Schedule::job(sendExpiredWarningEmails::class)->hourly();
 Schedule::job(ConvertZippedShares::class)->hourly();
 // Only calls erugo.app when a licence key is saved and a fetch is due.
 Schedule::job(refreshLicence::class)->hourly();
+// Unfinished app sign-ins hold the identity provider's code (encrypted).
+Schedule::call(fn () => AppAuthState::cleanupExpired())->hourly();
 //manually run jobs
 Artisan::command('clean-expired-shares', function () {
     cleanExpiredShares::dispatch();

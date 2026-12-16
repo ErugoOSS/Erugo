@@ -17,6 +17,7 @@ use App\Models\AuthProvider;
 use App\Models\AppAuthState;
 use App\Models\UserAuthProvider;
 use App\Support\AppCallbackScheme;
+use App\Support\AppPkce;
 use App\Mail\passwordResetMail;
 use App\Mail\emailVerificationMail;
 use App\Jobs\sendEmail;
@@ -152,6 +153,7 @@ class AppAuthController extends Controller
             'two_factor_token' => 'required|string',
             'callback_scheme' => AppCallbackScheme::rules(),
             'device_name' => 'nullable|string|max:255',
+            ...AppPkce::challengeRules(),
         ]);
 
         if ($validator->fails()) {
@@ -173,7 +175,8 @@ class AppAuthController extends Controller
             $request->two_factor_token,
             strtolower($request->callback_scheme),
             $request->input('device_name'),
-            $pageUrl
+            $pageUrl,
+            $request->input('code_challenge')
         );
 
         return $result instanceof JsonResponse
@@ -189,6 +192,7 @@ class AppAuthController extends Controller
         $validator = Validator::make($request->all(), [
             'code' => 'required|string|max:128',
             'state' => 'required|string|size:64',
+            ...AppPkce::verifierRules(),
         ]);
 
         if ($validator->fails()) {
@@ -202,7 +206,7 @@ class AppAuthController extends Controller
             ], 422);
         }
 
-        $result = $handoff->complete($request->code, $request->state);
+        $result = $handoff->complete($request->code, $request->state, verifier: $request->input('code_verifier'));
         if (!$result) {
             return $twoFactor->challengeExpired();
         }
@@ -227,6 +231,7 @@ class AppAuthController extends Controller
         $validator = Validator::make($request->all(), [
             'callback_scheme' => AppCallbackScheme::rules(),
             'device_name' => 'nullable|string|max:255',
+            ...AppPkce::challengeRules(),
         ]);
 
         if ($validator->fails()) {
@@ -245,7 +250,8 @@ class AppAuthController extends Controller
             'data' => $handoff->startSignIn(
                 strtolower($request->callback_scheme),
                 $request->input('device_name'),
-                'https://' . $request->getHttpHost() . '/auth/app-passkey/sign-in'
+                'https://' . $request->getHttpHost() . '/auth/app-passkey/sign-in',
+                $request->input('code_challenge')
             ),
         ]);
     }
@@ -263,6 +269,7 @@ class AppAuthController extends Controller
         $validator = Validator::make($request->all(), [
             'code' => 'required|string|max:128',
             'state' => 'required|string|size:64',
+            ...AppPkce::verifierRules(),
         ]);
 
         if ($validator->fails()) {
@@ -276,7 +283,7 @@ class AppAuthController extends Controller
             ], 422);
         }
 
-        $result = $handoff->complete($request->code, $request->state, signIn: true);
+        $result = $handoff->complete($request->code, $request->state, signIn: true, verifier: $request->input('code_verifier'));
         if (!$result) {
             return response()->json([
                 'status' => 'error',
@@ -939,6 +946,7 @@ class AppAuthController extends Controller
             'provider_id' => 'required|integer',
             'callback_scheme' => AppCallbackScheme::rules(),
             'device_name' => 'nullable|string|max:255',
+            ...AppPkce::challengeRules(),
         ]);
 
         if ($validator->fails()) {
@@ -979,6 +987,7 @@ class AppAuthController extends Controller
             'device_name' => $request->device_name,
             'action' => 'login',
             'expires_at' => $expiresAt,
+            'code_challenge' => $request->input('code_challenge'),
         ]);
 
         // Build authorization URL using the provider class
@@ -1013,6 +1022,7 @@ class AppAuthController extends Controller
         $validator = Validator::make($request->all(), [
             'code' => 'required|string',
             'state' => 'required|string|size:64',
+            ...AppPkce::verifierRules(),
         ]);
 
         if ($validator->fails()) {
@@ -1046,6 +1056,41 @@ class AppAuthController extends Controller
             ], 400);
         }
 
+        // The code is the one the callback gave the app for this state, not
+        // the provider's (see ExternalAuthController::redirectToApp). It
+        // can't be guessed, so a wrong one is refused without ending the
+        // sign-in (that would let anyone who saw the state cancel it). A
+        // wrong verifier ends it: only a caught link gets that far.
+        if ($authState->app_code_hash === null || !hash_equals($authState->app_code_hash, hash('sha256', $request->code))) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'AUTH_CODE_INVALID',
+                'message' => 'This code does not belong to this sign-in',
+            ], 400);
+        }
+
+        if (!AppPkce::matches($authState->code_challenge, $request->input('code_verifier'))) {
+            $authState->delete();
+            return response()->json([
+                'status' => 'error',
+                'code' => 'AUTH_PKCE_INVALID',
+                'message' => 'The code verifier does not match this sign-in',
+            ], 400);
+        }
+
+        // Claim the sign-in in one statement before the provider sees the
+        // code, so two requests at once can't both finish it.
+        $claimed = AppAuthState::whereKey($authState->getKey())
+            ->where('app_code_hash', $authState->app_code_hash)
+            ->delete();
+        if ($claimed !== 1) {
+            return response()->json([
+                'status' => 'error',
+                'code' => 'AUTH_STATE_INVALID',
+                'message' => 'Invalid or expired state token',
+            ], 400);
+        }
+
         $provider = $authState->provider;
         if (!$provider || !$provider->enabled) {
             $authState->delete();
@@ -1065,7 +1110,7 @@ class AppAuthController extends Controller
             // Force HTTPS to match the URL used in the authorization request
             URL::forceScheme('https');
             $callbackUrl = route('social.provider.callback', ['provider' => $provider->uuid]);
-            $authProviderUser = $providerInstance->exchangeCodeForUser($request->code, $callbackUrl);
+            $authProviderUser = $providerInstance->exchangeCodeForUser($authState->provider_code, $callbackUrl);
 
             // Handle account linking if this was a link action
             if ($authState->action === 'link' && $authState->user_id) {
@@ -1188,6 +1233,7 @@ class AppAuthController extends Controller
         $validator = Validator::make($request->all(), [
             'provider_id' => 'required|integer',
             'callback_scheme' => AppCallbackScheme::rules(),
+            ...AppPkce::challengeRules(),
         ]);
 
         if ($validator->fails()) {
@@ -1247,6 +1293,7 @@ class AppAuthController extends Controller
             'action' => 'link',
             'user_id' => $user->id,
             'expires_at' => $expiresAt,
+            'code_challenge' => $request->input('code_challenge'),
         ]);
 
         // Build authorization URL using the provider class
