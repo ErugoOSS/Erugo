@@ -1565,7 +1565,14 @@
       "login_page_mode_providers_only": "Alleen authenticatieproviders en passkeys",
       "login_page_mode_providers_first": "Authenticatieproviders en passkeys, met een knop \"Inloggen met e-mail\"",
       "login_page_mode_help": "Als zowel externe providers als inloggen met een passkey zijn uitgeschakeld, is het e-mailformulier altijd zichtbaar. Voeg ?login=email toe aan het adres om het formulier te tonen, ongeacht deze instelling.",
-      "login_page_description": "Als iedereen via een provider zoals Microsoft of Google inlogt, kun je het formulier voor e-mail en wachtwoord verbergen of achter een knop zetten. Dit geldt ook voor de knop ‘Account aanmaken’. Alleen de weergave verandert. Wie een wachtwoord heeft, kan daarmee blijven inloggen. Ook de mobiele app gebruikt nog steeds een wachtwoord."
+      "login_page_description": "Als iedereen via een provider zoals Microsoft of Google inlogt, kun je het formulier voor e-mail en wachtwoord verbergen of achter een knop zetten. Dit geldt ook voor de knop ‘Account aanmaken’. Alleen de weergave verandert. Wie een wachtwoord heeft, kan daarmee blijven inloggen. Ook de mobiele app gebruikt nog steeds een wachtwoord.",
+      "storage_encryption": "Opgeslagen bestanden versleutelen",
+      "storage_encryption_description": "Versleutelt gedeelde bestanden op schijf (XChaCha20-Poly1305) kort nadat elke deling is gemaakt, met de sleutel uit de omgevingsvariabele STORAGE_ENCRYPTION_KEY. Een kopie van het opslagvolume of van een back-up is zonder die sleutel onleesbaar. Downloads worden tijdens het verzenden ontsleuteld. De database en uploads die nog bezig zijn worden niet versleuteld.",
+      "storage_encryption_key_ok": "Versleutelingssleutel ingesteld.",
+      "storage_encryption_key_absent": "Geen versleutelingssleutel: stel eerst STORAGE_ENCRYPTION_KEY in (maak er een met php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "Versleuteling staat aan maar er is geen geldige sleutel ingesteld: nieuwe bestanden worden onversleuteld opgeslagen en versleutelde bestanden kunnen niet worden gedownload.",
+      "storage_encryption_help": "Bewaar een kopie van de sleutel buiten de server: zonder sleutel zijn versleutelde bestanden verloren. Al opgeslagen bestanden blijven zoals ze zijn; versleutel ze met php artisan encrypt-existing-files. Om te stoppen: vink dit uit, voer php artisan decrypt-files uit en verwijder daarna pas de sleutel.",
+      "storage_encryption_key_missing": "Stel de omgevingsvariabele STORAGE_ENCRYPTION_KEY in voordat u versleuteling inschakelt."
     },
     "system_auth_provider_info_link": "Over {name}",
     "table": {

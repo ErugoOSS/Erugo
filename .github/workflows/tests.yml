@@ -34,7 +34,7 @@ jobs:
           extensions: >-
             bcmath, curl, dom, fileinfo, gd, imagick, imap, intl, json, ldap,
             mbstring, memcached, mongodb, openssl, pdo_mysql, pdo_pgsql,
-            pdo_sqlite, phar, redis, soap, tokenizer, xml, zip
+            pdo_sqlite, phar, redis, soap, sodium, tokenizer, xml, zip
           coverage: none
           tools: composer:v2
 

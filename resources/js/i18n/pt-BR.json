@@ -1565,7 +1565,14 @@
       "login_page_mode_providers_only": "Apenas provedores de autenticação e chaves de acesso",
       "login_page_mode_providers_first": "Provedores de autenticação e chaves de acesso, com o botão “Entrar com e-mail”",
       "login_page_mode_help": "Se nenhum provedor de autenticação ou login com chave de acesso estiver ativado, o formulário de e-mail sempre será exibido. Adicione ?login=email ao endereço para abrir o formulário de e-mail independentemente desta configuração.",
-      "login_page_description": "Se todos entrarem por um provedor de autenticação como a Microsoft ou o Google, você pode ocultar o formulário de e-mail e senha ou exibi-lo ao clicar em um botão. O mesmo vale para o botão “Criar conta”. Isso só altera a página. Quem tiver uma senha ainda poderá usá-la para entrar, e o aplicativo móvel continuará usando a senha."
+      "login_page_description": "Se todos entrarem por um provedor de autenticação como a Microsoft ou o Google, você pode ocultar o formulário de e-mail e senha ou exibi-lo ao clicar em um botão. O mesmo vale para o botão “Criar conta”. Isso só altera a página. Quem tiver uma senha ainda poderá usá-la para entrar, e o aplicativo móvel continuará usando a senha.",
+      "storage_encryption": "Criptografar os arquivos armazenados",
+      "storage_encryption_description": "Criptografa os arquivos compartilhados no disco (XChaCha20-Poly1305) pouco depois de cada compartilhamento ser criado, com a chave da variável de ambiente STORAGE_ENCRYPTION_KEY. Uma cópia do volume de armazenamento ou de um backup não pode ser lida sem ela. Os downloads são descriptografados durante o envio. O banco de dados e os envios em andamento não são criptografados.",
+      "storage_encryption_key_ok": "Chave de criptografia configurada.",
+      "storage_encryption_key_absent": "Sem chave de criptografia: defina primeiro STORAGE_ENCRYPTION_KEY (gere uma com php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "A criptografia está ativada, mas nenhuma chave válida está definida: os novos arquivos são armazenados sem criptografia e os arquivos criptografados não podem ser baixados.",
+      "storage_encryption_help": "Guarde uma cópia da chave fora do servidor: sem ela, os arquivos criptografados são perdidos. Os arquivos já armazenados ficam como estão; criptografe-os com php artisan encrypt-existing-files. Para parar, desmarque esta opção, execute php artisan decrypt-files e só depois remova a chave.",
+      "storage_encryption_key_missing": "Defina a variável de ambiente STORAGE_ENCRYPTION_KEY antes de ativar a criptografia."
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {

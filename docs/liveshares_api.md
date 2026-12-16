@@ -486,6 +486,7 @@ Add files to a liveshare. Files must first be uploaded via TUS and referenced by
 |------|-------------|-------------|
 | `LIVESHARE_SIZE_EXCEEDED` | 400 | Adding these files would exceed the liveshare size limit |
 | `LIVESHARE_FILE_LIMIT_EXCEEDED` | 400 | Adding these files would exceed the per-user file limit |
+| `FILE_REFUSED` | 422 | A file looks like a file encrypted by Erugo and the server has no `STORAGE_ENCRYPTION_KEY` to store it with |
 
 ---
 
@@ -506,13 +507,14 @@ Remove a file from a liveshare. Requires owner, manager, or collaborator role.
 
 ### GET /liveshares/{longId}/files/{fileId}/download
 
-Download a single file. Returns the raw file data as an attachment.
+Download a single file. Returns the raw file data as an attachment. A single `Range` is answered with `206 Partial Content`, whether or not the file is encrypted at rest.
 
 **Response Headers:**
 
 ```
 Content-Type: <file mime type>
 Content-Disposition: attachment; filename=<sanitized filename>
+Accept-Ranges: bytes
 ```
 
 ---
@@ -1353,6 +1355,7 @@ System admins bypass all access checks.
 | `LIVESHARE_REMOVE_FILES_DENIED` | 403 | User cannot remove files (viewer role) |
 | `LIVESHARE_SIZE_EXCEEDED` | 400 | Adding files would exceed size limit |
 | `LIVESHARE_FILE_LIMIT_EXCEEDED` | 400 | Adding files would exceed per-user file limit |
+| `FILE_REFUSED` | 422 | Uploaded file looks like a file encrypted by Erugo and no `STORAGE_ENCRYPTION_KEY` is set |
 | `LIVESHARE_FILE_NOT_FOUND` | 404 | File not found in this liveshare |
 | `LIVESHARE_TAG_NOT_FOUND` | 404 | Tag not found in this liveshare |
 | `LIVESHARE_TAG_DUPLICATE` | 409 | Tag with this name already exists |

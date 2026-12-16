@@ -74,6 +74,7 @@ RUN apk add --no-cache \
     php84-pecl-memcached \
     php84-phar \
     php84-openssl \
+    php84-sodium \
     php84-dom \
     php84-tokenizer \
     php84-fileinfo \

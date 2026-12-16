@@ -1371,7 +1371,14 @@
         "hex8": "Esadecimale (8 caratteri)",
         "custom": "Personalizzato"
       },
-      "file_replacement": "Sostituzione dei file"
+      "file_replacement": "Sostituzione dei file",
+      "storage_encryption": "Cifra i file archiviati",
+      "storage_encryption_description": "Cifra i file condivisi sul disco (XChaCha20-Poly1305) poco dopo la creazione di ogni condivisione, con la chiave della variabile d'ambiente STORAGE_ENCRYPTION_KEY. Una copia del volume di archiviazione o di un backup non è leggibile senza di essa. I download vengono decifrati durante l'invio. Il database e i caricamenti in corso non sono cifrati.",
+      "storage_encryption_key_ok": "Chiave di cifratura configurata.",
+      "storage_encryption_key_absent": "Nessuna chiave di cifratura: imposta prima STORAGE_ENCRYPTION_KEY (generala con php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "La cifratura è attiva ma non è impostata alcuna chiave valida: i nuovi file sono archiviati in chiaro e i file cifrati non possono essere scaricati.",
+      "storage_encryption_help": "Conserva una copia della chiave lontano dal server: senza di essa, i file cifrati sono persi. I file già archiviati restano come sono; cifrali con php artisan encrypt-existing-files. Per smettere, deseleziona questa opzione, esegui php artisan decrypt-files, poi rimuovi la chiave.",
+      "storage_encryption_key_missing": "Imposta la variabile d'ambiente STORAGE_ENCRYPTION_KEY prima di attivare la cifratura."
     },
     "system_auth_provider_info_link": "Informazioni su {name}",
     "table": {
