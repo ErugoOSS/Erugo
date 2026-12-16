@@ -1383,13 +1383,15 @@
       "default_expiry_time_description": "How long new shares last unless the sender chooses a different expiry time.",
       "size_unit": "Size unit",
       "languages": {
+        "basque": "Basque",
         "dutch": "Dutch",
         "english": "English",
         "french": "French",
         "german": "German",
         "italian": "Italian",
         "portuguese": "Portuguese (Portugal)",
-        "portuguese_brazil": "Portuguese (Brazil)"
+        "portuguese_brazil": "Portuguese (Brazil)",
+        "spanish": "Spanish"
       },
       "licence": {
         "add_key": "Add key",

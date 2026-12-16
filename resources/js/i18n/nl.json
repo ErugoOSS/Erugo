@@ -1383,13 +1383,15 @@
       "default_expiry_time_description": "Zo lang blijven nieuwe deellinks geldig als de afzender geen andere vervaltijd kiest.",
       "size_unit": "Eenheid voor grootte",
       "languages": {
+        "basque": "Baskisch",
         "dutch": "Nederlands",
         "english": "Engels",
         "french": "Frans",
         "german": "Duits",
         "italian": "Italiaans",
         "portuguese": "Portugees (Portugal)",
-        "portuguese_brazil": "Portugees (Brazilië)"
+        "portuguese_brazil": "Portugees (Brazilië)",
+        "spanish": "Spaans"
       },
       "licence": {
         "add_key": "Sleutel toevoegen",

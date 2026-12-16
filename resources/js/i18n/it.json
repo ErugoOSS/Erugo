@@ -1189,13 +1189,15 @@
       "default_expiry_time_description": "Durata delle nuove condivisioni se il mittente non sceglie una scadenza diversa.",
       "size_unit": "Unità di misura",
       "languages": {
+        "basque": "Basco",
         "dutch": "Olandese",
         "english": "Inglese",
         "french": "Francese",
         "german": "Tedesco",
         "italian": "Italiano",
         "portuguese": "Portoghese (Portogallo)",
-        "portuguese_brazil": "Portoghese (Brasile)"
+        "portuguese_brazil": "Portoghese (Brasile)",
+        "spanish": "Spagnolo"
       },
       "login_message": "Messaggio di accesso",
       "login_message_description": "I visitatori vedono questo messaggio nella schermata di accesso. Puoi usarlo per dare il benvenuto o fare un breve annuncio.",
