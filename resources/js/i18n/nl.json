@@ -1565,7 +1565,11 @@
       "login_page_mode_providers_only": "Alleen authenticatieproviders en passkeys",
       "login_page_mode_providers_first": "Authenticatieproviders en passkeys, met een knop \"Inloggen met e-mail\"",
       "login_page_mode_help": "Als zowel externe providers als inloggen met een passkey zijn uitgeschakeld, is het e-mailformulier altijd zichtbaar. Voeg ?login=email toe aan het adres om het formulier te tonen, ongeacht deze instelling.",
-      "login_page_description": "Als iedereen via een provider zoals Microsoft of Google inlogt, kun je het formulier voor e-mail en wachtwoord verbergen of achter een knop zetten. Dit geldt ook voor de knop ‘Account aanmaken’. Alleen de weergave verandert. Wie een wachtwoord heeft, kan daarmee blijven inloggen. Ook de mobiele app gebruikt nog steeds een wachtwoord."
+      "login_page_description": "Als iedereen via een provider zoals Microsoft of Google inlogt, kun je het formulier voor e-mail en wachtwoord verbergen of achter een knop zetten. Dit geldt ook voor de knop ‘Account aanmaken’. Alleen de weergave verandert. Wie een wachtwoord heeft, kan daarmee blijven inloggen. Ook de mobiele app gebruikt nog steeds een wachtwoord.",
+      "share_url_base": "Adres voor deellinks",
+      "share_url_base_description": "Het adres waarmee elke deellink begint, in de app en in e-mails, bijv. https://files.example.com. Alleen het schema, de host en eventueel een poort, zonder pad, omdat Erugo zijn pagina's vanaf de root van een domein serveert. Laat het leeg om de links te houden zoals ze zijn: het adres waarop Erugo geopend is, of de applicatie-URL in e-mails.",
+      "share_url_base_invalid": "Het adres voor deellinks mag alleen http:// of https://, een hostnaam en eventueel een poort bevatten, bijv. https://files.example.com, zonder pad, ? of #.",
+      "share_url_base_placeholder": "bijv. https://files.example.com"
     },
     "system_auth_provider_info_link": "Over {name}",
     "table": {

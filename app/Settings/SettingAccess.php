@@ -61,6 +61,8 @@ final class SettingAccess
         'allow_file_replacement' => SettingVisibility::Public,
         'share_url_mode' => SettingVisibility::Admin,
         'share_url_pattern' => SettingVisibility::Admin,
+        // The web app builds share links from it, and every share link shows it.
+        'share_url_base' => SettingVisibility::Public,
 
         // system.smtp. Only the password is Secret: the rest has to show in the
         // admin form so people can see how mail is set up.

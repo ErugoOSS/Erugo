@@ -1565,7 +1565,11 @@
       "login_page_mode_providers_only": "Apenas provedores de autenticação e chaves de acesso",
       "login_page_mode_providers_first": "Provedores de autenticação e chaves de acesso, com o botão “Entrar com e-mail”",
       "login_page_mode_help": "Se nenhum provedor de autenticação ou login com chave de acesso estiver ativado, o formulário de e-mail sempre será exibido. Adicione ?login=email ao endereço para abrir o formulário de e-mail independentemente desta configuração.",
-      "login_page_description": "Se todos entrarem por um provedor de autenticação como a Microsoft ou o Google, você pode ocultar o formulário de e-mail e senha ou exibi-lo ao clicar em um botão. O mesmo vale para o botão “Criar conta”. Isso só altera a página. Quem tiver uma senha ainda poderá usá-la para entrar, e o aplicativo móvel continuará usando a senha."
+      "login_page_description": "Se todos entrarem por um provedor de autenticação como a Microsoft ou o Google, você pode ocultar o formulário de e-mail e senha ou exibi-lo ao clicar em um botão. O mesmo vale para o botão “Criar conta”. Isso só altera a página. Quem tiver uma senha ainda poderá usá-la para entrar, e o aplicativo móvel continuará usando a senha.",
+      "share_url_base": "Endereço dos links de compartilhamento",
+      "share_url_base_description": "O endereço com que começa cada link de compartilhamento, no aplicativo e nos e-mails, por ex. https://files.example.com. Apenas o esquema, o host e uma porta opcional, sem caminho, porque o Erugo serve suas páginas a partir da raiz de um domínio. Deixe vazio para manter os links como estão: o endereço em que o Erugo está aberto, ou a URL do aplicativo nos e-mails.",
+      "share_url_base_invalid": "O endereço dos links de compartilhamento só pode ter http:// ou https://, um nome de host e uma porta opcional, por ex. https://files.example.com, sem caminho, ? ou #.",
+      "share_url_base_placeholder": "por ex. https://files.example.com"
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {

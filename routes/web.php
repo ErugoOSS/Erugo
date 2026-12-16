@@ -26,6 +26,7 @@ if (! function_exists('getSettings')) {
             ->orWhere('key', 'default_expiry_time')
             ->orWhere('key', 'passkey_login_enabled')
             ->orWhere('key', 'login_page_mode')
+            ->orWhere('key', 'share_url_base')
             ->get();
 
         $settings = $settings->map(function ($setting) use ($settingsService) {

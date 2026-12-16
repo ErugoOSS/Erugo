@@ -28,6 +28,7 @@ import { mapSettings } from '../../utils'
 import { updateList } from '../../lib/settingsList'
 import { languages, formatLocale } from '../../lib/languages'
 import { notifySettingsChanged } from '../../composables/useSetting'
+import { isValidShareLinkBase, setShareLinkBase } from '../../lib/shareLinkBase'
 import { useConfirmDialog } from '../../composables/useConfirmDialog'
 
 import { useTranslate } from '@tolgee/vue'
@@ -60,6 +61,7 @@ const settings = ref({
   clean_files_after_days: '',
   share_url_mode: 'haiku',
   share_url_pattern: '******',
+  share_url_base: '',
   emails_share_downloaded_enabled: '',
   smtp_host: '',
   smtp_port: '',
@@ -499,6 +501,11 @@ const saveSettings = async () => {
     settings.value.application_url = settings.value.application_url.slice(0, -1)
   }
 
+  if (!isValidShareLinkBase(settings.value.share_url_base)) {
+    toast.error(label('share_url_base_invalid'))
+    return
+  }
+
   // Leave secrets out unless the admin typed a new value or asked to clear one.
   const toSave = { ...settings.value }
   const secretUpdates = []
@@ -520,7 +527,9 @@ const saveSettings = async () => {
     toast.success(t.value('settings.settingsSavedSuccessfully'))
     await loadSettings()
     await loadLicenceStatus()
-    
+    // Share links in this tab start with the new address right away
+    setShareLinkBase(settings.value.share_url_base)
+
     // Notify other components that settings have changed
     notifySettingsChanged()
   } catch (error) {
@@ -633,6 +642,10 @@ const toggleClearSecret = (key) => {
           </SettingsGroup>
 
           <SettingsGroup id="share_url_generation" :icon="Link2" :title="label('share_url_generation')" field-help>
+            <SettingsField
+              v-bind="field('share_url_base')" type="url" v-model="settings.share_url_base"
+              :placeholder="label('share_url_base_placeholder')" inputmode="url" spellcheck="false"
+            />
             <SettingsField v-bind="field('share_url_mode')" type="select" v-model="settings.share_url_mode">
               <option value="haiku">{{ label('share_url_mode_haiku') }}</option>
               <option value="pattern">{{ label('share_url_mode_pattern') }}</option>

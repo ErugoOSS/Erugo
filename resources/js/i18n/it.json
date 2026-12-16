@@ -1371,7 +1371,11 @@
         "hex8": "Esadecimale (8 caratteri)",
         "custom": "Personalizzato"
       },
-      "file_replacement": "Sostituzione dei file"
+      "file_replacement": "Sostituzione dei file",
+      "share_url_base": "Indirizzo dei link di condivisione",
+      "share_url_base_description": "L’indirizzo con cui inizia ogni link di condivisione, nell’app e nelle email, ad es. https://files.example.com. Solo schema, host e una porta facoltativa, senza percorso, perché Erugo serve le sue pagine dalla radice di un dominio. Lascialo vuoto per mantenere i link come sono: l’indirizzo su cui è aperto Erugo, o l’URL dell’applicazione nelle email.",
+      "share_url_base_invalid": "L’indirizzo dei link di condivisione può contenere solo http:// o https://, un nome host e una porta facoltativa, ad es. https://files.example.com, senza percorso, ? o #.",
+      "share_url_base_placeholder": "ad es. https://files.example.com"
     },
     "system_auth_provider_info_link": "Informazioni su {name}",
     "table": {
