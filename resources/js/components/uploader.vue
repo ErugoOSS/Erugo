@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, watch, nextTick } from 'vue'
 import {
   CircleSlash2,
   CircleX,
@@ -66,6 +66,30 @@ const totalBytes = ref(0)
 // Replacing a file can rename the share, so the name starts as it is now
 const shareName = ref(props.targetShare?.name ?? '')
 const shareDescription = ref('')
+// The message field starts at one line and grows with the text, up to its CSS max-height (#300)
+const shareDescriptionField = ref(null)
+const fitShareDescription = () => {
+  const field = shareDescriptionField.value
+  if (!field) return
+  field.style.height = 'auto'
+  field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+}
+watch(shareDescription, () => nextTick(fitShareDescription))
+// A new width wraps the text differently (window resize, phone rotation); a new height is our own doing
+let shareDescriptionWidth = 0
+const shareDescriptionResize =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === shareDescriptionWidth) return
+        shareDescriptionWidth = entry.contentRect.width
+        fitShareDescription()
+      })
+watch(shareDescriptionField, (field, previous) => {
+  if (previous) shareDescriptionResize?.unobserve(previous)
+  if (field) shareDescriptionResize?.observe(field)
+})
+onBeforeUnmount(() => shareDescriptionResize?.disconnect())
 const isPaused = ref(false)
 const pauseLabel = computed(() => isPaused.value
   ? t.value('uploader.resume', 'Resume upload')
@@ -886,12 +910,13 @@ const fileTree = computed(() => filesByDirectory(uploadBasket.value))
 
     <div class="input-container mt-0 mb-0" v-if="!addingToShare">
       <textarea
+        ref="shareDescriptionField"
         v-model="shareDescription"
         :placeholder="$t('Message to share recipients (optional)')"
         :aria-label="$t('Message to share recipients (optional)')"
         :class="{ error: errors.shareDescription }"
         rows="1"
-        class="mt-0 mb-0"
+        class="mt-0 mb-0 share-message"
         v-if="!store.isGuest()"
       />
       <div class="error-message" v-if="errors.shareDescription">
