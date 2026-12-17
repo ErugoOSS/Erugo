@@ -42,7 +42,8 @@ ENV SUPERVISOR_CADDY_COMMAND="/usr/sbin/caddy run --config /etc/caddy/Caddyfile"
 ENV SUPERVISOR_PHP_USER="erugo"
 
 # The php84 -r check at the end of this step fails the build unless PHP is
-# 8.4.27 or later on the 8.4 branch (fixes CVE-2026-109618 and CVE-2026-109619).
+# 8.4.29 or later on the 8.4 branch, which has the fixes from the PHP security
+# release of 17 December 2026.
 # Install production requirements
 RUN apk add --no-cache \
     curl \
@@ -84,7 +85,7 @@ RUN apk add --no-cache \
     php84-fpm \
     php84-opcache \
     caddy \
-    && php84 -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);' \
+    && php84 -r 'exit(PHP_VERSION_ID >= 80429 && PHP_VERSION_ID < 80500 ? 0 : 1);' \
     && ln -sf /usr/bin/php84 /usr/bin/php \
     && rm -rf /var/cache/apk/*
 
