@@ -151,19 +151,16 @@ const team = [
     },
   },
   {
-    name: 'Maintainer 2', // TODO: update before proposing
+    name: 'RP',
     links: {
-      github:   'https://github.com/...',
-      linkedin: 'https://linkedin.com/in/...',
+      linkedin: 'https://linkedin.com/in/ronaldp1',
+      bluesky:  'https://bsky.app/profile/ronsv.net',
     },
   },
   {
-    name: 'Maintainer 3', // TODO: update before proposing
+    name: 'BlackSheep',
     links: {
-      github:   'https://github.com/...',
-      bluesky:  'https://bsky.app/profile/...',
-      mastodon: 'https://mastodon.social/@...',
-      twitter:  'https://twitter.com/...',
+      github: 'https://github.com/moutonnoireu',
     },
   },
 ]
