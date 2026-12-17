@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maintainers — Option C: Compact inline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.474.0/dist/umd/lucide.min.js"></script>
+  <style>
+    /* ── Erugo light theme ───────────────────────────────────────────────── */
+    :root {
+      --link-color: rgb(57, 115, 144);
+      --link-color-hover: rgb(27, 162, 230);
+      --panel-background-color: rgb(235, 235, 235);
+      --panel-section-background-color: rgb(225, 225, 225);
+      --panel-section-text-color: rgb(53, 53, 53);
+      --panel-border-radius: 10px;
+
+      --sp-accent: var(--link-color);
+      --sp-accent-soft: rgba(57, 115, 144, 0.12);
+      --sp-accent-line: rgba(57, 115, 144, 0.30);
+      --sp-radius: 10px;
+      --sp-card-text: rgb(53, 53, 53);
+      --sp-card-muted: rgba(53, 53, 53, 0.62);
+      --sp-card-line: rgba(53, 53, 53, 0.12);
+      --sp-card-hover: rgba(53, 53, 53, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --link-color: rgb(80, 155, 190);
+        --link-color-hover: rgb(100, 185, 230);
+        --panel-background-color: rgb(22, 25, 30);
+        --panel-section-background-color: rgb(30, 34, 40);
+        --panel-section-text-color: rgb(210, 210, 215);
+        --sp-card-text: rgb(210, 210, 215);
+        --sp-card-muted: rgba(210, 210, 215, 0.55);
+        --sp-card-line: rgba(210, 210, 215, 0.10);
+        --sp-card-hover: rgba(210, 210, 215, 0.05);
+        --sp-accent-soft: rgba(80, 155, 190, 0.14);
+        --sp-accent-line: rgba(80, 155, 190, 0.28);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--panel-background-color);
+      color: var(--sp-card-text);
+      margin: 0;
+      padding: 32px 24px;
+    }
+    a { color: var(--link-color); text-decoration: none; }
+    a:hover { color: var(--link-color-hover); text-decoration: underline; }
+
+    .mockup-page {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .mockup-banner {
+      padding: 12px 16px;
+      background: var(--sp-accent-soft);
+      border: 1px solid var(--sp-accent-line);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--sp-card-muted);
+    }
+    .mockup-banner strong { color: var(--sp-accent); font-size: 14px; }
+
+    .sp-card {
+      background: var(--panel-section-background-color);
+      color: var(--sp-card-text);
+      border: 1px solid var(--sp-card-line);
+      border-radius: var(--sp-radius);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+    }
+    .sp-card-body { padding: 24px; }
+
+    .sp-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .sp-pill.accent { background: var(--sp-accent-soft); color: var(--sp-accent); }
+
+    /* Intro card */
+    .about-intro-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .about-intro-top h2 {
+      font-size: 28px;
+      font-weight: 650;
+      letter-spacing: -0.6px;
+      margin: 0;
+    }
+    .about-lead {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--sp-card-muted);
+    }
+    .about-facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px 24px;
+      margin: 22px 0 0;
+      padding: 20px 0 0;
+      border-top: 1px solid var(--sp-card-line);
+      list-style: none;
+    }
+    .about-facts dt { font-size: 12px; color: var(--sp-card-muted); margin-bottom: 5px; }
+    .about-facts dd { margin: 0; font-size: 14px; font-weight: 600; }
+    .context-label {
+      display: block;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--sp-card-line);
+      font-size: 12px;
+      font-style: italic;
+      color: var(--sp-card-muted);
+    }
+
+    /* Shared social links */
+    .social-icon-link {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      color: var(--sp-card-muted);
+      text-decoration: none;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .social-icon-link:hover { color: var(--sp-accent); background: var(--sp-accent-soft); text-decoration: none; }
+    .social-icon-link svg { width: 16px; height: 16px; }
+    .team-links { display: flex; align-items: center; gap: 2px; }
+    .team-name  { font-size: 14px; font-weight: 600; color: var(--sp-card-text); }
+    .about-team-heading { font-size: 16px; font-weight: 600; margin: 0 0 14px; color: var(--sp-card-text); }
+
+    /* ── Option C: compact inline ────────────────────────────────────────── */
+    .team-compact {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .team-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .team-chip-sep {
+      display: inline-block;
+      width: 1px;
+      height: 18px;
+      margin: 0 10px;
+      background: var(--sp-card-line);
+    }
+  </style>
+</head>
+<body>
+  <div class="mockup-page">
+
+    <div class="mockup-banner">
+      <strong>Option C — Compact inline</strong><br>
+      All maintainers on a single line with a hairline divider between them.
+      Most minimal footprint; best when the team is small and links are few.
+      Wraps to multiple lines if the viewport is narrow or the team grows.
+    </div>
+
+    <!-- Intro card — unchanged, shown for context -->
+    <div class="sp-card">
+      <div class="sp-card-body">
+        <div class="about-intro-top">
+          <h2>Erugo</h2>
+          <span class="sp-pill accent">Open Source</span>
+        </div>
+        <p class="about-lead">A self-hosted file sharing platform that puts you in control of your data.</p>
+        <dl class="about-facts">
+          <div><dt>Version</dt><dd>0.5.1</dd></div>
+          <div><dt>License</dt><dd><a href="https://github.com/DeanWard/erugo/blob/main/LICENSE">MIT</a></dd></div>
+          <div><dt>Created by</dt><dd><a href="https://github.com/deanward">Dean Ward</a></dd></div>
+        </dl>
+        <span class="context-label">↑ Intro card is unchanged — shown for context only.</span>
+      </div>
+    </div>
+
+    <!-- Option C: Maintainers -->
+    <div class="sp-card">
+      <div class="sp-card-body">
+        <h2 class="about-team-heading">Maintainers</h2>
+        <div class="team-compact">
+
+          <span class="team-chip">
+            <span class="team-name">Dean Ward</span>
+            <span class="team-links">
+              <a href="https://github.com/deanward" target="_blank" rel="noopener noreferrer"
+                 aria-label="Dean Ward on GitHub" title="GitHub" class="social-icon-link">
+                <i data-lucide="github"></i>
+              </a>
+              <a href="https://ko-fi.com/deanward" target="_blank" rel="noopener noreferrer"
+                 aria-label="Dean Ward on Ko-fi" title="Ko-fi" class="social-icon-link">
+                <i data-lucide="heart"></i>
+              </a>
+            </span>
+            <span class="team-chip-sep" aria-hidden="true"></span>
+          </span>
+
+          <span class="team-chip">
+            <span class="team-name">RP</span>
+            <span class="team-links">
+              <a href="https://linkedin.com/in/ronaldp1" target="_blank" rel="noopener noreferrer"
+                 aria-label="RP on LinkedIn" title="LinkedIn" class="social-icon-link">
+                <i data-lucide="linkedin"></i>
+              </a>
+              <a href="https://bsky.app/profile/ronsv.net" target="_blank" rel="noopener noreferrer"
+                 aria-label="RP on Bluesky" title="Bluesky" class="social-icon-link">
+                <i data-lucide="bluesky"></i>
+              </a>
+            </span>
+            <span class="team-chip-sep" aria-hidden="true"></span>
+          </span>
+
+          <span class="team-chip">
+            <span class="team-name">BlackSheep</span>
+            <span class="team-links">
+              <a href="https://github.com/moutonnoireu" target="_blank" rel="noopener noreferrer"
+                 aria-label="BlackSheep on GitHub" title="GitHub" class="social-icon-link">
+                <i data-lucide="github"></i>
+              </a>
+            </span>
+          </span>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
