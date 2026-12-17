@@ -130,6 +130,7 @@ const SOCIAL_ICONS = {
   bluesky:  Bluesky,
   mastodon: Mastodon,
   kofi:     Heart,
+  website:  Globe,
 }
 const SOCIAL_LABELS = {
   github:   'GitHub',
@@ -138,6 +139,7 @@ const SOCIAL_LABELS = {
   bluesky:  'Bluesky',
   mastodon: 'Mastodon',
   kofi:     'Ko-fi',
+  website:  'Website',
 }
 // Falls back to ArrowUpRight if the Lucide icon is undefined on this install
 const socialIcon = (platform) => SOCIAL_ICONS[platform] ?? ArrowUpRight
