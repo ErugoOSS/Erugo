@@ -8,6 +8,7 @@ import {
   Globe,
   HardDrive,
   Heart,
+  Linkedin,
   Loader2,
   MessageCircle,
   Server,
@@ -15,7 +16,13 @@ import {
   Activity,
   CloudUpload,
   Settings,
-  PackageSearch
+  PackageSearch,
+  Twitter,
+  // Bluesky and Mastodon were added in Lucide ~0.447 / ~0.335 respectively.
+  // Both should be present at 0.474; the socialIcon() fallback below handles
+  // the case where they are undefined (renders ArrowUpRight instead).
+  Bluesky,
+  Mastodon,
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
 import { useTranslate } from '@tolgee/vue'
@@ -112,6 +119,56 @@ const credits = [
   { name: 'tus', url: 'https://tus.io', desc: 'settings.about.credits.tus' }
 ]
 
+// ── Maintainers ──────────────────────────────────────────────────────────────
+// Three layout variants are shown for team review. Pick one, remove the other
+// two and the .mockup-label elements before merging upstream.
+// Update names and links with real values before proposing.
+const SOCIAL_ICONS = {
+  github:   Github,
+  linkedin: Linkedin,
+  twitter:  Twitter,
+  bluesky:  Bluesky,
+  mastodon: Mastodon,
+  kofi:     Heart,
+}
+const SOCIAL_LABELS = {
+  github:   'GitHub',
+  linkedin: 'LinkedIn',
+  twitter:  'Twitter',
+  bluesky:  'Bluesky',
+  mastodon: 'Mastodon',
+  kofi:     'Ko-fi',
+}
+// Falls back to ArrowUpRight if the Lucide icon is undefined on this install
+const socialIcon = (platform) => SOCIAL_ICONS[platform] ?? ArrowUpRight
+
+const team = [
+  {
+    name: 'Dean Ward',
+    links: {
+      github: 'https://github.com/deanward',
+      kofi:   'https://ko-fi.com/deanward',
+    },
+  },
+  {
+    name: 'Maintainer 2', // TODO: update before proposing
+    links: {
+      github:   'https://github.com/...',
+      linkedin: 'https://linkedin.com/in/...',
+    },
+  },
+  {
+    name: 'Maintainer 3', // TODO: update before proposing
+    links: {
+      github:   'https://github.com/...',
+      bluesky:  'https://bsky.app/profile/...',
+      mastodon: 'https://mastodon.social/@...',
+      twitter:  'https://twitter.com/...',
+    },
+  },
+]
+// ─────────────────────────────────────────────────────────────────────────────
+
 const databaseDisplayName = computed(() => {
   if (!systemInfo.value) return ''
   const driver = systemInfo.value.database_driver
@@ -171,6 +228,101 @@ const OpenExternalLink = (url) => {
                 </dd>
               </div>
             </dl>
+          </div>
+        </section>
+
+        <!-- ══════════════════════════════════════════════════════════════════
+             MAINTAINERS — three layout options for team review.
+             Choose one, remove the other two + all .mockup-label elements,
+             and update names/links before merging upstream.
+             ══════════════════════════════════════════════════════════════════ -->
+
+        <!-- ── Option A: row list ─────────────────────────────────────────── -->
+        <section class="sp-card about-team about-team--rows">
+          <div class="sp-card-body">
+            <p class="mockup-label">Option A — List rows</p>
+            <h2 class="about-team-heading">Maintainers</h2>
+            <ul class="team-rows">
+              <li v-for="member in team" :key="'a-' + member.name" class="team-row">
+                <span class="team-name">{{ member.name }}</span>
+                <span class="team-links">
+                  <a
+                    v-for="(url, platform) in member.links"
+                    :key="platform"
+                    :href="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="`${member.name} on ${SOCIAL_LABELS[platform] || platform}`"
+                    :title="SOCIAL_LABELS[platform] || platform"
+                    class="social-icon-link"
+                  >
+                    <component :is="socialIcon(platform)" />
+                  </a>
+                </span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ── Option B: card grid ────────────────────────────────────────── -->
+        <section class="about-team about-team--cards">
+          <p class="mockup-label">Option B — Card grid</p>
+          <h2 class="about-team-heading sp-section-title">Maintainers</h2>
+          <div class="team-cards">
+            <div
+              v-for="member in team"
+              :key="'b-' + member.name"
+              class="team-card sp-card"
+            >
+              <div class="sp-card-body team-card-body">
+                <div class="team-card-avatar" aria-hidden="true">{{ member.name.charAt(0) }}</div>
+                <span class="team-name">{{ member.name }}</span>
+                <span class="team-links">
+                  <a
+                    v-for="(url, platform) in member.links"
+                    :key="platform"
+                    :href="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="`${member.name} on ${SOCIAL_LABELS[platform] || platform}`"
+                    :title="SOCIAL_LABELS[platform] || platform"
+                    class="social-icon-link"
+                  >
+                    <component :is="socialIcon(platform)" />
+                  </a>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Option C: compact inline ──────────────────────────────────── -->
+        <section class="about-team about-team--compact sp-card">
+          <div class="sp-card-body">
+            <p class="mockup-label">Option C — Compact inline</p>
+            <h2 class="about-team-heading">Maintainers</h2>
+            <div class="team-compact">
+              <span
+                v-for="(member, idx) in team"
+                :key="'c-' + member.name"
+                class="team-chip"
+              >
+                <span class="team-name">{{ member.name }}</span>
+                <a
+                  v-for="(url, platform) in member.links"
+                  :key="platform"
+                  :href="url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :aria-label="`${member.name} on ${SOCIAL_LABELS[platform] || platform}`"
+                  :title="SOCIAL_LABELS[platform] || platform"
+                  class="social-icon-link"
+                >
+                  <component :is="socialIcon(platform)" />
+                </a>
+                <span v-if="idx < team.length - 1" class="team-chip-sep" aria-hidden="true"></span>
+              </span>
+            </div>
           </div>
         </section>
 
@@ -821,6 +973,152 @@ const OpenExternalLink = (url) => {
       span {
         color: var(--sp-muted);
       }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Maintainers — MOCKUP: three layout options (remove label + unused options)
+  // ---------------------------------------------------------------------------
+
+  // Small banner visible only during the mockup review phase
+  .mockup-label {
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--sp-accent);
+    opacity: 0.7;
+  }
+
+  .about-team-heading {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--sp-card-text);
+    margin-bottom: 14px;
+
+    // When used as sp-section-title (Option B sits outside a card)
+    &.sp-section-title {
+      margin-bottom: 12px;
+    }
+  }
+
+  // Shared: small clickable icon button used across all three options
+  .social-icon-link {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    color: var(--sp-card-muted);
+    text-decoration: none;
+    transition: color 0.15s ease, background 0.15s ease;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover {
+      color: var(--sp-accent);
+      background: var(--sp-accent-soft);
+      text-decoration: none;
+    }
+  }
+
+  // Shared: name text within any option
+  .team-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sp-card-text);
+  }
+
+  // Shared: row of icon links
+  .team-links {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  // ── Option A: row list ───────────────────────────────────────────────────
+  .about-team--rows {
+    .team-rows {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .team-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--sp-card-line);
+
+      &:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+
+      &:first-child {
+        padding-top: 0;
+      }
+    }
+  }
+
+  // ── Option B: card grid ──────────────────────────────────────────────────
+  .about-team--cards {
+    .team-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .team-card-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 20px 16px;
+    }
+
+    .team-card-avatar {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      font-size: 20px;
+      font-weight: 650;
+      color: var(--sp-accent);
+      background: var(--sp-accent-soft);
+      flex-shrink: 0;
+    }
+  }
+
+  // ── Option C: compact inline ─────────────────────────────────────────────
+  .about-team--compact {
+    .team-compact {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .team-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .team-chip-sep {
+      display: inline-block;
+      width: 1px;
+      height: 18px;
+      margin: 0 10px;
+      background: var(--sp-card-line);
     }
   }
 
