@@ -92,7 +92,7 @@ class UploadLimitsTest extends TestCase
         $uploadId = bin2hex(random_bytes(16));
         $zipPath = storage_path('app/uploads/' . $uploadId);
         $this->cleanup[] = $zipPath;
-        $this->cleanup[] = $zipPath . '_extracted';
+        $this->cleanup[] = storage_path('app/' . UploadSession::bundleExtractPath($uploadId));
         @mkdir(dirname($zipPath), 0755, true);
 
         $zip = new ZipArchive();
@@ -133,7 +133,7 @@ class UploadLimitsTest extends TestCase
 
         $this->assertSame('failed', $session->status);
         $this->assertSame(0, File::count());
-        $this->assertFileDoesNotExist(storage_path('app/uploads/' . $session->upload_id . '_extracted/big.bin'));
+        $this->assertFileDoesNotExist(storage_path('app/' . UploadSession::bundleExtractPath($session->upload_id) . '/big.bin'));
     }
 
     public function test_a_bundle_records_real_sizes_and_skips_files_not_in_the_manifest(): void
@@ -146,7 +146,36 @@ class UploadLimitsTest extends TestCase
         $this->assertSame('complete', $session->status);
         $file = File::sole();
         $this->assertSame(12, (int) $file->size);
-        $this->assertFileDoesNotExist(storage_path('app/uploads/' . $session->upload_id . '_extracted/hidden.bin'));
+        $this->assertFileDoesNotExist(storage_path('app/' . UploadSession::bundleExtractPath($session->upload_id) . '/hidden.bin'));
+    }
+
+    public function test_a_bundle_is_unpacked_outside_the_tusd_upload_folder(): void
+    {
+        // tusd reads any <id>.info file under its upload folder and trusts
+        // the file path inside it. A bundle must never be able to put one
+        // there, so it is unpacked under storage/app/bundles instead.
+        $planted = json_encode([
+            'ID' => 'planted',
+            'Size' => 1000000,
+            'Storage' => ['Type' => 'filestore', 'Path' => base_path('public/index.php')],
+        ]);
+        $session = $this->finishBundle(
+            [
+                ['path' => 'notes.txt', 'originalName' => 'notes.txt', 'size' => 12, 'type' => 'text/plain'],
+                ['path' => 'planted.info', 'originalName' => 'planted.info', 'size' => strlen($planted), 'type' => 'application/json'],
+            ],
+            ['notes.txt' => 'twelve bytes', 'planted.info' => $planted]
+        );
+
+        $this->assertSame('complete', $session->status);
+        $extractPath = UploadSession::bundleExtractPath($session->upload_id);
+        $this->assertStringStartsWith('bundles/', $extractPath);
+        $this->assertDirectoryDoesNotExist(storage_path('app/uploads/' . $session->upload_id . '_extracted'));
+        $this->assertFileExists(storage_path('app/' . $extractPath . '/planted.info'));
+        $this->assertSame(
+            [$extractPath . '/notes.txt', $extractPath . '/planted.info'],
+            File::orderBy('id')->pluck('temp_path')->all()
+        );
     }
 
     public function test_cleanup_deletes_abandoned_uploads_from_disk(): void
@@ -156,18 +185,24 @@ class UploadLimitsTest extends TestCase
         $old = $dir . '/' . bin2hex(random_bytes(16));
         $oldExtracted = $old . '_extracted';
         $recent = $dir . '/' . bin2hex(random_bytes(16));
-        $this->cleanup = array_merge($this->cleanup, [$old, $old . '.info', $oldExtracted, $recent]);
+        $oldBundle = storage_path('app/' . UploadSession::bundleExtractPath(bin2hex(random_bytes(16))));
+        $recentBundle = storage_path('app/' . UploadSession::bundleExtractPath(bin2hex(random_bytes(16))));
+        $this->cleanup = array_merge($this->cleanup, [$old, $old . '.info', $oldExtracted, $recent, $oldBundle, $recentBundle]);
 
         file_put_contents($old, 'abandoned');
         file_put_contents($old . '.info', '{}');
         mkdir($oldExtracted);
         file_put_contents($oldExtracted . '/f.txt', 'x');
         file_put_contents($recent, 'still uploading');
+        mkdir($oldBundle, 0755, true);
+        file_put_contents($oldBundle . '/f.txt', 'x');
+        mkdir($recentBundle, 0755, true);
 
         $eightDaysAgo = now()->subDays(8)->getTimestamp();
         touch($old, $eightDaysAgo);
         touch($old . '.info', $eightDaysAgo);
         touch($oldExtracted, $eightDaysAgo);
+        touch($oldBundle, $eightDaysAgo);
 
         (new maintainDb())->handle();
 
@@ -175,5 +210,7 @@ class UploadLimitsTest extends TestCase
         $this->assertFileDoesNotExist($old . '.info');
         $this->assertDirectoryDoesNotExist($oldExtracted);
         $this->assertFileExists($recent);
+        $this->assertDirectoryDoesNotExist($oldBundle);
+        $this->assertDirectoryExists($recentBundle);
     }
 }
