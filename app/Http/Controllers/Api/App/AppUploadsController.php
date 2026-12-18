@@ -378,7 +378,7 @@ class AppUploadsController extends Controller
         // Clean up upload sessions and bundle extraction directories
         foreach ($sessions as $session) {
             if ($session->is_bundle) {
-                $extractDir = storage_path('app/uploads/' . $session->upload_id . '_extracted');
+                $extractDir = storage_path('app/' . UploadSession::bundleExtractPath($session->upload_id));
                 if (is_dir($extractDir)) {
                     $this->recursiveDelete($extractDir);
                 }
