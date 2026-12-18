@@ -997,6 +997,9 @@
       },
       "users": {
         "add": "Adicionar usuário"
+      },
+      "myReverseShares": {
+        "create": "Solicitar arquivos"
       }
     },
     "close": "Fechar",
@@ -1019,7 +1022,8 @@
       "myShares": "Gerencie os links, as datas de expiração e os limites de downloads.",
       "stats": "Resumo do seu sistema Erugo.",
       "system": "Configure o funcionamento da sua instância do Erugo.",
-      "users": "Gerencie contas, funções e permissões de login."
+      "users": "Gerencie contas, funções e permissões de login.",
+      "myReverseShares": "A quem você solicitou arquivos e o que já chegou."
     },
     "emailTemplates": {
       "accountCreated": "Conta criada",
@@ -1597,6 +1601,7 @@
       "users": "Usuários",
       "users.edit": "Editar {name}",
       "two_factor": "Autenticação de dois fatores",
+      "myReverseShares": "Solicitações de arquivos",
       "api_tokens": "Tokens de API"
     },
     "users": {
@@ -1826,6 +1831,29 @@
       "copy_failed": "Não foi possível copiar os códigos. Selecione “Baixar”.",
       "required_by_admin": "O administrador exige autenticação de dois fatores. Por isso, você não pode remover o último método.",
       "last_method_required": "O administrador exige a autenticação de dois fatores. Adicione outro método antes de remover este."
+    },
+    "reverseShares": {
+      "search": "Pesquisar solicitações…",
+      "filter_status": "Status",
+      "status_all": "Todos os status",
+      "status_open": "Aguardando",
+      "status_opened": "Link aberto",
+      "status_completed": "Arquivos recebidos",
+      "status_expired": "Expirada",
+      "status_revoked": "Cancelada",
+      "recipient": "Solicitado a",
+      "status": "Status",
+      "sent": "Enviada",
+      "received": "Recebida",
+      "withdrawn_on": "Cancelada",
+      "revoke": "Cancelar solicitação",
+      "confirm_revoke": "Cancelar a solicitação enviada para {name}? O link deixará de funcionar.",
+      "revoked": "Solicitação cancelada",
+      "revoke_failed": "Não foi possível cancelar a solicitação",
+      "no_matches": "Nenhuma solicitação corresponde à sua pesquisa.",
+      "empty": "Você ainda não solicitou arquivos a ninguém.",
+      "latest": "As últimas {shown} de {total} solicitações.",
+      "count": "{count, plural, one {# solicitação} other {# solicitações}}"
     },
     "api_tokens": {
       "description": "Os tokens de API permitem que scripts e ferramentas, como o ShareX, um programa de linha de comando ou uma tarefa de integração contínua, enviem arquivos e gerenciem seus compartilhamentos sem usar sua senha.",

@@ -21,6 +21,7 @@ class ReverseShareInvite extends Model
     'used_at' => 'datetime',
     'completed_at' => 'datetime',
     'expires_at' => 'datetime',
+    'revoked_at' => 'datetime',
   ];
 
   public function user()
@@ -36,6 +37,78 @@ class ReverseShareInvite extends Model
   public function isExpired()
   {
     return $this->expires_at && now()->gt($this->expires_at);
+  }
+
+  public function isRevoked(): bool
+  {
+    return $this->revoked_at !== null;
+  }
+
+  /** The share the recipient uploaded, if any. */
+  public function share()
+  {
+    return $this->hasOne(Share::class, 'invite_id');
+  }
+
+  /**
+   * Where the invite stands, for the sender's list: completed (files arrived),
+   * revoked, expired, opened (the link was used, nothing uploaded yet) or open.
+   */
+  public function status(): string
+  {
+    if ($this->isFinished()) {
+      return 'completed';
+    }
+    if ($this->isRevoked()) {
+      return 'revoked';
+    }
+    if ($this->isExpired()) {
+      return 'expired';
+    }
+
+    return $this->used_at ? 'opened' : 'open';
+  }
+
+  /**
+   * Withdraw the invite: the accept paths refuse it from now on. False when
+   * files have arrived or are being turned into a share right now. A guest
+   * account made for it is deleted, so tokens already issued stop working,
+   * and an existing user who accepted it uploads as themselves again.
+   */
+  public function revoke(): bool
+  {
+    // buildGuestShare holds this lock while it turns the guest's upload into
+    // a share. Waiting for it, or going ahead without it, could tell the
+    // sender the request is withdrawn and then deliver the files anyway.
+    $lock = Cache::lock(self::lockKey($this->id), 600);
+    if (!$lock->get()) {
+      return false;
+    }
+
+    try {
+      $this->refresh();
+      if ($this->isFinished()) {
+        return false;
+      }
+
+      $guestId = $this->guest_user_id;
+      $this->revoked_at = $this->revoked_at ?? now();
+      $this->guest_user_id = null;
+      $this->save();
+
+      if ($guestId) {
+        User::where('id', $guestId)->where('is_guest', true)->delete();
+      }
+
+      return true;
+    } finally {
+      $lock->release();
+    }
+  }
+
+  private static function lockKey(int $inviteId): string
+  {
+    return 'reverse-share-invite:' . $inviteId;
   }
 
   public function markAsUsed()
@@ -67,7 +140,13 @@ class ReverseShareInvite extends Model
    */
   public function isFinished(): bool
   {
-    return $this->isCompleted() || Share::where('invite_id', $this->id)->exists();
+    if ($this->isCompleted()) {
+      return true;
+    }
+    // A list that eager-loaded the share needn't ask again for every invite.
+    return $this->relationLoaded('share')
+      ? $this->share !== null
+      : Share::where('invite_id', $this->id)->exists();
   }
 
   /**
@@ -96,7 +175,7 @@ class ReverseShareInvite extends Model
       return null;
     }
 
-    $lock = Cache::lock('reverse-share-invite:' . $invite->id, 600);
+    $lock = Cache::lock(self::lockKey($invite->id), 600);
     if (!$lock->get()) {
       return null;
     }
