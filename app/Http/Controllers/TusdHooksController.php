@@ -374,7 +374,7 @@ class TusdHooksController extends Controller
     {
         try {
             $bundlePath = storage_path('app/uploads/' . $uploadId);
-            $extractDir = storage_path('app/uploads/' . $uploadId . '_extracted');
+            $extractDir = storage_path('app/' . UploadSession::bundleExtractPath($uploadId));
 
             Log::info('tusd post-finish: Processing bundle upload', [
                 'upload_id' => $uploadId,
@@ -481,7 +481,7 @@ class TusdHooksController extends Controller
                     'original_name' => $fileInfo['originalName'],
                     'type'          => $fileInfo['type'] ?? 'application/octet-stream',
                     'size'          => $fileInfo['size'],
-                    'temp_path'     => 'uploads/' . $uploadId . '_extracted/' . $safePath,
+                    'temp_path'     => UploadSession::bundleExtractPath($uploadId) . '/' . $safePath,
                     'storage_id'    => Str::uuid()->toString(),
                 ]);
 

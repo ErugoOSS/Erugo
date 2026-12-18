@@ -94,6 +94,12 @@
 
     # Proxy tusd uploads - must be handled before Laravel catches it
     handle /files/* {
+        # A tusd upload ID is one hex segment. tusd would also accept an ID
+        # with slashes in it and look for <id>.info in a folder below its
+        # upload folder, so refuse any other path here.
+        @not_upload_id not path_regexp ^/files/[0-9a-fA-F]*/?$
+        respond @not_upload_id 404
+
         # CORS headers for tus uploads
         header {
             Access-Control-Allow-Origin *
@@ -109,7 +115,7 @@
             respond 204
         }
         
-        reverse_proxy localhost:8080 {
+        reverse_proxy 127.0.0.1:8080 {
             header_up X-Forwarded-Proto {header.X-Forwarded-Proto}
             header_up X-Forwarded-Host {header.X-Forwarded-Host}
         }
