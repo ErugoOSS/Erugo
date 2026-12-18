@@ -33,19 +33,21 @@ class maintainDb implements ShouldQueue
         Log::info('Deleting upload sessions over 7 days old: ' . UploadSession::where('created_at', '<', now()->subDays(7))->count() . ' sessions');
         UploadSession::where('created_at', '<', now()->subDays(7))->delete();
 
-        //and their files. Files are moved out of storage/app/uploads when a
-        //share is made, so anything still there after 7 days was abandoned.
-        //Without this, a user could keep uploading and never make a share.
-        $this->deleteAbandonedUploads(now()->subDays(7)->getTimestamp());
+        //and their files. Files are moved out of storage/app/uploads (and
+        //unpacked bundles out of storage/app/bundles) when a share is made,
+        //so anything still there after 7 days was abandoned. Without this, a
+        //user could keep uploading and never make a share.
+        $olderThan = now()->subDays(7)->getTimestamp();
+        $this->deleteAbandonedUploads(storage_path('app/uploads'), $olderThan);
+        $this->deleteAbandonedUploads(storage_path('app/bundles'), $olderThan);
 
         //delete any guest users over 7 days old
         Log::info('Deleting guest users over 7 days old: ' . User::where('is_guest', true)->where('created_at', '<', now()->subDays(7))->count() . ' users');
         User::where('is_guest', true)->where('created_at', '<', now()->subDays(7))->delete();
     }
 
-    private function deleteAbandonedUploads(int $olderThan): void
+    private function deleteAbandonedUploads(string $dir, int $olderThan): void
     {
-        $dir = storage_path('app/uploads');
         if (!is_dir($dir)) {
             return;
         }
@@ -66,6 +68,6 @@ class maintainDb implements ShouldQueue
             $deleted++;
         }
 
-        Log::info('Deleted abandoned uploads over 7 days old: ' . $deleted);
+        Log::info('Deleted abandoned uploads over 7 days old from ' . basename($dir) . ': ' . $deleted);
     }
 }
