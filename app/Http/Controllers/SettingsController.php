@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use App\Models\Setting;
 use App\Settings\SettingAccess;
 use App\Http\Middleware\TrustProxies;
+use App\Http\Requests\Settings\UpdateBrandingSettingsRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,21 @@ class SettingsController extends Controller
                 'message' => $message,
                 'errors' => [['key' => UploadLayout::SETTING_LAYOUT, 'error' => $message]],
             ], 422);
+        }
+
+        if (array_key_exists('logo_link_url', $changes)) {
+            $validator = Validator::make(
+                ['logo_link_url' => $changes['logo_link_url']],
+                ['logo_link_url' => UpdateBrandingSettingsRequest::LOGO_LINK_URL_RULES]
+            );
+            if ($validator->fails()) {
+                $message = $validator->errors()->first('logo_link_url');
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                    'errors' => [['key' => 'logo_link_url', 'error' => $message]],
+                ], 422);
+            }
         }
 
         // These switch a feature off for everyone, so a value that isn't

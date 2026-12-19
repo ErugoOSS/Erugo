@@ -48,6 +48,10 @@ const logoTimestamp = ref(Date.now())
 const logoUrl = computed(() => `/images/logo.png?t=${logoTimestamp.value}`)
 const allowReverseShares = ref(false)
 const logoWidth = ref(0)
+// Admins can point the logo at another site (#405). Only http(s) links are
+// used, so a bad value can never become a javascript: link.
+const customLogoLink = domData().logo_link_url
+const logoHref = typeof customLogoLink === 'string' && /^https?:\/\//i.test(customLogoLink) ? customLogoLink : '/'
 const showPoweredBy = ref(false)
 const setupNeeded = ref(false)
 
@@ -308,7 +312,7 @@ const handlePopState = () => {
     <Background />
     <LanguageSelector :inert="store.settingsOpen" />
     <div class="logo-container" v-if="store.mode !== 'setup'" :inert="store.settingsOpen">
-      <a href="/"><img :src="logoUrl" alt="Erugo" id="logo" :style="{ width: `${logoWidth}px` }" /></a>
+      <a :href="logoHref"><img :src="logoUrl" alt="Erugo" id="logo" :style="{ width: `${logoWidth}px` }" /></a>
     </div>
     <div class="stage" :inert="store.settingsOpen" :class="{ 'stage--with-shares': showSideShares }">
       <div class="main" :class="{ 'main--liveshare': store.mode === 'liveshare' }">
