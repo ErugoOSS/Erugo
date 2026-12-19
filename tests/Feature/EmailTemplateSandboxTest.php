@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\reverseShareInviteMail;
+use App\Models\ReverseShareInvite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -43,7 +45,7 @@ class EmailTemplateSandboxTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['passwordResetMail', 'accountCreatedMail', 'emailVerificationMail', 'shareDownloadedMail'] as $id) {
+        foreach (['passwordResetMail', 'accountCreatedMail', 'emailVerificationMail', 'shareDownloadedMail', 'reverseShareInviteMailV2'] as $id) {
             File::delete(storage_path("templates/emails/{$id}.twig"));
         }
         if (!$this->hadTemplatesDir) {
@@ -120,6 +122,25 @@ class EmailTemplateSandboxTest extends TestCase
         } catch (\Throwable $e) {
             $this->assertNotNull($this->admin->fresh(), 'The admin account was deleted by the template');
         }
+    }
+
+    public function test_saved_invite_template_renders_without_a_message(): void
+    {
+        // #404: with no message, invite.message is null and the sandbox
+        // refused the invite mail, so it was never sent.
+        $this->saveTemplate('<p>Hi {{ recipient_name }}</p>{% if invite.message %}<p>Message: {{ invite.message }}</p>{% endif %}', 'reverseShareInviteMailV2');
+        $invite = ReverseShareInvite::create([
+            'user_id' => $this->admin->id,
+            'recipient_name' => 'Rita Recipient',
+            'recipient_email' => 'rita@example.com',
+            'message' => null,
+            'expires_at' => now()->addDays(7),
+        ]);
+
+        $html = (new reverseShareInviteMail($this->admin, $invite, 'invite-token'))->render();
+
+        $this->assertStringContainsString('Hi Rita', $html);
+        $this->assertStringNotContainsString('Message:', $html);
     }
 
     public function test_built_in_templates_are_not_sandboxed(): void
