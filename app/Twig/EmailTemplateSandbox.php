@@ -2,8 +2,11 @@
 
 namespace App\Twig;
 
+use Illuminate\Database\Eloquent\Model;
 use Twig\Extension\SandboxExtension;
+use Twig\Sandbox\SecurityNotAllowedPropertyError;
 use Twig\Sandbox\SecurityPolicy;
+use Twig\Sandbox\SecurityPolicyInterface;
 use Twig\Sandbox\SourcePolicyInterface;
 use Twig\Source;
 
@@ -19,7 +22,7 @@ use Twig\Source;
  * can't call methods on objects. Reading values like {{ share.name }} still
  * works. The built-in templates in resources/views aren't sandboxed.
  */
-class EmailTemplateSandbox implements SourcePolicyInterface
+class EmailTemplateSandbox implements SourcePolicyInterface, SecurityPolicyInterface
 {
     public const TAGS = ['extends', 'block', 'if', 'for', 'set', 'apply'];
 
@@ -60,11 +63,53 @@ class EmailTemplateSandbox implements SourcePolicyInterface
      */
     public static function make(): SandboxExtension
     {
-        return new SandboxExtension(
-            new SecurityPolicy(self::TAGS, self::FILTERS, self::METHODS, self::PROPERTIES, self::FUNCTIONS),
-            false,
-            new self()
-        );
+        $sandbox = new self();
+
+        return new SandboxExtension($sandbox, false, $sandbox);
+    }
+
+    private SecurityPolicy $policy;
+
+    public function __construct()
+    {
+        $this->policy = new SecurityPolicy(self::TAGS, self::FILTERS, self::METHODS, self::PROPERTIES, self::FUNCTIONS);
+    }
+
+    public function checkSecurity($tags, $filters, $functions, array $tests = []): void
+    {
+        $this->policy->checkSecurity($tags, $filters, $functions, $tests);
+    }
+
+    public function checkPropertyAllowed($obj, $property): void
+    {
+        $this->policy->checkPropertyAllowed($obj, $property);
+    }
+
+    /**
+     * When a field like invite.message is null, Twig tries it as a method
+     * next, which on a model goes to __call. Refusing that made every mail
+     * with an empty allowed field fail (#404). For an allowed field that
+     * isn't a real method, the call only throws BadMethodCallException,
+     * which Twig prints as nothing.
+     */
+    public function checkMethodAllowed($obj, $method): void
+    {
+        if ($obj instanceof Model && !method_exists($obj, $method) && $this->isAllowedProperty($obj, $method)) {
+            return;
+        }
+
+        $this->policy->checkMethodAllowed($obj, $method);
+    }
+
+    private function isAllowedProperty($obj, string $property): bool
+    {
+        try {
+            $this->policy->checkPropertyAllowed($obj, $property);
+
+            return true;
+        } catch (SecurityNotAllowedPropertyError) {
+            return false;
+        }
     }
 
     public function enableSandbox(Source $source): bool
