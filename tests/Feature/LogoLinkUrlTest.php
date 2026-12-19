@@ -94,6 +94,11 @@ class LogoLinkUrlTest extends TestCase
     {
         $headers = $this->adminHeaders();
 
+        // Present as null, not missing, so apps can tell the server has it
+        $branding = $this->getJson('/api/app/v1/settings/branding', $headers)->assertOk()->json('data');
+        $this->assertArrayHasKey('logo_link_url', $branding);
+        $this->assertNull($branding['logo_link_url']);
+
         $this->putJson('/api/app/v1/settings/branding', ['logo_link_url' => 'javascript:alert(1)'], $headers)
             ->assertStatus(422)
             ->assertJsonValidationErrors('logo_link_url');

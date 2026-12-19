@@ -284,7 +284,7 @@ Returns all branding settings.
 | `application_name` | `String` | Application display name |
 | `login_message` | `String?` | Message shown on login page (nullable) |
 | `logo_width` | `Int` | Logo width in pixels (50-500) |
-| `logo_link_url` | `String?` | Where the logo links to. Left out when unset: the logo then links to the site's main page |
+| `logo_link_url` | `String?` | Where the logo links to. `null` when unset: the logo then links to the site's main page |
 | `css_primary_color` | `String` | Primary color as hex (e.g., `"#589db6"`) |
 | `css_secondary_color` | `String` | Secondary color as hex |
 | `css_accent_color` | `String` | Accent color as hex |

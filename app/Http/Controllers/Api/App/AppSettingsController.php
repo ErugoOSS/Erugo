@@ -103,7 +103,9 @@ class AppSettingsController extends Controller
         foreach (self::BRANDING_SETTINGS as $group => $keys) {
             $groupSettings = $this->group($group);
             foreach ($keys as $key) {
-                if (isset($groupSettings[$key])) {
+                // Unset keys come back as null, so apps can tell a setting
+                // this server has from one it doesn't know yet.
+                if (array_key_exists($key, $groupSettings)) {
                     $result[$key] = $groupSettings[$key];
                 }
             }
