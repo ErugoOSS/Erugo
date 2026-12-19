@@ -27,6 +27,8 @@ final class SettingAccess
         // ui.logo
         'logo' => SettingVisibility::Public,
         'logo_width' => SettingVisibility::Public,
+        // Anyone who sees the logo gets this link, so it is public.
+        'logo_link_url' => SettingVisibility::Public,
 
         // ui
         'use_my_backgrounds' => SettingVisibility::Public,

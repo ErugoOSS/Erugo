@@ -20,7 +20,7 @@ class AppSettingsController extends Controller
      */
     private const BRANDING_SETTINGS = [
         'ui.strings' => ['application_name', 'login_message'],
-        'ui.logo' => ['logo_width'],
+        'ui.logo' => ['logo_width', 'logo_link_url'],
         'ui.css' => ['css_primary_color', 'css_secondary_color', 'css_accent_color', 'css_accent_color_light'],
         'ui' => ['use_my_backgrounds', 'background_slideshow_speed', 'show_powered_by'],
     ];

@@ -284,6 +284,7 @@ Returns all branding settings.
 | `application_name` | `String` | Application display name |
 | `login_message` | `String?` | Message shown on login page (nullable) |
 | `logo_width` | `Int` | Logo width in pixels (50-500) |
+| `logo_link_url` | `String?` | Where the logo links to. Left out when unset: the logo then links to the site's main page |
 | `css_primary_color` | `String` | Primary color as hex (e.g., `"#589db6"`) |
 | `css_secondary_color` | `String` | Secondary color as hex |
 | `css_accent_color` | `String` | Accent color as hex |
@@ -316,6 +317,7 @@ All fields are optional. Include only the fields you want to update.
 | `application_name` | String, max 255 characters |
 | `login_message` | String, max 500 characters, nullable |
 | `logo_width` | Integer, 50-500 |
+| `logo_link_url` | Absolute `http://` or `https://` URL, max 255 characters, nullable (empty or null links to the site's main page) |
 | `css_primary_color` | Valid hex color (e.g., `#FF5733`) |
 | `css_secondary_color` | Valid hex color |
 | `css_accent_color` | Valid hex color |
@@ -852,6 +854,7 @@ struct BrandingSettings: Codable {
     let applicationName: String
     let loginMessage: String?
     let logoWidth: Int
+    let logoLinkUrl: String?
     let cssPrimaryColor: String
     let cssSecondaryColor: String
     let cssAccentColor: String
@@ -864,6 +867,7 @@ struct BrandingSettings: Codable {
         case applicationName = "application_name"
         case loginMessage = "login_message"
         case logoWidth = "logo_width"
+        case logoLinkUrl = "logo_link_url"
         case cssPrimaryColor = "css_primary_color"
         case cssSecondaryColor = "css_secondary_color"
         case cssAccentColor = "css_accent_color"
@@ -878,6 +882,7 @@ struct UpdateBrandingSettingsRequest: Codable {
     var applicationName: String?
     var loginMessage: String?
     var logoWidth: Int?
+    var logoLinkUrl: String?
     var cssPrimaryColor: String?
     var cssSecondaryColor: String?
     var cssAccentColor: String?
@@ -890,6 +895,7 @@ struct UpdateBrandingSettingsRequest: Codable {
         case applicationName = "application_name"
         case loginMessage = "login_message"
         case logoWidth = "logo_width"
+        case logoLinkUrl = "logo_link_url"
         case cssPrimaryColor = "css_primary_color"
         case cssSecondaryColor = "css_secondary_color"
         case cssAccentColor = "css_accent_color"
