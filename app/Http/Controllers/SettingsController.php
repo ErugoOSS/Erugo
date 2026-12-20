@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\TwoFactor;
 use App\Support\ApiTokens;
 use App\Models\NotificationChannel;
+use App\Support\ShareLinks;
 use App\Support\UploadLayout;
 use App\Settings\SmtpPasswordGuard;
 use Illuminate\Http\Request;
@@ -100,6 +101,17 @@ class SettingsController extends Controller
             }
         }
 
+        if (array_key_exists(ShareLinks::SETTING, $changes)) {
+            $message = ShareLinks::validationError(ShareLinks::normalise($changes[ShareLinks::SETTING]));
+            if ($message !== null) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => $message,
+                    'errors' => [['key' => ShareLinks::SETTING, 'error' => $message]],
+                ], 422);
+            }
+        }
+
         if (SmtpPasswordGuard::needsPassword($changes, $smtpPasswordGiven)) {
             return response()->json([
                 'status' => 'error',
@@ -130,6 +142,10 @@ class SettingsController extends Controller
                 }
 
                 $value = self::submittedValue($settingData);
+
+                if ($setting->key === ShareLinks::SETTING) {
+                    $value = ShareLinks::normalise($value);
+                }
 
                 // The UI never receives secret values, so an empty one means
                 // "leave it as it is". Clearing a secret has to be asked for.

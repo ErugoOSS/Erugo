@@ -23,6 +23,7 @@ import {
 import { useToast } from 'vue-toastification'
 import { niceFileSize } from '../utils'
 import { matchingShareRows, shareLabel } from '../lib/shareList'
+import { shareLinkBase } from '../lib/shareLinkBase'
 import ListToolbar from './ListToolbar.vue'
 import ShareRow from './ShareRow.vue'
 import DownloadLimitSheet from './DownloadLimitSheet.vue'
@@ -91,7 +92,7 @@ const visibleShares = computed(() =>
 
 const totalSize = computed(() => visibleShares.value.reduce((total, row) => total + row.size, 0))
 
-const shareUrl = (share) => `${window.location.origin}/shares/${share.long_id}`
+const shareUrl = (share) => `${shareLinkBase()}/shares/${share.long_id}`
 
 const copyShareLink = async (share) => {
   try {
