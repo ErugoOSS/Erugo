@@ -145,6 +145,9 @@ Route::group(['prefix' => 'shares', 'middleware' => ['auth']], function () {
     Route::get('/{shareId}/files/{fileId}/thumb', 'AppSharesController@fileThumbnail')
         ->name('app.shares.fileThumbnail');
     Route::post('/{id}/expire', 'AppSharesController@expire')->name('app.shares.expire');
+    Route::post('/{id}/details', 'AppSharesController@updateDetails')->whereNumber('id')->name('app.shares.updateDetails');
+    // Numbers only, so the public /shares/{longId}/files/{filePath} download below still gets a file called "rename".
+    Route::post('/{id}/files/{fileId}/rename', 'AppSharesController@renameFile')->whereNumber(['id', 'fileId'])->name('app.shares.renameFile');
     Route::post('/{id}/extend', 'AppSharesController@extend')->name('app.shares.extend');
     Route::post('/{id}/download-limit', 'AppSharesController@setDownloadLimit')->name('app.shares.setDownloadLimit');
     Route::post('/prune', 'AppSharesController@prune')->name('app.shares.prune');

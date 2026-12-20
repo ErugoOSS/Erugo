@@ -1771,7 +1771,8 @@
       "clone_name": "Name for the copy",
       "clone_done": "Share cloned",
       "clone_failed": "Failed to clone the share",
-      "cloning": "Cloning…"
+      "cloning": "Cloning…",
+      "edit_share": "Edit name and files"
     },
     "sections_label": "Sections",
     "loading_content": "Loading…",
@@ -1894,6 +1895,26 @@
       "too_far": "That's more than ten years away.",
       "earlier": "That's earlier than it expires now.",
       "too_early": "Choose tomorrow or a later date."
+    },
+    "editShare": {
+      "title": "Edit share",
+      "name": "Name",
+      "message": "Message",
+      "files": "Files",
+      "rename": "Rename",
+      "rename_file": "Rename {name}",
+      "new_name": "New name for {name}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Share updated",
+      "link_stays": "The share link stays the same. Direct links to a renamed file change with its name.",
+      "error": {
+        "generic": "That didn't work. Try again.",
+        "invalid_name": "That name can't be used. A file name can't be empty or contain / or \\.",
+        "name_taken": "Another file in this folder already has that name.",
+        "still_zipped": "This share is still being converted from an older version. Try again later.",
+        "busy": "The share is being changed right now. Try again in a moment."
+      }
     }
   },
   "setup": {
