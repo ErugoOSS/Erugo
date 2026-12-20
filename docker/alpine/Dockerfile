@@ -41,6 +41,11 @@ ENV SUPERVISOR_PHP_FPM_COMMAND="/usr/sbin/php-fpm84 -F"
 ENV SUPERVISOR_CADDY_COMMAND="/usr/sbin/caddy run --config /etc/caddy/Caddyfile"
 ENV SUPERVISOR_PHP_USER="erugo"
 
+# The alpine base image is only rebuilt every few weeks, and apk add doesn't
+# update packages it already has (OpenSSL, zlib, busybox, ...). Upgrade them
+# so the image gets Alpine's security fixes as soon as they are published.
+RUN apk upgrade --no-cache
+
 # The php84 -r check at the end of this step fails the build unless PHP is
 # 8.4.29 or later on the 8.4 branch, which has the fixes from the PHP security
 # release of 17 December 2026.
