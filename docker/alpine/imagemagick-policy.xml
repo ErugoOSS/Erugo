@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Replaces the stock policy, which allows everything. Erugo only hands
+  ImageMagick its own files, so turn off the coders that fetch URLs, run
+  scripts or read other files, as a second line of defence.
+  SVG still goes through librsvg; MSVG is ImageMagick's own SVG renderer.
+  PS, EPS, PDF and XPS need Ghostscript, which isn't installed; PDF
+  thumbnails come from pdftoppm.
+-->
+<policymap>
+  <policy domain="coder" rights="none" pattern="{URL,HTTP,HTTPS,FTP,MVG,MSL,TEXT,LABEL,EPHEMERAL,SHOW,WIN,PLT,MSVG,PS,EPS,PDF,XPS}" />
+  <policy domain="path" rights="none" pattern="@*" />
+  <policy domain="path" rights="none" pattern="|*" />
+</policymap>

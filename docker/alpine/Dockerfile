@@ -105,6 +105,7 @@ RUN mkdir -p /run/php /var/www/html/public /etc/php84/php-fpm.d /etc/caddy
 
 COPY ./docker/alpine/www.conf /etc/php84/php-fpm.d/www.conf
 COPY ./docker/alpine/Caddyfile /etc/caddy/Caddyfile
+COPY ./docker/alpine/imagemagick-policy.xml /etc/ImageMagick-7/policy.xml
 
 # Set timezone
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
