@@ -70,6 +70,15 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // Where the logo links to. Empty means this site's main page.
+            [
+                'key' => 'logo_link_url',
+                'value' => null,
+                'previous_value' => null,
+                'group' => 'ui.logo',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             [
                 'key' => 'use_my_backgrounds',
                 'value' => 'false',

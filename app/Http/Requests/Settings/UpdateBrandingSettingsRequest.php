@@ -6,6 +6,13 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateBrandingSettingsRequest extends FormRequest
 {
+    /**
+     * The logo link is shown to everyone, signed in or not, so only plain
+     * web addresses are allowed: no javascript:, data: or //host links.
+     * The web settings screen checks it with the same rules.
+     */
+    public const LOGO_LINK_URL_RULES = ['nullable', 'string', 'max:255', 'url:http,https'];
+
     public function authorize(): bool
     {
         return true; // Admin middleware handles auth
@@ -17,6 +24,7 @@ class UpdateBrandingSettingsRequest extends FormRequest
             'application_name' => 'sometimes|string|max:255',
             'login_message' => 'sometimes|nullable|string|max:500',
             'logo_width' => 'sometimes|integer|min:50|max:500',
+            'logo_link_url' => ['sometimes', ...self::LOGO_LINK_URL_RULES],
             'css_primary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'css_secondary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'css_accent_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],

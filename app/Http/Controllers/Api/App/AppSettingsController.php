@@ -20,7 +20,7 @@ class AppSettingsController extends Controller
      */
     private const BRANDING_SETTINGS = [
         'ui.strings' => ['application_name', 'login_message'],
-        'ui.logo' => ['logo_width'],
+        'ui.logo' => ['logo_width', 'logo_link_url'],
         'ui.css' => ['css_primary_color', 'css_secondary_color', 'css_accent_color', 'css_accent_color_light'],
         'ui' => ['use_my_backgrounds', 'background_slideshow_speed', 'show_powered_by'],
     ];
@@ -103,7 +103,9 @@ class AppSettingsController extends Controller
         foreach (self::BRANDING_SETTINGS as $group => $keys) {
             $groupSettings = $this->group($group);
             foreach ($keys as $key) {
-                if (isset($groupSettings[$key])) {
+                // Unset keys come back as null, so apps can tell a setting
+                // this server has from one it doesn't know yet.
+                if (array_key_exists($key, $groupSettings)) {
                     $result[$key] = $groupSettings[$key];
                 }
             }

@@ -57,6 +57,7 @@ const confirmDialog = useConfirmDialog()
 const settings = ref({
   logo: null,
   logo_width: '',
+  logo_link_url: '',
   css_primary_color: '',
   css_secondary_color: '',
   css_accent_color: '',
@@ -259,6 +260,12 @@ const loadBackgroundImages = async () => {
 
 const saveSettings = async () => {
   if (!canSave.value) return
+  // The server refuses anything else; saying so here names the field
+  const logoLink = (settings.value.logo_link_url ?? '').trim()
+  if (logoLink && !/^https?:\/\/\S+$/i.test(logoLink)) {
+    toast.error(t.value('settings.branding.logo_link_url_invalid'))
+    return
+  }
   saving.value = true
   try {
     // Upload logo if user selected a new file
@@ -815,6 +822,12 @@ defineExpose({ saveSettings, canSave })
             <SettingsField
               id="logoWidth" type="number" min="50" max="500" unit="px"
               :label="$t('settings.branding.logo_width')" v-model="settings.logo_width"
+            />
+            <SettingsField
+              id="logoLinkUrl" type="url" inputmode="url" spellcheck="false" maxlength="255"
+              placeholder="https://example.com"
+              :label="$t('settings.branding.logo_link_url')" :hint="$t('settings.branding.logo_link_url_hint')"
+              v-model="settings.logo_link_url"
             />
           </SettingsGroup>
 
