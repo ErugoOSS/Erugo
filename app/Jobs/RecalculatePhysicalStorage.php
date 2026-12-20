@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\StorageEncryption;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
@@ -74,7 +75,14 @@ class RecalculatePhysicalStorage implements ShouldQueue
                 // A clone can belong to another account. Count each linked
                 // file once within each owner's shares, regardless of scan order.
                 $byUser[$owner] ??= ['file_bytes' => 0, 'disk_bytes' => 0];
-                $byUser[$owner]['file_bytes'] += $stat['size'];
+                // file_bytes is compared with the shares' recorded sizes, which
+                // are the sizes before encryption.
+                try {
+                    $size = StorageEncryption::plainSize($fileInfo->getPathname());
+                } catch (\Throwable) {
+                    $size = $stat['size'];
+                }
+                $byUser[$owner]['file_bytes'] += $size;
                 if ($stat['nlink'] > 1) {
                     if (isset($userLinks[$owner][$key])) {
                         continue;

@@ -27,6 +27,10 @@ Schedule::job(sendExpiredWarningEmails::class)->hourly();
 Schedule::job(ConvertZippedShares::class)->hourly();
 // Only calls erugo.app when a licence key is saved and a fetch is due.
 Schedule::job(refreshLicence::class)->hourly();
+// Temp folders with decrypted content that a crash left behind.
+Schedule::command('remove-stale-work-folders')->hourly();
+// Lock files of share and live share folders that were removed.
+Schedule::command('remove-unused-folder-locks')->hourly();
 //manually run jobs
 Artisan::command('clean-expired-shares', function () {
     cleanExpiredShares::dispatch();
@@ -98,3 +102,164 @@ Artisan::command('reset-two-factor {email}', function (string $email) {
     $this->info('Two-factor authentication turned off for ' . $user->email . '.');
     return 0;
 })->purpose('Turn off two-factor authentication for a user (authenticator app, passkeys and recovery codes)');
+
+// ----- encryption of stored files -----
+
+// Remove the temp folders (erugo_thumb_*, erugo_tag_*) where encrypted files
+// are decrypted for thumbnails and auto-tagging, if they are more than an
+// hour old: left behind by a process that stopped. Run hourly and when the
+// container starts.
+Artisan::command('remove-stale-work-folders', function () {
+    $removed = \App\Support\WorkFolders::removeStale();
+    $this->info("Removed {$removed} stale work folder(s).");
+    return 0;
+})->purpose('Remove temp folders of decrypted content left behind for more than an hour');
+
+Artisan::command('remove-unused-folder-locks', function () {
+    if ($error = \App\Support\FolderLock::wrongUserError()) {
+        $this->error($error);
+        return 1;
+    }
+    $removed = \App\Support\FolderLock::removeUnused();
+    $this->info("Removed {$removed} unused folder lock(s).");
+    return 0;
+})->purpose('Remove the lock files of share and live share folders that no longer exist');
+
+// encrypt-existing-files and decrypt-files replace stored files, and take
+// folder locks, with files owned by whoever runs them. Run as root on a
+// storage folder owned by another user (erugo in the image), they would
+// leave files the web server can't use: they have to run as that user
+// (docker compose exec -u erugo).
+$wrongStorageUser = static fn (): ?string => \App\Support\FolderLock::wrongUserError();
+
+Artisan::command('generate-storage-key', function () {
+    $this->line(\App\Services\StorageEncryption::generateKey());
+    $this->comment('Set it as STORAGE_ENCRYPTION_KEY and keep a copy outside the server: without it, encrypted files cannot be read.');
+})->purpose('Generate a key for STORAGE_ENCRYPTION_KEY');
+
+// Encrypt every stored share and live share file, zip and thumbnail that is
+// still plain, for instance those stored before encryption was turned on.
+// Safe to run while Erugo is running, and again after it stopped half way.
+//
+// A file that already starts with the magic is taken to be encrypted and is
+// left as it is. It is checked against the key (header and first chunk):
+// one that fails was encrypted with another key or is damaged, so it is
+// reported and the command fails, without touching it. A file stored before
+// uploads were wrapped whose content is itself a ciphertext of this key
+// passes the check and can't be told from one Erugo encrypted: it is sent
+// back decrypted (see StorageEncryption).
+Artisan::command('encrypt-existing-files', function () use ($wrongStorageUser) {
+    if ($error = $wrongStorageUser()) {
+        $this->error($error);
+        return 1;
+    }
+    $encryption = app(\App\Services\StorageEncryption::class);
+    if (!$encryption->hasKey()) {
+        $this->error('STORAGE_ENCRYPTION_KEY is missing or invalid (expected 32 bytes, base64). Make one with php artisan generate-storage-key.');
+        return 1;
+    }
+
+    $done = 0;
+    $failed = 0;
+    $unreadable = 0;
+    foreach (\App\Support\StoredShareFiles::everywhere() as $stored) {
+        foreach ($stored->staleTemporaryFiles() as $path) {
+            // Left behind by a run that stopped; a .dec- one holds decrypted content.
+            @unlink($path);
+        }
+
+        foreach ($stored->groups() as $names) {
+            if (\App\Services\StorageEncryption::isEncrypted($names[0])) {
+                try {
+                    $encryption->checkReadable($names[0]);
+                } catch (\Throwable $e) {
+                    $unreadable++;
+                    $this->error($names[0] . ': encrypted, but not readable with this key (another key, or damaged): left as it is. ' . $e->getMessage());
+                }
+                continue;
+            }
+
+            try {
+                if ($encryption->encryptFile($names[0], array_slice($names, 1)) !== null) {
+                    $done++;
+                }
+            } catch (\Throwable $e) {
+                $failed++;
+                $this->error($names[0] . ': ' . $e->getMessage());
+            }
+        }
+    }
+
+    \App\Jobs\RecalculatePhysicalStorage::dispatch();
+
+    $this->info("Encrypted {$done} file(s)"
+        . ($failed ? ", {$failed} failed" : '')
+        . ($unreadable ? ", {$unreadable} encrypted file(s) cannot be read with this key" : '')
+        . '.');
+    if (!$encryption->isEnabled()) {
+        $this->comment('Encryption is turned off in the settings: new shares are not encrypted until it is turned on.');
+    }
+    return $failed || $unreadable ? 1 : 0;
+})->purpose('Encrypt the stored share and live share files that are still plain');
+
+// Decrypt every stored share and live share file, so that
+// STORAGE_ENCRYPTION_KEY can be removed. Encryption has to be turned off first, or new files would keep
+// being encrypted.
+Artisan::command('decrypt-files', function () use ($wrongStorageUser) {
+    if ($error = $wrongStorageUser()) {
+        $this->error($error);
+        return 1;
+    }
+    $encryption = app(\App\Services\StorageEncryption::class);
+    if (!$encryption->hasKey()) {
+        $this->error('STORAGE_ENCRYPTION_KEY is missing or invalid (expected 32 bytes, base64): encrypted files cannot be read without it.');
+        return 1;
+    }
+    if ($encryption->isEnabled()) {
+        $this->error('Turn encryption off in the settings first, or new files will keep being encrypted.');
+        return 1;
+    }
+
+    $done = 0;
+    $failed = 0;
+    $kept = [];
+    foreach (\App\Support\StoredShareFiles::everywhere() as $stored) {
+        foreach ($stored->staleTemporaryFiles() as $path) {
+            @unlink($path);
+        }
+
+        foreach ($stored->groups() as $names) {
+            if (!\App\Services\StorageEncryption::isEncrypted($names[0])) {
+                continue;
+            }
+            try {
+                if ($encryption->decryptFile($names[0], array_slice($names, 1))) {
+                    $done++;
+                } else {
+                    $kept[] = $names[0];
+                }
+            } catch (\Throwable $e) {
+                $failed++;
+                $this->error($names[0] . ': ' . $e->getMessage());
+            }
+        }
+    }
+
+    \App\Jobs\RecalculatePhysicalStorage::dispatch();
+
+    $this->info("Decrypted {$done} file(s)" . ($failed ? ", {$failed} failed." : '.'));
+    if ($kept) {
+        // An uploaded file whose own content looks like an encrypted Erugo
+        // file. Decrypted, it would be taken for one of ours.
+        $this->warn(count($kept) . ' file(s) stay encrypted because their content looks like an encrypted Erugo file. They need the key: keep it, or delete these shares first.');
+        foreach ($kept as $path) {
+            $this->line('  ' . $path);
+        }
+    }
+    if ($failed || $kept) {
+        $this->warn('Do not remove STORAGE_ENCRYPTION_KEY yet.');
+        return 1;
+    }
+    $this->info('No encrypted share file is left: STORAGE_ENCRYPTION_KEY can be removed.');
+    return 0;
+})->purpose('Decrypt every encrypted share and live share file (before removing STORAGE_ENCRYPTION_KEY)');

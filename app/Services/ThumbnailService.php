@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\File;
 use App\Models\Share;
+use App\Support\WorkFolders;
 use App\Utils\PathGuard;
 use Illuminate\Support\Facades\Log;
 use Intervention\Image\ImageManager;
@@ -272,6 +273,11 @@ class ThumbnailService
      * A failure leaves a marker file behind so the same file isn't unzipped
      * and converted again on every request; it's tried again after an hour.
      * Share::cleanFiles removes the folder.
+     *
+     * A source encrypted at rest (a file, or an old zip kept encrypted by
+     * erugo-security) is decrypted into a temp folder outside the
+     * storage folder that only this user can read, removed straight after.
+     * Its thumbnail is encrypted too; fileResponseWithCaching decrypts it.
      */
     public function shareFileThumbnail(Share $share, File $file, string $size = 'small'): ?string
     {
@@ -288,7 +294,7 @@ class ThumbnailService
         $failedMarker = $cacheDir . '/' . $file->id . '.failed';
 
         if (is_file($thumbPath)) {
-            return $thumbPath;
+            return $this->readableThumbnail($thumbPath);
         }
 
         if (is_file($failedMarker) && filemtime($failedMarker) > time() - self::FAILED_RETRY_SECONDS) {
@@ -310,31 +316,74 @@ class ThumbnailService
         try {
             clearstatcache();
             if (is_file($thumbPath)) {
-                return $thumbPath;
+                return $this->readableThumbnail($thumbPath);
             }
 
             $sharePath = storage_path('app/shares/' . $share->path);
             $source = PathGuard::singleShareFile($sharePath, $file->full_path, $file->name);
             $tempFile = null;
-
-            if (!$source) {
-                $source = $tempFile = $this->extractFromShareZip($sharePath . '.zip', $file);
-            }
-
-            if (!$source) {
-                // Not on disk and not in an old zip. Don't mark it as failed:
-                // the share may be in the middle of being unpacked.
-                return null;
-            }
+            $workDir = null;
 
             try {
-                $made = $this->generateThumbnailFromPath($source, $thumbPath, $file->type, $file->name, $this->resolveWidth($size));
-            } catch (\Throwable $e) {
-                Log::warning('Share thumbnail failed', ['file_id' => $file->id, 'error' => $e->getMessage()]);
-                $made = false;
+                if ($source && StorageEncryption::isEncrypted($source)) {
+                    $workDir = $this->makeWorkDir();
+                    $source = $workDir ? $this->decryptInto($source, $file->name, ['file_id' => $file->id], $workDir) : null;
+                    if (!$source) {
+                        $this->markFailedUnlessKeyMissing($failedMarker);
+                        return null;
+                    }
+                }
+
+                $zipPath = $sharePath . '.zip';
+                if (!$source && StorageEncryption::isEncrypted($zipPath)) {
+                    $workDir = $this->makeWorkDir();
+                    $source = $workDir ? $this->extractFromEncryptedZip($zipPath, $file, $workDir) : null;
+                    if (!$source) {
+                        $this->markFailedUnlessKeyMissing($failedMarker);
+                        return null;
+                    }
+                }
+
+                if (!$source) {
+                    $source = $tempFile = $this->extractFromShareZip($zipPath, $file);
+                }
+
+                if (!$source) {
+                    // Not on disk and not in an old zip. Don't mark it as failed:
+                    // the share may be in the middle of being unpacked.
+                    return null;
+                }
+
+                // With encryption on, the thumbnail of a file that is still
+                // plain (EncryptShareFiles hasn't got to it yet) is encrypted
+                // too, so it isn't left plain once the file is encrypted.
+                if (!$workDir && app(StorageEncryption::class)->isEnabled()) {
+                    $workDir = $this->makeWorkDir();
+                    if (!$workDir) {
+                        return null;
+                    }
+                }
+
+                // The thumbnail of an encrypted file is made in the work folder
+                // and only moved into the cache once it is encrypted.
+                $output = $workDir ? $workDir . '/thumb.webp' : $thumbPath;
+
+                try {
+                    $made = $this->generateThumbnailFromPath($source, $output, $file->type, $file->name, $this->resolveWidth($size));
+                    if ($made && $workDir) {
+                        $made = $this->storeEncryptedThumbnail($output, $thumbPath);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('Share thumbnail failed', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+                    $made = false;
+                } finally {
+                    if ($tempFile && is_file($tempFile)) {
+                        unlink($tempFile);
+                    }
+                }
             } finally {
-                if ($tempFile && is_file($tempFile)) {
-                    unlink($tempFile);
+                if ($workDir) {
+                    $this->removeWorkDir($workDir);
                 }
             }
 
@@ -349,6 +398,268 @@ class ThumbnailService
             fclose($lock);
             @unlink($thumbPath . '.lock');
         }
+    }
+
+    /**
+     * Make the thumbnail of a stored file that isn't in a share (a liveshare
+     * file) at $thumbPath. True if it was made, or is there.
+     *
+     * As for shareFileThumbnail: one request makes it while others wait, and
+     * one that failed is not tried again for FAILED_RETRY_SECONDS (marker
+     * $thumbPath.failed). A source encrypted at rest is decrypted into a
+     * work folder first, and the thumbnail is encrypted when its source is
+     * or encryption is on. With encryption on, a plain source is copied into
+     * the work folder through StorageEncryption::openStream, so a file that
+     * gets encrypted meanwhile is still read right.
+     */
+    public function storedFileThumbnail(string $sourcePath, string $thumbPath, string $mimeType, string $filename, int $width = 200): bool
+    {
+        if (!$this->canGenerateThumbnail($mimeType, $filename)) {
+            return false;
+        }
+
+        $failedMarker = $thumbPath . '.failed';
+        if (is_file($failedMarker) && filemtime($failedMarker) > time() - self::FAILED_RETRY_SECONDS) {
+            return false;
+        }
+
+        $lock = fopen($thumbPath . '.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX)) {
+            return false;
+        }
+
+        try {
+            clearstatcache();
+            if (is_file($thumbPath) && $this->readableThumbnail($thumbPath)) {
+                return true;
+            }
+
+            try {
+                $made = $this->makeStoredFileThumbnail($sourcePath, $thumbPath, $mimeType, $filename, $width);
+            } catch (\Throwable $e) {
+                Log::warning('Stored file thumbnail failed', ['path' => $sourcePath, 'error' => $e->getMessage()]);
+                $made = false;
+            }
+            if (!$made) {
+                if (StorageEncryption::isEncrypted($sourcePath)) {
+                    $this->markFailedUnlessKeyMissing($failedMarker);
+                } else {
+                    @touch($failedMarker);
+                }
+            }
+
+            return $made;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            @unlink($thumbPath . '.lock');
+        }
+    }
+
+    private function makeStoredFileThumbnail(string $sourcePath, string $thumbPath, string $mimeType, string $filename, int $width): bool
+    {
+        $encryption = app(StorageEncryption::class);
+        if (!StorageEncryption::isEncrypted($sourcePath) && !$encryption->isEnabled()) {
+            return $this->generateThumbnailFromPath($sourcePath, $thumbPath, $mimeType, $filename, $width);
+        }
+
+        $workDir = $this->makeWorkDir();
+        if (!$workDir) {
+            return false;
+        }
+
+        try {
+            $source = $this->decryptInto($sourcePath, $filename, ['path' => $sourcePath], $workDir);
+            if (!$source) {
+                return false;
+            }
+
+            $output = $workDir . '/thumb.webp';
+
+            return $this->generateThumbnailFromPath($source, $output, $mimeType, $filename, $width)
+                && $this->storeEncryptedThumbnail($output, $thumbPath);
+        } finally {
+            $this->removeWorkDir($workDir);
+        }
+    }
+
+    /**
+     * Mark a thumbnail whose encrypted source couldn't be decrypted (not
+     * readable with the key, or too large) as failed, so it isn't tried
+     * again before FAILED_RETRY_SECONDS. Not when there is no key: that is
+     * not the file's fault, and it is made once the key is set.
+     */
+    private function markFailedUnlessKeyMissing(string $failedMarker): void
+    {
+        if (app(StorageEncryption::class)->hasKey()) {
+            @touch($failedMarker);
+        }
+    }
+
+    /**
+     * A cached thumbnail's path, or null if it is encrypted and there is no
+     * key to read it with.
+     */
+    public function readableThumbnail(string $thumbPath): ?string
+    {
+        if (StorageEncryption::isEncrypted($thumbPath) && !app(StorageEncryption::class)->hasKey()) {
+            return null;
+        }
+
+        return $thumbPath;
+    }
+
+    /**
+     * A new temp folder outside the storage folder that only this user can
+     * read. Content that is encrypted at rest is decrypted in there, and the
+     * converters leave their own temp files beside their output, so they
+     * land in there too. Null if it can't be made.
+     */
+    private function makeWorkDir(): ?string
+    {
+        return WorkFolders::make(WorkFolders::THUMBNAIL);
+    }
+
+    private function removeWorkDir(string $dir): void
+    {
+        WorkFolders::remove($dir);
+    }
+
+    /**
+     * Write $chunks to a file in the work folder named like $file (some of
+     * the converters go by the extension), and return its path, or null if
+     * it couldn't be written.
+     *
+     * @param iterable<string> $chunks
+     */
+    private function writeIntoWorkDir(string $workDir, string $filename, array $context, iterable $chunks): ?string
+    {
+        $extension = preg_replace('/[^A-Za-z0-9]/', '', pathinfo($filename, PATHINFO_EXTENSION));
+        $path = $workDir . '/source' . ($extension !== '' ? '.' . $extension : '');
+
+        $out = @fopen($path, 'xb');
+        if (!$out) {
+            return null;
+        }
+        chmod($path, 0600);
+
+        try {
+            foreach ($chunks as $bytes) {
+                if (fwrite($out, $bytes) !== strlen($bytes)) {
+                    throw new \RuntimeException('Write failed');
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not decrypt a stored file for its thumbnail', $context + ['error' => $e->getMessage()]);
+            return null;
+        } finally {
+            fclose($out);
+        }
+
+        return $path;
+    }
+
+    /**
+     * Copy the content of a stored file into the work folder, decrypted if
+     * it is encrypted at rest. Plain or encrypted is decided when the file
+     * is opened. Null if it can't be, or is larger than
+     * WorkFolders::maxPlainSize().
+     */
+    private function decryptInto(string $path, string $filename, array $context, string $workDir): ?string
+    {
+        $encryption = app(StorageEncryption::class);
+        if (StorageEncryption::isEncrypted($path) && !$encryption->hasKey()) {
+            Log::warning('Stored file is encrypted but STORAGE_ENCRYPTION_KEY is not set', $context);
+            return null;
+        }
+
+        try {
+            $in = $encryption->openStream($path);
+        } catch (\Throwable $e) {
+            Log::warning('Could not decrypt a stored file for its thumbnail', $context + ['error' => $e->getMessage()]);
+            return null;
+        }
+
+        $size = fstat($in)['size'] ?? PHP_INT_MAX;
+        if ($size > WorkFolders::maxPlainSize()) {
+            fclose($in);
+            Log::info('No thumbnail: file too large to decrypt into a temp folder', $context + ['size' => $size]);
+            return null;
+        }
+
+        try {
+            return $this->writeIntoWorkDir($workDir, $filename, $context, (static function () use ($in) {
+                while (!feof($in)) {
+                    $bytes = fread($in, StorageEncryption::CHUNK_SIZE);
+                    if ($bytes === false) {
+                        throw new \RuntimeException('Read failed');
+                    }
+                    if ($bytes === '') {
+                        break;
+                    }
+                    yield $bytes;
+                }
+            })());
+        } finally {
+            fclose($in);
+        }
+    }
+
+    /**
+     * Copy one file out of a share's zip that is encrypted at rest into the
+     * work folder, or null if the zip or the file can't be read.
+     */
+    private function extractFromEncryptedZip(string $zipPath, File $file, string $workDir): ?string
+    {
+        $encryption = app(StorageEncryption::class);
+        if (!$encryption->hasKey()) {
+            Log::warning('Share zip is encrypted but STORAGE_ENCRYPTION_KEY is not set', ['file_id' => $file->id]);
+            return null;
+        }
+
+        try {
+            $zip = new ZipEntryReader($encryption->open($zipPath));
+            $entry = $zip->find($file->full_path ? trim($file->full_path, '/') . '/' . $file->name : $file->name) ?? $zip->find($file->name);
+        } catch (\Throwable $e) {
+            Log::warning('Could not read encrypted share zip for a thumbnail', ['file_id' => $file->id, 'error' => $e->getMessage()]);
+            return null;
+        }
+
+        if ($entry && $entry['size'] > WorkFolders::maxPlainSize()) {
+            Log::info('No thumbnail: file too large to decrypt into a temp folder', ['file_id' => $file->id, 'size' => $entry['size']]);
+            return null;
+        }
+
+        return $entry ? $this->writeIntoWorkDir($workDir, $file->name, ['file_id' => $file->id], $zip->stream($entry)) : null;
+    }
+
+    /** Encrypt a thumbnail made in a temp file and move it into the cache. */
+    private function storeEncryptedThumbnail(string $plain, string $thumbPath): bool
+    {
+        // Encrypted next to the cached name, then renamed, so a request
+        // never sees half of it.
+        $part = $thumbPath . '.part-' . bin2hex(random_bytes(4));
+        $in = fopen($plain, 'rb');
+        if (!$in) {
+            return false;
+        }
+        try {
+            $size = fstat($in)['size'];
+            app(StorageEncryption::class)->writeEncrypted($part, $size, (static function () use ($in, $size) {
+                for ($done = 0; $done < $size; $done += StorageEncryption::CHUNK_SIZE) {
+                    yield StorageEncryption::readExactly($in, min(StorageEncryption::CHUNK_SIZE, $size - $done));
+                }
+            })());
+        } finally {
+            fclose($in);
+        }
+
+        if (!rename($part, $thumbPath)) {
+            @unlink($part);
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -405,13 +716,25 @@ class ThumbnailService
     {
         $lastModified = filemtime($path);
         $etag = md5_file($path);
-
-        return response()->file($path, [
+        $headers = [
             'Content-Type' => $contentType,
             'Cache-Control' => 'public, max-age=86400',
             'ETag' => '"' . $etag . '"',
             'Last-Modified' => gmdate('D, d M Y H:i:s', $lastModified) . ' GMT',
-        ]);
+        ];
+
+        // A thumbnail of a file encrypted at rest is encrypted too. It is
+        // small, so it's decrypted in memory.
+        if (StorageEncryption::isEncrypted($path)) {
+            $reader = app(StorageEncryption::class)->open($path);
+            try {
+                return response($reader->read(0, $reader->size()), 200, $headers);
+            } finally {
+                $reader->close();
+            }
+        }
+
+        return response()->file($path, $headers);
     }
 
     /**

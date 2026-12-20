@@ -1565,7 +1565,14 @@
       "login_page_mode_providers_only": "Nur Anmeldeanbieter und Passkeys",
       "login_page_mode_providers_first": "Anmeldeanbieter und Passkeys, mit einer Schaltfläche „Mit E-Mail anmelden“",
       "login_page_mode_help": "Ist kein Anmeldeanbieter und keine Passkey-Anmeldung aktiv, wird das E-Mail-Formular immer angezeigt. Mit ?login=email in der Adresse erscheint das E-Mail-Formular unabhängig von dieser Einstellung.",
-      "login_page_description": "Wenn sich alle über einen Anbieter wie Microsoft oder Google anmelden, können Sie das Formular für E-Mail und Passwort ausblenden oder erst nach einem Klick anzeigen. Das gilt auch für die Schaltfläche „Konto erstellen“. Diese Einstellung ändert nur die Anmeldeseite. Wer ein Passwort hat, kann es weiterhin verwenden. Auch die mobile App nutzt weiterhin die Anmeldung mit Passwort."
+      "login_page_description": "Wenn sich alle über einen Anbieter wie Microsoft oder Google anmelden, können Sie das Formular für E-Mail und Passwort ausblenden oder erst nach einem Klick anzeigen. Das gilt auch für die Schaltfläche „Konto erstellen“. Diese Einstellung ändert nur die Anmeldeseite. Wer ein Passwort hat, kann es weiterhin verwenden. Auch die mobile App nutzt weiterhin die Anmeldung mit Passwort.",
+      "storage_encryption": "Gespeicherte Dateien verschlüsseln",
+      "storage_encryption_description": "Verschlüsselt freigegebene Dateien auf der Festplatte (XChaCha20-Poly1305) kurz nach dem Erstellen jeder Freigabe, mit dem Schlüssel aus der Umgebungsvariable STORAGE_ENCRYPTION_KEY. Eine Kopie des Speichervolumes oder eines Backups ist ohne ihn nicht lesbar. Downloads werden beim Senden entschlüsselt. Die Datenbank und laufende Uploads werden nicht verschlüsselt.",
+      "storage_encryption_key_ok": "Verschlüsselungsschlüssel konfiguriert.",
+      "storage_encryption_key_absent": "Kein Verschlüsselungsschlüssel: Setzen Sie zuerst STORAGE_ENCRYPTION_KEY (erzeugen mit php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "Die Verschlüsselung ist aktiviert, aber kein gültiger Schlüssel gesetzt: Neue Dateien werden unverschlüsselt gespeichert und verschlüsselte Dateien können nicht heruntergeladen werden.",
+      "storage_encryption_help": "Bewahren Sie eine Kopie des Schlüssels außerhalb des Servers auf: Ohne ihn sind verschlüsselte Dateien verloren. Bereits gespeicherte Dateien bleiben unverändert; verschlüsseln Sie sie mit php artisan encrypt-existing-files. Zum Beenden diese Option deaktivieren, php artisan decrypt-files ausführen und erst dann den Schlüssel entfernen.",
+      "storage_encryption_key_missing": "Setzen Sie die Umgebungsvariable STORAGE_ENCRYPTION_KEY, bevor Sie die Verschlüsselung aktivieren."
     },
     "system_auth_provider_info_link": "Über {name}",
     "table": {

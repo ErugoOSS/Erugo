@@ -1371,7 +1371,14 @@
         "hex8": "Hexadécimal (8 caractères)",
         "custom": "Personnalisé"
       },
-      "file_replacement": "Remplacement de fichiers"
+      "file_replacement": "Remplacement de fichiers",
+      "storage_encryption": "Chiffrer les fichiers stockés",
+      "storage_encryption_description": "Chiffre les fichiers partagés sur le disque (XChaCha20-Poly1305) peu après la création de chaque partage, avec la clé de la variable d'environnement STORAGE_ENCRYPTION_KEY. Une copie du volume de stockage ou d'une sauvegarde est illisible sans elle. Les téléchargements sont déchiffrés à la volée. La base de données et les envois en cours ne sont pas chiffrés.",
+      "storage_encryption_key_ok": "Clé de chiffrement configurée.",
+      "storage_encryption_key_absent": "Aucune clé de chiffrement : définissez d'abord STORAGE_ENCRYPTION_KEY (à générer avec php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "Le chiffrement est activé mais aucune clé valide n'est définie : les nouveaux fichiers sont stockés en clair et les fichiers chiffrés ne peuvent pas être téléchargés.",
+      "storage_encryption_help": "Conservez une copie de la clé hors du serveur : sans elle, les fichiers chiffrés sont perdus. Les fichiers déjà stockés ne changent pas ; chiffrez-les avec php artisan encrypt-existing-files. Pour arrêter, décochez cette case, lancez php artisan decrypt-files, puis retirez la clé.",
+      "storage_encryption_key_missing": "Définissez la variable d'environnement STORAGE_ENCRYPTION_KEY avant d'activer le chiffrement."
     },
     "system_auth_provider_info_link": "À propos de {name}",
     "table": {

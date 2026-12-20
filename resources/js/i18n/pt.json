@@ -1565,7 +1565,14 @@
       "login_page_mode_providers_only": "Apenas fornecedores de autenticação e chaves de acesso",
       "login_page_mode_providers_first": "Fornecedores de autenticação e chaves de acesso, com o botão «Iniciar sessão com e-mail»",
       "login_page_mode_help": "Se não tiver ativado nenhum fornecedor de autenticação nem o início de sessão com chave de acesso, o formulário de e-mail é sempre apresentado. Acrescente ?login=email ao endereço para abrir o formulário de e-mail independentemente desta definição.",
-      "login_page_description": "Se todos iniciarem sessão através de um fornecedor de autenticação como a Microsoft ou a Google, pode ocultar o formulário de e-mail e palavra-passe ou mostrá-lo apenas ao clicar num botão. A mesma opção aplica-se ao botão «Criar conta». Só muda a apresentação da página. Quem tiver uma palavra-passe pode continuar a utilizá-la para iniciar sessão e a aplicação móvel continua a pedir uma palavra-passe."
+      "login_page_description": "Se todos iniciarem sessão através de um fornecedor de autenticação como a Microsoft ou a Google, pode ocultar o formulário de e-mail e palavra-passe ou mostrá-lo apenas ao clicar num botão. A mesma opção aplica-se ao botão «Criar conta». Só muda a apresentação da página. Quem tiver uma palavra-passe pode continuar a utilizá-la para iniciar sessão e a aplicação móvel continua a pedir uma palavra-passe.",
+      "storage_encryption": "Cifrar os ficheiros armazenados",
+      "storage_encryption_description": "Cifra os ficheiros partilhados no disco (XChaCha20-Poly1305) pouco depois de cada partilha ser criada, com a chave da variável de ambiente STORAGE_ENCRYPTION_KEY. Uma cópia do volume de armazenamento ou de uma cópia de segurança não pode ser lida sem ela. As transferências são decifradas durante o envio. A base de dados e os carregamentos em curso não são cifrados.",
+      "storage_encryption_key_ok": "Chave de cifra configurada.",
+      "storage_encryption_key_absent": "Sem chave de cifra: defina primeiro STORAGE_ENCRYPTION_KEY (gere uma com php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "A cifra está ativa mas não está definida nenhuma chave válida: os novos ficheiros são guardados sem cifra e os ficheiros cifrados não podem ser transferidos.",
+      "storage_encryption_help": "Guarde uma cópia da chave fora do servidor: sem ela, os ficheiros cifrados perdem-se. Os ficheiros já armazenados ficam como estão; cifre-os com php artisan encrypt-existing-files. Para parar, desmarque esta opção, execute php artisan decrypt-files e só depois remova a chave.",
+      "storage_encryption_key_missing": "Defina a variável de ambiente STORAGE_ENCRYPTION_KEY antes de ativar a cifra."
     },
     "system_auth_provider_info_link": "Sobre {name}",
     "table": {

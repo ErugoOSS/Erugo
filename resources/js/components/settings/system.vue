@@ -2,6 +2,7 @@
 import { ref, onMounted, defineExpose, computed, watch } from 'vue'
 import {
   Settings,
+  Lock,
   AppWindow, Languages, Network, CalendarClock, CloudUpload, Link2, RefreshCw,
   Mail, Server, KeyRound, LogIn, UserPlus, ShieldCheck,
   Share2,
@@ -19,6 +20,7 @@ import {
   getSettingsByGroup,
   saveSettingsById,
   getProxyStatus,
+  getStorageEncryptionStatus,
   getLicenceStatus,
   refreshLicence
 } from '../../api'
@@ -46,6 +48,8 @@ const { t } = useTranslate()
 const toast = useToast()
 const confirmDialog = useConfirmDialog()
 const proxyStatus = ref(null)
+// Whether STORAGE_ENCRYPTION_KEY is set. The key itself never comes down.
+const storageEncryption = ref(null)
 
 const settings = ref({
   application_name: '',
@@ -78,6 +82,7 @@ const settings = ref({
   notification_channels_user_enabled: true,
   notification_channels_allow_private: false,
   trusted_proxies: '',
+  storage_encryption_enabled: false,
   licence: ''
 })
 
@@ -262,6 +267,7 @@ const { activeSection, selectSection } = useSectionTabs('system', sectionTabs)
 onMounted(async () => {
   await loadSettings()
   await loadProxyStatus()
+  await loadStorageEncryptionStatus()
   await loadLicenceStatus()
 })
 
@@ -443,6 +449,14 @@ const loadProxyStatus = async () => {
   }
 }
 
+const loadStorageEncryptionStatus = async () => {
+  try {
+    storageEncryption.value = await getStorageEncryptionStatus()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
 const trustDetectedProxy = () => {
   const peer = proxyStatus.value?.observed_peer
   if (!peer) {
@@ -519,13 +533,18 @@ const saveSettings = async () => {
     saving.value = false
     toast.success(t.value('settings.settingsSavedSuccessfully'))
     await loadSettings()
+    await loadStorageEncryptionStatus()
     await loadLicenceStatus()
     
     // Notify other components that settings have changed
     notifySettingsChanged()
   } catch (error) {
     saving.value = false
-    toast.error(t.value('settings.failedToSaveSettings'))
+    if (error.code === 'storage_key_missing') {
+      toast.error(label('storage_encryption_key_missing'))
+    } else {
+      toast.error(t.value('settings.failedToSaveSettings'))
+    }
     console.error(error)
   }
 }
@@ -630,6 +649,25 @@ const toggleClearSecret = (key) => {
               :help="label('allow_file_replacement_description')" v-model="settings.allow_file_replacement" true-value="1" false-value="0"
             />
             <SettingsField anchor="reverse_shares" v-bind="field('allow_reverse_shares')" type="checkbox" v-model="settings.allow_reverse_shares" />
+          </SettingsGroup>
+
+          <SettingsGroup id="storage_encryption" :icon="Lock" :title="label('storage_encryption')" field-help>
+            <SettingsField
+              id="storage_encryption_enabled" type="checkbox" v-model="settings.storage_encryption_enabled"
+              :label="label('storage_encryption')"
+              :help="label('storage_encryption_description') + ' ' + label('storage_encryption_help')"
+              :hint="storageEncryption?.key_configured && !storageEncryption.misconfigured ? label('storage_encryption_key_ok') : ''"
+              :disabled="!storageEncryption?.key_configured && !settings.storage_encryption_enabled"
+            >
+              <template #below v-if="storageEncryption && (storageEncryption.misconfigured || !storageEncryption.key_configured)">
+                <div class="proxy-warning" role="status">
+                  <AlertTriangle aria-hidden="true" />
+                  <div>
+                    <p>{{ label(storageEncryption.misconfigured ? 'storage_encryption_misconfigured' : 'storage_encryption_key_absent') }}</p>
+                  </div>
+                </div>
+              </template>
+            </SettingsField>
           </SettingsGroup>
 
           <SettingsGroup id="share_url_generation" :icon="Link2" :title="label('share_url_generation')" field-help>

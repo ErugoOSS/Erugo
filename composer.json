@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "ext-sodium": "*",
         "fedeisas/laravel-mail-css-inliner": "^6.0",
         "intervention/image": "^3.11",
         "jumbojett/openid-connect-php": "^1.0",

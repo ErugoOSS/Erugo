@@ -4,9 +4,11 @@ namespace App\Jobs;
 
 use App\Models\File;
 use App\Models\Share;
+use App\Services\StorageEncryption;
 use App\Utils\PathGuard;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Works out the CRC32 of a share's files that don't have one yet.
@@ -39,7 +41,9 @@ class ComputeFileChecksums implements ShouldQueue
 
         foreach ($share->files()->whereNull('crc32')->get() as $file) {
             $path = PathGuard::singleShareFile($folder, $file->full_path, $file->name);
-            if (!$path || filesize($path) !== (int) $file->size) {
+            // The size and the CRC32 are those of the content, whether or
+            // not the file is encrypted at rest.
+            if (!$path || StorageEncryption::plainSize($path) !== (int) $file->size) {
                 continue;
             }
 
@@ -50,14 +54,39 @@ class ComputeFileChecksums implements ShouldQueue
                 : null;
 
             if ($crc === null) {
-                $hash = @hash_file('crc32b', $path);
-                if ($hash === false) {
+                $crc = $this->crc32($path);
+                if ($crc === null) {
                     continue;
                 }
-                $crc = hexdec($hash);
             }
 
             File::whereKey($file->id)->whereNull('crc32')->update(['crc32' => (int) $crc]);
+        }
+    }
+
+    /** CRC32 of a stored file's content, or null if it can't be read. */
+    private function crc32(string $path): ?int
+    {
+        // openStream() decides plain or encrypted on the handle it reads
+        // from, so a file encrypted meanwhile (EncryptShareFiles) is still
+        // hashed as its content.
+        try {
+            $stream = app(StorageEncryption::class)->openStream($path);
+        } catch (\Throwable $e) {
+            Log::warning('Cannot read share file for its checksum', ['path' => $path, 'error' => $e->getMessage()]);
+            return null;
+        }
+
+        try {
+            $hash = hash_init('crc32b');
+            hash_update_stream($hash, $stream);
+
+            return hexdec(hash_final($hash));
+        } catch (\Throwable $e) {
+            Log::warning('Cannot read share file for its checksum', ['path' => $path, 'error' => $e->getMessage()]);
+            return null;
+        } finally {
+            fclose($stream);
         }
     }
 }

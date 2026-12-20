@@ -35,7 +35,7 @@ class StoredZip
     private const DEFLATE_BLOCK = 65535;
     private const CHUNK = 262144;
 
-    /** @var list<array{name:string,size:int,crc:?int,mtime:int,path:?string,open:?\Closure,dataSize:int,zip64:bool,offset:int}> */
+    /** @var list<array{name:string,size:int,crc:?int,mtime:int,path:?string,open:?\Closure,seekable:bool,dataSize:int,zip64:bool,offset:int}> */
     private array $entries = [];
 
     /** Offset of the central directory, which is also the size of everything before it. */
@@ -45,13 +45,15 @@ class StoredZip
     private array $computedCrcs = [];
 
     /**
-     * @param iterable<array{name:string,size:int,crc?:?int,mtime?:int,path?:string,open?:\Closure}> $entries
-     *   name   Path inside the zip, forward slashes, unique.
-     *   size   Size in bytes.
-     *   crc    CRC32 as an unsigned integer, or null if not known.
-     *   mtime  Unix time for the entry's date.
-     *   path   File to read, or
-     *   open   a function returning a stream to read (not seekable is fine).
+     * @param iterable<array{name:string,size:int,crc?:?int,mtime?:int,path?:string,open?:\Closure,seekable?:bool}> $entries
+     *   name      Path inside the zip, forward slashes, unique.
+     *   size      Size in bytes.
+     *   crc       CRC32 as an unsigned integer, or null if not known.
+     *   mtime     Unix time for the entry's date.
+     *   path      File to read, or
+     *   open      a function returning a stream to read (not seekable is fine).
+     *   seekable  The stream from "open" can be positioned with fseek(), so
+     *             a resumed download doesn't read its way to where it starts.
      */
     public function __construct(iterable $entries)
     {
@@ -68,6 +70,7 @@ class StoredZip
                 'mtime' => (int) ($entry['mtime'] ?? 0),
                 'path' => $entry['path'] ?? null,
                 'open' => $entry['open'] ?? null,
+                'seekable' => (bool) ($entry['seekable'] ?? false),
                 'dataSize' => $dataSize,
                 'zip64' => $dataSize >= self::MAX_32,
                 'offset' => $offset,
@@ -272,7 +275,8 @@ class StoredZip
             throw new \RuntimeException('Could not open ' . $entry['name']);
         }
 
-        if ($skip > 0 && ($entry['open'] || fseek($stream, $skip) !== 0)) {
+        $seekable = !$entry['open'] || $entry['seekable'];
+        if ($skip > 0 && (!$seekable || fseek($stream, $skip) !== 0)) {
             // Not seekable (a stream out of another zip, say): read past it.
             while ($skip > 0) {
                 $bytes = fread($stream, min(self::CHUNK, $skip));

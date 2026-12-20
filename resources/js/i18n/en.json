@@ -1565,7 +1565,14 @@
       "login_page_mode_providers_only": "Only auth providers and passkeys",
       "login_page_mode_providers_first": "Auth providers and passkeys, with a \"Sign in with email\" button",
       "login_page_mode_help": "With no auth provider or passkey sign-in turned on, the email form is always shown. Add ?login=email to the address to get the email form whatever this is set to.",
-      "login_page_description": "If everyone signs in through an auth provider such as Microsoft or Google, you can hide the email and password form or put it behind a button. The \"Create account\" button goes with it. This only changes the page: anyone with a password can still sign in with it, and the mobile app still signs in with a password."
+      "login_page_description": "If everyone signs in through an auth provider such as Microsoft or Google, you can hide the email and password form or put it behind a button. The \"Create account\" button goes with it. This only changes the page: anyone with a password can still sign in with it, and the mobile app still signs in with a password.",
+      "storage_encryption": "Encrypt stored files",
+      "storage_encryption_description": "Encrypts shared files on disk (XChaCha20-Poly1305) shortly after each share is created, with the key in the STORAGE_ENCRYPTION_KEY environment variable. A copy of the storage volume or of a backup can't be read without it. Downloads are decrypted as they are sent. The database and uploads still in progress are not encrypted.",
+      "storage_encryption_key_ok": "Encryption key configured.",
+      "storage_encryption_key_absent": "No encryption key: set STORAGE_ENCRYPTION_KEY first (make one with php artisan generate-storage-key).",
+      "storage_encryption_misconfigured": "Encryption is on but no valid key is set: new files are stored unencrypted and encrypted files can't be downloaded.",
+      "storage_encryption_help": "Keep a copy of the key away from the server: without it, encrypted files are lost. Files already stored stay as they are; encrypt them with php artisan encrypt-existing-files. To stop, untick this, run php artisan decrypt-files, then remove the key.",
+      "storage_encryption_key_missing": "Set the STORAGE_ENCRYPTION_KEY environment variable before turning encryption on."
     },
     "system_auth_provider_info_link": "About {name}",
     "table": {

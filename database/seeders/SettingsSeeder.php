@@ -456,6 +456,15 @@ class SettingsSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now()
             ],
+            // Encrypt stored files. Same key as erugo-security, see the migration.
+            [
+                'key' => 'storage_encryption_enabled',
+                'value' => 'false',
+                'previous_value' => null,
+                'group' => 'system.security',
+                'created_at' => now(),
+                'updated_at' => now()
+            ],
             // Personal API tokens for scripts, on /api/v1. See the migration.
             [
                 'key' => 'api_tokens_enabled',
