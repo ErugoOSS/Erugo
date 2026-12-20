@@ -91,6 +91,29 @@ class LogoUploadTest extends TestCase
         $this->assertSame(base64_decode(self::PNG_B64), Storage::disk('public')->get('images/logo.png'));
     }
 
+    public function test_app_config_reports_a_custom_logo_only_when_one_is_set(): void
+    {
+        $hasCustomLogo = fn () => $this->getJson('/api/app/v1/config')->assertOk()->json('data.branding.has_custom_logo');
+        $disk = Storage::disk('public');
+        // What the container start leaves: the default, copied to logo.png.
+        $disk->put('images/_default-logo.png', base64_decode(self::PNG_B64));
+        $disk->put('images/logo.png', base64_decode(self::PNG_B64));
+        $this->assertFalse($hasCustomLogo());
+
+        // Same size as the default, different pixel.
+        $this->upload('logo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=='))->assertOk();
+        $this->assertTrue($hasCustomLogo());
+
+        $this->delete('/api/settings/logo', [], ['Accept' => 'application/json'])->assertOk();
+        $this->assertFalse($hasCustomLogo());
+
+        $this->upload('logo.svg', self::SVG)->assertOk();
+        $this->assertTrue($hasCustomLogo());
+
+        $this->delete('/api/settings/logo', [], ['Accept' => 'application/json'])->assertOk();
+        $this->assertFalse($hasCustomLogo());
+    }
+
     public function test_upgrade_moves_an_svg_saved_as_logo_png(): void
     {
         $disk = Storage::disk('public');
