@@ -1371,7 +1371,45 @@
         "hex8": "Esadecimale (8 caratteri)",
         "custom": "Personalizzato"
       },
-      "file_replacement": "Sostituzione dei file"
+      "file_replacement": "Sostituzione dei file",
+      "mail_transport": "Invia le email con",
+      "mail_transport_description": "SMTP funziona con qualsiasi server di posta. Microsoft 365 (Graph API) accede con una registrazione dell’app in Microsoft Entra ID invece che con la password di una casella di posta. Usalo per Exchange Online, dove Microsoft sta disattivando SMTP con password (autenticazione di base).",
+      "mail_transport_smtp": "Server SMTP",
+      "mail_transport_microsoft_graph": "Microsoft 365 (Graph API)",
+      "mail_graph_tenant_id": "ID tenant",
+      "mail_graph_tenant_id_description": "L’ID della directory (tenant) della tua organizzazione Microsoft 365, oppure uno dei suoi nomi di dominio, ad esempio contoso.onmicrosoft.com.",
+      "mail_graph_client_id": "ID client",
+      "mail_graph_client_id_description": "L’ID dell’applicazione (client) della registrazione dell’app che hai creato per Erugo in Microsoft Entra ID.",
+      "mail_graph_client_secret": "Segreto client",
+      "mail_graph_client_secret_description": "Il valore di un segreto client di quella registrazione dell’app, non il suo ID segreto. I segreti client scadono: annota la data e salva qui un nuovo segreto prima di allora, altrimenti Erugo smette di inviare email.",
+      "mail_graph_client_secret_remove": "Rimuovi il segreto client salvato",
+      "mail_graph_client_secret_will_be_removed": "Il segreto client salvato verrà rimosso al salvataggio.",
+      "mail_graph_sender": "Casella del mittente",
+      "mail_graph_sender_description": "La casella di posta con cui Erugo invia, ad esempio noreply@contoso.com. Le email arrivano da questo indirizzo e come nome del mittente si vede il nome visualizzato della casella in Microsoft 365. La registrazione dell’app deve poter inviare come questa casella.",
+      "mail_graph_setup_guide": "Come configurare Microsoft 365",
+      "mail_test": {
+        "button": "Invia email di prova",
+        "description": "Invia un’email di prova al tuo indirizzo con le impostazioni salvate. Salva prima le modifiche.",
+        "sending": "Invio in corso…",
+        "sent": "Email di prova inviata a {email}. Controlla la posta in arrivo e la cartella spam.",
+        "failed": "Impossibile inviare l’email di prova.",
+        "errors": {
+          "not_configured": "Compila ID tenant, ID client, segreto client e casella del mittente, poi salva.",
+          "invalid_tenant": "L’ID tenant non è valido.",
+          "tenant_not_found": "Microsoft 365 non conosce questo tenant. Controlla l’ID tenant.",
+          "client_not_found": "Nel tenant non esiste un’app con questo ID client. Controlla l’ID client e l’ID tenant.",
+          "invalid_secret": "Il segreto client è errato. Usa il valore del segreto, non il suo ID segreto.",
+          "secret_expired": "Il segreto client è scaduto. Creane uno nuovo e salvalo qui.",
+          "auth_failed": "Microsoft 365 ha rifiutato l’accesso.",
+          "access_denied": "L’app non può inviare come la casella del mittente. Le modifiche alle autorizzazioni possono richiedere fino a due ore.",
+          "mailbox_not_found": "Microsoft 365 non trova la casella del mittente.",
+          "throttled": "Microsoft 365 sta limitando le richieste. Riprova tra qualche minuto.",
+          "rejected": "Microsoft 365 ha rifiutato l’email.",
+          "unavailable": "Microsoft 365 non è disponibile al momento. Riprova più tardi.",
+          "unreachable": "Erugo non riesce a raggiungere Microsoft 365. Controlla la connessione a Internet del server.",
+          "send_failed": "Il server di posta ha rifiutato l’email o non era raggiungibile."
+        }
+      }
     },
     "system_auth_provider_info_link": "Informazioni su {name}",
     "table": {

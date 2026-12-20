@@ -1371,7 +1371,45 @@
         "hex8": "Hexadécimal (8 caractères)",
         "custom": "Personnalisé"
       },
-      "file_replacement": "Remplacement de fichiers"
+      "file_replacement": "Remplacement de fichiers",
+      "mail_transport": "Envoyer les e-mails avec",
+      "mail_transport_description": "SMTP fonctionne avec tout serveur de messagerie. Microsoft 365 (Graph API) se connecte avec une inscription d’application dans Microsoft Entra ID au lieu du mot de passe d’une boîte aux lettres. Utilisez-le pour Exchange Online, où Microsoft désactive SMTP avec mot de passe (authentification de base).",
+      "mail_transport_smtp": "Serveur SMTP",
+      "mail_transport_microsoft_graph": "Microsoft 365 (Graph API)",
+      "mail_graph_tenant_id": "ID du locataire",
+      "mail_graph_tenant_id_description": "L’ID de l’annuaire (locataire) de votre organisation Microsoft 365, ou l’un de ses noms de domaine, par exemple contoso.onmicrosoft.com.",
+      "mail_graph_client_id": "ID client",
+      "mail_graph_client_id_description": "L’ID d’application (client) de l’inscription d’application que vous avez créée pour Erugo dans Microsoft Entra ID.",
+      "mail_graph_client_secret": "Secret client",
+      "mail_graph_client_secret_description": "La valeur d’un secret client de cette inscription d’application, pas son ID de secret. Les secrets client expirent : notez la date et enregistrez un nouveau secret ici avant, sinon Erugo n’enverra plus d’e-mails.",
+      "mail_graph_client_secret_remove": "Supprimer le secret client enregistré",
+      "mail_graph_client_secret_will_be_removed": "Le secret client enregistré sera supprimé à l’enregistrement.",
+      "mail_graph_sender": "Boîte aux lettres d’envoi",
+      "mail_graph_sender_description": "La boîte aux lettres au nom de laquelle Erugo envoie, par exemple noreply@contoso.com. Les e-mails viennent de cette adresse, et le nom d’affichage de la boîte dans Microsoft 365 apparaît comme nom d’expéditeur. L’inscription d’application doit être autorisée à envoyer au nom de cette boîte.",
+      "mail_graph_setup_guide": "Configurer Microsoft 365",
+      "mail_test": {
+        "button": "Envoyer un e-mail de test",
+        "description": "Envoie un e-mail de test à votre propre adresse avec les paramètres enregistrés. Enregistrez d’abord vos modifications.",
+        "sending": "Envoi…",
+        "sent": "E-mail de test envoyé à {email}. Vérifiez la boîte de réception et le dossier des spams.",
+        "failed": "Impossible d’envoyer l’e-mail de test.",
+        "errors": {
+          "not_configured": "Renseignez l’ID du locataire, l’ID client, le secret client et la boîte aux lettres d’envoi, puis enregistrez.",
+          "invalid_tenant": "L’ID du locataire n’est pas valide.",
+          "tenant_not_found": "Microsoft 365 ne connaît pas ce locataire. Vérifiez l’ID du locataire.",
+          "client_not_found": "Aucune application avec cet ID client n’existe dans le locataire. Vérifiez l’ID client et l’ID du locataire.",
+          "invalid_secret": "Le secret client est incorrect. Utilisez la valeur du secret, pas son ID de secret.",
+          "secret_expired": "Le secret client a expiré. Créez-en un nouveau et enregistrez-le ici.",
+          "auth_failed": "Microsoft 365 a refusé la connexion.",
+          "access_denied": "L’application n’est pas autorisée à envoyer au nom de la boîte aux lettres d’envoi. Les changements d’autorisations peuvent prendre jusqu’à deux heures.",
+          "mailbox_not_found": "Microsoft 365 ne trouve pas la boîte aux lettres d’envoi.",
+          "throttled": "Microsoft 365 limite les requêtes. Réessayez dans quelques minutes.",
+          "rejected": "Microsoft 365 a refusé l’e-mail.",
+          "unavailable": "Microsoft 365 n’est pas disponible pour le moment. Réessayez plus tard.",
+          "unreachable": "Erugo ne parvient pas à joindre Microsoft 365. Vérifiez la connexion Internet du serveur.",
+          "send_failed": "Le serveur de messagerie a refusé l’e-mail ou n’a pas pu être joint."
+        }
+      }
     },
     "system_auth_provider_info_link": "À propos de {name}",
     "table": {
