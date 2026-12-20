@@ -43,9 +43,7 @@ ENV SUPERVISOR_PHP_USER="erugo"
 
 # The php84 -r check at the end of this step fails the build unless PHP is
 # 8.4.29 or later on the 8.4 branch, which has the fixes from the PHP security
-# release of 17 December 2026. arm64 is allowed 8.4.28 for now: Alpine's arm
-# builders have published nothing since 15 December, so 8.4.29 isn't there
-# yet. Put the arm64 floor back to 80429 once Alpine's aarch64 php84 is 8.4.29.
+# release of 17 December 2026.
 # Install production requirements
 RUN apk add --no-cache \
     curl \
@@ -86,9 +84,7 @@ RUN apk add --no-cache \
     zip \
     php84-fpm \
     caddy \
-    && PHP_MIN=80429 \
-    && if [ "$TARGETARCH" = "arm64" ]; then PHP_MIN=80428; fi \
-    && php84 -r "exit(PHP_VERSION_ID >= $PHP_MIN && PHP_VERSION_ID < 80500 ? 0 : 1);" \
+    && php84 -r 'exit(PHP_VERSION_ID >= 80429 && PHP_VERSION_ID < 80500 ? 0 : 1);' \
     && ln -sf /usr/bin/php84 /usr/bin/php \
     && rm -rf /var/cache/apk/*
 
