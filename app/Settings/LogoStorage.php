@@ -49,6 +49,28 @@ class LogoStorage
     }
 
     /**
+     * Whether an admin set the logo. reset() and the container start copy the
+     * default into logo.png, so logo.png being there doesn't say so.
+     */
+    public static function isCustom(): bool
+    {
+        $disk = Storage::disk('public');
+        if ($disk->exists(self::SVG)) {
+            return true;
+        }
+        if (!$disk->exists(self::PNG)) {
+            return false;
+        }
+        if (!$disk->exists(self::DEFAULT)) {
+            return true;
+        }
+
+        // Sizes first, so a custom logo isn't read on every config call.
+        return $disk->size(self::PNG) !== $disk->size(self::DEFAULT)
+            || $disk->get(self::PNG) !== $disk->get(self::DEFAULT);
+    }
+
+    /**
      * The stored logo's path and type: the SVG if there is one, else the PNG,
      * else the default. Null if none exists.
      *
