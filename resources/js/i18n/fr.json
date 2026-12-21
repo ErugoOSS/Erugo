@@ -845,6 +845,9 @@
       "users": {
         "add": "Ajouter un utilisateur"
       },
+      "myReverseShares": {
+        "create": "Demander des fichiers"
+      },
       "myLiveshares": {
         "create": "Créer un Liveshare"
       }
@@ -868,6 +871,7 @@
       "stats": "Votre instance Erugo en un coup d’œil.",
       "system": "Configurez le fonctionnement de votre instance Erugo.",
       "users": "Gérez les comptes, les rôles et les accès.",
+      "myReverseShares": "À qui vous avez demandé des fichiers, et ce qui est arrivé.",
       "allLiveshares": "Gérez tous les Liveshares de votre instance.",
       "myLiveshares": "Des espaces partagés permanents pour travailler ensemble."
     },
@@ -1401,6 +1405,7 @@
       "users": "Utilisateurs",
       "users.edit": "Modifier {name}",
       "two_factor": "Authentification à deux facteurs",
+      "myReverseShares": "Demandes de fichiers",
       "api_tokens": "Jetons d'API",
       "allLiveshares": "Tous les Liveshares",
       "myLiveshares": "Mes Liveshares"
@@ -1673,6 +1678,29 @@
       "copy_failed": "Copie impossible. Utilisez plutôt Télécharger.",
       "required_by_admin": "Votre administrateur exige l'authentification à deux facteurs, vous ne pouvez donc pas retirer votre dernière méthode.",
       "last_method_required": "Votre administrateur exige l'authentification à deux facteurs. Ajoutez une autre méthode avant de retirer celle-ci."
+    },
+    "reverseShares": {
+      "search": "Rechercher des demandes…",
+      "filter_status": "Statut",
+      "status_all": "Tous les statuts",
+      "status_open": "En attente",
+      "status_opened": "Lien ouvert",
+      "status_completed": "Fichiers reçus",
+      "status_expired": "Expirée",
+      "status_revoked": "Retirée",
+      "recipient": "Demandé à",
+      "status": "Statut",
+      "sent": "Envoyée",
+      "received": "Reçus",
+      "withdrawn_on": "Retirée",
+      "revoke": "Retirer",
+      "confirm_revoke": "Retirer la demande envoyée à {name} ? Son lien cessera de fonctionner.",
+      "revoked": "Demande retirée",
+      "revoke_failed": "Impossible de retirer la demande",
+      "no_matches": "Aucune demande ne correspond à votre recherche.",
+      "empty": "Vous n'avez encore demandé de fichiers à personne.",
+      "latest": "Les {shown} dernières demandes sur {total}.",
+      "count": "{count, plural, one {# demande} other {# demandes}}"
     },
     "api_tokens": {
       "description": "Les jetons d'API permettent à des scripts et des outils d'envoyer des fichiers et de gérer vos partages sans votre mot de passe, ex. un outil en ligne de commande, ShareX ou une tâche CI.",

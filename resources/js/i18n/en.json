@@ -997,6 +997,9 @@
       },
       "users": {
         "add": "Add user"
+      },
+      "myReverseShares": {
+        "create": "Request files"
       }
     },
     "close": "Close",
@@ -1019,7 +1022,8 @@
       "myShares": "Manage links, expiry dates and download limits.",
       "stats": "Your Erugo system at a glance.",
       "system": "Manage the behaviour of your Erugo instance.",
-      "users": "Manage accounts, roles and sign-in access."
+      "users": "Manage accounts, roles and sign-in access.",
+      "myReverseShares": "Who you asked for files, and what has arrived."
     },
     "emailTemplates": {
       "accountCreated": "Account Created",
@@ -1597,6 +1601,7 @@
       "users": "Users",
       "users.edit": "Edit {name}",
       "two_factor": "Two-factor authentication",
+      "myReverseShares": "File requests",
       "api_tokens": "API tokens"
     },
     "users": {
@@ -1826,6 +1831,29 @@
       "copy_failed": "Couldn't copy. Use Download instead.",
       "required_by_admin": "Your administrator requires two-factor authentication, so you can't remove your last method.",
       "last_method_required": "Your administrator requires two-factor authentication. Add another method before removing this one."
+    },
+    "reverseShares": {
+      "search": "Search requests…",
+      "filter_status": "Status",
+      "status_all": "All statuses",
+      "status_open": "Waiting",
+      "status_opened": "Link opened",
+      "status_completed": "Files received",
+      "status_expired": "Expired",
+      "status_revoked": "Withdrawn",
+      "recipient": "Requested from",
+      "status": "Status",
+      "sent": "Sent",
+      "received": "Received",
+      "withdrawn_on": "Withdrawn",
+      "revoke": "Withdraw",
+      "confirm_revoke": "Withdraw the request to {name}? Its link stops working.",
+      "revoked": "Request withdrawn",
+      "revoke_failed": "Could not withdraw the request",
+      "no_matches": "No requests match your search.",
+      "empty": "You haven't requested files from anyone yet.",
+      "latest": "The latest {shown} of {total} requests.",
+      "count": "{count, plural, one {# request} other {# requests}}"
     },
     "api_tokens": {
       "description": "API tokens let scripts and tools upload files and manage your shares without your password, e.g. a command-line tool, ShareX or a CI job.",

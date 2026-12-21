@@ -997,6 +997,9 @@
       },
       "users": {
         "add": "Gebruiker toevoegen"
+      },
+      "myReverseShares": {
+        "create": "Bestanden opvragen"
       }
     },
     "close": "Sluiten",
@@ -1019,7 +1022,8 @@
       "myShares": "Beheer links, vervaldatums en downloadlimieten.",
       "stats": "Je Erugo-systeem in één oogopslag.",
       "system": "Bepaal hoe je Erugo-instantie werkt.",
-      "users": "Beheer accounts, rollen en inlogrechten."
+      "users": "Beheer accounts, rollen en inlogrechten.",
+      "myReverseShares": "Aan wie je bestanden hebt gevraagd, en wat er is binnengekomen."
     },
     "emailTemplates": {
       "accountCreated": "Account aangemaakt",
@@ -1597,6 +1601,7 @@
       "users": "Gebruikers",
       "users.edit": "{name} bewerken",
       "two_factor": "Tweestapsverificatie",
+      "myReverseShares": "Bestandsverzoeken",
       "api_tokens": "API-tokens"
     },
     "users": {
@@ -1826,6 +1831,29 @@
       "copy_failed": "Kopiëren lukte niet. Gebruik Downloaden.",
       "required_by_admin": "Je beheerder vraagt om tweestapsverificatie, dus je kunt je laatste methode niet verwijderen.",
       "last_method_required": "Je beheerder vraagt om tweestapsverificatie. Voeg eerst een andere methode toe voordat je deze verwijdert."
+    },
+    "reverseShares": {
+      "search": "Verzoeken zoeken…",
+      "filter_status": "Status",
+      "status_all": "Alle statussen",
+      "status_open": "Wachtend",
+      "status_opened": "Link geopend",
+      "status_completed": "Bestanden ontvangen",
+      "status_expired": "Verlopen",
+      "status_revoked": "Ingetrokken",
+      "recipient": "Gevraagd aan",
+      "status": "Status",
+      "sent": "Verzonden",
+      "received": "Ontvangen",
+      "withdrawn_on": "Ingetrokken",
+      "revoke": "Intrekken",
+      "confirm_revoke": "Het verzoek aan {name} intrekken? De link werkt dan niet meer.",
+      "revoked": "Verzoek ingetrokken",
+      "revoke_failed": "Het verzoek kon niet worden ingetrokken",
+      "no_matches": "Geen verzoeken gevonden voor je zoekopdracht.",
+      "empty": "Je hebt nog bij niemand bestanden opgevraagd.",
+      "latest": "De laatste {shown} van {total} verzoeken.",
+      "count": "{count, plural, one {# verzoek} other {# verzoeken}}"
     },
     "api_tokens": {
       "description": "Met API-tokens kunnen scripts en tools zonder je wachtwoord bestanden uploaden en je deellinks beheren, bijv. een opdrachtregelprogramma, ShareX of een CI-job.",

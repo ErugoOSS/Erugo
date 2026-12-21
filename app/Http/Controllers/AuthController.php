@@ -401,7 +401,8 @@ class AuthController extends Controller
             ], 404);
         }
 
-        if ($invite->isExpired()) {
+        // A withdrawn invite answers like an expired one.
+        if ($invite->isExpired() || $invite->isRevoked()) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invite expired'
@@ -760,7 +761,8 @@ class AuthController extends Controller
             ], 403);
         }
 
-        if ($invite->isExpired()) {
+        // A withdrawn invite answers like an expired one.
+        if ($invite->isExpired() || $invite->isRevoked()) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Invite expired'
