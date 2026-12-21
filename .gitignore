@@ -37,3 +37,5 @@ ISSUES_TODO.md
 
 # Crash dumps
 /core
+.scratchpad/
+.playwright-mcp/

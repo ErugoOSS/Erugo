@@ -11,10 +11,11 @@ use App\Models\LiveshareInvite;
 use App\Models\User;
 use App\Models\Setting;
 use App\Support\Liveshares;
+use App\Mail\Concerns\RendersSubject;
 
 class liveshareInviteMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, RendersSubject;
 
     public $invite;
     public $inviter;
@@ -36,7 +37,7 @@ class liveshareInviteMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: Setting::where('key', 'email_subject_liveshareInviteMail.twig')->first()->value ?? 'You have been invited to a liveshare',
+            subject: $this->renderSubject('email_subject_liveshareInviteMail.twig', 'You have been invited to a liveshare'),
         );
     }
 
