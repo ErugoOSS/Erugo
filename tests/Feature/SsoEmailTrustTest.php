@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CompletesAppSso;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
 class SsoEmailTrustTest extends TestCase
 {
     use RefreshDatabase;
+    use CompletesAppSso;
 
     private const VICTIM = 'admin@victim.example';
 
@@ -81,7 +83,7 @@ class SsoEmailTrustTest extends TestCase
         ])->assertOk()->json('data.state');
 
         return $this->postJson('/api/app/v1/auth/external/complete', [
-            'code' => 'attacker-code',
+            'code' => $this->appSsoCode($provider, $state, 'attacker-code'),
             'state' => $state,
         ]);
     }

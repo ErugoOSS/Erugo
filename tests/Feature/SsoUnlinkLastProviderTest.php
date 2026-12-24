@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\Concerns\CompletesAppSso;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
 class SsoUnlinkLastProviderTest extends TestCase
 {
     use RefreshDatabase;
+    use CompletesAppSso;
 
     private const EMAIL = 'sso.user@example.com';
 
@@ -80,8 +82,9 @@ class SsoUnlinkLastProviderTest extends TestCase
             'callback_scheme' => 'erugo',
         ])->assertOk()->json('data.state');
 
+        $code = $this->appSsoCode($provider, $state, 'a-code');
         $response = $this->fresh()->postJson('/api/app/v1/auth/external/complete', [
-            'code' => 'a-code',
+            'code' => $code,
             'state' => $state,
         ])->assertOk();
 

@@ -78,6 +78,9 @@ class AppConfigController extends Controller
                     // so it doesn't have to compare version strings. Older
                     // versions don't send the field at all.
                     'licence_keys' => true,
+                    // The SSO and passkey sign-ins take a PKCE challenge
+                    // (code_challenge with S256). Older versions don't send it.
+                    'pkce' => true,
                 ],
                 'limits' => [
                     'max_share_size_bytes' => $settings->getMaxUploadSize(),

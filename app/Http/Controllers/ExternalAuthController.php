@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Str;
 use App\Support\AuthTokens;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Facades\Socialite;
@@ -467,12 +468,18 @@ class ExternalAuthController extends Controller
     }
 
     /**
-     * Send the sign-in code back to the native app at
-     * <callback_scheme>://auth-callback.
+     * Send the browser back to the native app at
+     * <callback_scheme>://auth-callback, with a code for external/complete.
      *
      * The scheme is checked again here, not only when the flow starts, so a
      * state saved before the allowlist existed can't send the code to a
      * website.
+     *
+     * The provider's own code stays on the server. Another app can catch the
+     * link (on Android any app can claim the scheme), and the provider's code
+     * would work with any state, the catcher's own included, or on the web
+     * sign-in. The app gets a code of Erugo's that only works with this
+     * state, and only with the PKCE verifier if the app sent a challenge.
      */
     private function redirectToApp(AppAuthState $authState, string $code, string $state)
     {
@@ -481,8 +488,22 @@ class ExternalAuthController extends Controller
             return $this->appCallbackError('This app sign-in link is not valid');
         }
 
+        // One provider code per sign-in, claimed in one statement so two
+        // callbacks at once can't both write. A repeat is refused but leaves
+        // the sign-in alone: the app may already hold the first link.
+        $appCode = Str::random(64);
+        $claimed = AppAuthState::whereKey($authState->getKey())
+            ->whereNull('app_code_hash')
+            ->update([
+                'provider_code' => encrypt($code, false),
+                'app_code_hash' => hash('sha256', $appCode),
+            ]);
+        if ($claimed !== 1) {
+            return $this->appCallbackError('This app sign-in link has already been used');
+        }
+
         $redirectUrl = strtolower($authState->callback_scheme) . '://auth-callback?' . http_build_query([
-            'code' => $code,
+            'code' => $appCode,
             'state' => $state,
         ]);
 

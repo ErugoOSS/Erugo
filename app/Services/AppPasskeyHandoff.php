@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\AppPkce;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -52,7 +53,7 @@ class AppPasskeyHandoff
     {
     }
 
-    public function start(string $twoFactorToken, string $callbackScheme, ?string $deviceName, string $pageUrl): array|JsonResponse
+    public function start(string $twoFactorToken, string $callbackScheme, ?string $deviceName, string $pageUrl, ?string $codeChallenge = null): array|JsonResponse
     {
         $user = $this->twoFactor->userForChallenge($twoFactorToken);
         if (!$user || !$user->passkeys()->exists()) {
@@ -67,6 +68,7 @@ class AppPasskeyHandoff
             'two_factor_token' => $twoFactorToken,
             'callback_scheme' => $callbackScheme,
             'device_name' => $deviceName,
+            'code_challenge' => $codeChallenge,
         ], TwoFactor::CHALLENGE_TTL + 60);
 
         return [
@@ -77,13 +79,14 @@ class AppPasskeyHandoff
     }
 
     /** Begin a passkey-only sign-in. The caller checks it's turned on. */
-    public function startSignIn(string $callbackScheme, ?string $deviceName, string $pageUrl): array
+    public function startSignIn(string $callbackScheme, ?string $deviceName, string $pageUrl, ?string $codeChallenge = null): array
     {
         $state = Str::random(64);
         Cache::put($this->stateKey($state), [
             'mode' => self::MODE_SIGN_IN,
             'callback_scheme' => $callbackScheme,
             'device_name' => $deviceName,
+            'code_challenge' => $codeChallenge,
         ], self::SIGN_IN_TTL);
 
         return [
@@ -156,7 +159,8 @@ class AppPasskeyHandoff
      * Swap the one-time code for the user and the device name the app gave
      * at the start. Null if the code is unknown, used, expired, doesn't
      * belong to this state or this kind of sign-in, or the password changed
-     * in the meantime.
+     * in the meantime, or the sign-in started with a PKCE challenge that
+     * $verifier doesn't fit (see AppPkce).
      *
      * A second-step code also needs an active account. A passkey-only code
      * doesn't, so the app can be told why it can't sign in, as it would be
@@ -164,10 +168,13 @@ class AppPasskeyHandoff
      *
      * @return array{0: User, 1: ?string}|null
      */
-    public function complete(string $code, string $state, bool $signIn = false): ?array
+    public function complete(string $code, string $state, bool $signIn = false, ?string $verifier = null): ?array
     {
         $data = Cache::pull($this->codeKey($code));
         if (!is_array($data) || !hash_equals($data['state'], hash('sha256', $state))) {
+            return null;
+        }
+        if (!AppPkce::matches($data['code_challenge'] ?? null, $verifier)) {
             return null;
         }
         if (($data['mode'] ?? self::MODE_SECOND_FACTOR) !== ($signIn ? self::MODE_SIGN_IN : self::MODE_SECOND_FACTOR)) {
@@ -196,6 +203,7 @@ class AppPasskeyHandoff
             'token_version' => (int) $user->token_version,
             'device_name' => $data['device_name'],
             'state' => hash('sha256', $state),
+            'code_challenge' => $data['code_challenge'] ?? null,
         ], self::CODE_TTL);
 
         return response()->json([
