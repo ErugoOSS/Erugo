@@ -2,6 +2,9 @@ import { createApp } from 'vue'
 import { Tolgee, DevTools, VueTolgee } from '@tolgee/vue'
 import { FormatIcu } from '@tolgee/format-icu'
 
+// Served with the app instead of from Google Fonts and cdnjs (issue #233)
+import 'bootstrap/dist/css/bootstrap.min.css'
+import '@fontsource-variable/outfit'
 import './style.scss'
 import 'vue-color-kit/dist/vue-color-kit.css'
 import App from './App.vue'

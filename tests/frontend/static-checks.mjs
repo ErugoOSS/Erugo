@@ -163,5 +163,32 @@ if (tree.files.length !== 2 || tree.directories.files?.directories.trip?.files[0
 const remaining = withoutFile(basket, tree.files[0])
 if (remaining.length !== 2 || remaining[0] !== another || remaining[1] !== nested) fail('removing a file also removed other uploads')
 
+// 14. Pages load no styles, fonts or scripts from other servers (issue #233):
+// every visitor's IP would otherwise go to Google or the CDN.
+{
+  const external = /<link[^>]+href=["']https?:\/\/|<script[^>]+src=["']https?:\/\/|@import\s+url\(["']?https?:\/\//i
+  const scan = (dir, exts) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) { scan(path, exts); continue }
+      if (!exts.some((e) => name.endsWith(e))) continue
+      if (external.test(readFileSync(path, 'utf8'))) fail(`${path} loads an asset from another server`)
+    }
+  }
+  scan('resources/views', ['.blade.php'])
+  scan('resources/js', ['.scss', '.css', '.vue'])
+  // The checkbox tick is a Material Icons ligature, so the font has to come
+  // with the app now that it no longer comes from Google, and with
+  // font-display: block like Google's, or a ticked box shows the word "check"
+  // until the font has loaded.
+  const iconFace = readFileSync('resources/js/style.scss', 'utf8')
+    .match(/@font-face\s*\{[^}]*font-family:\s*["']Material Icons["'][^}]*\}/)
+  if (!iconFace || !/url\(["']?@fontsource\/material-icons\//.test(iconFace[0])) {
+    fail('style.scss does not bundle Material Icons, which the checkbox tick (styles/_inputs.scss) needs')
+  } else if (!/font-display:\s*block/.test(iconFace[0])) {
+    fail('Material Icons is not loaded with font-display: block (a ticked checkbox shows "check" while it loads)')
+  }
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
