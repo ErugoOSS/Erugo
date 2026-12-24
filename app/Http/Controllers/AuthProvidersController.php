@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\AuthProvider;
 use Illuminate\Support\Facades\Validator;
-use App\Services\SettingsService;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use App\Support\AuthProviderCallbackUrl;
 
 /**
  * Controller responsible for managing authentication providers
@@ -26,13 +26,7 @@ class AuthProvidersController extends Controller
    */
   private function buildCallbackUrl($uuid)
   {
-    $settingsService = app(SettingsService::class);
-    $applicationUrl = $settingsService->get('application_url');
-    
-    // Remove trailing slash if present
-    $applicationUrl = rtrim($applicationUrl, '/');
-    
-    return $applicationUrl . '/auth/provider/' . $uuid . '/callback';
+    return AuthProviderCallbackUrl::for($uuid);
   }
 
   /**

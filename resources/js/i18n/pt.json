@@ -58,6 +58,7 @@
     "or": "Ou",
     "use_email": "Iniciar sessão com e-mail",
     "sign_in_with_provider": "Iniciar sessão com {name}",
+    "sign_in_here_to_link_accounts": "Inicie sessão em {url} e volte a associar a conta no seu perfil.",
     "password": "Palavra-passe",
     "password_change_required": "Altere a sua palavra-passe para continuar.",
     "password_reset_email_sent": "E-mail de reposição da palavra-passe enviado",

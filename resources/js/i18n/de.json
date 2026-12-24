@@ -58,6 +58,7 @@
     "or": "Oder",
     "use_email": "Mit E-Mail anmelden",
     "sign_in_with_provider": "Mit {name} anmelden",
+    "sign_in_here_to_link_accounts": "Melden Sie sich unter {url} an und verknüpfen Sie das Konto dann erneut in Ihrem Profil.",
     "password": "Passwort",
     "password_change_required": "Ändern Sie Ihr Passwort, um fortzufahren.",
     "password_reset_email_sent": "E-Mail zum Zurücksetzen des Passworts gesendet",

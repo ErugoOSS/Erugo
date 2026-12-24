@@ -11,6 +11,7 @@ use App\Models\AuthProvider as AuthProviderModel;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator;
+use App\Support\AuthProviderCallbackUrl;
 
 class MicrosoftAuthProvider extends BaseAuthProvider
 {
@@ -45,7 +46,7 @@ class MicrosoftAuthProvider extends BaseAuthProvider
       return new \SocialiteProviders\Manager\Config(
         $this->client_id,
         $this->client_secret,
-        route('social.provider.callback', ['provider' => $this->provider->uuid]),
+        AuthProviderCallbackUrl::for($this->provider->uuid),
         [
           'tenant' => $this->tenant,
         ]
@@ -54,7 +55,7 @@ class MicrosoftAuthProvider extends BaseAuthProvider
       return [
         'client_id' => $this->client_id,
         'client_secret' => $this->client_secret,
-        'redirect' => route('social.provider.callback', ['provider' => $this->provider->uuid]),
+        'redirect' => AuthProviderCallbackUrl::for($this->provider->uuid),
         'tenant' => $this->tenant,
       ];
     }

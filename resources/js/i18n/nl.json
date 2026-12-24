@@ -58,6 +58,7 @@
     "or": "Of",
     "use_email": "Inloggen met e-mail",
     "sign_in_with_provider": "Inloggen met {name}",
+    "sign_in_here_to_link_accounts": "Log in op {url} en koppel het account daarna opnieuw in je profiel.",
     "password": "Wachtwoord",
     "password_change_required": "Wijzig je wachtwoord om door te gaan.",
     "password_reset_email_sent": "E-mail verzonden om je wachtwoord opnieuw in te stellen",

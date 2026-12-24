@@ -15,6 +15,7 @@ use App\Models\AuthProvider;
 use App\Models\UserAuthProvider;
 use App\Models\AppAuthState;
 use App\Support\AppCallbackScheme;
+use App\Support\AuthProviderCallbackUrl;
 use Jumbojett\OpenIDConnectClient;
 
 /**
@@ -29,6 +30,11 @@ class ExternalAuthController extends Controller
      * @var SettingsService
      */
     private $settings;
+
+    /**
+     * Query parameter set on the redirect to the Application URL's login route.
+     */
+    private const APPLICATION_URL_REDIRECT_MARKER = 'via_application_url';
 
     /**
      * Get the fully qualified class name for an auth provider
@@ -68,9 +74,58 @@ class ExternalAuthController extends Controller
             return redirect('/')->with('error', 'Provider not found');
         }
 
+        // The provider sends the browser back to the Application URL, so the
+        // flow has to start there too: the state lives in a session cookie
+        // that only exists on the address it was set on.
+        $onApplicationUrl = $this->sameRouteOnApplicationUrl($provider, 'login');
+        if ($onApplicationUrl !== null) {
+            return redirect()->away($onApplicationUrl);
+        }
+
         // Instantiate the provider class and redirect to the provider's login page
         $providerClass = $this->instantiateProviderClass($provider);
         return $providerClass->redirect();
+    }
+
+    /**
+     * The same login or link route on the Application URL when this request
+     * came in through another address, or null when the flow can start here.
+     *
+     * The target is always the configured Application URL plus this route,
+     * with https like the callback, so it can't point anywhere else. Behind a proxy that doesn't pass on the
+     * original host, the request still looks like another address after the
+     * redirect; the marker parameter stops a second redirect so that can't
+     * loop.
+     *
+     * @param AuthProvider $provider The provider model
+     * @param string $action 'login' or 'link'
+     * @return string|null
+     */
+    private function sameRouteOnApplicationUrl($provider, $action)
+    {
+        $request = request();
+        if ($request->query(self::APPLICATION_URL_REDIRECT_MARKER)) {
+            return null;
+        }
+
+        $applicationUrl = AuthProviderCallbackUrl::applicationUrl();
+        if ($applicationUrl === null) {
+            return null;
+        }
+
+        // Compared by host and port only (see hostAndPort()), so http and
+        // https on the same address don't cause a redirect.
+        $applicationHost = AuthProviderCallbackUrl::hostAndPort($applicationUrl);
+        if ($applicationHost === null
+            || $applicationHost === AuthProviderCallbackUrl::hostAndPort($request->getSchemeAndHttpHost())) {
+            return null;
+        }
+
+        $query = $request->query();
+        $query[self::APPLICATION_URL_REDIRECT_MARKER] = '1';
+
+        return AuthProviderCallbackUrl::onApplicationUrl('/auth/provider/' . $provider->id . '/' . $action)
+            . '?' . http_build_query($query);
     }
 
     /**
@@ -81,9 +136,29 @@ class ExternalAuthController extends Controller
      */
     public function linkAccount($providerId)
     {
+        // Like sign-in, linking has to start on the Application URL, where the
+        // provider sends the browser back. This comes before the sign-in
+        // check: the refresh token cookie belongs to the address it was set
+        // on, so someone signed in elsewhere is asked to sign in there.
+        $provider = $this->getProviderById($providerId);
+        if ($provider) {
+            $onApplicationUrl = $this->sameRouteOnApplicationUrl($provider, 'link');
+            if ($onApplicationUrl !== null) {
+                return redirect()->away($onApplicationUrl);
+            }
+        }
+
         // Validate user is authenticated
         $user = $this->getUserFromRefreshToken();
         if (!$user) {
+            if (request()->query(self::APPLICATION_URL_REDIRECT_MARKER)) {
+                // Sent here from another address, where the user is signed
+                // in; the sign-in doesn't carry over, so say what to do.
+                $here = AuthProviderCallbackUrl::onApplicationUrl('') ?? url('/');
+                return redirect('/')
+                    ->with('error', 'Sign in at ' . $here . ', then link the account again in your profile.')
+                    ->with('error_key', 'auth.sign_in_here_to_link_accounts');
+            }
             return redirect('/')->with('error', 'Authentication failed. Please try again.');
         }
 
